@@ -131,7 +131,17 @@
      "main": true
     },
     {
+     "study": "q2-host-memory",
+     "chart": "token-time",
+     "main": false
+    },
+    {
      "study": "q1-desktop-groups",
+     "chart": "first-token",
+     "main": false
+    },
+    {
+     "study": "q2-host-memory",
      "chart": "first-token",
      "main": false
     },
@@ -251,6 +261,16 @@
      "study": "q4-batching",
      "chart": "best-length",
      "main": true
+    },
+    {
+     "study": "q4-bus-speed",
+     "chart": "total-65",
+     "main": false
+    },
+    {
+     "study": "q4-bus-speed",
+     "chart": "total-256",
+     "main": false
     },
     {
      "study": "q4-batching",

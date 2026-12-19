@@ -65,6 +65,13 @@
    "definition": "Layers split in order over 4 devices; each token visits all of them."
   },
   {
+   "key": "gpu_2",
+   "label": "2 desktops, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Two desktop GPUs in different places, 40 layers each, all in GPU memory."
+  },
+  {
    "key": "lan_4",
    "label": "4 small on one LAN",
    "role": "control",
@@ -243,8 +250,8 @@
  "primary_baseline": "single_gpu_hybrid",
  "provenance": {
   "command": "uv run python experiments/run_study.py q1-prompt",
-  "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
-  "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
+  "source_revision": "c5d8f3662f49c2f1818c750ec8ac50d851b8e980",
+  "source_sha256": "dd75231c9e6967e96bcbb1118b39c2a8f2f6d513a50a915cdfab0497070e83a3",
   "source_dirty": false
  },
  "points": [
@@ -449,6 +456,74 @@
      "decode_tokens_per_s": 2.561439759633178,
      "longest_gap_s": 0.39041690240015825,
      "makespan_s": 4.916530934016474
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "prompt_tokens": 64
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.44250018932800533,
+     "p50": 0.44250018932800533,
+     "p95": null,
+     "min": 0.44250018932800533,
+     "max": 0.44250018932800533,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1613357252000789,
+     "p50": 0.1613357252000789,
+     "p95": null,
+     "min": 0.1613357252000789,
+     "max": 0.1613357252000789,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.198255214459537,
+     "p50": 6.198255214459537,
+     "p95": null,
+     "min": 6.198255214459537,
+     "max": 6.198255214459537,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16133859240009696,
+     "p50": 0.16133859240009696,
+     "p95": null,
+     "min": 0.16133859240009696,
+     "max": 0.16133859240009696,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09640304640005731,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0036000000000210863,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638800000264857e-05,
+    "network_transfer_s": 0.0013110400000002215,
+    "network_latency_s": 0.06000000000000003,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p64-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p64-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.44250018932800533,
+     "tpot_s": 0.1613357252000789,
+     "decode_tokens_per_s": 6.198255214459537,
+     "longest_gap_s": 0.16133859240009696,
+     "makespan_s": 1.7331859909286367
     }
    ]
   },
@@ -929,6 +1004,74 @@
    ]
   },
   {
+   "series": "gpu_2",
+   "x": {
+    "prompt_tokens": 256
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.5827692671733915,
+     "p50": 1.5827692671733915,
+     "p95": null,
+     "min": 1.5827692671733915,
+     "max": 1.5827692671733915,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16149301160003862,
+     "p50": 0.16149301160003862,
+     "p95": null,
+     "min": 0.16149301160003862,
+     "max": 0.16149301160003862,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.1922184129963975,
+     "p50": 6.1922184129963975,
+     "p95": null,
+     "min": 6.1922184129963975,
+     "max": 6.1922184129963975,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16149587880001848,
+     "p50": 0.16149587880001848,
+     "p95": null,
+     "min": 0.16149587880001848,
+     "max": 0.16149587880001848,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280012213,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999999163645,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999945668e-05,
+    "network_transfer_s": 0.0013110400000004296,
+    "network_latency_s": 0.05999999999999975,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p256-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p256-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.5827692671733915,
+     "tpot_s": 0.16149301160003862,
+     "decode_tokens_per_s": 6.1922184129963975,
+     "longest_gap_s": 0.16149587880001848,
+     "makespan_s": 2.8747133599737005
+    }
+   ]
+  },
+  {
    "series": "single_spill",
    "x": {
     "prompt_tokens": 256
@@ -1401,6 +1544,74 @@
      "decode_tokens_per_s": 2.5518442893105875,
      "longest_gap_s": 0.391884908802254,
      "makespan_s": 17.57074610202731
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "prompt_tokens": 512
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.1133714600693736,
+     "p50": 3.1133714600693736,
+     "p95": null,
+     "min": 3.1133714600693736,
+     "max": 3.1133714600693736,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16170272680005393,
+     "p50": 0.16170272680005393,
+     "p95": null,
+     "min": 0.16170272680005393,
+     "max": 0.16170272680005393,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.184187612596688,
+     "p50": 6.184187612596688,
+     "p95": null,
+     "min": 6.184187612596688,
+     "max": 6.184187612596688,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16170559400014106,
+     "p50": 0.16170559400014106,
+     "p95": null,
+     "min": 0.16170559400014106,
+     "max": 0.16170559400014106,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09677004800018985,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999834646e-05,
+    "network_transfer_s": 0.0013110400000006517,
+    "network_latency_s": 0.05999999999999989,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p512-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p512-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 3.1133714600693736,
+     "tpot_s": 0.16170272680005393,
+     "decode_tokens_per_s": 6.184187612596688,
+     "longest_gap_s": 0.16170559400014106,
+     "makespan_s": 4.406993274469805
     }
    ]
   },
@@ -1881,6 +2092,74 @@
    ]
   },
   {
+   "series": "gpu_2",
+   "x": {
+    "prompt_tokens": 1024
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.20893558422946,
+     "p50": 6.20893558422946,
+     "p95": null,
+     "min": 6.20893558422946,
+     "max": 6.20893558422946,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1621221572001108,
+     "p50": 0.1621221572001108,
+     "p95": null,
+     "min": 0.1621221572001108,
+     "max": 0.1621221572001108,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.168188341866675,
+     "p50": 6.168188341866675,
+     "p95": null,
+     "min": 6.168188341866675,
+     "max": 6.168188341866675,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16212502440009935,
+     "p50": 0.16212502440009935,
+     "p95": null,
+     "min": 0.16212502440009935,
+     "max": 0.16212502440009935,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09718947840024583,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999834646e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.0600000000000005,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p1024-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p1024-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 6.20893558422946,
+     "tpot_s": 0.1621221572001108,
+     "decode_tokens_per_s": 6.168188341866675,
+     "longest_gap_s": 0.16212502440009935,
+     "makespan_s": 7.505912841830346
+    }
+   ]
+  },
+  {
    "series": "single_spill",
    "x": {
     "prompt_tokens": 1024
@@ -2221,6 +2500,28 @@
    "formula_ref": "docs/theory/predictions.py"
   },
   {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "prompt_tokens": 64
+   },
+   "value": 0.442500189328,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "prompt_tokens": 64
+   },
+   "value": 0.1613357252,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
    "series": "single_spill",
    "metric": "ttft_s",
    "x": {
@@ -2370,6 +2671,28 @@
     "prompt_tokens": 256
    },
    "value": 0.3910345792,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "prompt_tokens": 256
+   },
+   "value": 1.5827692671733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "prompt_tokens": 256
+   },
+   "value": 0.16149301159999999,
    "source": "theorist",
    "label": "Analytical prediction",
    "formula_ref": "docs/theory/predictions.py"
@@ -2529,6 +2852,28 @@
    "formula_ref": "docs/theory/predictions.py"
   },
   {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "prompt_tokens": 512
+   },
+   "value": 3.1133714600693336,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "prompt_tokens": 512
+   },
+   "value": 0.1617027268,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
    "series": "single_spill",
    "metric": "ttft_s",
    "x": {
@@ -2678,6 +3023,28 @@
     "prompt_tokens": 1024
    },
    "value": 0.39355116160000003,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "prompt_tokens": 1024
+   },
+   "value": 6.208935584229334,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "prompt_tokens": 1024
+   },
+   "value": 0.1621221572,
    "source": "theorist",
    "label": "Analytical prediction",
    "formula_ref": "docs/theory/predictions.py"

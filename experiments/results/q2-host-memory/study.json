@@ -1,0 +1,770 @@
+{
+ "schema_version": 1,
+ "id": "q2-host-memory",
+ "status": "final",
+ "status_note": null,
+ "title": "Faster main memory in the single desktop",
+ "question": "Do two desktops working together stay ahead if one desktop reads its main memory faster than assumed?",
+ "question_ids": [
+  "Q2"
+ ],
+ "synthetic_hardware": true,
+ "synthetic_note": "All device and network figures are assumed, not measured.",
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "host_memory_GBps",
+   "label": "Main-memory bandwidth of the single desktop",
+   "unit": "GB/s",
+   "definition": "Rate at which its processor reads the layers that do not fit on the graphics card."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  }
+ ],
+ "series": [
+  {
+   "key": "gpu_2_30ms",
+   "label": "2 desktops, 30 ms apart",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The 2 desktop pipeline with 30 ms one-way delay: all layers in GPU memory.",
+   "like": "gpu_2"
+  },
+  {
+   "key": "gpu_2_100ms",
+   "label": "2 desktops, 100 ms apart",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The 2 desktop pipeline with 100 ms one-way delay: all layers in GPU memory.",
+   "like": "gpu_2"
+  },
+  {
+   "key": "single_gpu_hybrid",
+   "label": "1 desktop, GPU prompt + CPU",
+   "role": "baseline",
+   "baseline_id": "B1-hybrid",
+   "definition": "Like CPU overflow, but the prompt is processed on the GPU by streaming the weights."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "70B-class, 38.5 GB weights",
+   "unit": ""
+  },
+  {
+   "label": "Prompt length",
+   "value": 256,
+   "unit": "token"
+  },
+  {
+   "label": "Intervals between output tokens timed",
+   "value": 8,
+   "unit": ""
+  },
+  {
+   "label": "Requests at a time",
+   "value": 1,
+   "unit": ""
+  },
+  {
+   "label": "Uplink / downlink",
+   "value": "100 / 300",
+   "unit": "Mbit/s"
+  }
+ ],
+ "assumptions": [
+  "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+  "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
+  "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens four small devices 30 ms apart exceed the tolerable limit of 30 s.",
+  "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth."
+ ],
+ "limitations": [
+  "No packet loss, TCP behaviour, jitter in delay, device failure or software overhead of a real serving stack.",
+  "No batching, speculative decoding or other serving optimisation.",
+  "The output vocabulary layer, sampling and de-quantization cost nothing; memory reading and arithmetic of an operator are assumed to overlap perfectly.",
+  "A single device that streams weights does not prefetch them while computing. With perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per token, which changes none of the usability verdicts shown here.",
+  "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and the desktop with a small device, up to about 9% faster per token; no usability verdict would change.",
+  "Says nothing about real hardware until device rates are measured.",
+  "Copies over PCIe are not charged against main-memory bandwidth."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed 5 microsecond overhead per operator."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "gpu_2_30ms",
+    "gpu_2_100ms",
+    "single_gpu_hybrid"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-time",
+   "title": "Would faster main memory let one desktop catch up with two? Time per token",
+   "reading": "Lower is better.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "host_memory_GBps"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "gpu_2_30ms",
+    "gpu_2_100ms",
+    "single_gpu_hybrid"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first-token",
+   "title": "Would faster main memory let one desktop catch up with two? First token",
+   "reading": "Lower is better. The single desktop reads the prompt on its graphics card and sends the other layers' weights over PCIe at 20 GB/s, so main memory changes nothing.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "host_memory_GBps"
+  }
+ ],
+ "primary_baseline": "single_gpu_hybrid",
+ "provenance": {
+  "command": "uv run python experiments/run_study.py q2-host-memory",
+  "source_revision": "c5d8f3662f49c2f1818c750ec8ac50d851b8e980",
+  "source_sha256": "dd75231c9e6967e96bcbb1118b39c2a8f2f6d513a50a915cdfab0497070e83a3",
+  "source_dirty": false
+ },
+ "points": [
+  {
+   "series": "single_gpu_hybrid",
+   "x": {
+    "host_memory_GBps": 50
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.39588717140003454,
+     "p50": 0.39588717140003454,
+     "p95": null,
+     "min": 0.39588717140003454,
+     "max": 0.39588717140003454,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.525972227045276,
+     "p50": 2.525972227045276,
+     "p95": null,
+     "min": 2.525972227045276,
+     "max": 2.525972227045276,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3958988194001174,
+     "p50": 0.3958988194001174,
+     "p95": null,
+     "min": 0.3958988194001174,
+     "max": 0.3958988194001174,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3922763520001709,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram50-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram50-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.39588717140003454,
+     "decode_tokens_per_s": 2.525972227045276,
+     "longest_gap_s": 0.3958988194001174,
+     "makespan_s": 5.197070954973676
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "x": {
+    "host_memory_GBps": 80
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.26915173460000646,
+     "p50": 0.26915173460000646,
+     "p95": null,
+     "min": 0.26915173460000646,
+     "max": 0.26915173460000646,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.7153763897755536,
+     "p50": 3.7153763897755536,
+     "p95": null,
+     "min": 3.7153763897755536,
+     "max": 3.7153763897755536,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.269159619400023,
+     "p50": 0.269159619400023,
+     "p95": null,
+     "min": 0.269159619400023,
+     "max": 0.269159619400023,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.26554091520014284,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram80-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram80-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.26915173460000646,
+     "decode_tokens_per_s": 3.7153763897755536,
+     "longest_gap_s": 0.269159619400023,
+     "makespan_s": 4.183187460573452
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "x": {
+    "host_memory_GBps": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2269065889999981,
+     "p50": 0.2269065889999981,
+     "p95": null,
+     "min": 0.2269065889999981,
+     "max": 0.2269065889999981,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.407099874918169,
+     "p50": 4.407099874918169,
+     "p95": null,
+     "min": 4.407099874918169,
+     "max": 4.407099874918169,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22691321940000408,
+     "p50": 0.22691321940000408,
+     "p95": null,
+     "min": 0.22691321940000408,
+     "max": 0.22691321940000408,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960013447,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram100-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram100-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.2269065889999981,
+     "decode_tokens_per_s": 4.407099874918169,
+     "longest_gap_s": 0.22691321940000408,
+     "makespan_s": 3.8452262957733847
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "x": {
+    "host_memory_GBps": 150
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17062092030666287,
+     "p50": 0.17062092030666287,
+     "p95": null,
+     "min": 0.17062092030666287,
+     "max": 0.17062092030666287,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.860945997727978,
+     "p50": 5.860945997727978,
+     "p95": null,
+     "min": 5.860945997727978,
+     "max": 5.860945997727978,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.17062654718666703,
+     "p50": 0.17062654718666703,
+     "p95": null,
+     "min": 0.17062654718666703,
+     "max": 0.17062654718666703,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.16671133866679233,
+    "arithmetic_s": 0.0002987622400069112,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram150-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram150-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.17062092030666287,
+     "decode_tokens_per_s": 5.860945997727978,
+     "longest_gap_s": 0.17062654718666703,
+     "makespan_s": 3.394940946226703
+    }
+   ]
+  },
+  {
+   "series": "gpu_2_30ms",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.5827692671733915,
+     "p50": 1.5827692671733915,
+     "p95": null,
+     "min": 1.5827692671733915,
+     "max": 1.5827692671733915,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16149301160003862,
+     "p50": 0.16149301160003862,
+     "p95": null,
+     "min": 0.16149301160003862,
+     "max": 0.16149301160003862,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.1922184129963975,
+     "p50": 6.1922184129963975,
+     "p95": null,
+     "min": 6.1922184129963975,
+     "max": 6.1922184129963975,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16149587880001848,
+     "p50": 0.16149587880001848,
+     "p95": null,
+     "min": 0.16149587880001848,
+     "max": 0.16149587880001848,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280012213,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999999163645,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999945668e-05,
+    "network_transfer_s": 0.0013110400000004296,
+    "network_latency_s": 0.05999999999999975,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/gpu_2_30ms/two-desktops-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only gpu_2_30ms/two-desktops-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.5827692671733915,
+     "tpot_s": 0.16149301160003862,
+     "decode_tokens_per_s": 6.1922184129963975,
+     "longest_gap_s": 0.16149587880001848,
+     "makespan_s": 2.8747133599737005
+    }
+   ]
+  },
+  {
+   "series": "gpu_2_100ms",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.7227692671733934,
+     "p50": 1.7227692671733934,
+     "p95": null,
+     "min": 1.7227692671733934,
+     "max": 1.7227692671733934,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.30149301160002173,
+     "p50": 0.30149301160002173,
+     "p95": null,
+     "min": 0.30149301160002173,
+     "max": 0.30149301160002173,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.3168264653731296,
+     "p50": 3.3168264653731296,
+     "p95": null,
+     "min": 3.3168264653731296,
+     "max": 3.3168264653731296,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.301495878800055,
+     "p50": 0.301495878800055,
+     "p95": null,
+     "min": 0.301495878800055,
+     "max": 0.301495878800055,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280013748,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998836962,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.16387999998624e-05,
+    "network_transfer_s": 0.0013110400000005407,
+    "network_latency_s": 0.20000000000000012,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q2-host-memory/gpu_2_100ms/two-desktops-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q2-host-memory --only gpu_2_100ms/two-desktops-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.7227692671733934,
+     "tpot_s": 0.30149301160002173,
+     "decode_tokens_per_s": 3.3168264653731296,
+     "longest_gap_s": 0.301495878800055,
+     "makespan_s": 4.134713359973567
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "ttft_s",
+   "x": {
+    "host_memory_GBps": 50
+   },
+   "value": 2.029753868373333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "tpot_s",
+   "x": {
+    "host_memory_GBps": 50
+   },
+   "value": 0.3958871714,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "ttft_s",
+   "x": {
+    "host_memory_GBps": 80
+   },
+   "value": 2.029753868373333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "tpot_s",
+   "x": {
+    "host_memory_GBps": 80
+   },
+   "value": 0.2691517346,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "ttft_s",
+   "x": {
+    "host_memory_GBps": 100
+   },
+   "value": 2.029753868373333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "tpot_s",
+   "x": {
+    "host_memory_GBps": 100
+   },
+   "value": 0.226906589,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "ttft_s",
+   "x": {
+    "host_memory_GBps": 150
+   },
+   "value": 2.029753868373333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "tpot_s",
+   "x": {
+    "host_memory_GBps": 150
+   },
+   "value": 0.17062092030666665,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2_30ms",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 1.5827692671733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2_30ms",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.16149301159999999,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2_100ms",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 1.7227692671733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2_100ms",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.3014930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}
