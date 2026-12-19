@@ -25,7 +25,10 @@ import {
 import {
   againstBaselines,
   chartPoints,
-  colorSlots,
+  limitSentence,
+  readingWithoutLimits,
+  seriesLooks,
+  swapped,
   coordinate,
   hidden,
   judge,
@@ -43,6 +46,7 @@ import {
   typical,
   withOverrides,
   type ChartInfo,
+  type Look,
   type Outcome,
   type Overrides,
   type Point,
@@ -57,7 +61,7 @@ import {
 import {
   BreakdownChart,
   SweepChart,
-  useSeriesColor,
+  SeriesMark,
   VerdictMap,
 } from "./StudyCharts";
 import "./results.css";
@@ -108,8 +112,12 @@ export function Results() {
   const loaded = found.flatMap((r) => (r.data ? [r.data] : []));
   const signature = loaded.map((r) => r.study.id).join("\n");
   const slots = useMemo(
-    () => colorSlots(loaded.map((r) => r.study)),
-    [signature],
+    () =>
+      seriesLooks(
+        loaded.map((r) => r.study),
+        catalog.data?.index?.questions,
+      ),
+    [signature, catalog.data],
   );
   const [overrides, setOverrides] = useState<Overrides>({});
   useEffect(() => {
@@ -298,7 +306,15 @@ function Limits({
   overrides: Overrides;
   onChange: (value: Overrides) => void;
 }) {
+  // What is typed, including text that is no limit. It only takes effect once it is one.
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const changed = Object.keys(overrides).length > 0;
+  const valid = (text: string) => Number(text) > 0 && Number.isFinite(+text);
+  const broken = Object.values(typed).some((text) => !valid(text));
+  const label = (metric: string) =>
+    thresholds
+      .flatMap(({ study }) => study.metrics)
+      .find((m) => m.key === metric)?.label ?? metric;
   return (
     <section className="limits" aria-label="Limits">
       <div className="limits-head">
@@ -317,6 +333,7 @@ function Limits({
               const key = overrideKey(t.id, l.metric);
               const original = (l.max ?? l.min)!;
               const value = overrides[key] ?? original;
+              const text = typed[key] ?? String(value);
               return (
                 <label key={l.metric}>
                   <span title={metric?.definition ?? undefined}>
@@ -328,32 +345,60 @@ function Limits({
                     min="0"
                     step="any"
                     aria-label={`${t.label} ${metric?.label ?? l.metric} limit`}
-                    defaultValue={value}
-                    key={changed ? "own" : "default"}
+                    aria-invalid={!valid(text)}
+                    value={text}
                     onChange={(e) => {
+                      setTyped({ ...typed, [key]: e.target.value });
+                      if (!valid(e.target.value)) return;
                       const next = { ...overrides };
                       const number = Number(e.target.value);
-                      if (number > 0 && number !== original) next[key] = number;
+                      if (number !== original) next[key] = number;
                       else delete next[key];
                       onChange(next);
                     }}
                   />
-                  <span>
-                    {metric?.unit}
-                    {l.metric === "tpot_s" &&
-                      ` (${quantity(1 / value)} tokens/s)`}
-                  </span>
+                  {valid(text) ? (
+                    <span>
+                      {metric?.unit}
+                      {l.metric === "tpot_s" &&
+                        ` (${quantity(1 / value)} tokens/s)`}
+                    </span>
+                  ) : (
+                    <strong className="limit-error" role="alert">
+                      Enter a number above 0. Until then{" "}
+                      {quantity(value, metric?.unit)} still applies.
+                    </strong>
+                  )}
                 </label>
               );
             })}
           </fieldset>
         ))}
       </div>
-      {changed && (
+      {swapped(
+        thresholds.map(({ t }) => t),
+        overrides,
+      ).map((s) => (
+        <p className="limits-changed" role="alert" key={s.strict + s.metric}>
+          <TriangleAlert size={15} /> {s.lax} is now stricter than {s.strict}{" "}
+          for {label(s.metric)}, so a point can be {s.strict.toLowerCase()}{" "}
+          without being {s.lax.toLowerCase()}.
+        </p>
+      ))}
+      {(changed || broken) && (
         <p className="limits-changed" role="status">
-          <TriangleAlert size={15} /> Charts and tables use your limits. The
-          written answers still refer to the original ones.
-          <button onClick={() => onChange({})}>
+          {changed && (
+            <>
+              <TriangleAlert size={15} /> Charts and tables use your limits. The
+              written answers still refer to the original ones.
+            </>
+          )}
+          <button
+            onClick={() => {
+              setTyped({});
+              onChange({});
+            }}
+          >
             <RotateCcw size={14} /> Restore original limits
           </button>
         </p>
@@ -363,7 +408,7 @@ function Limits({
 }
 
 type Shared = {
-  slots: Record<string, number>;
+  slots: Record<string, Look>;
   overrides: Overrides;
   terms: Term[];
 };
@@ -520,7 +565,6 @@ function Figure({
   terms,
 }: { response: StudyResponse; chart: ChartInfo } & Shared) {
   const [selected, setSelected] = useState<Point>();
-  const color = useSeriesColor(slots);
   const points = useMemo(() => chartPoints(study, chart), [study, chart]);
   const thresholds = useMemo(
     () => withOverrides(study.thresholds, overrides),
@@ -534,6 +578,22 @@ function Figure({
       study.variables.some((v) => v.key === chart.y));
   const series = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
+  );
+  const limits = metric && limitSentence(study.thresholds, overrides, metric);
+  const reading = [
+    limits
+      ? readingWithoutLimits(chart.reading ?? "", study.thresholds)
+      : chart.reading,
+    limits,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  // Shares and best loads were counted when the study was made, not on this page.
+  const outdated = study.thresholds.filter(
+    (t) =>
+      t.limits.some((l) => overrides[overrideKey(t.id, l.metric)] != null) &&
+      (metric?.key === "within_" + t.id ||
+        points.some((p) => Object.values(p.x).includes(t.label))),
   );
   const stochastic = points.some((p) => p.stochastic);
   const shares =
@@ -579,9 +639,16 @@ function Figure({
         <h3>
           <Explained text={chart.title} terms={terms} />
         </h3>
-        {chart.reading && (
+        {reading && (
           <p>
-            <Explained text={chart.reading} terms={terms} />
+            <Explained text={reading} terms={terms} />
+          </p>
+        )}
+        {outdated.length > 0 && (
+          <p className="outdated">
+            <TriangleAlert size={14} /> This chart does not follow your limits:
+            its values were worked out with the original{" "}
+            {outdated.map((t) => t.label).join(" and ")} limits.
           </p>
         )}
       </div>
@@ -616,7 +683,7 @@ function Figure({
             <div className="chart-key">
               {series.map((s) => (
                 <span key={s.key} title={s.definition ?? undefined}>
-                  <i className="line" style={{ background: color(s.key) }} />
+                  <SeriesMark series={s.key} slots={slots} line />
                   {s.label}
                   {s.role === "baseline" && <em>baseline</em>}
                   {s.role === "control" && <em>control</em>}
@@ -644,9 +711,7 @@ function Figure({
           <VerdictMap {...props} />
         )}
       </div>
-      {chart.kind !== "breakdown" && metric && (
-        <AtAGlance {...props} color={color} />
-      )}
+      {chart.kind !== "breakdown" && metric && <AtAGlance {...props} />}
       <p className="figure-note">
         {metric?.definition && (
           <>
@@ -722,7 +787,7 @@ function Figure({
       )}
       <details>
         <summary>All values in this chart ({points.length} points)</summary>
-        <ValueTable {...props} color={color} metric={chart.metric} />
+        <ValueTable {...props} metric={chart.metric} />
       </details>
       <details>
         <summary>How this was produced</summary>
@@ -778,13 +843,13 @@ type FigureProps = {
   chart: ChartInfo;
   points: Point[];
   thresholds: Threshold[];
-  color: (key: string) => string;
+  slots: Record<string, Look>;
   onSelect: (point: Point) => void;
   selected?: Point;
 };
 
 /** The chart in numbers: at how many points is each option usable, or ahead? */
-function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
+function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
   const rows = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
@@ -812,7 +877,12 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
         ratios: ratiosOf(key, baseline.key, metric.key),
       }))
       .filter((c) => c.ratios.length > 0)
-      .sort((a, b) => weakest(a.ratios) - weakest(b.ratios));
+      .sort(
+        (a, b) =>
+          Number(b.baseline.key === study.primary_baseline) -
+            Number(a.baseline.key === study.primary_baseline) ||
+          weakest(a.ratios) - weakest(b.ratios),
+      );
   const versus = (
     key: string,
     {
@@ -876,7 +946,10 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
                 {metric.label} against{" "}
                 {baselines.length === 1
                   ? "the baseline"
-                  : "the strongest baseline"}
+                  : baselines.some((b) => b.key === study.primary_baseline) &&
+                      points.some((p) => p.series === study.primary_baseline)
+                    ? "the main baseline"
+                    : "the strongest baseline"}
                 <small>
                   Within {sameWithin * 100}% counts as about the same
                 </small>
@@ -891,7 +964,7 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
             return (
               <tr key={s.key}>
                 <th scope="row">
-                  <i className="swatch" style={{ background: color(s.key) }} />
+                  <SeriesMark series={s.key} slots={slots} />
                   {s.label}
                 </th>
                 {checked.map((t) => {
@@ -970,7 +1043,7 @@ function ValueTable({
   study,
   points,
   thresholds,
-  color,
+  slots,
   metric,
   selected,
   onSelect,
@@ -1030,10 +1103,7 @@ function ValueTable({
             return (
               <tr key={i} className={p === selected ? "selected" : ""}>
                 <td>
-                  <i
-                    className="swatch"
-                    style={{ background: color(p.series) }}
-                  />
+                  <SeriesMark series={p.series} slots={slots} />
                   {info?.label ?? p.series}
                 </td>
                 {variables.map((v) => (

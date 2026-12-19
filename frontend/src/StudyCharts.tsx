@@ -18,6 +18,7 @@ import {
   shareOfRuns,
   typical,
   type ChartInfo,
+  type Look,
   type Point,
   type Study,
   type Threshold,
@@ -30,13 +31,47 @@ export type ChartProps = {
   chart: ChartInfo;
   points: Point[];
   thresholds: Threshold[];
-  slots: Record<string, number>;
+  slots: Record<string, Look>;
   selected?: Point;
   onSelect: (point: Point) => void;
 };
-export function useSeriesColor(slots: Record<string, number>) {
+export function useSeriesColor(slots: Record<string, Look>) {
   const { theme } = useTheme();
-  return (key: string) => seriesColors[theme][(slots[key] ?? 0) % 8];
+  return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
+}
+const dashes = ["solid", [16, 5], [5, 4]];
+const symbols = ["circle", "diamond", "triangle"];
+/** The CSS background of a line or box in the pattern of its series. */
+export const pattern = (color: string, variant = 0) =>
+  variant === 0
+    ? color
+    : `repeating-linear-gradient(90deg, ${color} 0 ${variant === 1 ? 8 : 4}px, transparent ${variant === 1 ? 8 : 4}px ${variant === 1 ? 11 : 7}px)`;
+/** The mark that stands for a series in legends and tables. */
+export function SeriesMark({
+  series,
+  slots,
+  line = false,
+}: {
+  series: string;
+  slots: Record<string, Look>;
+  line?: boolean;
+}) {
+  const color = useSeriesColor(slots)(series);
+  const variant = slots[series]?.variant ?? 0;
+  return (
+    <i
+      className={line ? "line" : "swatch"}
+      style={
+        line || variant === 0
+          ? { background: pattern(color, variant) }
+          : variant === 1
+            ? { border: `3px solid ${color}` }
+            : {
+                background: `repeating-linear-gradient(0deg, ${color} 0 2px, transparent 2px 4px)`,
+              }
+      }
+    />
+  );
 }
 function useNarrow() {
   const query = "(max-width: 700px)";
@@ -79,6 +114,7 @@ export function SweepChart({
 }: ChartProps) {
   const { theme } = useTheme();
   const color = useSeriesColor(slots);
+  const variant = (key: string) => slots[key]?.variant ?? 0;
   const narrow = useNarrow();
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
   const variable = study.variables.find((v) => v.key === chart.x)!;
@@ -116,7 +152,7 @@ export function SweepChart({
       load?: string | null,
     ) =>
       (rows[String(at(x))] ??= []).push(
-        `<span style="display:inline-block;width:12px;height:3px;vertical-align:middle;background:${color(key)}"></span> <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
+        `<span style="display:inline-block;width:22px;height:3px;vertical-align:middle;background:${pattern(color(key), variant(key))}"></span> <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
       );
     for (const key of keys) {
       const own = points.filter((p) => p.series === key);
@@ -137,7 +173,11 @@ export function SweepChart({
             name: name(key),
             type: "line",
             showSymbol: false,
-            lineStyle: { width: 2, color: color(key) },
+            lineStyle: {
+              width: 2,
+              color: color(key),
+              type: dashes[variant(key)],
+            },
             itemStyle: { color: color(key) },
             data: xs.map((x) => ({ value: [at(x), value], point: flat })),
             triggerLineEvent: true,
@@ -176,9 +216,13 @@ export function SweepChart({
             ? { type: "bar", barMaxWidth: 44, barMinHeight: 1 }
             : {
                 type: "line",
-                symbol: "circle",
+                symbol: symbols[variant(key)],
                 symbolOffset: [shift, 0],
-                lineStyle: { width: separate ? 0 : 2, color: color(key) },
+                lineStyle: {
+                  width: separate ? 0 : 2,
+                  color: color(key),
+                  type: dashes[variant(key)],
+                },
               }),
           z: 4,
           data: visible.map((p) => {
@@ -207,9 +251,14 @@ export function SweepChart({
                   },
               itemStyle: bars
                 ? {
-                    color: color(key),
-                    borderColor: p === selected ? palette.text : surface,
-                    borderWidth: p === selected ? 2 : 1,
+                    color: variant(key) ? surface : color(key),
+                    borderColor:
+                      p === selected
+                        ? palette.text
+                        : variant(key)
+                          ? color(key)
+                          : surface,
+                    borderWidth: p === selected || variant(key) ? 3 : 1,
                     borderRadius: [4, 4, 0, 0],
                   }
                 : few

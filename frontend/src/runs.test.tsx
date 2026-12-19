@@ -120,6 +120,8 @@ describe("comparing runs", () => {
     });
     show(<Compare />, [slow, fast], "/compare?runs=slow,fast");
     expect(await screen.findByText("2× faster (better)")).toBeVisible();
+    // These two do not say how long their prompts were.
+    expect(screen.getByText("The loads may differ.")).toBeVisible();
     const row = (name: RegExp) =>
       within(screen.getByRole("row", { name })).getAllByRole("cell");
     expect(row(/^Delay/).map((c) => c.textContent)).toEqual(["20 ms", "5 ms"]);
@@ -132,6 +134,41 @@ describe("comparing runs", () => {
     expect(await screen.findByText("Nothing to compare")).toBeVisible();
     expect(screen.queryByText(/All listed settings are the same/)).toBeNull();
   });
+  it.each([
+    ["Prompt tokens per sequence", [64, 64], [1024, 1024], "", /64 prompt/],
+    ["Model weights", 38.5e9, 3.93e9, "byte", /38.5 GB model/],
+    ["Sequences batched in one request", [1, 1], [8, 8], "", /batch of 8/],
+  ])(
+    "calls nothing better if %s differs",
+    async (label, one, two, unit, text) => {
+      const load = (value: unknown) =>
+        [
+          { label: "Prompt tokens per sequence", value: [64, 64], unit: "" },
+          { label: "Tokens generated per sequence", value: [9, 9], unit: "" },
+          { label, value, unit },
+        ].reverse() as Detail["setup"];
+      const slow = {
+        ...detail("a").tokens!,
+        ttft_s: { n: 1, p50: 60, max: 60 },
+      };
+      show(
+        <Compare />,
+        [
+          detail("a", { setup: load(one) }),
+          detail("b", { setup: load(two), tokens: slow }),
+        ],
+        "/compare?runs=a,b",
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+      expect(
+        screen.getByText("15× slower, with a different load"),
+      ).toBeVisible();
+      expect(screen.queryByText(/\((worse|better)\)/)).toBeNull();
+      expect(
+        screen.getAllByRole("row", { name: new RegExp("^" + label) }),
+      ).not.toHaveLength(0);
+    },
+  );
   it("warns when the loads differ and never invents a missing value", async () => {
     const a = detail("a"),
       b = detail("b", { tokens: null });

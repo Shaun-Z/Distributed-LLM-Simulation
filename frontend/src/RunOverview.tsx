@@ -16,7 +16,7 @@ import {
 } from "./study";
 import { Card, ErrorBox, JsonView, TermTip, VerdictMark } from "./ui";
 import { bytes, fact, number } from "./format";
-import { loadOf, loadText } from "./runs";
+import { loadOf } from "./runs";
 import { useTheme } from "./theme";
 
 /** Below this many requests a percentile is one of the slowest requests, not a tail. */
@@ -116,7 +116,7 @@ export function RunOverview({
       {!ok && <FailureCard d={d} onTrace={onTrace} />}
       <Card
         title={d.tokens ? "How fast are the tokens?" : "How long did it take?"}
-        subtitle={`Load: ${loadText(loadOf(d))}.`}
+        subtitle={`Load: ${loadOf(d).text}.`}
         className="answer-card"
       >
         <div className="figures">

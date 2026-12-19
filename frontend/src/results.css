@@ -227,6 +227,22 @@
   margin-top: 14px;
   font-size: 13px;
 }
+.limits input[aria-invalid="true"] {
+  border-color: var(--viz-startup);
+}
+.limits .limit-error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.figure-head .outdated {
+  color: var(--fg);
+}
+.figure-head .outdated svg {
+  display: inline;
+  vertical-align: -2px;
+  color: var(--viz-startup);
+}
 .question {
   margin-top: 40px;
   scroll-margin-top: 80px;
@@ -318,7 +334,7 @@
   margin-left: auto;
 }
 .chart-key .line {
-  width: 20px;
+  width: 24px;
   height: 3px;
   border-radius: 2px;
 }

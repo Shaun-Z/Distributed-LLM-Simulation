@@ -1,6 +1,6 @@
-import type { Detail, Place, Run, Tokens } from "./types";
+import type { Detail, Place, Run } from "./types";
 import { coordinate } from "./study";
-import { number } from "./format";
+import { fact, number } from "./format";
 
 export const placeText = (place: Place) =>
   [
@@ -21,26 +21,63 @@ export const runName = (run: {
     ? `${run.study.series}: ${placeText(run.study)}`
     : run.label;
 
-export type Load = { requests: number; tokens: number | null };
-export function loadOf(run: {
-  metrics?: Run["metrics"];
-  summary?: Detail["summary"];
-  tokens?: Tokens | null;
-}): Load | null {
-  const m = run.metrics ?? run.summary?.metrics ?? {};
-  if (m.completed_requests === undefined) return null;
-  return {
-    requests:
-      m.completed_requests +
-      (m.unfinished_requests ?? 0) +
-      Number(m.not_arrived_requests ?? 0),
-    tokens: run.tokens?.delivered_tokens ?? null,
-  };
-}
 const plural = (n: number, word: string) =>
   `${number(n)} ${word}${n === 1 ? "" : "s"}`;
-export const loadText = (load: Load | null) =>
-  load
-    ? plural(load.requests, "request") +
-      (load.tokens !== null ? `, ${plural(load.tokens, "token")}` : "")
-    : "Not recorded";
+/** Requests a run was given, whether or not it finished them. */
+function requests(m: Run["metrics"] = {}): number | null {
+  if (m.completed_requests === undefined) return null;
+  return (
+    m.completed_requests +
+    (m.unfinished_requests ?? 0) +
+    Number(m.not_arrived_requests ?? 0)
+  );
+}
+/** What the list of runs knows of a load: not the prompts and not the model. */
+export const shortLoad = (run: Run) => {
+  const asked = requests(run.metrics);
+  const tokens = run.tokens?.delivered_tokens;
+  return asked === null
+    ? "Not recorded"
+    : plural(asked, "request") +
+        (tokens != null ? `, ${plural(tokens, "output token")}` : "");
+};
+/**
+ * The work a run had to do, in words. Times of two runs are comparable only if these agree.
+ * "partly" tells that the files do not say how long the prompts were.
+ */
+export function loadOf(run: Detail): { text: string; partly: boolean } {
+  const asked = requests(run.summary.metrics);
+  if (asked === null) return { text: "Not recorded", partly: true };
+  const known = (label: string) => {
+    const found = run.setup?.find((f) => f.label === label);
+    return found && fact(found.value, found.unit);
+  };
+  const [prompt, output, batch, weights] = [
+    "Prompt tokens per sequence",
+    "Tokens generated per sequence",
+    "Sequences batched in one request",
+    "Model weights",
+  ].map(known);
+  if (!run.tokens && !output) {
+    const work = [known("Workload"), known("Arithmetic in the workload")];
+    return {
+      text: [plural(asked, "request"), ...work].filter(Boolean).join(", "),
+      partly: !run.setup,
+    };
+  }
+  return {
+    text: [
+      batch && batch !== "1"
+        ? `${number(asked)} ${asked === 1 ? "batch" : "batches"} of ${batch} requests`
+        : plural(asked, "request"),
+      prompt ? `${prompt} prompt tokens` : "prompt length not recorded",
+      output
+        ? `${output} output tokens`
+        : plural(run.tokens!.delivered_tokens, "output token"),
+      weights && `${weights} model`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    partly: !prompt,
+  };
+}

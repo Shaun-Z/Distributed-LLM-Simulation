@@ -312,6 +312,36 @@ describe("results page", () => {
     );
     expect(screen.getByLabelText("Interactive TPOT limit")).toHaveValue(0.2);
   });
+  it("keeps the last limit while the field holds none", async () => {
+    show(catalog(), study());
+    const input = await screen.findByLabelText("Interactive TPOT limit");
+    const type = (value: string) =>
+      fireEvent.change(input, { target: { value } });
+    type("0.5");
+    type("");
+    expect(input).toHaveValue(null);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a number above 0. Until then 500 ms still applies.",
+    );
+    expect(
+      screen.getByText(/Interactive needs at most 500 ms \(your limit\)/),
+    ).toBeVisible();
+    type("0.15");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input).toHaveValue(0.15);
+  });
+  it("says which charts cannot follow the reader's limits", async () => {
+    const response = study();
+    for (const p of response.study.points)
+      p.x = { latency_ms: p.x.latency_ms, rate: "Interactive" };
+    show(catalog(), response);
+    const input = await screen.findByLabelText("Interactive TPOT limit");
+    expect(screen.queryByText(/does not follow your limits/)).toBeNull();
+    fireEvent.change(input, { target: { value: "0.5" } });
+    expect(screen.getByText(/does not follow your limits/)).toHaveTextContent(
+      "original Interactive limits",
+    );
+  });
   it("marks example data and its contradictions", async () => {
     const response = study();
     response.study.status = "example";

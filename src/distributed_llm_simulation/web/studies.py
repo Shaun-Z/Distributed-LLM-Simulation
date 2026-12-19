@@ -44,7 +44,8 @@ class SeriesInfo(Entry):
     label: str
     role: Literal["candidate", "baseline", "control", "reference"]
     baseline_id: str | None = None
-    # Key of a series in any study that stands for the same devices and gets the same color.
+    # Key of a series in any study that stands for the same devices and gets the same color;
+    # inside one chart the two differ by the pattern of their lines.
     like: str | None = None
     definition: str | None = None
 
@@ -153,6 +154,8 @@ class Study(Entry):
     variables: list[Variable]
     metrics: list[Metric]
     series: list[SeriesInfo]
+    # The baseline that every chart of this study compares with first.
+    primary_baseline: str | None = None
     thresholds: list[Threshold] = Field(default_factory=list)
     threshold_statistic: str = "p95"
     fixed: list[Fact] = Field(default_factory=list)
@@ -281,6 +284,9 @@ def check_references(study):
             need("variable", key, variables, where)
         for key in chart.series or ():
             need("series", key, series, where)
+    if study.primary_baseline is not None:
+        baselines = {s.key for s in study.series if s.role == "baseline"}
+        need("baseline", study.primary_baseline, baselines, "The primary baseline")
     for threshold in study.thresholds:
         for limit in threshold.limits:
             need("metric", limit.metric, metrics, f"Threshold '{threshold.id}'")

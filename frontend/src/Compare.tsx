@@ -15,7 +15,7 @@ import {
 } from "./ui";
 import { bytes, delta, fact, number } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
-import { loadOf, loadText, runName } from "./runs";
+import { loadOf, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
 import { OverlayChart } from "./Charts";
 
@@ -88,7 +88,18 @@ const rows: Row[] = [
   },
 ];
 
-function Change({ row, d, base }: { row: Row; d: Detail; base?: Detail }) {
+function Change({
+  row,
+  d,
+  base,
+  comparable,
+}: {
+  row: Row;
+  d: Detail;
+  base?: Detail;
+  /** Whether both runs had the same work to do. */
+  comparable: boolean;
+}) {
   if (d.id === base?.id) return <small>Baseline</small>;
   const [value, from] = [row.value(d), base && row.value(base)];
   if (value == null || from == null) return <small>Cannot compare</small>;
@@ -96,6 +107,8 @@ function Change({ row, d, base }: { row: Row; d: Detail; base?: Detail }) {
     return <small className="change">{delta(value, from)}</small>;
   const ratio = row.better === "lower" ? from / value : value / from;
   const text = ratioText(ratio, row.unit);
+  if (!comparable)
+    return <small className="change">{text}, with a different load</small>;
   const state = (["worse", "same", "better"] as const)[standing(ratio) + 1];
   const Icon =
     state === "same"
@@ -131,8 +144,10 @@ export function Compare() {
   // The chosen baseline may be a run that is no longer stored.
   const base = data.find((d) => d.id === baseline) ?? data[0];
   const shown = rows.filter((r) => data.some((d) => r.value(d) != null));
-  const loads = data.map((d) => loadText(loadOf(d)));
+  const loads = data.map((d) => loadOf(d).text);
   const unlike = new Set(loads).size > 1;
+  const partly = data.filter((d) => loadOf(d).partly);
+  const baseLoad = base && loadOf(base).text;
   const assumed = data.filter((d) => d.manifest.synthetic_hardware).length;
   const random = data.filter((d) => d.manifest.model_level === "D").length;
   const unfinished = data.filter((d) => d.summary.status !== "SUCCESS").length;
@@ -185,9 +200,20 @@ export function Compare() {
               <p role="alert">
                 <TriangleAlert size={15} />
                 <span>
-                  <strong>The runs carry different loads</strong> (
-                  {[...new Set(loads)].join(" against ")}), so a better time may
-                  only mean less work.
+                  <strong>The runs carry different loads:</strong>{" "}
+                  {[...new Set(loads)].join(" against ")}. A shorter time may
+                  only mean less work, so nothing is called better or worse
+                  between them.
+                </span>
+              </p>
+            )}
+            {!unlike && partly.length > 0 && (
+              <p>
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>The loads may differ.</strong> The stored files of{" "}
+                  {partly.map(runName).join(", ")} do not say everything about
+                  the load, such as the prompt length.
                 </span>
               </p>
             )}
@@ -261,7 +287,12 @@ export function Compare() {
                         <td key={d.id}>
                           <strong>{r.format(r.value(d))}</strong>
                           {r.note?.(d) && <small>{r.note(d)}</small>}
-                          <Change row={r} d={d} base={base} />
+                          <Change
+                            row={r}
+                            d={d}
+                            base={base}
+                            comparable={loads[data.indexOf(d)] === baseLoad}
+                          />
                         </td>
                       ))}
                     </tr>

@@ -27,7 +27,7 @@ import {
   TermTip,
 } from "./ui";
 import { quantity } from "./study";
-import { loadOf, loadText, placeText } from "./runs";
+import { placeText, shortLoad } from "./runs";
 
 type Group = { key: string; title: string; study: boolean; runs: Run[] };
 /** Runs of one study belong together; runs started here stay in view on their own. */
@@ -170,7 +170,7 @@ export function Experiments() {
       )}
       <Card
         title="All runs"
-        subtitle="Select two to four runs to compare them. Times are only comparable between runs with the same load."
+        subtitle="Select two to four runs to compare them. Times are only comparable between runs with the same load; a run or a comparison also shows its prompt length and model size."
         actions={
           <button
             className="icon-button"
@@ -339,7 +339,7 @@ function RunGroup({
   const [toggled, setToggled] = useState<boolean | null>(null);
   const [limit, setLimit] = useState(pageSize);
   const open = toggled ?? expanded;
-  const loads = new Set(group.runs.map((r) => loadText(loadOf(r))));
+  const loads = new Set(group.runs.map((r) => shortLoad(r)));
   const unfinished = group.runs.filter((r) => r.status !== "SUCCESS").length;
   const tokens = group.runs.some((r) => r.tokens);
   return (
@@ -474,7 +474,7 @@ function RunRow({
       <td>
         <Status value={r.status} />
       </td>
-      <td>{loadText(loadOf(r))}</td>
+      <td>{shortLoad(r)}</td>
       {tokens && (
         <>
           {time("ttft_s")}

@@ -1,5 +1,6 @@
 import json
 import math
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,7 +8,12 @@ from fastapi.testclient import TestClient
 from distributed_llm_simulation import SimulationConfig, load_hardware
 from distributed_llm_simulation.application import run_experiment
 from distributed_llm_simulation.web.app import create_app
-from distributed_llm_simulation.web.describe import setup_facts, time_split, token_summary
+from distributed_llm_simulation.web.describe import (
+    sequence_load,
+    setup_facts,
+    time_split,
+    token_summary,
+)
 from distributed_llm_simulation.workloads import TransformerConfig, TransformerWorkloadBuilder
 
 RUN_DIR = "studies/latency/pipeline/seed0"
@@ -73,6 +79,21 @@ def test_setup_describes_only_what_was_used(client):
     assert setup["Memory bandwidth of each device"] == [600e9, 600e9]
     assert setup["Requests"] == 1 and setup["Seed"] == 7 and setup["Scheduler"] == "fifo"
     assert setup["Tokens generated per sequence"] == [4, 4]
+    model = TransformerConfig(decode_steps=3)
+    assert setup["Prompt tokens per sequence"] == [model.prompt_length] * 2
+    assert setup["Model weights"] > 0
+
+
+@pytest.mark.parametrize("batch, prompt", [(1, 64), (3, 64), (1, 100)])
+def test_the_prompt_length_does_not_depend_on_the_batch(batch, prompt):
+    config = TransformerConfig(decode_steps=1, batch=batch, prompt_length=prompt)
+    workload, _ = TransformerWorkloadBuilder(config).build(stages=(("gpu0",),), pools=(("hbm0",),))
+    weights, prompts = sequence_load(workload.model_dump(mode="json")["tensors"])
+    assert prompts == [prompt, prompt] and weights > 0
+    # Without a second step nothing tells the size of one token.
+    config = replace(config, decode_steps=0)
+    workload, _ = TransformerWorkloadBuilder(config).build(stages=(("gpu0",),), pools=(("hbm0",),))
+    assert sequence_load(workload.model_dump(mode="json")["tensors"])[1] is None
 
 
 @pytest.mark.parametrize(

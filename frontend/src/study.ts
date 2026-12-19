@@ -91,6 +91,7 @@ export type Study = {
   variables: Variable[];
   metrics: Metric[];
   series: SeriesInfo[];
+  primary_baseline?: string | null;
   thresholds: Threshold[];
   threshold_statistic: string;
   fixed: { label: string; value: string | number; unit?: string | null }[];
@@ -158,7 +159,11 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
     ? "any"
     : typeof value === "string"
       ? value
-      : quantity(value, unit);
+      : unit === "s"
+        ? quantity(value, unit)
+        : // What was set is shown as it was set, not rounded like a result.
+          value.toLocaleString("en", { maximumSignificantDigits: 6 }) +
+          (unit ? " " + unit : "");
 
 /** The middle of the runs; a deterministic point has one value, stored as p50 or mean. */
 export function typical(point: Point, metric: string): number | null {
@@ -352,6 +357,53 @@ export function withOverrides(
   }));
 }
 
+/** What the limits ask of one metric, in words that follow the reader's own limits. */
+export function limitSentence(
+  original: Threshold[],
+  overrides: Overrides,
+  metric: Metric,
+): string | null {
+  const parts = withOverrides(original, overrides).flatMap((t) =>
+    t.limits
+      .filter((l) => l.metric === metric.key)
+      .map((l) => {
+        const own = overrides[overrideKey(t.id, l.metric)] !== undefined;
+        return `${t.label} needs at ${l.max != null ? "most" : "least"} ${quantity(l.max ?? l.min, metric.unit)}${own ? " (your limit)" : ""}`;
+      }),
+  );
+  return parts.length ? parts.join(", ") + "." : null;
+}
+/** The author's reading hints, without sentences that repeat limits the reader can change. */
+export const readingWithoutLimits = (
+  reading: string,
+  thresholds: Threshold[],
+) =>
+  reading
+    .split(/(?<=\.)\s+/)
+    .filter((sentence) => !thresholds.some((t) => sentence.includes(t.label)))
+    .join(" ");
+/** Metrics for which a later, laxer set of limits has become stricter than an earlier one. */
+export function swapped(original: Threshold[], overrides: Overrides) {
+  const now = withOverrides(original, overrides);
+  const found: { strict: string; lax: string; metric: string }[] = [];
+  original.forEach((a, i) =>
+    original.slice(i + 1).forEach((b, k) =>
+      a.limits.forEach((l, n) => {
+        const m = b.limits.findIndex((other) => other.metric === l.metric);
+        if (m < 0 || (l.max == null) !== (b.limits[m].max == null)) return;
+        const apart = (x: Limit, y: Limit) =>
+          x.max != null ? y.max! - x.max : x.min! - y.min!;
+        if (
+          apart(l, b.limits[m]) >= 0 &&
+          apart(now[i].limits[n], now[i + 1 + k].limits[m]) < 0
+        )
+          found.push({ strict: a.label, lax: b.label, metric: l.metric });
+      }),
+    ),
+  );
+  return found;
+}
+
 /** A variable the point does not name has no effect on it, so it fits any value. */
 export const fits = (x: Coordinate, where: Coordinate) =>
   Object.entries(where).every(([k, v]) => x[k] === undefined || x[k] === v);
@@ -416,7 +468,12 @@ export function againstBaselines(
         ? [{ ratio: Math.min(...ratios), ratios, baseline }]
         : [];
     })
-    .sort((a, b) => a.ratio - b.ratio);
+    .sort(
+      (a, b) =>
+        Number(b.baseline.key === study.primary_baseline) -
+          Number(a.baseline.key === study.primary_baseline) ||
+        a.ratio - b.ratio,
+    );
 }
 const covers = (x: Coordinate, other: Coordinate) =>
   Object.keys(other).every((key) => x[key] !== undefined);
@@ -557,54 +614,115 @@ export function loadBehind(point: Point): string | null {
   );
   return texts.size === 1 ? [...texts][0] : null;
 }
+export type Look = { slot: number; variant: number };
+/** How many patterns of one color can be told apart. */
+const patterns = 3;
 /**
- * One color per series key over the whole page, whatever a chart or filter shows. With more
- * series than colors some share one, but never two that appear in the same chart.
+ * One color per series over the whole page, whatever a chart or filter shows. Series that
+ * are "like" another one take its color; inside one chart they differ by their pattern.
+ * Different devices never share a color in one chart, and only share one within a question
+ * or among the charts shown first if there are more of them than colors.
  */
-export function colorSlots(studies: Study[]): Record<string, number> {
-  const charts = studies.flatMap((study) =>
-    study.charts?.length
-      ? study.charts.map((c) => c.series ?? study.series.map((s) => s.key))
-      : [study.series.map((s) => s.key)],
+export function seriesLooks(
+  studies: Study[],
+  questions: Question[] = [],
+): Record<string, Look> {
+  const keysOf = (study: Study, id?: string | null) =>
+    (study.charts?.length ? study.charts : [{ id: null, series: null }])
+      .filter((c) => !id || c.id === id)
+      .map((c) => c.series ?? study.series.map((s) => s.key));
+  const charts = studies.flatMap((study) => keysOf(study));
+  const shown = (evidence: Question["evidence"]) =>
+    evidence.flatMap((e) => {
+      const study = studies.find((s) => s.id === e.study);
+      return study ? keysOf(study, e.chart).flat() : [];
+    });
+  const main = questions.flatMap((q) =>
+    shown(q.evidence.filter((e) => e.main)),
   );
-  // "like" names the same devices in another study, unless one chart shows both.
-  const same = new Map<string, string>();
-  for (const { key, like } of studies.flatMap((s) => s.series))
-    if (like && like !== key) same.set(key, like);
-  const named = (key: string) => same.get(key) ?? key;
-  for (const chart of charts)
-    for (const key of chart)
-      if (chart.some((other) => other !== key && named(other) === named(key)))
-        same.delete(key);
-  const together = new Map<string, Set<string>>();
-  for (const { key } of studies.flatMap((s) => s.series))
-    if (!together.has(named(key))) together.set(named(key), new Set());
-  for (const chart of charts)
-    for (const key of chart)
-      for (const other of chart)
-        if (other !== key) together.get(named(key))?.add(named(other));
-  const count = seriesColors.dark.length;
-  const slots: Record<string, number> = {};
-  const uses = Array<number>(count).fill(0);
-  const keys = [...together.keys()];
-  // With enough colors the order of the files decides; otherwise the most constrained first.
-  if (keys.length > count)
-    keys.sort((a, b) => together.get(b)!.size - together.get(a)!.size);
-  for (const key of keys) {
-    const near = [...together.get(key)!].map((k) => slots[k]);
-    const clashes = (slot: number) => near.filter((s) => s === slot).length;
-    let best = 0;
-    for (let slot = 1; slot < count; slot++)
-      if (
-        clashes(slot) < clashes(best) ||
-        (clashes(slot) === clashes(best) && uses[slot] < uses[best])
-      )
-        best = slot;
-    slots[key] = best;
-    uses[best]++;
+
+  const like = new Map<string, string>();
+  for (const { key, like: other } of studies.flatMap((s) => s.series))
+    if (other && other !== key) like.set(key, other);
+  const named = (key: string) => {
+    const seen = new Set([key]);
+    for (
+      let next = like.get(key);
+      next && !seen.has(next);
+      next = like.get(key)
+    )
+      seen.add((key = next));
+    return key;
+  };
+  const all = [...new Set(studies.flatMap((s) => s.series.map((x) => x.key)))];
+  // Patterns: the series that others are like stays plain.
+  const variant = new Map<string, number>();
+  for (const key of [...all].sort(
+    (a, b) => Number(like.has(a)) - Number(like.has(b)),
+  )) {
+    const taken = charts
+      .filter((chart) => chart.includes(key))
+      .flat()
+      .filter((other) => other !== key && named(other) === named(key))
+      .map((other) => variant.get(other));
+    let free = 0;
+    while (taken.includes(free)) free++;
+    if (free >= patterns) {
+      like.delete(key);
+      free = 0;
+    }
+    variant.set(key, free);
   }
-  for (const key of same.keys()) slots[key] = slots[named(key)];
-  return slots;
+
+  const names = [...new Set(all.map(named))];
+  const beside = (groups: string[][]) => {
+    const found = new Map(names.map((n) => [n, new Set<string>()]));
+    for (const group of groups.map((g) => [...new Set(g.map(named))]))
+      for (const a of group)
+        for (const b of group) if (a !== b) found.get(a)?.add(b);
+    return found;
+  };
+  // Most important first: the same chart, the charts shown first, the same question.
+  const near = [
+    beside(charts),
+    beside([main]),
+    beside(questions.map((q) => shown(q.evidence))),
+  ];
+  const count = seriesColors.dark.length;
+  const slots = new Map<string, number>();
+  const uses = Array<number>(count).fill(0);
+  // With enough colors the order of the files decides; otherwise the most constrained first.
+  const weight = (name: string) =>
+    (main.some((key) => named(key) === name) ? 1000 : 0) +
+    near.reduce((sum, n) => sum + n.get(name)!.size, 0);
+  const sorted =
+    names.length > count
+      ? [...names].sort((a, b) => weight(b) - weight(a))
+      : names;
+  for (const name of sorted) {
+    const cost = (slot: number) => [
+      ...near.map(
+        (n) => [...n.get(name)!].filter((k) => slots.get(k) === slot).length,
+      ),
+      uses[slot],
+    ];
+    let best = 0;
+    for (let slot = 1; slot < count; slot++) {
+      const [a, b] = [cost(slot), cost(best)];
+      const i = a.findIndex((v, k) => v !== b[k]);
+      if (i >= 0 && a[i] < b[i]) best = slot;
+    }
+    slots.set(name, best);
+    // If a color must serve twice, take it from what the reader meets least.
+    uses[best] +=
+      1 + charts.filter((c) => c.some((k) => named(k) === name)).length;
+  }
+  return Object.fromEntries(
+    all.map((key) => [
+      key,
+      { slot: slots.get(named(key))!, variant: variant.get(key)! },
+    ]),
+  );
 }
 
 /** Groups of series whose values agree everywhere, so that one line hides the others. */

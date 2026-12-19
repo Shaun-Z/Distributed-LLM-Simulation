@@ -35,6 +35,22 @@ def spread(values):
     return [min(values), max(values)] if values else None
 
 
+def sequence_load(tensors):
+    """Weights of the model and prompt length, as the Transformer builder names them.
+
+    The first step reads the whole prompt and the second one token, for the same batch, so
+    the sizes of their inputs give the prompt length without knowing the model.
+    """
+    sizes = {t["id"]: t["storage_bytes"] for t in tensors}
+    weights = sum(size for name, size in sizes.items() if name.startswith("weights/"))
+    prompts = []
+    for name, size in sizes.items():
+        one = sizes.get(name.replace("/step0/", "/step1/"))
+        if name.endswith("/step0/input") and one and size % one == 0:
+            prompts.append(size // one)
+    return weights or None, spread(prompts)
+
+
 def setup_facts(hardware, workload, placement, config):
     """What was simulated, as labelled values that can be compared between runs.
 
@@ -106,6 +122,11 @@ def setup_facts(hardware, workload, placement, config):
         next((int(n[6:]) for n, _ in r.get("markers", ()) if n.startswith("batch_")), 1)
         for r in workload["requests"]
     ]
+    weights, prompts = sequence_load(workload.get("tensors", ()))
+    if weights:
+        facts.append(("Model weights", weights, "byte"))
+    if prompts:
+        facts.append(("Prompt tokens per sequence", prompts, ""))
     if any(tokens):
         facts.append(("Tokens generated per sequence", spread(tokens), ""))
         facts.append(("Sequences batched in one request", spread(batches), ""))

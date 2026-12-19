@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   againstBaselines,
   chartPoints,
-  colorSlots,
+  coordinate,
   hidden,
   loadBehind,
   judge,
@@ -10,15 +10,20 @@ import {
   partColor,
   predictionGap,
   quantity,
+  limitSentence,
   logTicks,
   rangeText,
+  readingWithoutLimits,
+  seriesLooks,
   shareOfRuns,
   ratioText,
   standing,
   standingText,
+  swapped,
   shareInterval,
   withOverrides,
   type Point,
+  type Question,
   type Study,
 } from "./study";
 
@@ -259,7 +264,10 @@ describe("points on a chart", () => {
   });
   it("gives one color to a series across studies", () => {
     const other = { ...study, series: [...study.series].reverse() } as Study;
-    expect(colorSlots([study, other])).toEqual({ pipeline: 0, single: 1 });
+    expect(seriesLooks([study, other])).toEqual({
+      pipeline: { slot: 0, variant: 0 },
+      single: { slot: 1, variant: 0 },
+    });
   });
   it("never shares a color inside one chart, even with many series", () => {
     const groups = [
@@ -267,7 +275,7 @@ describe("points on a chart", () => {
       ["a", "g", "h", "i", "j"],
       ["a", "k", "l", "b", "j"],
     ];
-    const slots = colorSlots(
+    const looks = seriesLooks(
       groups.map(
         (keys) =>
           ({
@@ -277,7 +285,7 @@ describe("points on a chart", () => {
       ),
     );
     for (const keys of groups)
-      expect(new Set(keys.map((k) => slots[k])).size).toBe(keys.length);
+      expect(new Set(keys.map((k) => looks[k].slot)).size).toBe(keys.length);
   });
 });
 
@@ -345,17 +353,106 @@ describe("number wording", () => {
     ).toBeNull();
     expect(quantity(0.505, "share")).toBe("50.5%");
   });
-  it("gives the same devices one color across studies, never within a chart", () => {
+  it("gives the same devices one color, and a pattern inside one chart", () => {
     const study = (id: string, series: object[]) =>
       ({ id, series, charts: [] }) as unknown as Study;
-    const slots = colorSlots([
+    const looks = seriesLooks([
       study("a", [{ key: "four" }, { key: "two" }]),
       study("b", [{ key: "share_two", like: "two" }, { key: "x" }]),
-      study("c", [{ key: "four" }, { key: "steady", like: "four" }]),
+      study("c", [{ key: "steady", like: "four" }, { key: "four" }]),
+      study("d", [{ key: "late", like: "share_two" }]),
     ]);
-    expect(slots.share_two).toBe(slots.two);
-    expect(slots.steady).not.toBe(slots.four);
-    expect(slots.x).not.toBe(slots.two);
+    expect(looks.share_two).toEqual(looks.two);
+    expect(looks.late).toEqual(looks.two);
+    expect(looks.four.variant).toBe(0);
+    expect(looks.steady).toEqual({ slot: looks.four.slot, variant: 1 });
+    expect(looks.x.slot).not.toBe(looks.two.slot);
+  });
+  it("gives up a shared color when its patterns run out", () => {
+    const keys = ["a", "b", "c", "d"];
+    const looks = seriesLooks([
+      {
+        id: "s",
+        series: keys.map((key) => ({ key, like: key === "a" ? null : "a" })),
+        charts: [],
+      } as unknown as Study,
+    ]);
+    expect(new Set(Object.values(looks).map((l) => l.slot)).size).toBe(2);
+    expect(
+      new Set(Object.values(looks).map((l) => `${l.slot}/${l.variant}`)).size,
+    ).toBe(4);
+  });
+  it("keeps colors apart within a question before reusing one", () => {
+    const study = (id: string, keys: string[]) =>
+      ({ id, series: keys.map((key) => ({ key })) }) as unknown as Study;
+    const studies = [
+      study("one", ["a", "b", "c", "d"]),
+      study("two", ["e", "f", "g"]),
+      study("three", ["h", "i", "j", "k", "l"]),
+    ];
+    const ask = (...ids: string[]) =>
+      ({ evidence: ids.map((study) => ({ study })) }) as unknown as Question;
+    const looks = seriesLooks(studies, [ask("one", "two"), ask("three")]);
+    const first = ["a", "b", "c", "d", "e", "f", "g"];
+    expect(new Set(first.map((k) => looks[k].slot)).size).toBe(7);
+  });
+  it("follows the reader's limits in words", () => {
+    const limits = (id: string, max: number) => ({
+      id,
+      label: id,
+      limits: [{ metric: "tpot_s", max }],
+    });
+    const both = [limits("Interactive", 0.2), limits("Tolerable", 1)];
+    const metric = {
+      key: "tpot_s",
+      label: "TPOT",
+      unit: "s",
+      better: "lower" as const,
+    };
+    expect(limitSentence(both, {}, metric)).toBe(
+      "Interactive needs at most 200 ms, Tolerable needs at most 1 s.",
+    );
+    const own = { "Interactive/tpot_s": 0.5 };
+    expect(limitSentence(both, own, metric)).toContain(
+      "Interactive needs at most 500 ms (your limit)",
+    );
+    expect(limitSentence(both, {}, { ...metric, key: "other" })).toBeNull();
+    expect(
+      readingWithoutLimits(
+        "Lower is better. Interactive needs at most 0.2 s, tolerable 1 s.",
+        both,
+      ),
+    ).toBe("Lower is better.");
+    expect(swapped(both, own)).toEqual([]);
+    expect(swapped(both, { ...own, "Tolerable/tpot_s": 0.1 })).toEqual([
+      { strict: "Interactive", lax: "Tolerable", metric: "tpot_s" },
+    ]);
+  });
+  it("compares with the baseline the study names before a stronger one", () => {
+    const study = {
+      series: [
+        { key: "pipeline", label: "P", role: "candidate" },
+        { key: "weak", label: "W", role: "baseline" },
+        { key: "strong", label: "S", role: "baseline" },
+      ],
+      metrics: [{ key: "t", label: "T", unit: "s", better: "lower" }],
+    } as unknown as Study;
+    const at = (series: string, p50: number) =>
+      point({ series, metrics: { t: { n: 1, p50 } } });
+    const among = [at("weak", 4), at("strong", 1)];
+    const first = (primary_baseline: string | null) =>
+      againstBaselines(
+        { ...study, primary_baseline },
+        at("pipeline", 2),
+        "t",
+        among,
+      )[0].baseline.key;
+    expect(first(null)).toBe("strong");
+    expect(first("weak")).toBe("weak");
+  });
+  it("shows a setting as it was set", () => {
+    expect(coordinate(1024, "token")).toBe("1,024 token");
+    expect(coordinate(0.2, "ms")).toBe("0.2 ms");
   });
   it("gives each part of the time one color, with or without the others", () => {
     const keys = [
