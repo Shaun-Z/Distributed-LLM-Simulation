@@ -237,6 +237,28 @@ describe("results page", () => {
       .map((n) => n.closest("section")?.id ?? "overall");
     expect(places).toEqual(["overall", "Q1"]);
   });
+  it("tells a search without a result from a run that failed", async () => {
+    const response = study();
+    const [, failed] = response.study.points;
+    response.study.charts[0] = {
+      ...response.study.charts[0],
+      kind: "line",
+      x: "rate",
+      y: null,
+      x_scale: "category",
+    };
+    response.study.points = [
+      { ...failed, x: { rate: "Interactive" }, n_runs: 0, n_failed: 0, runs: [] }, // prettier-ignore
+      { ...failed, series: "single", x: { rate: "Interactive" } },
+    ];
+    show(catalog(), response);
+    expect(
+      await screen.findByText(/no tested load is within the limits/),
+    ).toHaveTextContent("Pipeline");
+    expect(screen.getByText(/because no run finished/)).toHaveTextContent(
+      "Single",
+    );
+  });
   it("says what each level of confidence requires", async () => {
     show(catalog(), study());
     const list = await screen.findByLabelText("How sure an answer is");

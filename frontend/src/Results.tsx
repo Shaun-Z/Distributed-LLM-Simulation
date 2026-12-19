@@ -40,6 +40,7 @@ import {
   seriesLooks,
   swapped,
   coordinate,
+  drawnAsBars,
   hidden,
   judge,
   loadBehind,
@@ -762,10 +763,23 @@ function Figure({
     selected,
     onSelect: setSelected,
   };
-  const where = (p: Point) =>
+  /** The conditions of a point; in short, only those that differ within this chart. */
+  const where = (p: Point, short = false) =>
     study.variables
       .filter((v) => p.x[v.key] !== undefined)
-      .map((v) => `${v.label} ${coordinate(p.x[v.key], v.unit)}`)
+      .filter(
+        (v) =>
+          !short ||
+          points.some(
+            (o) => o.x[v.key] !== undefined && o.x[v.key] !== p.x[v.key],
+          ),
+      )
+      .map((v) =>
+        // A name says by itself what it is; a number does not.
+        short && typeof p.x[v.key] === "string"
+          ? p.x[v.key]
+          : `${v.label} ${coordinate(p.x[v.key], v.unit)}`,
+      )
       .join(", ");
   return (
     <Card
@@ -825,7 +839,11 @@ function Figure({
                   {beside.includes(s) ? (
                     <PointMark series={s.key} slots={slots} />
                   ) : (
-                    <SeriesMark series={s.key} slots={slots} line />
+                    <SeriesMark
+                      series={s.key}
+                      slots={slots}
+                      line={!drawnAsBars(chart, points)}
+                    />
                   )}
                   {s.label}
                   {s.role === "baseline" && <em>baseline</em>}
@@ -918,17 +936,32 @@ function Figure({
           over {match.compared} {match.compared === 1 ? "point" : "points"}.
         </p>
       )}
-      {empty.length > 0 && (
-        <p className="figure-note">
-          <TriangleAlert size={14} /> Not drawn because no run finished:{" "}
-          {empty
-            .map(
-              (p) =>
-                `${study.series.find((s) => s.key === p.series)?.label} at ${where(p)}`,
-            )
-            .join("; ")}
-          .
-        </p>
+      {[
+        {
+          // A point without any run stands for a search that found nothing.
+          points: empty.filter((p) => !p.n_runs),
+          why: chosenByLimit(points, thresholds)
+            ? "No bar, because no tested load is within the limits"
+            : "Not drawn because there is no run",
+        },
+        {
+          points: empty.filter((p) => p.n_runs),
+          why: "Not drawn because no run finished",
+        },
+      ].map(
+        (group) =>
+          group.points.length > 0 && (
+            <p className="figure-note" key={group.why}>
+              <TriangleAlert size={14} /> {group.why}:{" "}
+              {group.points
+                .map(
+                  (p) =>
+                    `${study.series.find((s) => s.key === p.series)?.label} (${where(p, true)})`,
+                )
+                .join("; ")}
+              .
+            </p>
+          ),
       )}
       {selected && (
         <PointPanel
@@ -1009,7 +1042,17 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const rows = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
   );
-  const baselines = study.series.filter((s) => s.role === "baseline");
+  const baselines = study.series.filter(
+    (s) =>
+      s.role === "baseline" &&
+      points.some(
+        (p) =>
+          p.series === s.key ||
+          againstBaselines(study, p, metric.key, points).some(
+            (c) => c.baseline.key === s.key,
+          ),
+      ),
+  );
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
   if (!checked.length && !baselines.length) return null;
   // A gain in the charted metric may be paid for in another one that has a limit.

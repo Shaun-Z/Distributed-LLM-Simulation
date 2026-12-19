@@ -150,6 +150,26 @@ describe("what lies between tested points", () => {
       detail: "unfinished runs at 9 ms",
     });
   });
+  it("does not turn a doubt into a miss", () => {
+    const random = (latency_ms: number, good: number) =>
+      point({
+        x: { latency_ms },
+        stochastic: true,
+        n_runs: 300,
+        n_success: 300,
+        runs: Array.from({ length: 300 }, (_, i) => ({
+          status: "SUCCESS",
+          tpot_s: i < good ? 0.1 : 0.3,
+        })),
+      });
+    expect(
+      reach(study, [random(30, 200), random(600, 291)], delay, limit),
+    ).toEqual({
+      // prettier-ignore
+      headline: "At no tested point for certain",
+      detail: "too few runs to be sure at 600 ms; otherwise limited by TPOT",
+    });
+  });
   it("says where a series falls behind a baseline", () => {
     const own = line([[100, 0.1], [200, 0.2]]); // prettier-ignore
     const base = (p50: number) =>
@@ -163,6 +183,9 @@ describe("what lies between tested points", () => {
       headline: "faster up to about 150 ms, then slower",
       detail: "interpolated between the tested 100 ms and 200 ms",
     });
+    expect(
+      overtaking(study, own, study.metrics[0], { ...delay, unit: "" }, "single", [...own, base(0.15)]), // prettier-ignore
+    ).toEqual({ headline: "faster up to 100, slower from 200", detail: "" });
     // Never behind, and behind by too little to say.
     expect(at(0.5)).toBeNull();
     expect(at(0.195)).toBeNull();
@@ -419,6 +442,15 @@ describe("points on a chart", () => {
       );
     expect(wide("linear")).toEqual([["pipeline", "single"]]);
     expect(wide("log")).toEqual([["pipeline", "single"]]);
+    // Bars stand next to each other.
+    expect(
+      hidden(
+        study,
+        { ...chart, x_scale: "category" },
+        [at("pipeline", 0.1), at("single", 0.1)],
+        "tpot_s",
+      ),
+    ).toEqual([]);
     // A control that stands beside the axis hides no line on it.
     const control = {
       ...study,
@@ -498,7 +530,7 @@ describe("number wording", () => {
     expect(ratioText(Infinity, "share")).toBe("higher (one of them is zero)");
     expect(ratioText(0, "share")).toBe("lower (one of them is zero)");
     expect(rangeText([2, Infinity], "share")).toBe(
-      "2× higher to higher (one of them is zero)",
+      "2× higher; elsewhere one of them is zero",
     );
     const study = {
       metrics: [{ key: "ok", label: "", unit: "share", better: "higher" }],
@@ -685,6 +717,10 @@ describe("number wording", () => {
     expect(ratioText(1.05, "s")).toBe("about the same");
     expect(rangeText([0.9, 1.01], "s")).toBe("1.11× slower to about the same");
     expect(rangeText([2, 4], "s")).toBe("2× to 4× faster");
+    expect(rangeText([2, Infinity], "token/s")).toBe(
+      "2× higher; elsewhere one of them is zero",
+    );
+    expect(quantity(3, "token/s")).toBe("3 tokens/s");
     expect(rangeText([0.25, 0.5], "s")).toBe("2× to 4× slower");
     expect(standingText([1.01], "s").headline).toBe("about the same");
     expect(standingText([0.5, 1.01], "s").headline).toBe(
@@ -695,7 +731,7 @@ describe("number wording", () => {
       range: "2× slower to 2× faster",
     });
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
-      "lower at all 2 tested points",
+      "lower at both tested points",
     );
   });
   it("never turns a missing value into zero", () => {

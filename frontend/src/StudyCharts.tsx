@@ -8,6 +8,7 @@ import { palettes, useTheme } from "./theme";
 import { TableWrap } from "./ui";
 import {
   coordinate,
+  drawnAsBars,
   fits,
   judge,
   loadBehind,
@@ -18,6 +19,7 @@ import {
   plural,
   quantity,
   seriesColors,
+  separateCases,
   shareOfRuns,
   typical,
   type ChartInfo,
@@ -147,13 +149,8 @@ export function SweepChart({
     const xs = order(
       points.flatMap((p) => (p.x[chart.x] === undefined ? [] : [p.x[chart.x]])),
     );
-    const category =
-      chart.x_scale === "category" ||
-      xs.some((x) => typeof x === "string") ||
-      (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0));
-    // Nothing lies between separate cases, so a line would suggest values that do not exist.
-    const bars =
-      category && chart.y_scale !== "log" && points.every((p) => !p.stochastic);
+    const category = separateCases(chart, points);
+    const bars = drawnAsBars(chart, points);
     const separate = xs.some((x) => typeof x === "string");
     const aside = points.some((p) => offAxis(study, chart, p));
     const [left, right] = [
@@ -546,7 +543,8 @@ export function SweepChart({
               ? { min: edge }
               : {}),
         name:
-          variable.label + (variable.unit ? ` (${plural(variable.unit)})` : ""),
+          variable.label +
+          (variable.unit && !category ? ` (${plural(variable.unit)})` : ""),
         nameLocation: "middle",
         nameGap: 30,
         nameTextStyle: axisText,
@@ -884,9 +882,11 @@ export function VerdictMap({
         <span>
           <i className="swatch level-none" /> Meets no limit
         </span>
-        <span>
-          <i className="swatch level-unknown" /> Cannot tell
-        </span>
+        {points.some((p) => level(p).name === "level-unknown") && (
+          <span>
+            <i className="swatch level-unknown" /> Cannot tell
+          </span>
+        )}
       </div>
       {groups.map((group) => (
         <TableWrap key={group.key}>

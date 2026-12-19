@@ -141,11 +141,14 @@ export type StudyCatalog = {
 
 const digits = (n: number) =>
   n.toLocaleString("en", { maximumSignificantDigits: 3 });
+/** Units of one thing are stored in the singular; nearly every value needs the plural. */
+export const plural = (unit: string) =>
+  unit.replace(/^token(?=\/|$)/, "tokens");
 /** Three significant digits: enough to compare, short enough to read in a chart. */
 export function quantity(value: unknown, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "N/A";
   if (unit === "share") return `${digits(value * 100)}%`;
-  if (unit !== "s") return digits(value) + (unit ? " " + unit : "");
+  if (unit !== "s") return digits(value) + (unit ? " " + plural(unit) : "");
   const size = Math.abs(value);
   if (size === 0) return "0 s";
   // Compare the rounded value, so 999.9 ms reads as 1 s.
@@ -154,7 +157,6 @@ export function quantity(value: unknown, unit = ""): string {
     return digits(value * 1e3) + " ms";
   return digits(value * 1e6) + " µs";
 }
-export const plural = (unit: string) => (unit === "token" ? "tokens" : unit);
 export const coordinate = (value: number | string | undefined, unit = "") =>
   value === undefined
     ? "any"
@@ -517,12 +519,14 @@ export function ratioText(ratio: number, unit: string): string {
 
 /** "1.8× faster", or the range when the baseline has several points to compare with. */
 export function rangeText(ratios: number[], unit: string): string {
+  const finite = ratios.filter((r) => r > 0 && r < Infinity);
+  if (finite.length && finite.length < ratios.length)
+    return rangeText(finite, unit) + "; elsewhere one of them is zero";
   const ends = [Math.min(...ratios), Math.max(...ratios)];
   const [low, high] = ends.map((r) => ratioText(r, unit));
   if (low === high) return low;
   const [worst, best] = ends.map(standing);
-  if (worst !== best || worst === 0 || ends[0] === 0 || ends[1] === Infinity)
-    return `${low} to ${high}`;
+  if (worst !== best || worst === 0) return `${low} to ${high}`;
   const [near, far] = worst > 0 ? ends : [...ends].reverse();
   return `${times(near)} to ${ratioText(far, unit)}`;
 }
@@ -535,7 +539,7 @@ export function standingText(ratios: number[], unit: string) {
   if (n === 1 || same === n)
     return { headline: rangeText(ratios, unit), range: "" };
   const at = (k: number) =>
-    `at ${k === n ? `all ${n}` : `${k} of ${n}`} tested points`;
+    `at ${k < n ? `${k} of ${n}` : n === 2 ? "both" : `all ${n}`} tested points`;
   const headline = better
     ? `${words(unit)[1]} ${at(better)}`
     : same
@@ -572,6 +576,8 @@ export function crossing(
   }
   return Number(plain.toPrecision(2));
 }
+/** There is nothing between two numbers of requests, and more of them queue in steps. */
+const smooth = (variable: Variable) => !!variable.unit;
 /** The points of one series along a numeric axis, if every one of them has its own place. */
 function along(points: Point[], variable: Variable) {
   const placed = points
@@ -612,6 +618,17 @@ export function reach(
       headline: "At no tested point",
       detail: `${range}; limited by ${listed(found.flatMap((f) => f.verdict.because))}`,
     };
+  if (!states.includes("meets")) {
+    const misses = found.filter((f) => f.verdict.state === "misses");
+    const open = found.filter((f) => f.verdict.state === "unknown");
+    const unclear = `${listed(open.flatMap((f) => f.verdict.because))} at ${open.map((f) => at(f.x)).join(", ")}`;
+    return {
+      headline: "At no tested point for certain",
+      detail: misses.length
+        ? `${unclear}; otherwise limited by ${listed(misses.flatMap((f) => f.verdict.because))}`
+        : unclear,
+    };
+  }
   // Read from the side on which the limits hold: meets, then cannot tell, then misses.
   const rising = states[0] === "meets";
   const path = rising ? found : [...found].reverse();
@@ -628,9 +645,12 @@ export function reach(
   const next = path[path.indexOf(last) + 1];
   const miss = path.find((f) => f.verdict.state === "misses");
   const why = miss ? `limited by ${listed(miss.verdict.because)}` : "";
-  // There is nothing between two numbers of requests, and more of them queue in steps.
-  const smooth = !!variable.unit;
-  if (smooth && next === miss && !last.p.stochastic && !next!.p.stochastic) {
+  if (
+    smooth(variable) &&
+    next === miss &&
+    !last.p.stochastic &&
+    !next!.p.stochastic
+  ) {
     const places = threshold.limits.flatMap((limit) => {
       const ends = [last, next!].map(
         (f) => [f.x, typical(f.p, limit.metric)] as [number, number | null],
@@ -696,7 +716,7 @@ export function overtaking(
   const level = (ratio: number) =>
     metric.better === "lower" ? 1 / ratio : ratio;
   const x =
-    a.p.stochastic || b.p.stochastic
+    !smooth(variable) || a.p.stochastic || b.p.stochastic
       ? null
       : crossing([a.x, level(a.ratios[0])], [b.x, level(b.ratios[0])], 1);
   const at = (value: number) => coordinate(value, variable.unit);
@@ -909,6 +929,22 @@ export function seriesLooks(
   );
 }
 
+/**
+ * Nothing lies between separate cases, so they get bars: a line would suggest values that
+ * do not exist. Random points keep their dots, which can show a spread.
+ */
+export const separateCases = (chart: ChartInfo, points: Point[]) => {
+  const xs = points.flatMap((p) => p.x[chart.x] ?? []);
+  return (
+    chart.x_scale === "category" ||
+    xs.some((x) => typeof x === "string") ||
+    (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0))
+  );
+};
+export const drawnAsBars = (chart: ChartInfo, points: Point[]) =>
+  separateCases(chart, points) &&
+  chart.y_scale !== "log" &&
+  points.every((p) => !p.stochastic);
 /** A control with its own fixed setup has no place on the axis of the chart. */
 export const offAxis = (study: Study, chart: ChartInfo, point: Point) =>
   point.x[chart.x] === undefined &&
@@ -924,6 +960,8 @@ export function hidden(
   points: Point[],
   metric: string,
 ): string[][] {
+  // Bars stand side by side.
+  if (drawnAsBars(chart, points)) return [];
   const onAxis = points.filter((p) => !offAxis(study, chart, p));
   const keys = study.series
     .map((s) => s.key)
