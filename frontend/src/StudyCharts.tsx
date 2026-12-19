@@ -731,7 +731,8 @@ export function VerdictMap({
             <thead>
               <tr>
                 <th scope="col">
-                  {vy.label} ↓ &nbsp; {vx.label} →
+                  <div>{vy.label} ↓</div>
+                  <div>{vx.label} →</div>
                 </th>
                 {xs.map((x) => (
                   <th scope="col" key={x}>

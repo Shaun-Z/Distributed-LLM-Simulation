@@ -1,4 +1,10 @@
-import { Fragment, type ReactNode, type SyntheticEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import {
   AlertCircle,
   LoaderCircle,
@@ -39,10 +45,26 @@ export function Status({ value }: { value?: string }) {
             : "neutral";
   return <Badge tone={tone}>{value ?? "Unavailable"}</Badge>;
 }
-export function Loading() {
+/** Opening stored runs for the first time can take seconds; say so before it looks broken. */
+export function Loading({ what = "experiment data" }: { what?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <div className="loading">
-      <LoaderCircle className="spin" size={20} /> Loading experiment data…
+    <div className="loading" role="status">
+      <LoaderCircle className="spin" size={20} aria-hidden />
+      <div>
+        Reading {what}…
+        {slow && (
+          <small>
+            Still working. The first visit after the server starts looks through
+            all stored runs, and large runs take longer to read. This can take
+            several seconds.
+          </small>
+        )}
+      </div>
     </div>
   );
 }

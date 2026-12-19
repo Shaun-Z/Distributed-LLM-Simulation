@@ -120,7 +120,7 @@ export function Results() {
   }, [ready, location.hash]);
 
   if (catalog.error) return <ErrorBox error={catalog.error} />;
-  if (!ready) return <Loading />;
+  if (!ready) return <Loading what="the study results" />;
   const { index, directory, problems } = catalog.data!;
   const failures = [
     ...problems.map((p) => `${p.file}: ${p.message}`),

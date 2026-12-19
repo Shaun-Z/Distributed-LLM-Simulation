@@ -426,9 +426,18 @@
   padding: 6px 14px 6px 0;
   font-weight: 500;
 }
+/* Both axis names share this cell; on one line they push the last column out of view. */
+.results .verdict-map thead th:first-child {
+  max-width: 170px;
+  white-space: normal;
+}
 .verdict-map thead th:not(:first-child) {
   text-align: center;
   padding-right: 0;
+}
+.results .verdict-map td {
+  text-align: center;
+  color: var(--fg-secondary);
 }
 .verdict-map button {
   width: 100%;

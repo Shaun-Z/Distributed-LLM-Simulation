@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Parameter } from "./NewExperiment";
-import { Status, ErrorBox, Metric } from "./ui";
+import { Status, ErrorBox, Loading, Metric } from "./ui";
 describe("observable result states", () => {
   it("distinguishes model failure from worker state", () => {
     render(
@@ -16,6 +16,16 @@ describe("observable result states", () => {
   it("surfaces diagnostics accessibly", () => {
     render(<ErrorBox error={new Error("NO_ROUTE at x")} />);
     expect(screen.getByRole("alert")).toHaveTextContent("NO_ROUTE at x");
+  });
+  it("explains a long wait instead of looking stuck", () => {
+    vi.useFakeTimers();
+    render(<Loading what="the stored runs" />);
+    const state = screen.getByRole("status");
+    expect(state).toHaveTextContent("Reading the stored runs…");
+    expect(state).not.toHaveTextContent("Still working");
+    act(() => vi.advanceTimersByTime(1000));
+    expect(state).toHaveTextContent("Still working. The first visit");
+    vi.useRealTimers();
   });
   it("does not hide unavailable metrics", () => {
     render(<Metric label="LATENCY" value="N/A" />);

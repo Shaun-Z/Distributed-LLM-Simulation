@@ -136,7 +136,7 @@ export function RunDetail() {
     setSearch(a?.id ?? identifier);
     setTab("timeline");
   }
-  if (detail.isPending) return <Loading />;
+  if (detail.isPending) return <Loading what="this run" />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data!;
   const busy = d.resources.filter((r) =>

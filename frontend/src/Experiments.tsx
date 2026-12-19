@@ -228,7 +228,7 @@ export function Experiments() {
           </p>
         )}
         {runs.isPending ? (
-          <Loading />
+          <Loading what="the stored runs" />
         ) : groups.length ? (
           groups.map((g) => (
             <RunGroup

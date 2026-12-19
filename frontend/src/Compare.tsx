@@ -153,7 +153,7 @@ export function Compare() {
           Use the checkboxes on the runs page to compare up to four runs.
         </Empty>
       ) : results.some((r) => r.isPending) ? (
-        <Loading />
+        <Loading what="the selected runs" />
       ) : data.length < 2 ? (
         <>
           <ErrorBox error={results.find((r) => r.error)?.error} />
