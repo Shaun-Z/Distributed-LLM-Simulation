@@ -196,6 +196,18 @@ SERIES = {
         None,
         "Two desktop GPUs in different places, 40 layers each, all in GPU memory.",
     ),
+    "gpu_2_30ms": (
+        "2 desktops, 30 ms apart",
+        "candidate",
+        None,
+        "The 2 desktop pipeline with 30 ms one-way delay: all layers in GPU memory.",
+    ),
+    "gpu_2_100ms": (
+        "2 desktops, 100 ms apart",
+        "candidate",
+        None,
+        "The 2 desktop pipeline with 100 ms one-way delay: all layers in GPU memory.",
+    ),
     "gpu_4": (
         "4 desktops, pipeline",
         "candidate",
@@ -600,6 +612,17 @@ VARIABLES = {
         "filled. two devices only: the other two are left out (desktop and one small device "
         "remain), so the gain also comes from fewer network hops.",
     ),
+    "host_memory_GBps": (
+        "Main-memory bandwidth of the single desktop",
+        "GB/s",
+        "Rate at which its processor reads the layers that do not fit on the graphics card.",
+    ),
+    "pcie_GBps": (
+        "PCIe speed of each desktop",
+        "GB/s",
+        "Rate of copies between main memory and the graphics card. A desktop on its own "
+        "re-reads the layers that do not fit on the card over it.",
+    ),
     "usable_memory_GB": (
         "Memory available on the single device",
         "GB",
@@ -709,6 +732,8 @@ SAME_DEVICES = {
     **{f"lan_{kind}": kind for kind in ("gpu_2", "gpu_4", "gpu_small", "tp_2", "tp_4")},
     "single_gpu": "single_gpu_hybrid",
     "single_gpu_cpu": "single_gpu_hybrid",
+    "gpu_2_30ms": "gpu_2",
+    "gpu_2_100ms": "gpu_2",
     "avg_small": "pipeline_4",
     "avg_gpu": "gpu_2",
     "best_one_desktop": "single_gpu_hybrid",
@@ -961,6 +986,13 @@ def q1_prompt():
                 f"lan-p{length}",
                 x,
                 cluster(4, NETWORK_TIERS["lan"]),
+                workload=workload,
+            ),
+            point(
+                "gpu_2",
+                f"gpu2-p{length}",
+                x,
+                desktop_group("gpu_2", wan())[0],
                 workload=workload,
             ),
             single(point_id=f"single-p{length}", x=x, workload=workload),
@@ -1261,6 +1293,51 @@ def q2_cpu_offload():
             ),
         ],
         ["model", "prompt", "decode", "requests", "latency", "uplink"],
+    )
+
+
+def q2_host_memory():
+    points = []
+    for rate in (50, 80, 100, 150):
+        x = {"host_memory_GBps": rate}
+        devices = desktop(host_memory_Bps=rate * 1e9)
+        points += desktop_baselines(f"-ram{rate}", x, devices=devices)[2:]
+    # Both desktops keep every layer in GPU memory, so their main memory plays no part.
+    for ms in (30, 100):
+        devices, _ = desktop_group("gpu_2", wan(ms))
+        points.append(point(f"gpu_2_{ms}ms", f"two-desktops-{ms}ms", {}, devices))
+    shown = ["gpu_2_30ms", "gpu_2_100ms", "single_gpu_hybrid"]
+    x = "host_memory_GBps"
+    return describe(
+        "Faster main memory in the single desktop",
+        "Do two desktops working together stay ahead if one desktop reads its main memory "
+        "faster than assumed?",
+        ["Q2"],
+        points,
+        [
+            line(
+                "token-time",
+                "Would faster main memory let one desktop catch up with two? Time per token",
+                TOKEN_LIMITS,
+                "tpot_s",
+                x,
+                shown,
+            ),
+            line(
+                "first-token",
+                "Would faster main memory let one desktop catch up with two? First token",
+                FIRST_LIMITS
+                + " The single desktop reads the prompt on its graphics card and sends the "
+                "other layers' weights over PCIe at 20 GB/s, so main memory changes nothing.",
+                "ttft_s",
+                x,
+                shown,
+            ),
+        ],
+        ["model", "prompt", "decode", "requests", "uplink"],
+        limitations=[
+            "Copies over PCIe are not charged against main-memory bandwidth.",
+        ],
     )
 
 
@@ -1710,6 +1787,114 @@ def q4_small_model():
     return meta, points
 
 
+# Lone streaming desktop at other PCIe speeds: the batch the theorist's search names at
+# each (output tokens, GB/s); its two neighbours are run as well.
+BUS_BEST = {
+    (65, 20): 24, (65, 25): 24, (65, 32): 24, (65, 50): 25,
+    (256, 20): 18, (256, 25): 24, (256, 32): 24, (256, 50): 25,
+}  # fmt: skip
+# Bytes kept free for each of those batches: the theorist's memory formula (the largest
+# streamed tensor plus KV cache and activations), rounded up to 10 MB.
+BUS_RESERVE = {
+    65: {23: 2.85, 24: 2.96, 25: 3.07, 26: 3.19},
+    256: {17: 3.12, 18: 3.29, 19: 3.45, 23: 4.12, 24: 4.29, 25: 4.46, 26: 4.63},
+}
+
+
+def q4_bus_speed():
+    points = []
+    for rate in (20, 25, 32, 50):
+        x = {"pcie_GBps": rate}
+        alone = desktop(pcie_Bps=rate * 1e9)
+        pair = tuple(
+            Device(replace(d.device_class, pcie_Bps=rate * 1e9), d.link, d.site)
+            for d in desktop_group("gpu_2", wan())[0]
+        )
+        for tokens, workload in ((65, LOAD_WORKLOAD), (256, LONG_WORKLOAD)):
+            # The theorist's best shared load is the same at every PCIe speed tested.
+            points.append(
+                loaded(
+                    "share_gpu_mixed",
+                    f"share-pcie{rate}-n{tokens}",
+                    {**x, "concurrent_requests": 36, "batch_size": 9},
+                    pair,
+                    9,
+                    4,
+                    workload=workload,
+                )
+            )
+            best = BUS_BEST[tokens, rate]
+            lone = [
+                ("copies_gpu_stream", "spill", batch, int(BUS_RESERVE[tokens][batch] * GB))
+                for batch in (best - 1, best, best + 1)
+            ]
+            lone.append(("copies_gpu", "cpu_hybrid", 15, None))
+            # One request each, to see whether a lone desktop can be interactive at all.
+            if tokens == 65:
+                lone += [
+                    ("copies_gpu_stream", "spill", 1, None),
+                    ("copies_gpu", "cpu_hybrid", 1, None),
+                ]
+            points += [
+                loaded(
+                    series,
+                    f"{series}-pcie{rate}-n{tokens}-b{batch}",
+                    {**x, "concurrent_requests": 2 * batch},
+                    alone,
+                    batch,
+                    mode=mode,
+                    fused=False,
+                    copies=2,
+                    workload=workload,
+                    reserve_bytes=reserve,
+                )
+                for series, mode, batch, reserve in lone
+            ]
+    shown = ["best_share_gpu", "best_copies_gpu"]
+    meta, points = describe(
+        "Faster PCIe in the desktops",
+        "Does the gain from sharing survive if each desktop moves data between main memory "
+        "and its graphics card faster?",
+        ["Q4"],
+        points,
+        [
+            line(
+                f"total-{tokens}",
+                f"Does sharing still pay with faster PCIe? Total speed, {tokens} output tokens",
+                "Higher is better. Best tested load of each that meets the tolerable limits, "
+                "prompts included.",
+                "run_tokens_per_s",
+                "pcie_GBps",
+                shown,
+                where={
+                    "output_tokens": tokens,
+                    "limit_level": "Tolerable",
+                    "measure": "with prompts",
+                },
+            )
+            for tokens in (65, 256)
+        ],
+        ["model", "prompt", "load_decode", "latency", "uplink"],
+        assumptions=LOAD_ASSUMPTIONS,
+        limitations=[
+            *LOAD_LIMITATIONS,
+            "Copies over PCIe are not charged against main-memory bandwidth (50 GB/s), so no "
+            "bus faster than that is tested.",
+        ],
+        metrics=LOAD_METRICS,
+    )
+    meta["derived"] = [
+        ("best_share_gpu", ["share_gpu_mixed"]),
+        ("best_copies_gpu", ["copies_gpu", "copies_gpu_stream"]),
+    ]
+    # One "best" per PCIe speed; only the tolerable total speed was searched for.
+    meta["derived_by"] = "pcie_GBps"
+    meta["derived_only"] = ("Tolerable", "with prompts")
+    add_derived_series(meta)
+    meta["primary_baseline"] = "best_copies_gpu"
+    return meta, points
+
+
 def add_derived_series(meta):
     """Declare the series and the category variable of the "best within limits" points."""
     meta["series"] += [series_entry(key) for key, *_ in meta["derived"]]
@@ -1983,10 +2168,12 @@ STUDIES = {
     "q2-single-memory": q2_single_memory,
     "q2-single-ssd": q2_single_ssd,
     "q2-cpu-offload": q2_cpu_offload,
+    "q2-host-memory": q2_host_memory,
     "q2-break-even": q2_break_even,
     "q3-tensor-parallel": q3_tensor_parallel,
     "q4-batching": q4_batching,
     "q4-small-model": q4_small_model,
+    "q4-bus-speed": q4_bus_speed,
     "q5-disconnect": q5_disconnect,
     "q5-swings": q5_swings,
 }
@@ -2036,7 +2223,9 @@ def index(available, status):
         ],
         "Q2": [
             ("q1-desktop-groups", "token-time"),
+            ("q2-host-memory", "token-time"),
             ("q1-desktop-groups", "first-token"),
+            ("q2-host-memory", "first-token"),
             ("q2-single-memory", "token-time"),
             ("q2-break-even", "token-time"),
             ("q2-single-ssd", "token-time"),
@@ -2052,6 +2241,8 @@ def index(available, status):
         ],
         "Q4": [
             ("q4-batching", "best-length"),
+            ("q4-bus-speed", "total-65"),
+            ("q4-bus-speed", "total-256"),
             ("q4-batching", "best"),
             ("q4-batching", "best-length-interactive"),
             ("q4-batching", "best-stall"),

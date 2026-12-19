@@ -416,15 +416,28 @@ def point_summary(point, runs):
 MEASURES = (("with prompts", "run_tokens_per_s"), ("prompts excluded", "tokens_per_s"))
 
 
-def best_points(derived, summaries):
+def best_points(derived, summaries, by=None, only=None):
     """For each scheme, output length, limit level and speed measure: the fastest tested
-    load whose run is inside both limits. Zero means that none of the tested loads is."""
+    load whose run is inside both limits. Zero means that none of the tested loads is.
+
+    ``by`` names a swept variable: the search is then made separately at each of its values.
+    ``only`` = (limit label, measure) keeps the other combinations out, for a study that
+    did not search them.
+    """
+    if by:
+        out = []
+        for value in sorted({summary["x"][by] for summary in summaries}):
+            found = best_points(derived, [s for s in summaries if s["x"][by] == value], only=only)
+            out += [{**point, "x": {by: value, **point["x"]}} for point in found]
+        return out
     out = []
     every = [run for summary in summaries for run in summary["runs"]]
     lengths = sorted({run["output_tokens"] for run in every if "output_tokens" in run})
     for length, level, (measure, ranked_by) in itertools.product(
         lengths if derived else (), studies.THRESHOLDS, MEASURES
     ):
+        if only and (level["label"], measure) != only:
+            continue
         for series, sources, *per_device in derived:
             tested = [
                 run
@@ -526,7 +539,12 @@ def build_study(study_id, meta, points, tasks, records):
             *meta["fixed"],
             {"label": "Random runs that did not finish", "value": f"{unfinished} of {planned}"},
         ]
-    derived = best_points(meta.pop("derived", ()), summaries)
+    derived = best_points(
+        meta.pop("derived", ()),
+        summaries,
+        meta.pop("derived_by", None),
+        meta.pop("derived_only", None),
+    )
     return {
         "schema_version": 1,
         "id": study_id,
