@@ -32,13 +32,30 @@ MODELS = {
 SPILL_RESERVE_BYTES = 2 * GB
 
 
-def pipeline(devices, *, model, prompt_length, decode_steps, microbatches=1, layers=None):
-    """Contiguous layer ranges on consecutive devices; device 0 holds the client's prompt."""
+def pipeline(
+    devices,
+    *,
+    model,
+    prompt_length,
+    decode_steps,
+    microbatches=1,
+    layers=None,
+    batch=1,
+    fuse_stages=False,
+):
+    """Contiguous layer ranges on consecutive devices; device 0 holds the client's prompt.
+
+    ``batch`` sequences move in lockstep as one request; ``microbatches`` independent
+    requests are in flight at the same time. ``fuse_stages`` makes all layers of one
+    stage a single operator, so a device finishes them before it serves another request.
+    """
     config = TransformerConfig(
         **MODELS[model],
         prompt_length=prompt_length,
         decode_steps=decode_steps,
         microbatches=microbatches,
+        batch=batch,
+        fuse_stages=fuse_stages,
     )
     return TransformerWorkloadBuilder(config).build(
         stages=tuple((compute_id(i),) for i in range(len(devices))),
@@ -58,7 +75,7 @@ def tensor_parallel(devices, *, model, prompt_length, decode_steps):
     )
 
 
-def single_gpu_cpu(device, *, model, prompt_length, decode_steps, prompt_on_gpu=False):
+def single_gpu_cpu(device, *, model, prompt_length, decode_steps, prompt_on_gpu=False, batch=1):
     """A desktop alone: the layers that do not fit in GPU memory are run by its CPU.
 
     This is the usual partial offload of local inference tools. With ``prompt_on_gpu`` the
@@ -71,7 +88,7 @@ def single_gpu_cpu(device, *, model, prompt_length, decode_steps, prompt_on_gpu=
     budget = device.device_class.usable_memory_bytes - SPILL_RESERVE_BYTES
     on_gpu = min(budget // layer_weight_bytes(model), MODELS[model]["layers"] - 1)
     config = TransformerConfig(
-        **MODELS[model], prompt_length=prompt_length, decode_steps=decode_steps
+        **MODELS[model], prompt_length=prompt_length, decode_steps=decode_steps, batch=batch
     )
     workload, plan = TransformerWorkloadBuilder(config).build(
         stages=((compute_id(0),), (cpu,)),
@@ -121,7 +138,7 @@ def layer_weight_bytes(model):
     return weight_bytes(workload)
 
 
-def single_device_spill(device, *, model, prompt_length, decode_steps):
+def single_device_spill(device, *, model, prompt_length, decode_steps, batch=1):
     """Baseline B1: one device, keeping what fits and re-reading the rest every token.
 
     Weights stay resident in layer order until the memory budget is used. The overflow
@@ -129,7 +146,11 @@ def single_device_spill(device, *, model, prompt_length, decode_steps):
     streamed in again every time a layer runs. There is no prefetching.
     """
     workload, plan = pipeline(
-        (device,), model=model, prompt_length=prompt_length, decode_steps=decode_steps
+        (device,),
+        model=model,
+        prompt_length=prompt_length,
+        decode_steps=decode_steps,
+        batch=batch,
     )
     work, net, ssd = pool_ids(0, device)
     home = net if device.device_class.host_memory_bytes else ssd

@@ -12,13 +12,16 @@ regenerated with --only <series>/<point>-seed<k>, which leaves study.json untouc
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
+import os
 import shutil
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -28,7 +31,7 @@ from distributed_llm_simulation.analysis.metrics import nearest_rank  # noqa: E4
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
 from experiments import studies  # noqa: E402
 from experiments.predict import predict  # noqa: E402
-from experiments.scenarios import build_hardware  # noqa: E402
+from experiments.scenarios import build_hardware, network_processes, pool_ids  # noqa: E402
 from experiments.workloads import (  # noqa: E402
     pipeline,
     single_device_spill,
@@ -38,6 +41,21 @@ from experiments.workloads import (  # noqa: E402
 )
 
 METRICS = ("ttft_s", "tpot_s", "decode_tokens_per_s", "longest_gap_s")
+LOAD_METRICS = ("tokens_per_s", "run_tokens_per_s", "ttft_s", "tpot_s", "longest_gap_s")
+# Random-network points: one request per run, plus whether it stayed within each level.
+SHARES = tuple(f"within_{level['id']}" for level in studies.THRESHOLDS)
+NET_METRICS = ("ttft_s", "tpot_s", "longest_gap_s", *SHARES)
+# Random traces reach this far; a run that lasted longer would see a frozen network.
+HORIZON_S = 3600
+# Files that are usually identical across seeds and are stored once.
+SHARED_FILES = (
+    "workload.json",
+    "workload.graph.json",
+    "execution.json",
+    "placement.json",
+    "hardware.graph.json",
+    "hardware.resolved.yaml",
+)
 COMPONENTS = tuple(key for key, _, _ in studies.BREAKDOWN)
 PRIORITY = COMPONENTS[:-1]
 
@@ -86,8 +104,10 @@ def decode_breakdown(workload, hardware, execution, result, tokens):
         elif any(r.startswith("channel:net/") for r, _ in activity.rate_demands):
             add("network_latency_s", start, ready)
             add("network_transfer_s", ready, finish)
-        else:  # weights streamed from SSD or across PCIe, and staging copies on a GPU host
+        elif activity.tensor_id.startswith("weights/"):  # streamed from SSD or over PCIe
             add("weight_loading_s", start, finish)
+        else:  # activations and tokens staged between GPU and host memory
+            add("host_copy_s", start, finish)
     total = dict.fromkeys(COMPONENTS, 0.0)
     active = dict.fromkeys(PRIORITY, 0)
     last = begin
@@ -100,6 +120,60 @@ def decode_breakdown(workload, hardware, execution, result, tokens):
     return {key: value / (len(tokens) - 1) for key, value in total.items()}
 
 
+def token_times(request):
+    markers = request["markers"]
+    found = sorted(
+        (int(k.split("_")[1]), v) for k, v in markers.items() if k.startswith("token_") and v
+    )
+    return [t for _, t in found]
+
+
+def concurrent_metrics(requests, batch, copies):
+    """Metrics of several requests in flight, each a batch of ``batch`` sequences.
+
+    Speed and time per token are measured from the moment every request has its first
+    token until the first request finishes, so neither the prompts nor the run-out of the
+    last requests count. ``copies`` identical unconnected devices each do this work.
+    """
+    times = [token_times(r) for r in requests]
+    begin = max(t[0] for t in times)
+    end = min(t[-1] for t in times)
+    inside = [[x for x in t if begin - 1e-9 <= x <= end + 1e-9] for t in times]
+    if end <= begin or min(len(t) for t in inside) < 2:
+        raise ValueError("no window in which every request is producing tokens")
+    delivered = sum(batch * sum(1 for x in t if x > begin + 1e-9) for t in times)
+    total = sum(batch * len(t) for t in times)
+    last = max(t[-1] for t in times)
+    return {
+        "tokens_per_s": copies * delivered / (end - begin),
+        "run_tokens_per_s": copies * total / (last - requests[0]["arrival_s"]),
+        "ttft_s": max(t[0] - r["arrival_s"] for t, r in zip(times, requests, strict=True)),
+        "tpot_s": max((t[-1] - t[0]) / (len(t) - 1) for t in inside),
+        "longest_gap_s": max(b - a for t in times for a, b in zip(t, t[1:], strict=False)),
+    }
+
+
+def within(record, level):
+    """1.0 if the request finished inside every limit of this level, else 0.0."""
+    return float(
+        record["status"] == "SUCCESS"
+        and all(record[limit["metric"]] <= limit["max"] for limit in level["limits"])
+    )
+
+
+def share_files(output, store):
+    """Replace files equal to one already stored by a hard link to it."""
+    store.mkdir(parents=True, exist_ok=True)
+    for name in SHARED_FILES:
+        path = output / name
+        kept = store / hashlib.sha256(path.read_bytes()).hexdigest()
+        try:
+            os.link(path, kept)
+        except FileExistsError:
+            path.unlink()
+            os.link(kept, path)
+
+
 def execute(task):
     """One deterministic run of one point; returns what study.json records about it."""
     study_id, point, seed, runs_dir = task
@@ -108,7 +182,12 @@ def execute(task):
     output = runs_dir / "studies" / study_id / name
     devices = point["devices"]
     hardware = build_hardware(point["point_id"], devices)
-    spec = point["workload"]
+    load = point.get("load")
+    spec = dict(point["workload"])
+    if load:
+        spec["batch"] = load["batch"]
+        if point["mode"] == "pipeline":
+            spec.update(microbatches=load["requests"], fuse_stages=load["fused"])
     if point["mode"] == "spill":
         workload, plan = single_device_spill(devices[0], **spec)
     elif point["mode"] in ("cpu_offload", "cpu_hybrid"):
@@ -119,37 +198,58 @@ def execute(task):
         workload, plan = tensor_parallel(devices, **spec)
     else:
         workload, plan = pipeline(devices, **spec, layers=point.get("layers"))
+    network = point.get("network")
+    capacity, latency = (
+        network_processes(devices, network, seed, HORIZON_S) if network else ((), ())
+    )
     config = SimulationConfig(
         network_mode="fluid",
         seed=seed,
         max_events=20_000_000,
         check_invariants=point.get("check_invariants", False),
+        capacity_processes=capacity,
+        latency_processes=latency,
     )
     if output.exists():
         shutil.rmtree(output)
     result = run_experiment(hardware, workload, plan, config, output)
+    if network and result.makespan_s >= HORIZON_S:
+        raise RuntimeError(f"run outlived the {HORIZON_S} s of random trace")
     record = {
         "seed": seed,
         "run_dir": output.relative_to(runs_dir).as_posix(),
         "status": result.status,
         "command": f"uv run python experiments/run_study.py {study_id} --only {name}",
         "weight_bytes": weight_bytes(workload),
-        **dict.fromkeys(METRICS),
+        **dict.fromkeys(LOAD_METRICS if load else METRICS),
     }
     if result.status != "SUCCESS":
         record["failure_reason"] = result.failure_reason
-    markers = result.requests[0]["markers"]
-    tokens = sorted(
-        (int(k.split("_")[1]), v) for k, v in markers.items() if k.startswith("token_") and v
-    )
-    tokens = [t for _, t in tokens]
-    if result.status == "SUCCESS":
+    tokens = token_times(result.requests[0])
+    if load:
+        # Fullest working memory of any device, as a share of what it can hold.
+        record.update(requests_in_flight=load["requests"], batch_size=load["batch"])
+        record["peak_memory_share"] = max(
+            result.metrics["peak_memory_bytes"][pool_ids(i, d)[0]]
+            / d.device_class.usable_memory_bytes
+            for i, d in enumerate(devices)
+        )
+        if result.status == "SUCCESS":
+            record.update(concurrent_metrics(result.requests, load["batch"], load["copies"]))
+    elif result.status == "SUCCESS":
+        record["makespan_s"] = result.makespan_s
         record["ttft_s"] = tokens[0] - result.requests[0]["arrival_s"]
         record["tpot_s"] = (tokens[-1] - tokens[0]) / (len(tokens) - 1)
         record["decode_tokens_per_s"] = 1 / record["tpot_s"]
         record["longest_gap_s"] = max(b - a for a, b in zip(tokens, tokens[1:], strict=False))
-        execution = execution_of(output)
-        record["breakdown"] = decode_breakdown(workload, hardware, execution, result, tokens)
+        if not point.get("shares"):
+            execution = execution_of(output)
+            record["breakdown"] = decode_breakdown(workload, hardware, execution, result, tokens)
+    if point.get("shares"):
+        for level in studies.THRESHOLDS:
+            record[f"within_{level['id']}"] = within(record, level)
+    if network:
+        share_files(output, runs_dir / "studies" / study_id / ".shared")
     manifest = json.loads((output / "manifest.json").read_text())
     record["_provenance"] = {
         key: manifest[key] for key in ("source_revision", "source_sha256", "source_dirty")
@@ -178,10 +278,94 @@ def summarize(values):
     }
 
 
+def binomial_cdf(n, p):
+    """P(X <= k) for k = 0..n, X binomial(n, p)."""
+    total, out = 0.0, []
+    for k in range(n + 1):
+        total += math.exp(
+            math.lgamma(n + 1)
+            - math.lgamma(k + 1)
+            - math.lgamma(n - k + 1)
+            + k * math.log(p)
+            + (n - k) * math.log1p(-p)
+        )
+        out.append(min(total, 1.0))
+    return out
+
+
+def quantile_interval(ranked, q):
+    """95% interval of the q-quantile from order statistics; None where unbounded."""
+    n = len(ranked)
+    cdf = binomial_cdf(n, q)
+    low = max((rank for rank in range(1, n + 1) if cdf[rank - 1] <= 0.025), default=None)
+    high = next((rank for rank in range(1, n + 1) if cdf[rank - 1] >= 0.975), None)
+    low, high = (None if r is None else ranked[r - 1] for r in (low, high))
+    return {
+        "statistic": f"p{round(100 * q)}",
+        "level": 0.95,
+        "low": None if low is None or math.isinf(low) else low,
+        "high": None if high is None or math.isinf(high) else high,
+        "method": "binomial order statistics",
+    }
+
+
+def share_interval(k, n):
+    """Exact (Clopper-Pearson) 95% interval of a share k out of n."""
+
+    def solve(above):
+        low, high = 0.0, 1.0
+        for _ in range(50):
+            middle = (low + high) / 2
+            low, high = (middle, high) if above(middle) else (low, middle)
+        return (low + high) / 2
+
+    return (
+        0.0 if k == 0 else solve(lambda p: 1 - binomial_cdf(n, p)[k - 1] < 0.025),
+        1.0 if k == n else solve(lambda p: binomial_cdf(n, p)[k] > 0.025),
+    )
+
+
+def summarize_random(metric, runs):
+    """Summary over planned runs; an unfinished run ranks as slower than every other."""
+    if metric in SHARES:
+        met = sum(r[metric] for r in runs)
+        low, high = share_interval(int(met), len(runs))
+        interval = {"statistic": "mean", "level": 0.95, "low": low, "high": high}
+        return {
+            "n": len(runs),
+            "mean": met / len(runs),
+            **dict.fromkeys(("p50", "p95", "min", "max")),
+            "ci": [{**interval, "method": "exact binomial"}],
+        }
+    values = [r[metric] for r in runs if r["status"] == "SUCCESS"]
+    if not values:
+        return {**summarize([]), "ci": []}
+    ranked = sorted(values) + [math.inf] * (len(runs) - len(values))
+    out = summarize(values)
+    for name, q in (("p50", 0.5), ("p95", 0.95)):
+        value = nearest_rank(ranked, q)
+        out[name] = None if math.isinf(value) else value
+    if len(runs) < 60:
+        out["p95"] = None
+    out["ci"] = [quantile_interval(ranked, 0.5), quantile_interval(ranked, 0.95)]
+    if len(values) == len(runs) > 1:
+        half = 1.96 * stdev(values) / math.sqrt(len(values))
+        out["ci"].append(
+            {
+                "statistic": "mean",
+                "level": 0.95,
+                "low": out["mean"] - half,
+                "high": out["mean"] + half,
+                "method": "normal approximation",
+            }
+        )
+    return out
+
+
 def point_summary(point, runs):
     good = [r for r in runs if r["status"] == "SUCCESS"]
     breakdown = None
-    if good:
+    if good and "breakdown" in good[0]:
         breakdown = {k: mean(r["breakdown"][k] for r in good) for k in COMPONENTS}
     return {
         "series": point["series"],
@@ -190,13 +374,58 @@ def point_summary(point, runs):
         "n_success": len(good),
         "n_failed": len(runs) - len(good),
         "stochastic": point["stochastic"],
-        "metrics": {m: summarize([r[m] for r in good]) for m in METRICS},
+        "metrics": {m: summarize_random(m, runs) for m in NET_METRICS}
+        if point["stochastic"]
+        else {
+            m: summarize([r[m] for r in good])
+            for m in (
+                LOAD_METRICS
+                if point.get("load")
+                else NET_METRICS
+                if point.get("shares")
+                else METRICS
+            )
+        },
         "breakdown": breakdown,
         "runs": [
             {k: v for k, v in r.items() if k not in ("breakdown", "_provenance", "_wall_s")}
             for r in runs
         ],
     }
+
+
+def best_points(derived, summaries):
+    """For each scheme and limit level, the fastest scanned load whose run is inside both
+    limits. A speed of zero means that none of the scanned loads is."""
+    out = []
+    for level in studies.THRESHOLDS:
+        for series, sources in derived:
+            runs = [
+                run
+                for summary in summaries
+                if summary["series"] in sources
+                for run in summary["runs"]
+                if run["status"] == "SUCCESS"
+                and all(run[limit["metric"]] <= limit["max"] for limit in level["limits"])
+            ]
+            best = [max(runs, key=lambda r: r["tokens_per_s"])] if runs else []
+            metrics = {m: summarize([r[m] for r in best]) for m in LOAD_METRICS}
+            if not best:
+                metrics["tokens_per_s"] = {**summarize([]), "mean": 0.0}
+            out.append(
+                {
+                    "series": series,
+                    "x": {"limit_level": level["label"]},
+                    "n_runs": len(best),
+                    "n_success": len(best),
+                    "n_failed": 0,
+                    "stochastic": False,
+                    "metrics": metrics,
+                    "breakdown": None,
+                    "runs": best,
+                }
+            )
+    return out
 
 
 def predictions(points, summaries):
@@ -219,7 +448,9 @@ def predictions(points, summaries):
                     "x": point["x"],
                     "value": value,
                     "source": "theorist",
-                    "label": "Analytical prediction",
+                    "label": "Ideal: both link directions at once"
+                    if point["mode"] == "tp"
+                    else "Analytical prediction",
                     "formula_ref": "docs/theory/predictions.py",
                 }
             )
@@ -239,6 +470,8 @@ def build_study(study_id, meta, points, tasks, records):
         dirty = True
         print(f"warning: {study_id}: source files changed while the study was running")
     summaries = [point_summary(p, by_point[p["point_id"]]) for p in points]
+    meta = dict(meta)
+    derived = best_points(meta.pop("derived", ()), summaries)
     return {
         "schema_version": 1,
         "id": study_id,
@@ -252,7 +485,7 @@ def build_study(study_id, meta, points, tasks, records):
             **records[0]["_provenance"],
             "source_dirty": dirty,
         },
-        "points": summaries,
+        "points": summaries + derived,
         "predictions": predictions(points, summaries),
     }
 

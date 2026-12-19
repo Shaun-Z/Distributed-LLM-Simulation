@@ -27,6 +27,8 @@ DECODE_STEPS = 8
 # Tensor parallelism expands into far more messages; runs are deterministic and the time
 # per token barely depends on how many tokens are timed.
 TP_DECODE_STEPS = 1
+# Enough tokens for a steady stretch in which every concurrent request is producing.
+LOAD_DECODE_STEPS = 64
 LATENCY_MS = 30
 UPLINK_MBIT = 100
 DOWNLINK_MBIT = 300
@@ -144,6 +146,7 @@ BREAKDOWN = [
     ("arithmetic_s", "Arithmetic", "Some device is in an operator limited by its compute rate."),
     ("operator_launch_s", "Operator start-up", "Fixed 5 microsecond overhead per operator."),
     ("weight_loading_s", "Weight streaming", "Reading weights that do not fit in the device."),
+    ("host_copy_s", "GPU-host copies", "Moving activations and tokens between GPU and host."),
     ("network_transfer_s", "Network transfer", "Bytes moving while no device is computing."),
     ("network_latency_s", "Network delay", "Only waiting for data to cross the distance."),
     ("other_s", "Other", "Nothing in the simulation is active."),
@@ -185,7 +188,7 @@ SERIES = {
         "Desktop + 2 small + laptop",
         "candidate",
         None,
-        "One desktop GPU, two small devices and one weaker laptop in a pipeline.",
+        "A pipeline over some or all of a desktop GPU, two small devices and a laptop.",
     ),
     "gpu_2": (
         "2 desktops, pipeline",
@@ -203,8 +206,8 @@ SERIES = {
         "1 desktop + 1 small, pipeline",
         "candidate",
         None,
-        "The desktop holds as many layers as fit in its GPU memory (45 of 80); one small "
-        "device in another place holds the other 35.",
+        "The desktop holds 45 of 80 layers, what fits in its GPU memory with 2 GB kept free; "
+        "one small device in another place holds the other 35.",
     ),
     "lan_gpu_2": (
         "2 desktops on one LAN",
@@ -254,6 +257,180 @@ SERIES = {
         "B2",
         "Tensor parallelism over 4 devices on one gigabit local network.",
     ),
+    "share_small_match": (
+        "4 small share, batch each",
+        "candidate",
+        None,
+        "The 4 device pipeline keeps as many batches in flight as there are devices, each the "
+        "size one device would take on its own.",
+    ),
+    "share_gpu_match": (
+        "2 desktops share, batch each",
+        "candidate",
+        None,
+        "The 2 desktop pipeline keeps two batches in flight, each the size one desktop would "
+        "take on its own.",
+    ),
+    "copies_gpu_stream": (
+        "2 × 1 desktop, streaming",
+        "baseline",
+        "B1-copies",
+        "Two desktops that each work alone and stream the overflowing weights to the GPU. "
+        "Batches of 16 per desktop no longer fit in GPU memory.",
+    ),
+    "share_8b_batch": (
+        "4 small share 8B, one batch",
+        "candidate",
+        None,
+        "The 8B model is split over 4 devices and serves all requests as one batch.",
+    ),
+    "share_8b_mixed": (
+        "4 small share 8B, mixed",
+        "candidate",
+        None,
+        "The split 8B model with several batches in flight.",
+    ),
+    "share_8b_check": (
+        "8B shared, by operator",
+        "control",
+        None,
+        "Check of one shared load simulated operator by operator.",
+    ),
+    "copies_8b_check": (
+        "8B alone, by operator",
+        "control",
+        None,
+        "Check of one lone-device load simulated operator by operator.",
+    ),
+    "share_small_batch": (
+        "4 small share, one batch",
+        "candidate",
+        None,
+        "The 4 device pipeline serves all requests as one batch.",
+    ),
+    "share_small_sep": (
+        "4 small share, separate",
+        "candidate",
+        None,
+        "The 4 device pipeline keeps every request separate and in flight together.",
+    ),
+    "share_small_mixed": (
+        "4 small share, mixed",
+        "candidate",
+        None,
+        "The 4 device pipeline keeps several batches in flight together.",
+    ),
+    "copies_small": (
+        "4 × 1 small, no sharing",
+        "baseline",
+        "B1-copies",
+        "Four small devices that each hold the model alone, spill to SSD and serve a quarter "
+        "of the requests as one batch.",
+    ),
+    "share_gpu_batch": (
+        "2 desktops share, one batch",
+        "candidate",
+        None,
+        "The 2 desktop pipeline serves all requests as one batch.",
+    ),
+    "share_gpu_sep": (
+        "2 desktops share, separate",
+        "candidate",
+        None,
+        "The 2 desktop pipeline keeps every request separate and in flight together.",
+    ),
+    "share_gpu_mixed": (
+        "2 desktops share, mixed",
+        "candidate",
+        None,
+        "The 2 desktop pipeline keeps several batches in flight together.",
+    ),
+    "copies_gpu": (
+        "2 × 1 desktop, no sharing",
+        "baseline",
+        "B1-copies",
+        "Two desktops that each work alone (GPU prompt, CPU for the overflow) and serve half "
+        "of the requests as one batch.",
+    ),
+    "share_8b": (
+        "4 small share 8B, batch each",
+        "candidate",
+        None,
+        "The 8B model is split over 4 devices, with 4 batches in flight of the size one device "
+        "would take on its own.",
+    ),
+    "copies_8b": (
+        "4 × 1 small, own 8B each",
+        "baseline",
+        "B3-copies",
+        "Each of the 4 devices holds the whole 8B model and serves a quarter of the requests.",
+    ),
+    "best_share_small": (
+        "4 small sharing",
+        "candidate",
+        None,
+        "Best tested load of the shared 4 device pipeline.",
+    ),
+    "best_copies_small": (
+        "4 small, each alone",
+        "baseline",
+        "B1-copies",
+        "Best tested load of four devices working alone.",
+    ),
+    "best_share_gpu": (
+        "2 desktops sharing",
+        "candidate",
+        None,
+        "Best tested load of the shared 2 desktop pipeline.",
+    ),
+    "best_copies_gpu": (
+        "2 desktops, each alone",
+        "baseline",
+        "B1-copies",
+        "Best tested load of two desktops working alone.",
+    ),
+    "best_share_8b": (
+        "4 small share one 8B",
+        "candidate",
+        None,
+        "Best tested load of the split 8B model.",
+    ),
+    "best_copies_8b": (
+        "4 × own 8B each",
+        "baseline",
+        "B3-copies",
+        "Best tested load of four devices with their own copy.",
+    ),
+    "net_small": (
+        "4 small, unstable network",
+        "candidate",
+        None,
+        "The 4 device pipeline over the fluctuating network.",
+    ),
+    "net_gpu": (
+        "2 desktops, unstable network",
+        "candidate",
+        None,
+        "The 2 desktop pipeline over the fluctuating network.",
+    ),
+    "avg_small": (
+        "4 small, steady average",
+        "control",
+        None,
+        "The 4 device pipeline on a steady network with the same long-run average.",
+    ),
+    "avg_gpu": (
+        "2 desktops, steady average",
+        "control",
+        None,
+        "The 2 desktop pipeline on a steady network with the same long-run average.",
+    ),
+    "alone_gpu": (
+        "1 desktop on its own",
+        "baseline",
+        "B1-hybrid",
+        "One desktop, GPU prompt and CPU for the overflow. It does not use the network.",
+    ),
     "single_spill": (
         "1 small device, SSD overflow",
         "baseline",
@@ -271,7 +448,8 @@ SERIES = {
         "1 desktop, CPU runs overflow",
         "baseline",
         "B1-cpu",
-        "One desktop keeps the layers that do not fit in host memory and computes them on the CPU.",
+        "One desktop keeps the layers that do not fit in GPU memory in host memory and "
+        "computes them on the CPU.",
     ),
     "single_gpu_hybrid": (
         "1 desktop, GPU prompt + CPU",
@@ -287,7 +465,90 @@ SERIES = {
     ),
 }
 
+LOAD_METRICS = [
+    {
+        "key": "tokens_per_s",
+        "label": "Total speed of all requests",
+        "unit": "token/s",
+        "better": "higher",
+        "definition": "Tokens delivered per second to all requests together, measured while "
+        "every request is being answered.",
+    },
+    {
+        "key": "ttft_s",
+        "label": "Longest wait for a first token",
+        "unit": "s",
+        "better": "lower",
+        "definition": "Wait of the request that receives its first token last.",
+    },
+    {
+        "key": "tpot_s",
+        "label": "Time per token of one request",
+        "unit": "s",
+        "better": "lower",
+        "definition": "Mean interval between tokens of the slowest request while every "
+        "request is being answered.",
+    },
+    {
+        "key": "run_tokens_per_s",
+        "label": "Total speed including the prompts",
+        "unit": "token/s",
+        "better": "higher",
+        "definition": "All tokens divided by the time from arrival to the last token.",
+    },
+    {
+        "key": "longest_gap_s",
+        "label": "Longest wait between tokens",
+        "unit": "s",
+        "better": "lower",
+        "definition": "Largest interval between two consecutive tokens of any request.",
+    },
+]
+
+LOAD_ASSUMPTIONS = [
+    "All requests arrive at the same instant, each with a 256-token prompt, and each "
+    "receives 65 tokens. No further requests arrive. Devices serve work first come, first "
+    "served.",
+    '"One batch" computes all requests in lockstep, including all prompts together, so '
+    'everyone waits for the whole batch. "Separate requests" processes prompts one after '
+    "another and reads the weights once per request and token.",
+    "Devices that do not share split the requests equally. Their figures are derived: one "
+    "device is simulated with its share and its speed is multiplied by the number of devices.",
+]
+
+LOAD_LIMITATIONS = [
+    "No stream of new arrivals and no dynamic batching; the KV cache is kept until the end.",
+    "Only the listed numbers of requests are tested; the best load within the limits may lie "
+    "between them.",
+]
+
+NET_METRIC_INFO = [
+    {
+        "key": f"within_{level['id']}",
+        "label": f"Share of requests within {level['label'].lower()} limits",
+        "unit": "",
+        "better": "higher",
+        "definition": "Requests that finished and met both limits of this level, out of all "
+        "planned runs.",
+    }
+    for level in THRESHOLDS
+] + [metric for metric in METRICS if metric["key"] != "decode_tokens_per_s"]
+
 VARIABLES = {
+    "outage_s": ("Mean length of a disconnection", "s", "Includes the time to reconnect."),
+    "between_s": (
+        "Mean time between disconnections of one device",
+        "s",
+        "Time connected from the end of one to the start of the next.",
+    ),
+    "condition": ("What changes over time", "", "One kind of fluctuation at a time."),
+    "concurrent_requests": (
+        "Requests in progress at once",
+        "",
+        "Number of requests that arrive together.",
+    ),
+    "batch_size": ("Requests per batch", "", "Requests computed in lockstep."),
+    "limit_level": ("Limits that each request must meet", "", "See the usability limits."),
     "one_way_latency_ms": (
         "One-way delay between devices",
         "ms",
@@ -304,8 +565,9 @@ VARIABLES = {
         "How layers are divided",
         "",
         "even: 20 each. by_speed: in proportion to memory bandwidth, within each device's "
-        "memory. fill_fastest: fastest devices first. two_fastest: only the desktop and one "
-        "small device.",
+        "memory. fill_fastest: one layer each, then the fastest devices are filled. "
+        "two_fastest: two devices are left out (desktop and one small device only), so the "
+        "gain also comes from fewer network hops.",
     ),
     "usable_memory_GB": (
         "Memory available on the single device",
@@ -333,9 +595,11 @@ ASSUMPTIONS = [
     "30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
     "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit "
     "activations and KV cache.",
-    "The reference prompt is 256 tokens. At 512 tokens the four small devices need more than "
-    "10 s for the first token on compute alone, so the interactive verdict depends on this "
-    "choice.",
+    "The reference prompt is 256 tokens. The time to first token grows with the prompt: at "
+    "1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+    "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV "
+    "cache, activations, weights being streamed in). This also sets the 45 / 35 layer split "
+    "of the desktop with a small device.",
     "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes "
     "divided by access-link bandwidth.",
 ]
@@ -349,6 +613,9 @@ LIMITATIONS = [
     "A single device that streams weights does not prefetch them while computing. With "
     "perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per "
     "token, which changes none of the usability verdicts shown here.",
+    "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and "
+    "the desktop with a small device, up to about 9% faster per token; no usability verdict "
+    "would change.",
     "Says nothing about real hardware until device rates are measured.",
 ]
 
@@ -391,16 +658,42 @@ FIXED = {
     "decode": fact("Output tokens timed", DECODE_STEPS, "token"),
     "tp_decode": fact("Output tokens timed", TP_DECODE_STEPS, "token"),
     "requests": fact("Requests at a time", 1),
+    "load_decode": fact("Output tokens per request", LOAD_DECODE_STEPS + 1, "token"),
+    "small_model": fact("Model", "8B-class, 4.5 bits per element"),
     "memory": fact("Small device memory bandwidth", 100, "GB/s"),
     "latency": fact("One-way delay", LATENCY_MS, "ms"),
     "uplink": fact("Uplink / downlink", f"{UPLINK_MBIT} / {DOWNLINK_MBIT}", "Mbit/s"),
+    "downlink": fact("Downlink of each device", DOWNLINK_MBIT, "Mbit/s"),
+    "model_and_small": fact("Model", "70B-class, 38.5 GB weights (the 8B reference aside)"),
 }
 
 TOKEN_LIMITS = "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s."
 FIRST_LIMITS = "Lower is better. Interactive needs at most 10 s, tolerable at most 30 s."
 
 
-def describe(title, question, question_ids, points, charts, fixed, *, limitations=()):
+def series_entry(key):
+    return dict(
+        zip(("key", "label", "role", "baseline_id", "definition"), (key, *SERIES[key]), strict=True)
+    )
+
+
+def variable_entry(key):
+    return dict(zip(("key", "label", "unit", "definition"), (key, *VARIABLES[key]), strict=True))
+
+
+def describe(
+    title,
+    question,
+    question_ids,
+    points,
+    charts,
+    fixed,
+    *,
+    limitations=(),
+    assumptions=(),
+    metrics=None,
+    sample_unit="one deterministic run per point (seed 0, fixed link speeds)",
+):
     used = [key for key in SERIES if any(p["series"] == key for p in points)]
     variables = list(dict.fromkeys(k for p in points for k in p["x"]))
     meta = {
@@ -409,26 +702,14 @@ def describe(title, question, question_ids, points, charts, fixed, *, limitation
         "question_ids": question_ids,
         "synthetic_hardware": True,
         "synthetic_note": "All device and network figures are assumed, not measured.",
-        "sample_unit": "independent runs, one request each",
-        "variables": [
-            dict(zip(("key", "label", "unit", "definition"), (k, *VARIABLES[k]), strict=True))
-            for k in variables
-        ],
-        "metrics": METRICS,
-        "series": [
-            dict(
-                zip(
-                    ("key", "label", "role", "baseline_id", "definition"),
-                    (k, *SERIES[k]),
-                    strict=True,
-                )
-            )
-            for k in used
-        ],
+        "sample_unit": sample_unit,
+        "variables": [variable_entry(k) for k in variables],
+        "metrics": metrics or METRICS,
+        "series": [series_entry(k) for k in used],
         "thresholds": THRESHOLDS,
         "threshold_statistic": "p95",
         "fixed": [FIXED[name] for name in fixed],
-        "assumptions": ASSUMPTIONS,
+        "assumptions": [*ASSUMPTIONS, *assumptions],
         "limitations": [*LIMITATIONS, *limitations],
         "breakdown_components": [
             {"key": k, "label": label, "definition": d} for k, label, d in BREAKDOWN
@@ -579,7 +860,10 @@ def q1_uplink():
                 y_scale="log",
             ),
         ],
-        ["model", "prompt", "decode", "requests", "memory", "latency"],
+        ["model", "prompt", "decode", "requests", "memory", "latency", "downlink"],
+        limitations=[
+            "The downlink stays at 300 Mbit/s, so an uplink faster than that changes nothing."
+        ],
     )
 
 
@@ -703,6 +987,9 @@ def q1_mixed():
             ),
         ],
         ["model", "prompt", "decode", "requests", "latency", "uplink"],
+        assumptions=[
+            "Laptop: 12 GB usable memory at 60 GB/s, 2 TFLOP/s effective compute, 2 GB/s SSD."
+        ],
     )
 
 
@@ -730,7 +1017,7 @@ def q1_desktop_groups():
         devices, layers = desktop_group(kind, NETWORK_TIERS["lan"])
         points.append(point(f"lan_{kind}", f"{kind}-lan", {}, devices, layers=layers))
     points += desktop_baselines()
-    shown = ["gpu_2", "gpu_4", "gpu_small", *DESKTOP]
+    shown = ["gpu_2", "gpu_4", "gpu_small", "lan_gpu_2", *DESKTOP]
     x = "one_way_latency_ms"
     return describe(
         "Groups that include a desktop GPU",
@@ -812,7 +1099,7 @@ def q2_single_memory():
                 y_scale="log",
             ),
         ],
-        ["model", "prompt", "decode", "requests", "memory", "latency", "uplink"],
+        ["model_and_small", "prompt", "decode", "requests", "memory", "latency", "uplink"],
         limitations=["The 8B model is a different model; its answer quality is not comparable."],
     )
 
@@ -903,6 +1190,435 @@ def q2_break_even():
 
 
 # -------------------------------------------------------------------------------------
+# Q4: how far does total speed grow with several requests?
+# -------------------------------------------------------------------------------------
+
+LOAD_WORKLOAD = {**WORKLOAD, "decode_steps": LOAD_DECODE_STEPS}
+SMALL_WORKLOAD = {**LOAD_WORKLOAD, "model": "8b"}
+# (sequences per batch, batches in flight) combinations scanned beyond the two pure cases.
+MIXED_LOADS = [(b, g) for b in (2, 4, 8, 16) for g in (2, 4, 8, 16) if b * g <= 32]
+# Loads that the theorist's search names as optimal and the grid above would miss.
+THEORY_LOADS = {"small": [], "gpu": [(3, 4), (11, 3)], "8b": [(3, 12), (7, 16)]}
+
+
+def loaded(
+    series,
+    point_id,
+    x,
+    devices,
+    batch,
+    requests=1,
+    *,
+    mode="pipeline",
+    workload=LOAD_WORKLOAD,
+    fused=True,
+    copies=1,
+):
+    """A point with several sequences in progress: ``requests`` batches of ``batch``."""
+    load = {"batch": batch, "requests": requests, "fused": fused, "copies": copies}
+    return point(series, point_id, x, devices, mode, workload, load=load)
+
+
+def copies(series, tag, count, total, device, mode, workload=LOAD_WORKLOAD):
+    """``count`` unconnected devices that split ``total`` requests; one is simulated."""
+    used = min(total, count)
+    return loaded(
+        series,
+        f"{tag}-r{total}",
+        {"concurrent_requests": total},
+        device,
+        total // used,
+        mode=mode,
+        fused=False,
+        copies=used,
+        workload=workload,
+    )
+
+
+def q4_batching():
+    totals = (1, 2, 4, 8, 16, 32)
+    groups = {
+        "small": (cluster(4), cluster(1), 4, "spill"),
+        "gpu": (desktop_group("gpu_2", wan())[0], desktop(), 2, "cpu_hybrid"),
+    }
+    points = []
+    for tag, (shared, alone, count, mode) in groups.items():
+        for total in totals:
+            x = {"concurrent_requests": total}
+            used = min(total, count)
+            points += [
+                loaded(f"share_{tag}_match", f"{tag}-match{total}", x, shared, total // used, used),
+                loaded(f"share_{tag}_batch", f"{tag}-batch{total}", x, shared, total),
+                loaded(f"share_{tag}_sep", f"{tag}-separate{total}", x, shared, 1, total),
+                copies(f"copies_{tag}", f"{tag}-copies", count, total, alone, mode),
+            ]
+        points += [
+            loaded(
+                f"share_{tag}_mixed",
+                f"{tag}-b{batch}x{requests}",
+                {"concurrent_requests": batch * requests, "batch_size": batch},
+                shared,
+                batch,
+                requests,
+            )
+            for batch, requests in MIXED_LOADS + THEORY_LOADS[tag]
+        ]
+    # A desktop alone can also stream the overflow to its GPU; which way is faster depends
+    # on the batch, so both count for the best load of a lone desktop.
+    points += [
+        copies("copies_gpu_stream", "gpu-stream", 2, total, desktop(), "spill") for total in totals
+    ]
+    points.append(copies("copies_gpu", "gpu-copies", 2, 28, desktop(), "cpu_hybrid"))
+    x = "concurrent_requests"
+    charts = [
+        line(
+            "best",
+            "Highest total speed while each request stays within the limits",
+            "Higher is better. Zero means no tested load is within both limits.",
+            "tokens_per_s",
+            "limit_level",
+            ["best_share_small", "best_copies_small", "best_share_gpu", "best_copies_gpu"],
+            x_scale="category",
+        )
+    ]
+    for tag, name in (("small", "4 small devices"), ("gpu", "2 desktops")):
+        shown = [f"share_{tag}_{kind}" for kind in ("match", "batch", "sep")] + [f"copies_{tag}"]
+        charts += [
+            line(
+                f"speed-{tag}",
+                f"Total speed against concurrent requests, {name}",
+                "Higher is better.",
+                "tokens_per_s",
+                x,
+                shown,
+                x_scale="log",
+                y_scale="log",
+            ),
+            line(
+                f"wait-{tag}",
+                f"Longest wait for a first token, {name}",
+                FIRST_LIMITS,
+                "ttft_s",
+                x,
+                shown,
+                x_scale="log",
+                y_scale="log",
+            ),
+            line(
+                f"token-{tag}",
+                f"Time per token of one request, {name}",
+                TOKEN_LIMITS,
+                "tpot_s",
+                x,
+                shown,
+                x_scale="log",
+                y_scale="log",
+            ),
+        ]
+    meta, points = describe(
+        "Several requests at once",
+        "Does sharing give more total speed than the same devices working separately?",
+        ["Q4"],
+        points,
+        charts,
+        ["model", "prompt", "load_decode", "memory", "latency", "uplink"],
+        assumptions=[
+            *LOAD_ASSUMPTIONS,
+            "Shared pipelines run all layers of a device as one operator; a single device that "
+            "streams weights is simulated operator by operator, which bills up to about 3% "
+            "more device time.",
+        ],
+        limitations=LOAD_LIMITATIONS,
+        metrics=LOAD_METRICS,
+    )
+    meta["derived"] = [
+        *(
+            (f"best_share_{tag}", [f"share_{tag}_{k}" for k in ("match", "batch", "sep", "mixed")])
+            for tag in groups
+        ),
+        ("best_copies_small", ["copies_small"]),
+        ("best_copies_gpu", ["copies_gpu", "copies_gpu_stream"]),
+    ]
+    add_derived_series(meta)
+    return meta, points
+
+
+def q4_small_model():
+    def pipeline_8b(series, point_id, total, batch, requests, devices, **options):
+        return loaded(
+            series,
+            point_id,
+            {"concurrent_requests": total},
+            devices,
+            batch,
+            requests,
+            workload=SMALL_WORKLOAD,
+            **options,
+        )
+
+    def copies_8b(total, series="copies_8b", tag="copies", fused=True):
+        used = min(total, 4)
+        return pipeline_8b(
+            series, f"{tag}-r{total}", total, total // used, 1, cluster(1), fused=fused, copies=used
+        )
+
+    points = []
+    for total in (1, 4, 8, 16, 32, 64):
+        used = min(total, 4)
+        points += [
+            pipeline_8b("share_8b", f"share-r{total}", total, total // used, used, cluster(4)),
+            pipeline_8b("share_8b_batch", f"share-batch{total}", total, total, 1, cluster(4)),
+            copies_8b(total),
+        ]
+    # Larger loads of lone devices, where the theorist's search finds their best.
+    points += [copies_8b(total) for total in (52, 128)]
+    points += [
+        pipeline_8b("share_8b_mixed", f"share-b{batch}x{n}", batch * n, batch, n, cluster(4))
+        for batch, n in THEORY_LOADS["8b"]
+    ]
+    # The same loads operator by operator: one operator per stage bills too little
+    # device time for large batches of this model.
+    points += [
+        pipeline_8b("share_8b_check", "share-check16", 16, 16, 1, cluster(4), fused=False),
+        copies_8b(64, "copies_8b_check", "check", fused=False),
+    ]
+    x = "concurrent_requests"
+    shown = ["share_8b", "share_8b_batch", "copies_8b"]
+    charts = [
+        line(
+            "best",
+            "8B model: highest total speed within the limits",
+            "Higher is better. Zero means no tested load is within both limits.",
+            "tokens_per_s",
+            "limit_level",
+            ["best_share_8b", "best_copies_8b"],
+            x_scale="category",
+        )
+    ]
+    charts += [
+        line(cid, title, reading, metric, x, shown, x_scale="log", y_scale="log")
+        for cid, title, reading, metric in (
+            ("speed", "8B model: total speed, shared or one copy each", "Higher is better.",
+             "tokens_per_s"),
+            ("wait", "8B model: longest wait for a first token", FIRST_LIMITS, "ttft_s"),
+            ("token", "8B model: time per token of one request", TOKEN_LIMITS, "tpot_s"),
+        )
+    ]  # fmt: skip
+    meta, points = describe(
+        "A model that already fits in one device",
+        "If every device can hold the model, is it worth splitting it across devices?",
+        ["Q4"],
+        points,
+        charts,
+        ["small_model", "prompt", "load_decode", "memory", "latency", "uplink"],
+        assumptions=[
+            *LOAD_ASSUMPTIONS,
+            "All layers of a device run as one operator. For batches of 16 this bills up to "
+            "about 12% less device time than operator by operator; the check series show the "
+            "difference for the same loads.",
+        ],
+        limitations=LOAD_LIMITATIONS,
+        metrics=LOAD_METRICS,
+    )
+    meta["derived"] = [
+        ("best_share_8b", ["share_8b", "share_8b_batch", "share_8b_mixed"]),
+        ("best_copies_8b", ["copies_8b"]),
+    ]
+    add_derived_series(meta)
+    return meta, points
+
+
+def add_derived_series(meta):
+    """Declare the series and the category variable of the "best within limits" points."""
+    meta["series"] += [series_entry(key) for key, _ in meta["derived"]]
+    meta["variables"].append(variable_entry("limit_level"))
+
+
+# -------------------------------------------------------------------------------------
+# Q5: how much do an unstable network and disconnections cost?
+# -------------------------------------------------------------------------------------
+
+SEEDS = tuple(range(300))
+NET_WORKLOAD = {**LOAD_WORKLOAD, "fuse_stages": True}
+DELAY_SWING = {"kind": "jitter", "normal_s": 20, "event_s": 2}
+BANDWIDTH_SWING = {"kind": "swing", "normal_s": 60, "event_s": 10, "low_Bps": 10 * MBIT}
+# (mean length of a disconnection, mean time connected between two) in seconds.
+OUTAGES = [(1, 120), (5, 120), (20, 120), (5, 30), (5, 600)]
+
+
+def net_devices(tag, latency_ms=LATENCY_MS, uplink=UPLINK_MBIT, downlink=DOWNLINK_MBIT):
+    link = Link("sweep", latency_ms / 1000, uplink * MBIT, downlink * MBIT)
+    return cluster(4, link) if tag == "small" else desktop_group("gpu_2", link)[0]
+
+
+def net_point(series, point_id, x, devices, network=None):
+    """One condition: 300 random runs, or a single run when nothing is random."""
+    return point(
+        series,
+        point_id,
+        x,
+        devices,
+        workload=NET_WORKLOAD,
+        shares=True,
+        **({"network": network, "seeds": SEEDS, "stochastic": True} if network else {}),
+    )
+
+
+def alone():
+    return point("alone_gpu", "alone", {}, desktop(), "cpu_hybrid", LOAD_WORKLOAD, shares=True)
+
+
+def net_charts(x, shown, where=None, suffix="", **extra):
+    where = where or {}
+    return [
+        line(
+            f"{cid}{suffix}",
+            title,
+            reading,
+            metric,
+            x,
+            shown,
+            where=where,
+            **extra,
+        )
+        for cid, title, reading, metric in (
+            (
+                "within",
+                "Share of requests within the tolerable limits",
+                "Higher is better. A request counts only if it meets both limits.",
+                "within_tolerable",
+            ),
+            (
+                "within-interactive",
+                "Share of requests within the interactive limits",
+                "Higher is better. A request counts only if it meets both limits.",
+                "within_interactive",
+            ),
+            ("gap", "Longest wait between tokens", "Lower is better.", "longest_gap_s"),
+            ("token", "Time per token", TOKEN_LIMITS, "tpot_s"),
+            ("first", "Time to first token", FIRST_LIMITS, "ttft_s"),
+        )
+    ]
+
+
+def download_facts():
+    total = 38.5e9
+    return [
+        fact(
+            f"First join of {n} devices: download of one share",
+            f"{total / n / 1e9:.1f} GB; {total / n / (100 * MBIT) / 60:.0f} min at 100 Mbit/s, "
+            f"{total / n / (300 * MBIT) / 60:.1f} min at 300 Mbit/s",
+        )
+        for n in (2, 4, 8)
+    ]
+
+
+NET_ASSUMPTIONS = [
+    "Each random point is 300 runs with seeds 0 to 299, one request per run with a 256-token "
+    "prompt and 65 output tokens. Arrangements sharing a device see the same trace for it "
+    "under the same seed.",
+    "Events start and end at random with exponential durations; each run begins in a state "
+    "drawn from the long-run shares. Devices and links are independent of each other.",
+    "The steady control has the same long-run average as the fluctuating network, without the "
+    "fluctuation.",
+    "All layers of a device run as one operator, which bills 1 to 3% less device time than "
+    "operator by operator.",
+]
+
+NET_LIMITATIONS = [
+    "Synthetic fluctuation: none of the rates of events was measured on a real network.",
+    "No common cause takes several devices offline together.",
+    "A device that leaves for good is not simulated; transfers only pause and resume, "
+    "keeping what was already sent and without any cost of reconnecting.",
+]
+
+
+def q5_disconnect():
+    points = []
+    for tag in ("small", "gpu"):
+        for outage, between in OUTAGES:
+            x = {"outage_s": outage, "between_s": between}
+            name = f"{tag}-off{outage}s-every{between}s"
+            share = between / (between + outage)
+            network = {"kind": "outage", "normal_s": between, "event_s": outage}
+            points += [
+                net_point(f"net_{tag}", name, x, net_devices(tag), network),
+                net_point(
+                    f"avg_{tag}",
+                    f"{name}-steady",
+                    x,
+                    net_devices(tag, uplink=UPLINK_MBIT * share, downlink=DOWNLINK_MBIT * share),
+                ),
+            ]
+    points.append(alone())
+    shown = ["net_small", "net_gpu", "avg_small", "avg_gpu", "alone_gpu"]
+    meta, points = describe(
+        "Devices that drop offline for a moment",
+        "What happens to a request when a device's connection is lost for a while?",
+        ["Q5"],
+        points,
+        [
+            *net_charts("outage_s", shown, {"between_s": 120}),
+            *net_charts("between_s", shown, {"outage_s": 5}, "-by-interval", x_scale="log"),
+        ],
+        ["model", "prompt", "load_decode", "latency", "uplink"],
+        assumptions=[
+            *NET_ASSUMPTIONS,
+            "A disconnection takes a device's whole link (up and down) offline; its length "
+            "includes the time to reconnect. The device keeps computing what it already has.",
+            "First-join download time = weights of one share / download speed, for 38.5 GB "
+            "of weights; it is derived, not simulated, and not part of any time shown here.",
+        ],
+        limitations=NET_LIMITATIONS,
+        metrics=NET_METRIC_INFO,
+        sample_unit="300 runs with different random traces per fluctuating point",
+    )
+    meta["fixed"] += download_facts()
+    return meta, points
+
+
+def q5_swings():
+    conditions = [
+        ("delay +50 ms", {**DELAY_SWING, "extra_s": 0.05}),
+        ("delay +200 ms", {**DELAY_SWING, "extra_s": 0.2}),
+        ("uplink falls to 10 Mbit/s", BANDWIDTH_SWING),
+    ]
+    points = []
+    for tag in ("small", "gpu"):
+        for n, (label, network) in enumerate(conditions):
+            x = {"condition": label}
+            share = network["event_s"] / (network["event_s"] + network["normal_s"])
+            if network["kind"] == "jitter":
+                steady = net_devices(tag, latency_ms=LATENCY_MS + 1000 * share * network["extra_s"])
+            else:
+                average = UPLINK_MBIT * (1 - share) + network["low_Bps"] / MBIT * share
+                steady = net_devices(tag, uplink=average)
+            points += [
+                net_point(f"net_{tag}", f"{tag}-swing{n}", x, net_devices(tag), network),
+                net_point(f"avg_{tag}", f"{tag}-swing{n}-steady", x, steady),
+            ]
+    points.append(alone())
+    shown = ["net_small", "net_gpu", "avg_small", "avg_gpu", "alone_gpu"]
+    return describe(
+        "Delay and bandwidth that change over time",
+        "What happens to a request when the network is sometimes slow?",
+        ["Q5"],
+        points,
+        net_charts("condition", shown, x_scale="category"),
+        ["model", "prompt", "load_decode", "latency", "uplink"],
+        assumptions=[
+            *NET_ASSUMPTIONS,
+            "Extra delay: each direction of each pair is slow for 2 s on average, every 20 s; "
+            "a transfer takes the delay in force when it starts. Uplink: each device falls to "
+            "10 Mbit/s for 10 s on average, every 60 s.",
+        ],
+        limitations=NET_LIMITATIONS,
+        metrics=NET_METRIC_INFO,
+        sample_unit="300 runs with different random traces per fluctuating point",
+    )
+
+
+# -------------------------------------------------------------------------------------
 # Q3: what is the bottleneck, and does the way of splitting matter?
 # -------------------------------------------------------------------------------------
 
@@ -947,9 +1663,13 @@ def q3_tensor_parallel():
         ],
         ["model", "prompt", "tp_decode", "requests", "memory", "uplink"],
         limitations=[
-            "First-token times with tensor parallelism depend on how messages of different "
-            "ring steps happen to share links. They run up to 90% above the closed-form "
-            "estimate and are not monotone in delay; do not compare them point by point.",
+            "In the simulated ring exchange the two directions of each link take turns, so "
+            "tensor parallelism is pessimistic here: the prompt step takes up to about twice "
+            "as long as the ideal with both directions busy at once (shown as predictions), "
+            "and a token at 0.2 ms delay up to 30% longer. The usability verdicts are the "
+            "same under both. First-token times are not monotone in delay.",
+            "The bars count each moment once: while a device computes and data also moves, "
+            "it counts as computing, so the links are busier than their share suggests.",
         ],
     )
 
@@ -966,6 +1686,10 @@ STUDIES = {
     "q2-cpu-offload": q2_cpu_offload,
     "q2-break-even": q2_break_even,
     "q3-tensor-parallel": q3_tensor_parallel,
+    "q4-batching": q4_batching,
+    "q4-small-model": q4_small_model,
+    "q5-disconnect": q5_disconnect,
+    "q5-swings": q5_swings,
 }
 
 
@@ -1006,6 +1730,19 @@ def index(available, status):
             ("q2-cpu-offload", "first-token"),
         ],
         "Q3": [("q1-latency", "token-breakdown"), ("q3-tensor-parallel", "token-time")],
+        "Q4": [
+            ("q4-batching", "best"),
+            ("q4-batching", "speed-gpu"),
+            ("q4-batching", "speed-small"),
+            ("q4-small-model", "speed"),
+        ],
+        "Q5": [
+            ("q5-disconnect", "within"),
+            ("q5-disconnect", "gap"),
+            ("q5-disconnect", "within-by-interval"),
+            ("q5-swings", "within"),
+            ("q5-swings", "gap"),
+        ],
     }
     result = {
         "schema_version": 1,

@@ -20,6 +20,11 @@ from pathlib import Path
 
 import yaml
 
+from distributed_llm_simulation.models.network import (
+    independent_rng,
+    markov_capacity,
+    markov_latency,
+)
 from distributed_llm_simulation.spec import HardwareSpec
 
 GB = 10**9
@@ -103,6 +108,61 @@ def make_devices(classes, link, *, seed=0, jitter=0.0):
             )
         devices.append(Device(base, link, site))
     return tuple(devices)
+
+
+def two_state(stream, seed, mean_normal_s, mean_event_s):
+    """Transition rates of a normal / event chain and a start drawn from its long-run shares."""
+    rates = ((0, 1 / mean_normal_s), (1 / mean_event_s, 0))
+    share = mean_event_s / (mean_normal_s + mean_event_s)
+    return rates, int(independent_rng(seed, f"initial:{stream}").random() < share)
+
+
+def network_processes(devices, spec, seed, horizon_s):
+    """(capacity processes, latency processes) of one random network over ``devices``.
+
+    ``spec["kind"]``: "outage" takes a device's whole access link (up and down) offline;
+    "swing" lowers its uplink to ``low_Bps``; "jitter" adds ``extra_s`` to the delay of a
+    channel. Events last ``event_s`` on average and are ``normal_s`` apart on average,
+    both exponential. Every device or channel draws from its own stream named after it, so
+    two arrangements that share a device see the same trace for it under the same seed.
+    """
+    capacity, latency = [], []
+    if spec["kind"] == "jitter":
+        for i in range(len(devices)):
+            for j in range(len(devices)):
+                if i == j:
+                    continue
+                channel = f"net/{i}-{j}"
+                rates, start = two_state(channel, seed, spec["normal_s"], spec["event_s"])
+                latency.append(
+                    markov_latency(
+                        channel,
+                        seed=seed,
+                        horizon_s=horizon_s,
+                        extra_latencies_s=(0, spec["extra_s"]),
+                        transition_rates=rates,
+                        initial_state=start,
+                    )
+                )
+        return (), tuple(latency)
+    for i, device in enumerate(devices):
+        up, down = f"d{i}/up", f"d{i}/down"
+        rates, start = two_state(up, seed, spec["normal_s"], spec["event_s"])
+        low = 0 if spec["kind"] == "outage" else spec["low_Bps"]
+        trace = markov_capacity(
+            up,
+            seed=seed,
+            horizon_s=horizon_s,
+            capacities=(device.link.uplink_Bps, low),
+            transition_rates=rates,
+            initial_state=start,
+        )
+        capacity.append(trace)
+        if spec["kind"] == "outage":
+            downlink = device.link.downlink_Bps
+            points = tuple((t, downlink if rate else 0) for t, rate in trace.points)
+            capacity.append(trace.model_copy(update={"resource_id": down, "points": points}))
+    return tuple(capacity), ()
 
 
 def pool_ids(index, device):

@@ -18,9 +18,28 @@ from experiments.workloads import MODELS, SPILL_RESERVE_BYTES  # noqa: E402
 
 def predict(point):
     """{"ttft_s", "tpot_s"} for one point with a fixed network and a single request."""
+    if point["workload"].get("fuse_stages"):
+        return {}  # single requests on stage-level operators are compared as concurrent loads
     model = theory.Model(**MODELS[point["workload"]["model"]])
     prompt, steps = point["workload"]["prompt_length"], point["workload"]["decode_steps"]
     devices, hops, reloads = theory.from_scenario(point["devices"])
+    if load := point.get("load"):
+        if point["mode"] != "pipeline" or not load["fused"]:
+            return {}  # no closed form for these loads
+        at = theory.batched_point(
+            model,
+            devices,
+            hops,
+            prompt_length=prompt,
+            decode_steps=steps,
+            batch=load["batch"],
+            groups=load["requests"],
+        )
+        return {
+            "ttft_s": at["ttft_last_s"],
+            "tpot_s": at["tpot_s"],
+            "tokens_per_s": load["copies"] * at["tokens_per_s"],
+        }
     if point["mode"] == "pipeline":
         request = theory.pipeline_request(
             model,
