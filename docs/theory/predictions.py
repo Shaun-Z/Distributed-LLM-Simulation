@@ -1064,6 +1064,112 @@ def hybrid_round(
     }
 
 
+def lone_round(
+    m, gpu, cpu, bus_hop, resident, streamed, *, prompt_length, output_tokens, batch, groups=1,
+    replay=True,
+):  # fmt: skip
+    """One round on a desktop that keeps ``resident`` layers on its GPU, streams ``streamed``
+    more over the bus for every token and lets its CPU run the rest; the GPU processes the
+    prompt of all layers. ``hybrid_round`` is the case streamed = 0.
+
+    PROVED for one batch (the engine's gaps agree to 1e-4, the first token is a few ms
+    later). For several batches it ASSUMES that a processor finishes one batch's pass
+    before starting another's, so the GPU streams for one batch while the CPU computes for
+    the other. With such a scheduler the engine agrees to 1e-4; its default "fifo"
+    interleaves operators, gets no overlap and is about half as fast.
+    ``need`` is the GPU memory in whole layers. Against the engine it is exact for one batch,
+    64 bytes low per further batch with short outputs and 13 MB low (0.05%) at 65 tokens.
+    """
+    layers, weight = m.layers, m.layer_weight_bytes()
+    on_cpu = layers - resident - streamed
+    pre, _ = spill_step(
+        m, gpu, bus_hop, resident * weight, seq=prompt_length, context=prompt_length, batch=batch
+    )
+    prefill = StepTime(0.0, pre.total_s, 0.0, 0.0, 0.0, (pre.total_s, 0.0), (0.0, 0.0))
+    latency, transfer = hop_time(streamed * weight, bus_hop)
+    reload_s = latency * streamed * len(WEIGHT_NAMES) + transfer
+
+    def decode(k):
+        context = prompt_length + k
+        if on_cpu:
+            step = pipeline_step(
+                m, [gpu, cpu], [bus_hop, bus_hop], seq=1, context=context,
+                split=(layers - on_cpu, on_cpu), batch=batch,
+            )  # fmt: skip
+            stages, hops = (step.stage_s[0] + reload_s, step.stage_s[1]), step.hop_s
+        else:
+            step = pipeline_step(m, [gpu], [], seq=1, context=context, batch=batch)
+            stages, hops = (step.total_s + reload_s, 0.0), (0.0, 0.0)
+        return StepTime(0.0, sum(stages), 0.0, 0.0, 0.0, stages, hops)
+
+    sequences, steps = batch * groups, output_tokens - 1
+    a, a_one = m.activation_bytes(prompt_length), m.activation_bytes(1)
+    widened, kv = m.intermediate * m.act_bytes, m.kv_bytes_per_token()
+    at_prompt = sequences * (prompt_length * kv + steps * a_one)
+    at_prompt += batch * (3 * a + prompt_length * widened)
+    at_end = (prompt_length + steps) * kv * (layers - on_cpu) / layers + 3 * a_one + widened
+    need = resident * weight + max(at_prompt, sequences * at_end)
+    need += max(m.weight_tensor_bytes().values()) if resident < layers else 0
+    mid = decode(max(1, steps // 2))
+    tpot = closed_pipeline(mid.stage_s, mid.hop_s, groups)["tpot_s"]
+    ttft = groups * pre.total_s
+    rate = total_tokens_per_s(batch, groups, ttft, tpot, output_tokens)
+    if replay:
+        times = burst_pipeline(prefill, decode, groups, steps)
+        ttft = max(row[0] for row in times)
+        rate = sequences * output_tokens / max(row[-1] for row in times)
+    return {
+        "ttft_s": ttft,
+        "tpot_s": tpot,
+        "run_tokens_per_s": rate,
+        "need_bytes": need,
+        "fits": need <= gpu.mem_bytes,
+    }
+
+
+def bus_break_even(shared_rate, copies, batch, output_tokens, reread_bytes, prompt_s, step_s):
+    """Bus speed (bytes/s) at which ``copies`` desktops that re-read ``reread_bytes`` per
+    token match a group delivering ``shared_rate`` tokens/s, prompts included. ``prompt_s``
+    and ``step_s`` are the computing time of the prompt and of one token step for the batch.
+    PROVED for a fixed batch from total_tokens_per_s = batch * out / (P + (out - 1) * T)
+    with P = prompt_s + reread / bus and T = step_s + reread / bus; inf if never."""
+    allowed = copies * batch * output_tokens / shared_rate
+    left = allowed - prompt_s - (output_tokens - 1) * step_s
+    return output_tokens * reread_bytes / left if left > 0 else math.inf
+
+
+def lone_best(
+    m, gpu, cpu, bus_hop, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, groups=1,
+    min_resident=36, max_batch=40,
+):  # fmt: skip
+    """Largest total token/s of ``lone_round`` over resident and streamed layers and batch
+    size. Returns None or (token/s, resident, streamed, batch, ttft_s, tpot_s)."""
+    best = None
+    args = dict(prompt_length=prompt_length, output_tokens=output_tokens, groups=groups)
+    for resident in range(min_resident, m.layers + 1):
+        if resident * m.layer_weight_bytes() > gpu.mem_bytes:
+            break
+        for batch in range(1, max_batch + 1):
+            seen = False
+            for streamed in range(m.layers - resident + 1):
+                r = lone_round(
+                    m, gpu, cpu, bus_hop, resident, streamed, batch=batch, replay=False, **args
+                )
+                if r["ttft_s"] > ttft_max_s:
+                    break
+                seen = True
+                if r["fits"] and r["tpot_s"] <= tpot_max_s:
+                    if best is None or r["run_tokens_per_s"] > best[0]:
+                        best = (r["run_tokens_per_s"], resident, streamed, batch, r["ttft_s"],
+                                r["tpot_s"])  # fmt: skip
+            if not seen:
+                break
+    if best is None:
+        return None
+    r = lone_round(m, gpu, cpu, bus_hop, best[1], best[2], batch=best[3], **args)
+    return (r["run_tokens_per_s"], *best[1:4], r["ttft_s"], r["tpot_s"])
+
+
 def replicas_point(m, dev, *, prompt_length, decode_steps, batch, groups, devices, fused=True):
     """``devices`` equal devices that each hold the whole model and serve their own
     batches (batches dealt round-robin). PROVED: a single device is a one-stage pipeline.
@@ -2999,6 +3105,193 @@ def instability_table(prompt=256, steps=64, reps=10000, seeds=300):
             )
 
 
+def lone_table(prompt=256):
+    """How much of the two sharing desktops' advantage is left when a lone desktop has a
+    faster bus (PCIe) or faster main memory."""
+    import sys
+    from dataclasses import replace
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from experiments.scenarios import DEVICE_CLASSES, MBIT, Device, Link
+    from experiments.workloads import MODELS
+
+    m = Model(**MODELS["70b"])
+    kind = DEVICE_CLASSES["gpu_desktop"]
+    usable = kind.usable_memory_bytes
+    gpu = Dev(kind.flops, kind.memory_Bps, kind.launch_s, usable)
+    tolerable, interactive = THRESHOLDS["tolerable"], THRESHOLDS["interactive"]
+    outputs = (65, 256)
+
+    def cpu(ram):
+        return Dev(kind.cpu_flops, ram * 1e9, kind.launch_s)
+
+    def bus(rate):
+        return ((5e-6, rate * 1e9),)
+
+    def pair(ms, pcie=20.0):
+        link = Link("wan", ms / 1000, 100 * MBIT, 300 * MBIT)
+        cls = replace(kind, pcie_Bps=pcie * 1e9)
+        return from_scenario(tuple(Device(cls, link, i) for i in range(2)))[:2]
+
+    def shared(out, batch, groups, pcie=20.0):
+        devs, hops = pair(30, pcie)
+        return batched_point(
+            m, devs, hops, prompt_length=prompt, decode_steps=out - 1, batch=batch, groups=groups
+        )["run_tokens_per_s"]
+
+    def stream(rate, out, limits=tolerable):
+        return spill_best_total(
+            m, gpu, bus(rate), usable, prompt_length=prompt, output_tokens=out,
+            ttft_max_s=limits[0], tpot_max_s=limits[1],
+        )  # fmt: skip
+
+    def prefetched(rate, out):
+        """Streaming that overlaps perfectly with computing (not in the simulator)."""
+        best = 0.0
+        largest = max(m.weight_tensor_bytes().values())
+        for batch in range(1, 41):
+            held = working_bytes(
+                m, m.layers, prompt_length=prompt, decode_steps=out - 1, batch=batch
+            )
+            budget = usable - largest - held
+            times = []
+            for seq, context in ((prompt, prompt), (1, prompt + (out - 1) // 2)):
+                step, reload_s = spill_step(
+                    m, gpu, bus(rate), budget, seq=seq, context=context, batch=batch
+                )
+                times.append(max(reload_s, step.total_s - reload_s))
+            if times[0] <= tolerable[0] and times[1] <= tolerable[1]:
+                best = max(best, total_tokens_per_s(batch, 1, *times, out))
+        return best
+
+    def bisect(low, high, above):
+        for _ in range(40):
+            mid = (low + high) / 2
+            low, high = (low, mid) if above(mid) else (mid, high)
+        return high
+
+    print(
+        f"two gpu_desktops sharing a 70b model (30 ms, 100 / 300 Mbit/s, prompt {prompt}) against"
+    )
+    print("gpu_desktops on their own, whose bus and main memory get faster. Rates in GB/s.")
+    print("Written before any run of the engine at other bus or memory speeds by the study.")
+    print("'streams' = one batch, layers that do not fit are re-read over the bus, as the study")
+    print("does it. 'mixes' = two batches in flight, part of those layers re-read and part run")
+    print("by the CPU; needs a scheduler that finishes one batch's pass before the next.")
+    print("'prefetch' = re-reading overlaps perfectly with computing; the simulator cannot.")
+    shares = {o: shared(o, 9, 4) for o in outputs}
+    print("\ntotal token/s with the prompts included, tolerable limits")
+    for o in outputs:
+        print(f"  {o} output tokens: two sharing {shares[o]:.2f} (b=9 N=4)"
+              f"; with a 50 GB/s bus {shared(o, 9, 4, 50.0):.2f}")  # fmt: skip
+        for rate in (20, 25, 32, 40, 50):
+            one = stream(rate, o)
+            mix = lone_best(
+                m, gpu, cpu(50), bus(rate), prompt_length=prompt, output_tokens=o,
+                ttft_max_s=tolerable[0], tpot_max_s=tolerable[1], groups=2,
+            )  # fmt: skip
+            pre = prefetched(rate, o)
+            print(
+                f"    bus {rate}: streams {one[0]:.2f} (b={one[1]}, keep {one[4] / 1e9:.2f} GB"
+                f" free, TTFT {one[2]:.1f}, TPOT {one[3]:.3f}); mixes {mix[0]:.2f} (2 x b="
+                f"{mix[3]}, {mix[1]} layers kept, {mix[2]} re-read, {80 - mix[1] - mix[2]} on"
+                f" the CPU); prefetch {pre:.2f}; sharing over two alone:"
+                f" {shares[o] / 2 / one[0]:.2f}, {shares[o] / 2 / mix[0]:.2f},"
+                f" {shares[o] / 2 / pre:.2f}"
+            )
+    print("  bus speed at which two alone catch up with sharing (main memory at least as fast)")
+    for o in outputs:
+        one = bisect(20, 400, lambda r, o=o: 2 * stream(r, o)[0] >= shares[o])
+        pre = bisect(20, 400, lambda r, o=o: 2 * prefetched(r, o) >= shares[o])
+        print(f"    {o} output tokens: streams {one:.1f}, prefetch {pre:.1f}")
+
+    print("\ninteractive limits, total token/s with prompts: one desktop on its own, 20 GB/s bus,")
+    print("prompt on the GPU and the other layers on the CPU (one batch)")
+    values = ", ".join(f"{o} out {shared(o, 3, 4):.1f}" for o in outputs)
+    print(f"  two sharing (b=3 N=4): {values}")
+    for ram in (50, 80, 100, 120, 150):
+        cells = []
+        for o in outputs:
+            found = [
+                (r["run_tokens_per_s"], b, n)
+                for n in range(40, 50)
+                for b in range(1, 9)
+                for r in [
+                    lone_round(m, gpu, cpu(ram), bus(20), n, 0, prompt_length=prompt,
+                               output_tokens=o, batch=b)
+                ]
+                if r["fits"] and r["ttft_s"] <= interactive[0] and r["tpot_s"] <= interactive[1]
+            ]  # fmt: skip
+            cells.append(
+                f"{o} out none"
+                if not found
+                else "{} out {:.1f} (b={}, {} layers on the GPU)".format(o, *max(found))
+            )
+        print(f"  main memory {ram}: " + "; ".join(cells))
+
+    print(
+        "\none request, decode 8 steps, operator level: TPOT_s of one desktop (prompt on the GPU,"
+    )
+    print("other layers on the CPU) and the one-way latency below which two sharing are faster")
+    zero = pair(0)
+    base = pipeline_request(m, *zero, prompt_length=prompt, decode_steps=8)
+    wide = {
+        ms: pipeline_request(m, *pair(ms), prompt_length=prompt, decode_steps=8)["tpot_s"]
+        for ms in (30, 100)
+    }
+    print(f"  two sharing: 30 ms {wide[30]:.4f}, 100 ms {wide[100]:.4f}")
+
+    def alone(ram, on_gpu, length=prompt, rate=20.0, steps=8):
+        return gpu_cpu_offload(
+            m, gpu, cpu(ram), rate * 1e9, on_gpu, prompt_length=length, decode_steps=steps,
+            hybrid=True,
+        )  # fmt: skip
+
+    for ram in (50, 80, 100, 150):
+        cells = []
+        for on_gpu in (45, 49):
+            t = alone(ram, on_gpu)["tpot_s"]
+            limit = 1e3 * break_even_latency_exact(t, base["tpot_s"], 2)
+            cells.append(f"{on_gpu} layers on the GPU {t:.4f}, {limit:.1f} ms")
+        print(f"  main memory {ram}: " + "; ".join(cells))
+    for on_gpu in (45, 49):
+        even = {
+            ms: bisect(20, 400, lambda r, ms=ms, n=on_gpu: alone(r, n)["tpot_s"] <= wide[ms])
+            for ms in (30, 100)
+        }
+        usable_at = bisect(20, 400, lambda r, n=on_gpu: alone(r, n, steps=64)["tpot_s"] <= 0.2)
+        print(
+            f"  {on_gpu} layers on the GPU: one desktop is as fast as two sharing at main memory"
+            f" {even[30]:.0f} (30 ms), {even[100]:.0f} (100 ms); reaches 0.2 s per token at"
+            f" {usable_at:.0f}"
+        )
+
+    print(
+        "\nfirst token: TTFT_s of two sharing at 30 ms / one desktop (prompt on the GPU, 45 layers)"
+    )
+    for rate in (20, 32, 50):
+        cells = []
+
+        def first(length, ms=30, on_gpu=45, rate=rate):
+            two = pipeline_request(m, *pair(ms, rate), prompt_length=length, decode_steps=1)
+            return two["ttft_s"], alone(50, on_gpu, length, rate, 1)["ttft_s"]
+
+        for length in (64, 256, 512, 1024):
+            cells.append("{}: {:.3f} / {:.3f}".format(length, *first(length)))
+        line = {}
+        for ms in (30, 100):
+            for on_gpu in (45, 49):
+                line[ms, on_gpu] = next(
+                    n for n in range(1, 4000) if first(n, ms, on_gpu)[0] >= first(n, ms, on_gpu)[1]
+                )
+        print(
+            f"  bus {rate}: " + ", ".join(cells) + "; two sharing no longer first from"
+            f" {line[30, 45]} prompt tokens (30 ms), {line[100, 45]} (100 ms); with 49 layers"
+            f" on the GPU {line[30, 49]}, {line[100, 49]}"
+        )
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -3007,7 +3300,7 @@ if __name__ == "__main__":
     cli.add_argument("--steps", type=int, default=8)
     cli.add_argument(
         "--table",
-        choices=("reference", "batch", "supplement", "instability"),
+        choices=("reference", "batch", "supplement", "instability", "lone"),
         default="reference",
     )
     args = cli.parse_args()
@@ -3017,5 +3310,7 @@ if __name__ == "__main__":
         supplement_table(args.prompt, args.steps)
     elif args.table == "instability":
         instability_table(args.prompt, 64 if args.steps == 8 else args.steps)
+    elif args.table == "lone":
+        lone_table(args.prompt)
     else:
         pilot_table(args.prompt, args.steps)

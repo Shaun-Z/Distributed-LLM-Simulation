@@ -1,0 +1,48 @@
+two gpu_desktops sharing a 70b model (30 ms, 100 / 300 Mbit/s, prompt 256) against
+gpu_desktops on their own, whose bus and main memory get faster. Rates in GB/s.
+Written before any run of the engine at other bus or memory speeds by the study.
+'streams' = one batch, layers that do not fit are re-read over the bus, as the study
+does it. 'mixes' = two batches in flight, part of those layers re-read and part run
+by the CPU; needs a scheduler that finishes one batch's pass before the next.
+'prefetch' = re-reading overlaps perfectly with computing; the simulator cannot.
+
+total token/s with the prompts included, tolerable limits
+  65 output tokens: two sharing 55.36 (b=9 N=4); with a 50 GB/s bus 55.37
+    bus 20: streams 16.79 (b=24, keep 2.96 GB free, TTFT 29.3, TPOT 0.994); mixes 17.40 (2 x b=11, 44 layers kept, 14 re-read, 22 on the CPU); prefetch 18.91; sharing over two alone: 1.65, 1.59, 1.46
+    bus 25: streams 19.13 (b=24, keep 2.96 GB free, TTFT 29.1, TPOT 0.819); mixes 18.97 (2 x b=12, 44 layers kept, 17 re-read, 19 on the CPU); prefetch 21.76; sharing over two alone: 1.45, 1.46, 1.27
+    bus 32: streams 21.79 (b=24, keep 2.96 GB free, TTFT 28.9, TPOT 0.666); mixes 20.28 (2 x b=12, 44 layers kept, 19 re-read, 17 on the CPU); prefetch 25.07; sharing over two alone: 1.27, 1.37, 1.10
+    bus 40: streams 24.19 (b=24, keep 2.96 GB free, TTFT 28.8, TPOT 0.557); mixes 21.54 (2 x b=12, 44 layers kept, 20 re-read, 16 on the CPU); prefetch 28.13; sharing over two alone: 1.14, 1.29, 0.98
+    bus 50: streams 26.87 (b=25, keep 3.07 GB free, TTFT 29.9, TPOT 0.477); mixes 23.11 (2 x b=12, 44 layers kept, 22 re-read, 14 on the CPU); prefetch 31.16; sharing over two alone: 1.03, 1.20, 0.89
+  256 output tokens: two sharing 114.46 (b=9 N=4); with a 50 GB/s bus 114.47
+    bus 20: streams 16.65 (b=18, keep 3.28 GB free, TTFT 22.2, TPOT 0.998); mixes 22.43 (2 x b=11, 43 layers kept, 15 re-read, 22 on the CPU); prefetch 23.54; sharing over two alone: 3.44, 2.55, 2.43
+    bus 25: streams 24.35 (b=24, keep 4.29 GB free, TTFT 29.2, TPOT 0.875); mixes 25.13 (2 x b=12, 43 layers kept, 17 re-read, 20 on the CPU); prefetch 28.64; sharing over two alone: 2.35, 2.28, 2.00
+    bus 32: streams 29.23 (b=24, keep 4.29 GB free, TTFT 29.0, TPOT 0.711); mixes 27.32 (2 x b=12, 42 layers kept, 20 re-read, 18 on the CPU); prefetch 35.34; sharing over two alone: 1.96, 2.10, 1.62
+    bus 40: streams 34.12 (b=24, keep 4.29 GB free, TTFT 28.9, TPOT 0.593); mixes 29.60 (2 x b=12, 42 layers kept, 22 re-read, 16 on the CPU); prefetch 42.43; sharing over two alone: 1.68, 1.93, 1.35
+    bus 50: streams 40.18 (b=25, keep 4.45 GB free, TTFT 30.0, TPOT 0.507); mixes 32.31 (2 x b=12, 42 layers kept, 23 re-read, 15 on the CPU); prefetch 50.55; sharing over two alone: 1.42, 1.77, 1.13
+  bus speed at which two alone catch up with sharing (main memory at least as fast)
+    65 output tokens: streams 54.2, prefetch 38.7
+    256 output tokens: streams 97.7, prefetch 59.0
+
+interactive limits, total token/s with prompts: one desktop on its own, 20 GB/s bus,
+prompt on the GPU and the other layers on the CPU (one batch)
+  two sharing (b=3 N=4): 65 out 34.8, 256 out 51.5
+  main memory 50: 65 out none; 256 out none
+  main memory 80: 65 out none; 256 out none
+  main memory 100: 65 out none; 256 out none
+  main memory 120: 65 out 8.5 (b=2, 48 layers on the GPU); 256 out 9.9 (b=2, 48 layers on the GPU)
+  main memory 150: 65 out 9.2 (b=2, 48 layers on the GPU); 256 out 10.9 (b=2, 48 layers on the GPU)
+
+one request, decode 8 steps, operator level: TPOT_s of one desktop (prompt on the GPU,
+other layers on the CPU) and the one-way latency below which two sharing are faster
+  two sharing: 30 ms 0.1615, 100 ms 0.3015
+  main memory 50: 45 layers on the GPU 0.3959, 147.2 ms; 49 layers on the GPU 0.3621, 130.3 ms
+  main memory 80: 45 layers on the GPU 0.2692, 83.8 ms; 49 layers on the GPU 0.2498, 74.2 ms
+  main memory 100: 45 layers on the GPU 0.2269, 62.7 ms; 49 layers on the GPU 0.2124, 55.5 ms
+  main memory 150: 45 layers on the GPU 0.1706, 34.6 ms; 49 layers on the GPU 0.1626, 30.5 ms
+  45 layers on the GPU: one desktop is as fast as two sharing at main memory 163 (30 ms), 69 (100 ms); reaches 0.2 s per token at 119
+  49 layers on the GPU: one desktop is as fast as two sharing at main memory 152 (30 ms), 63 (100 ms); reaches 0.2 s per token at 109
+
+first token: TTFT_s of two sharing at 30 ms / one desktop (prompt on the GPU, 45 layers)
+  bus 20: 64: 0.443 / 1.141, 256: 1.583 / 2.030, 512: 3.113 / 3.224, 1024: 6.209 / 5.648; two sharing no longer first from 597 prompt tokens (30 ms), 490 (100 ms); with 49 layers on the GPU 524, 417
+  bus 32: 64: 0.442 / 0.826, 256: 1.583 / 1.714, 512: 3.113 / 2.909, 1024: 6.208 / 5.332; two sharing no longer first from 357 prompt tokens (30 ms), 250 (100 ms); with 49 layers on the GPU 311, 204
+  bus 50: 64: 0.442 / 0.636, 256: 1.583 / 1.524, 512: 3.113 / 2.719, 1024: 6.208 / 5.143; two sharing no longer first from 212 prompt tokens (30 ms), 105 (100 ms); with 49 layers on the GPU 183, 76

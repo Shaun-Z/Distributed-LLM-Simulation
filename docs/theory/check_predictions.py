@@ -16,6 +16,7 @@ import math
 import random
 import statistics
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -331,6 +332,26 @@ def part_a_totals():
     slow_copy = P.fused_step(m8, [MINI], [], seq=1, context=272).total_s
     check("unequal devices: a split can beat the slower copy's time per token",
           float(split_tpot < slow_copy), 1.0)  # fmt: skip
+
+
+def part_a_lone_desktop():
+    print("\nA11. Lone desktop with a faster bus or faster main memory")
+    gpu, cpu = P.Dev(30e12, 400e9, 5e-6, 24e9), P.Dev(1e12, 50e9, 5e-6)
+    bus = ((5e-6, 20e9),)
+    args = dict(prompt_length=256, output_tokens=65, batch=7)
+    one = P.lone_round(M70, gpu, cpu, bus, 45, 0, **args)
+    two = P.hybrid_round(M70, gpu, cpu, bus, 45, **args)
+    for key in ("ttft_s", "tpot_s", "run_tokens_per_s"):
+        check(f"no layer re-read: equals hybrid_round, {key}", one[key], two[key])
+    for out, shared in ((65, 55.36), (256, 114.46)):
+        limits = dict(prompt_length=256, output_tokens=out, ttft_max_s=30, tpot_max_s=1)
+        near = P.spill_best_total(M70, gpu, ((5e-6, 100e9),), 24e9, **limits)
+        _, spilled, _ = P.spill_plan(M70, 24e9 - near[4])
+        closed = P.bus_break_even(shared, 2, near[1], out, spilled, near[2] - spilled / 100e9,
+                                  near[3] - spilled / 100e9)  # fmt: skip
+        at = P.spill_best_total(M70, gpu, ((5e-6, closed),), 24e9, **limits)
+        check(f"{out} tokens: at the closed-form bus speed two alone equal sharing", 2 * at[0],
+              shared, rel=0.01)  # fmt: skip
 
 
 def part_a_instability():
@@ -912,6 +933,103 @@ def part_b():
         check(f"batch {batch}, prompt {prompt}, {steps} steps: peak bytes",
               result.metrics["peak_memory_bytes"][pool_ids(0, desktop)[0]], need, rel=0, abs_tol=0.5)  # fmt: skip
 
+    print("\nB12. Engine, lone desktop: 14 layers re-read, 22 on the CPU (70b), other speeds")
+    mix = (44, 14)
+
+    class PassAtATime:
+        """A processor finishes one batch's pass over its layers before another's."""
+
+        def __init__(self, execution):
+            self.key, self.left, self.seen = {}, {}, set()
+            self.current, self.first = {}, {}
+            for a in execution.activities:
+                part = a.op_id.split("/")[1] if a.kind == "compute" and a.op_id else ""
+                if part.startswith(("step", "emit")) and dict(a.slot_demands):
+                    where = tuple(sorted(dict(a.slot_demands)))
+                    key = (a.request_id, part.replace("emit", "step"), where)
+                    self.key[a.id] = key
+                    self.left.setdefault(key, set()).add(a.id)
+
+        def propose(self, snapshot):
+            ids = {c.id for c in snapshot.candidates}
+            for aid in self.seen - ids:
+                self.left[self.key[aid]].discard(aid)
+            self.seen &= ids
+            order, waiting = [], {}
+            for c in snapshot.candidates:
+                key = self.key.get(c.id)
+                if key is None:
+                    order.append((c.ready_s, c.id))
+                    continue
+                self.seen.add(c.id)
+                self.first.setdefault(key, (c.ready_s, c.id))
+                waiting.setdefault(key[2], {}).setdefault(key, []).append((c.ready_s, c.id))
+            for where, passes in waiting.items():
+                current = self.current.get(where)
+                if current is None or not self.left[current]:
+                    current = min(passes, key=self.first.get)
+                    self.current[where] = current
+                order += passes.get(current, [])
+            return tuple(aid for _, aid in sorted(order))
+
+    def mixed(device, resident, streamed, batch, groups, steps):
+        host_cpu = f"{compute_id(0).split('/')[0]}/cpu"
+        vram, ram, _ = pool_ids(0, device)
+        config = TransformerConfig(
+            80, 8192, 64, 8, 28672, weight_bits=4.5, prompt_length=256, decode_steps=steps,
+            batch=batch, microbatches=groups,
+        )  # fmt: skip
+        on_gpu = resident + streamed
+        workload, plan = TransformerWorkloadBuilder(config).build(
+            stages=((compute_id(0),), (host_cpu,)), pools=((vram,), (ram,)),
+            layers_per_stage=(on_gpu, 80 - on_gpu),
+        )  # fmt: skip
+        where, operators, tensors, reread = dict(plan.op_compute), [], [], []
+        for op in workload.operators:
+            if "/step0/" in op.id and where[op.id] == host_cpu:
+                where[op.id] = compute_id(0)
+                moved = {
+                    f: tuple((vram, n) for _, n in getattr(op, f))
+                    for f in ("read_bytes", "write_bytes")
+                }
+                op = op.model_copy(update=moved)
+            operators.append(op.model_dump())
+        for t in workload.tensors:
+            if t.id.startswith("weights/") and int(t.id.split("/")[1]) >= resident:
+                t = t.model_copy(update={"initial_pool_ids": (ram,)})
+                reread.append(t.id)
+            tensors.append(t.model_dump())
+        workload = WorkloadSpec.model_validate(
+            {**workload.model_dump(), "operators": operators, "tensors": tensors}
+        )
+        plan = PlacementPlan.model_validate(
+            {**plan.model_dump(), "op_compute": tuple(where.items()),
+             "reload_tensor_ids": tuple(reread)}
+        )  # fmt: skip
+        host = build_hardware("desktop", (device,))
+        execution = Lowerer(host).compile(workload, plan)
+        result = Simulator(host, scheduler=PassAtATime(execution), config=sim).run(execution)
+        assert result.status == "SUCCESS", result.failure_reason
+        rows = llm_metrics(result)["requests"]
+        last = max(r["ttft_s"] + sum(r["itl_s"]) for r in rows)
+        peak = result.metrics["peak_memory_bytes"][vram]
+        return batch * groups * (steps + 1) / last, peak, rows[0]["itl_s"][-1]
+
+    for pcie, ram_rate, batch, groups, (kept, again) in (
+        (20e9, 50e9, 11, 2, mix), (50e9, 100e9, 3, 1, mix), (20e9, 100e9, 1, 1, (49, 0)),
+    ):  # fmt: skip
+        changed = replace(kind, pcie_Bps=pcie, host_memory_Bps=ram_rate)
+        rate, peak, gap = mixed(replace(desktop, device_class=changed), kept, again, batch,
+                                groups, 5)  # fmt: skip
+        want = P.lone_round(
+            M70, gpu_dev, P.Dev(kind.cpu_flops, ram_rate, kind.launch_s), ((5e-6, pcie),),
+            kept, again, prompt_length=256, output_tokens=6, batch=batch, groups=groups,
+        )  # fmt: skip
+        name = f"bus {pcie / 1e9:.0f}, memory {ram_rate / 1e9:.0f}, {groups} x batch {batch}"
+        check(f"{name}: speed of the round", rate, want["run_tokens_per_s"], rel=1e-3)
+        check(f"{name}: time per token", gap, want["tpot_s"], rel=1e-3)
+        check(f"{name}: GPU peak memory", peak, want["need_bytes"], rel=1e-3)
+
     print("\nB9. Engine, peak memory against working_bytes (toy)")
     close = Link("toy_close", 0.004, 2e5, 5e5)
     single, several = 0.0, 0.0
@@ -949,6 +1067,7 @@ def main():
     part_a_batches()
     part_a_supplement()
     part_a_totals()
+    part_a_lone_desktop()
     part_a_instability()
     if "--no-engine" not in sys.argv:
         part_b()
