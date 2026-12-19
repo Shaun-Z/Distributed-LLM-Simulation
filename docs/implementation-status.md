@@ -26,6 +26,8 @@ ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、�
 
 ## 明确的模型边界
 
+开启不变量检查时，引擎在事件边界检查正在执行的活动状态和工作量，在活动开始和完成时检查工作量，并在运行结束时检查所有活动，包括尚未开始或已完成的活动。
+
 1. Compute 是不可抢占、固定时长，并独占所需内存服务组；共享算法仅处理 byte-rate transfer。时变 kernel 内部 IO 需要未来的 phased/normalized-progress 模型，当前拒绝混用。
 2. Startup/传播为固定 phase，保守持有 slot/exclusive gate；传输在时延阶段也会挡住需要同一资源的独占计算：网络信道若声明了设备的内存带宽，该设备的计算要等传输结束才能开始，因此网络信道不应声明内存带宽。传输端到端流体服务，不模拟包、TCP、store-and-forward 协议或无线 MAC。多个 memory endpoint 的 staging 是多个独立 whole-tensor hop。
    - 信道时延默认固定。`latency_processes` 可给每条信道一条分段常量的额外时延轨迹（非负，加在声明的时延之上，多信道路由逐段相加），`markov_latency` 可预先生成随机轨迹。传输在开始时取值一次，中途变化不影响它，因此后出发的传输可能先到；模型没有按序交付，也不描述单个包的抖动。路由选择与静态下界仍只用声明的时延；`exclusive` 模式和路由 slot 会在整段时延内被占住。不启用时结果与配置哈希不变。
@@ -56,6 +58,8 @@ uv run python examples/research.py --output runs/research-acceptance
 ```
 
 结果目录遵循第 21.4 节，额外保存 execution、timeline、graph、critical_path 和静态 bounds。`failure_snapshot.json` 只在无进展/截断时存在。`oracle/best` 保存所选 start order，可用普通 `replay` 复现；scope 和穷尽标志写入 `oracle.json`。
+
+`critical_path.json` 中的关键路径及其 `accounted_path_s` 只用于解释一次调度。并列的零时长活动允许多条路径，即使调度和完成时刻相同，选出的路径和 `accounted_path_s` 也可能不同。实验比较不能把这两项当作性能指标。
 
 真实校准必须提供真实硬件与软件标识、测量时间/方法/来源、同步完成时刻，并分离 calibration/validation。当前测试验证合成数据拟合及留出误差流程，没有据此宣称经验精度。
 

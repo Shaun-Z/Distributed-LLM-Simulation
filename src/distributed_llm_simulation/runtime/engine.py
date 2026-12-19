@@ -21,6 +21,13 @@ from .events import EventQueue
 from .state import ActivityState, RunResult, SimulationConfig
 
 
+def _assert_work_conserved(a, s):
+    assert s.served >= 0 and s.remaining_work >= 0, f"{a.id}: negative work"
+    assert math.isclose(s.served + s.remaining_work, a.total_work, abs_tol=1e-9, rel_tol=1e-9), (
+        f"{a.id}: work is not conserved"
+    )
+
+
 class Simulator:
     def __init__(self, hardware, scheduler=None, config=None):
         self.hardware = hardware
@@ -419,6 +426,11 @@ class _Run:
                         self.emit("WAITING", aid, reason=blockers)
                         self.previous_wait[aid] = blockers
                     continue
+                s = self.states[aid]
+                if self.config.check_invariants:
+                    assert s.served == 0 and s.remaining_work == float(a.total_work), (
+                        f"{aid}: work changed before start"
+                    )
                 ok, _ = self.memory.try_reserve_many(requests)
                 assert ok
                 self.waiters.pop(aid, None)
@@ -431,7 +443,6 @@ class _Run:
                     self.slot_used[rid] += count
                 for rid in self.gates(a):
                     self.exclusive_owner[rid] = aid
-                s = self.states[aid]
                 s.start_s = self.now
                 extra = [
                     self.latencies[rid].value_at(self.now)
@@ -466,6 +477,9 @@ class _Run:
     def complete(self, aid):
         a, s = self.activities[aid], self.states[aid]
         assert s.state == "ACTIVE" and aid not in self.completed
+        if self.config.check_invariants:
+            assert s.remaining_work == 0, f"{aid}: completed with work remaining"
+            _assert_work_conserved(a, s)
         s.state, s.end_s, s.rate = "COMPLETED", self.now, 0.0
         s.remaining_work = 0.0
         s.served = a.total_work
@@ -588,16 +602,14 @@ class _Run:
         for aid in self.running_in_plan_order():
             s = self.states[aid]
             a = self.activities[aid]
-            assert math.isclose(
-                s.served + s.remaining_work, a.total_work, abs_tol=1e-9, rel_tol=1e-9
+            assert s.state in ("ACTIVE", "STARTUP"), f"{aid}: invalid running state {s.state}"
+            _assert_work_conserved(a, s)
+            assert all(p in self.completed for p in a.predecessor_ids)
+            assert all(
+                self.memory.allocations[r].state == "VALID"
+                and self.memory.allocations[r].readers > 0
+                for r in a.input_replica_ids
             )
-            if s.state in ("ACTIVE", "STARTUP"):
-                assert all(p in self.completed for p in a.predecessor_ids)
-                assert all(
-                    self.memory.allocations[r].state == "VALID"
-                    and self.memory.allocations[r].readers > 0
-                    for r in a.input_replica_ids
-                )
             if s.state == "ACTIVE":
                 for rid, coefficient in a.rate_demands:
                     demand[rid] += s.rate * coefficient
@@ -632,6 +644,25 @@ class _Run:
         }
 
     def finish(self, status, reason=None, snapshot=None):
+        if self.config.check_invariants:
+            # Check the final work of every activity, including those that never started.
+            for aid, s in self.states.items():
+                a = self.activities[aid]
+                if aid in self.completed:
+                    assert s.state == "COMPLETED" and s.remaining_work == 0, (
+                        f"{aid}: invalid completed activity"
+                    )
+                    assert s.served == a.total_work, f"{aid}: completed work changed"
+                elif aid not in self.started:
+                    assert s.state == "WAITING", f"{aid}: invalid waiting state {s.state}"
+                    assert s.served == 0 and s.remaining_work == float(a.total_work), (
+                        f"{aid}: work changed before start"
+                    )
+                else:
+                    assert s.state in ("ACTIVE", "STARTUP"), (
+                        f"{aid}: invalid running state {s.state}"
+                    )
+                    _assert_work_conserved(a, s)
         self.update_requests()
         requests = []
         for req in self.e.requests:
