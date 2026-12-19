@@ -16,7 +16,7 @@ import {
 } from "./ui";
 import { bytes, delta, fact } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
-import { latencyUnit, loadOf, runName } from "./runs";
+import { latencies, latencyUnit, loadOf, median, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
 import { OverlayChart } from "./Charts";
 
@@ -69,11 +69,11 @@ const rows: Row[] = [
     about: "How long one request takes, from its arrival to its last token.",
     better: "lower",
     unit: "s",
-    value: (d) => d.summary.metrics?.p50_latency_s,
+    value: (d) => median(latencies(d)),
     format: (v) => quantity(v, "s"),
     note: (d) =>
-      Number(d.summary.metrics?.latency_samples ?? 0) > 1
-        ? `median of ${d.summary.metrics?.latency_samples} ${latencyUnit(d.tokens)}`
+      latencies(d).length > 1
+        ? `median of ${latencies(d).length} ${latencyUnit(d.tokens)}`
         : null,
   },
   {

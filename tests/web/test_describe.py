@@ -149,6 +149,12 @@ def test_time_split_counts_each_moment_once():
     }
 
 
+def test_the_median_of_an_even_number_lies_between_the_middle_values():
+    waits = [13.6, 29.6, 18.9, 24.2]
+    found = token_summary({"requests": [{"ttft_s": s, "delivered_tokens": 1} for s in waits]})
+    assert found["ttft_s"] == {"n": 4, "p50": pytest.approx(21.55), "max": 29.6}
+
+
 def test_missing_data_stays_missing():
     assert token_summary(None) is None and token_summary({"requests": []}) is None
     partial = token_summary({"requests": [{"ttft_s": 1.0, "tpot_s": None, "delivered_tokens": 1}]})

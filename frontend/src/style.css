@@ -1952,6 +1952,13 @@ a:focus-visible {
   gap: 18px 56px;
   padding: 18px 22px;
 }
+.one-of {
+  padding: 16px 22px 0;
+}
+/* Three fit side by side in the widest card. */
+.figure-number {
+  max-width: 320px;
+}
 .figure-number > span {
   display: block;
   font-size: 13px;
@@ -1965,8 +1972,13 @@ a:focus-visible {
   color: var(--fg);
 }
 .figure-number > small {
+  display: block;
   font-size: 13px;
   color: var(--fg-secondary);
+}
+.figure-number > small + small {
+  margin-top: 4px;
+  color: var(--muted);
 }
 .run-limits {
   display: grid;

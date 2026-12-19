@@ -24,7 +24,7 @@ import {
   TableWrap,
 } from "./ui";
 import { bytes, fact, number } from "./format";
-import { loadOf } from "./runs";
+import { latencies, loadOf, median, requestName } from "./runs";
 import { useTheme } from "./theme";
 
 /** Below this many requests a percentile is one of the slowest requests, not a tail. */
@@ -93,12 +93,9 @@ export function RunOverview({
   const m = d.summary.metrics ?? {};
   const assumed = d.summary.assumptions ?? [];
   const ok = d.summary.status === "SUCCESS";
+  const waits = latencies(d);
   const samples = Number(m.latency_samples ?? 0);
-  const slowest = d.requests
-    .map((r) => r.latency_s)
-    .filter((v) => v !== "" && v !== undefined)
-    .map(Number)
-    .sort((a, b) => b - a)[0];
+  const size = d.tokens?.batch_size ?? 1;
   const color = (key: string) => partColor([], sameAs[key], theme);
   const detailed =
     own && own.shared.n_runs === 1 && own.shared.breakdown
@@ -119,7 +116,16 @@ export function RunOverview({
   const parts: Part[] | null = detailed?.length
     ? detailed
     : (split?.parts.map((p) => ({ ...p, color: color(p.key) })) ?? null);
-  const inBatches = (d.tokens?.batch_size ?? 1) > 1;
+  const inBatches = size > 1;
+  /** What the study checks its limits on, if it checks this one. */
+  const judged = (key: string) => {
+    const value = own?.point.metrics[key]?.p50;
+    const info = study?.metrics.find((s) => s.key === key);
+    const limited = study?.thresholds.some((t) =>
+      t.limits.some((l) => l.metric === key),
+    );
+    return value != null && info && limited ? { value, info } : undefined;
+  };
   const perToken = !!detailed?.length || split?.scope === "token";
   return (
     <>
@@ -129,11 +135,25 @@ export function RunOverview({
         subtitle={`Load: ${loadOf(d).text}.`}
         className="answer-card"
       >
+        {place?.machines && (
+          <p className="limits-note one-of">
+            <TriangleAlert size={15} />
+            <span>
+              <strong>
+                One of {place.machines} equal machines is simulated.
+              </strong>{" "}
+              Each works alone on its own requests and would take the same
+              times. This page shows this machine only; for “{place.series}” the
+              study counts the requests in progress and the total speeds of all{" "}
+              {place.machines} together.
+            </span>
+          </p>
+        )}
         <div className="figures">
           {d.tokens ? (
             <>
-              <TokenFigure d={d} metric="ttft_s" />
-              <TokenFigure d={d} metric="tpot_s" />
+              <TokenFigure d={d} metric="ttft_s" judged={judged("ttft_s")} />
+              <TokenFigure d={d} metric="tpot_s" judged={judged("tpot_s")} />
               {d.tokens.requests > 1 && (
                 <Figure
                   label="All requests together"
@@ -154,10 +174,10 @@ export function RunOverview({
               />
               <Figure
                 label="Request latency"
-                value={quantity(m.p50_latency_s, "s")}
+                value={quantity(median(waits), "s")}
                 foot={
                   samples > 1
-                    ? `Median of ${samples} requests; slowest ${quantity(slowest, "s")}`
+                    ? `Median of ${samples} requests; slowest ${quantity(waits.length ? Math.max(...waits) : null, "s")}`
                     : samples === 1
                       ? "The only request"
                       : "No request finished"
@@ -174,7 +194,6 @@ export function RunOverview({
             thresholds={study!.thresholds}
             runs={own.shared.n_runs}
             random={own.shared.stochastic}
-            tokens={d.tokens}
           />
         ) : (
           d.tokens &&
@@ -249,7 +268,7 @@ export function RunOverview({
       {d.llm_metrics && (
         <Card
           title="Decoder performance"
-          subtitle={`One row per ${inBatches ? "batch" : "request"}. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out.`}
+          subtitle={`${inBatches ? `One row per batch of ${size} requests, which get their tokens together` : "One row per request"}. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out.`}
         >
           <TableWrap>
             <table>
@@ -262,17 +281,26 @@ export function RunOverview({
                   <th>
                     <TermTip term="tpot" />
                   </th>
-                  <th>Tokens</th>
+                  <th>{inBatches ? "Tokens of the whole batch" : "Tokens"}</th>
                   <th>Gaps between tokens</th>
                 </tr>
               </thead>
               <tbody>
                 {d.llm_metrics.requests.map((r) => (
                   <tr key={r.request_id}>
-                    <td>{r.request_id}</td>
+                    <td>{requestName(r.request_id, size)}</td>
                     <td>{quantity(r.ttft_s, "s")}</td>
                     <td>{quantity(r.tpot_s, "s")}</td>
-                    <td>{r.delivered_tokens}</td>
+                    <td>
+                      {number(r.delivered_tokens)}
+                      {inBatches && (
+                        <small>
+                          {r.delivered_tokens % size
+                            ? `all ${size} requests together`
+                            : `${size} requests × ${number(r.delivered_tokens / size)}`}
+                        </small>
+                      )}
+                    </td>
                     <td>{gaps(r.itl_s)}</td>
                   </tr>
                 ))}
@@ -301,7 +329,7 @@ export function RunOverview({
               ],
               [
                 `${inBatches ? "Batch" : "Request"} latency, median`,
-                quantity(m.p50_latency_s, "s"),
+                quantity(median(waits), "s"),
               ],
               ...(samples >= enough
                 ? [
@@ -462,43 +490,84 @@ function Figure({
   label,
   value,
   foot,
+  second,
 }: {
   label: ReactNode;
   value: string;
   foot?: string;
+  second?: string;
 }) {
   return (
     <div className="figure-number">
       <span>{label}</span>
       <strong>{value}</strong>
       {foot && <small>{foot}</small>}
+      {second && <small>{second}</small>}
     </div>
   );
 }
 
+/**
+ * The large number is the one the limits are checked on. A study may measure the slowest
+ * batch, or a part of the answer only, so the run's own median then comes second.
+ */
 function TokenFigure({
   d,
   metric,
+  judged,
 }: {
   d: Detail;
   metric: "ttft_s" | "tpot_s";
+  judged?: { value: number; info: StudyMetric };
 }) {
   const { n, p50, max } = d.tokens![metric];
   const size = d.tokens!.batch_size ?? 1;
+  const first = metric === "ttft_s";
+  const unit = size > 1 ? "batches" : "requests";
+  const speed = (seconds: number) =>
+    `${number(1 / seconds)} tokens/s${size > 1 ? ` for each of the ${size} requests in a batch` : ""}`;
+  const other =
+    judged &&
+    p50 != null &&
+    Math.abs(judged.value - p50) > 1e-3 * Math.abs(judged.value);
+  if (other) {
+    const { value, info } = judged;
+    const own = `${quantity(p50, "s")}${n > 1 ? `, median of ${n} ${unit}; slowest ${quantity(max, "s")}` : ""}`;
+    return (
+      <Figure
+        label={<TermTip term={first ? "ttft" : "tpot"}>{info.label}</TermTip>}
+        value={quantity(value, "s")}
+        foot={[
+          info.definition,
+          !first && value > 0 && `${speed(value)}.`,
+          "The limits below are checked on this.",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        second={
+          first
+            ? `All waits: ${own}.`
+            : `Average over whole answers: ${own}.` +
+              (d.tokens!.requests > 1 && value < p50
+                ? " This includes the stalls while other prompts are processed."
+                : "")
+        }
+      />
+    );
+  }
   const foot = [
-    metric === "ttft_s"
+    first
       ? `From the arrival of the ${size > 1 ? "batch" : "request"}`
       : p50
-        ? `After the first token, ${number(1 / p50)} tokens/s${size > 1 ? ` for each of the ${size} requests in a batch` : ""}`
+        ? `After the first token, ${speed(p50)}`
         : "Needs at least two tokens",
-    n > 1 &&
-      `median of ${n} ${size > 1 ? "batches" : "requests"}, slowest ${quantity(max, "s")}`,
+    n > 1 && `median of ${n} ${unit}, slowest ${quantity(max, "s")}`,
   ];
   return (
     <Figure
       label={
-        <TermTip term={metric === "ttft_s" ? "ttft" : "tpot"}>
-          {metric === "ttft_s"
+        <TermTip term={first ? "ttft" : "tpot"}>
+          {first
             ? "Time to first token (TTFT)"
             : "Time per output token (TPOT)"}
         </TermTip>
@@ -515,30 +584,17 @@ function Limits({
   thresholds,
   runs,
   random,
-  tokens,
 }: {
   study: Study;
   point: Point;
   thresholds: Threshold[];
   runs: number;
   random: boolean;
-  tokens: Detail["tokens"];
 }) {
   if (!thresholds.length) return null;
   const metric = (key: string): StudyMetric | undefined =>
     study.metrics.find((m) => m.key === key);
   const judged = (key: string) => point.metrics[key]?.p50;
-  // A study may measure over another period than the figures above it.
-  const other = (["ttft_s", "tpot_s"] as const).filter((key) => {
-    const value = judged(key);
-    const shown = [tokens?.[key].p50, tokens?.[key].max];
-    return (
-      value != null &&
-      shown[0] != null &&
-      thresholds.some((t) => t.limits.some((l) => l.metric === key)) &&
-      !shown.some((v) => v != null && Math.abs(v - value) <= 1e-3 * value)
-    );
-  });
   return (
     <div className="run-limits">
       {thresholds.map((t) => {
@@ -563,24 +619,6 @@ function Limits({
               )}
             </span>
           </div>
-        );
-      })}
-      {other.map((key) => {
-        const [value, above] = [judged(key)!, tokens![key].p50!];
-        const info = metric(key);
-        return (
-          <p className="limits-note" key={key}>
-            <TriangleAlert size={15} />
-            <span>
-              <strong>Judged on {quantity(value, "s")}</strong>, not on the{" "}
-              {quantity(above, "s")} above. {info?.label ?? key}:{" "}
-              {info?.definition ?? "defined by the study."}
-              {key === "tpot_s" &&
-                tokens!.requests > 1 &&
-                value < above &&
-                " The figure above averages whole answers, so it includes stalls while other prompts are processed."}
-            </span>
-          </p>
         );
       })}
       {random && (

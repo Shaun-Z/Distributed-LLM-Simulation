@@ -531,56 +531,71 @@ export const standing = (ratio: number): -1 | 0 | 1 => {
 };
 const words = (unit: string) =>
   unit === "s" ? ["slower", "faster"] : ["lower", "higher"];
+/** "faster", or "faster than one desktop": the baseline named after the word it belongs to. */
+const beside = (side: number, unit: string, than?: string) =>
+  side === 0
+    ? "about the same" + (than ? ` as ${than}` : "")
+    : words(unit)[side > 0 ? 1 : 0] + (than ? ` than ${than}` : "");
 const times = (ratio: number) => digits(ratio >= 1 ? ratio : 1 / ratio) + "×";
-export function ratioText(ratio: number, unit: string): string {
+export function ratioText(ratio: number, unit: string, than?: string): string {
   const side = standing(ratio);
-  const plain = words(unit)[side > 0 ? 1 : 0];
+  const plain = beside(side, unit, than);
   // Zero has no multiple.
   if (ratio === 0 || ratio === Infinity)
     return `${plain} (one of them is zero)`;
-  return side === 0
-    ? "about the same"
-    : `${times(ratio)} ${words(unit)[side > 0 ? 1 : 0]}`;
+  return side === 0 ? plain : `${times(ratio)} ${plain}`;
 }
 
 /** "1.8× faster", or the range when the baseline has several points to compare with. */
-export function rangeText(ratios: number[], unit: string): string {
+export function rangeText(
+  ratios: number[],
+  unit: string,
+  than?: string,
+): string {
   const finite = ratios.filter((r) => r > 0 && r < Infinity);
   if (finite.length && finite.length < ratios.length)
-    return `${rangeText(finite, unit)}; elsewhere one of them is zero`;
+    return `${rangeText(finite, unit, than)}; elsewhere one of them is zero`;
   const ends = [Math.min(...ratios), Math.max(...ratios)];
-  const [low, high] = ends.map((r) => ratioText(r, unit));
+  const [low, high] = ends.map((r) => ratioText(r, unit, than));
   if (low === high) return low;
   const [worst, best] = ends.map(standing);
-  if (worst !== best || worst === 0) return `${low} to ${high}`;
+  if (worst !== best || worst === 0)
+    return `${ratioText(ends[0], unit)} to ${high}`;
   const [near, far] = worst > 0 ? ends : [...ends].reverse();
-  return `${times(near)} to ${ratioText(far, unit)}`;
+  return `${times(near)} to ${ratioText(far, unit, than)}`;
 }
-/** How a series stands against a baseline over several tested points, count first. */
-export function standingText(ratios: number[], unit: string) {
+/**
+ * How a series stands against a baseline over several tested points, count first. With the
+ * name of the baseline the headline can be read alone, without taking it for the faster one.
+ */
+export function standingText(ratios: number[], unit: string, than?: string) {
   const n = ratios.length;
   const count = (side: number) =>
     ratios.filter((r) => standing(r) === side).length;
   const [worse, same, better] = [count(-1), count(0), count(1)];
   if (n === 1 || same === n)
-    return { headline: rangeText(ratios, unit), range: "" };
+    return { headline: rangeText(ratios, unit, than), range: "" };
   const at = (k: number) =>
     `at ${k < n ? `${k} of ${n}` : n === 2 ? "both" : `all ${n}`} tested points`;
   const headline = better
-    ? `${words(unit)[1]} ${at(better)}`
+    ? `${beside(1, unit, than)} ${at(better)}`
     : same
-      ? `about the same ${at(same)}, otherwise ${words(unit)[0]}`
-      : `${words(unit)[0]} ${at(worse)}`;
+      ? `${beside(0, unit, than)} ${at(same)}, otherwise ${words(unit)[0]}`
+      : `${beside(-1, unit, than)} ${at(worse)}`;
   return { headline, range: rangeText(ratios, unit) };
 }
 
 /** Where points stand for a search, one that found nothing has no value to compare. */
 export const nothingFound = "None within the limits";
-export function searchText(ratios: number[], unit: string) {
+export function searchText(ratios: number[], unit: string, than?: string) {
   const found = ratios.filter((r) => r > 0 && r < Infinity);
   const alone = "only one of them has a load within the limits";
-  if (!found.length) return { headline: alone, range: "" };
-  const { headline, range } = standingText(found, unit);
+  if (!found.length)
+    return {
+      headline: (than ? `cannot be compared with ${than}: ` : "") + alone,
+      range: "",
+    };
+  const { headline, range } = standingText(found, unit, than);
   return found.length === ratios.length
     ? { headline, range }
     : {
@@ -590,28 +605,26 @@ export function searchText(ratios: number[], unit: string) {
 }
 
 /**
- * Where a straight line between two tested points reaches a value. It is only given if a
- * straight line on logarithmic axes leads to nearly the same place: otherwise the points
- * are too far apart to say more than that the crossing lies between them.
+ * Where the straight line between two tested points meets a value, or the line of another
+ * series over the same two points. It is only given if lines that are straight on
+ * logarithmic axes meet at nearly the same place: otherwise the points are too far apart to
+ * say more than that the crossing lies between them.
  */
 export function crossing(
   [x0, y0]: [number, number],
   [x1, y1]: [number, number],
-  level: number,
+  other: number | [number, number],
 ): number | null {
-  const between = (a: number, b: number, c: number, d: number, l: number) =>
-    a + ((l - b) / (d - b)) * (c - a);
-  if (y0 === y1 || (level - y0) * (level - y1) > 0) return null;
-  const plain = between(x0, y0, x1, y1, level);
-  if (x0 > 0 && x1 > 0 && y0 > 0 && y1 > 0 && level > 0) {
+  const [z0, z1] = typeof other === "number" ? [other, other] : other;
+  const [d0, d1] = [y0 - z0, y1 - z1];
+  if (d0 === d1 || d0 * d1 > 0) return null;
+  /** Where a difference that changes evenly from one end to the other is zero. */
+  const zero = (a: number, b: number, from: number, to: number) =>
+    a + (from / (from - to)) * (b - a);
+  const plain = zero(x0, x1, d0, d1);
+  if ([x0, x1, y0, y1, z0, z1].every((v) => v > 0)) {
     const bent = Math.exp(
-      between(
-        Math.log(x0),
-        Math.log(y0),
-        Math.log(x1),
-        Math.log(y1),
-        Math.log(level),
-      ),
+      zero(Math.log(x0), Math.log(x1), Math.log(y0 / z0), Math.log(y1 / z1)),
     );
     if (Math.abs(bent - plain) > 0.1 * plain) return null;
   }
@@ -633,23 +646,39 @@ function along(points: Point[], variable: Variable) {
     : null;
 }
 export type Reach = { headline: string; detail: string };
+/** The name of a cause, marked if it is a metric that the chart does not draw. */
+export const causeIn = (
+  { metrics }: Pick<Study, "metrics">,
+  name: string,
+  drawn?: Metric,
+) =>
+  // A share of runs within the limits is drawn from all metrics that have one.
+  drawn &&
+  drawn.unit !== "share" &&
+  name !== drawn.label &&
+  metrics.some((m) => m.label === name)
+    ? `${name} (not in this chart)`
+    : name;
 /**
  * In which part of a tested range a series meets a set of limits, if the limits hold up to
- * or from one place only. Null if the points follow no such order.
+ * or from one place only. Null if the points follow no such order. A cause that is not the
+ * drawn metric is marked, or the chart would seem to contradict it.
  */
 export function reach(
   study: Pick<Study, "metrics">,
   points: Point[],
   variable: Variable,
   threshold: Threshold,
+  drawn?: Metric,
 ): Reach | null {
   const placed = along(points, variable);
   if (!placed) return null;
   const at = (x: number) => coordinate(x, variable.unit);
-  const found = placed.map((v) => ({
-    ...v,
-    verdict: judge(v.p, threshold, study),
-  }));
+  const found = placed.map((v) => {
+    const verdict = judge(v.p, threshold, study);
+    const because = verdict.because.map((n) => causeIn(study, n, drawn));
+    return { ...v, verdict: { ...verdict, because } };
+  });
   const states = found.map((f) => f.verdict.state);
   const range = `tested from ${at(found[0].x)} to ${at(found.at(-1)!.x)}`;
   if (states.every((s) => s === "meets"))
@@ -765,16 +794,23 @@ export function overtaking(
   );
   if (turns.length !== 1 || ends[0] * ends[1] !== -1) return null;
   const [a, b] = [compared[turns[0] - 1], compared[turns[0]]];
-  const [first, then] = ends.map(
-    (side) => words(metric.unit)[side > 0 ? 1 : 0],
-  );
-  // In proportion to the own value, so that the line between two points is the drawn one.
-  const level = (ratio: number) =>
-    metric.better === "lower" ? 1 / ratio : ratio;
+  const than = study.series.find((s) => s.key === baseline)?.label ?? baseline;
+  const first = beside(ends[0], metric.unit, than);
+  const then = beside(ends[1], metric.unit);
+  // The baseline can change along the axis too, so its own line counts, not the ratio.
+  const [own, base] = [
+    [a, b].map((c) => typical(c.p, metric.key)!),
+    [a, b].map((c) => {
+      const value = typical(c.p, metric.key)!;
+      return metric.better === "lower"
+        ? value * c.ratios[0]
+        : value / c.ratios[0];
+    }),
+  ];
   const x =
     !smooth(variable) || a.p.stochastic || b.p.stochastic
       ? null
-      : crossing([a.x, level(a.ratios[0])], [b.x, level(b.ratios[0])], 1);
+      : crossing([a.x, own[0]], [b.x, own[1]], [base[0], base[1]]);
   const at = (value: number) => coordinate(value, variable.unit);
   return x === null
     ? {

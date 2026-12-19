@@ -34,6 +34,7 @@ import {
   limitSentence,
   limitWords,
   offAxis,
+  causeIn,
   overtaking,
   reach,
   studyTarget,
@@ -1185,6 +1186,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           points.filter((p) => p.series === key),
           line,
           threshold,
+          metric,
         )
       : null;
   const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
@@ -1199,13 +1201,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     const { headline, range } = (checked.length ? standingText : searchText)(
       ratios,
       metric.unit,
+      baseline.label,
     );
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
     return (
       <div className="versus" key={baseline.key}>
-        <span>{baseline.label}: </span>
-        <strong>{turn ? turn.headline : headline}</strong>
+        <strong>{capital(turn ? turn.headline : headline)}</strong>
         {turn && turn.detail && <small>{turn.detail}</small>}
         {range && <small>{range}</small>}
         {others.map((m) => {
@@ -1226,7 +1228,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   };
   /** "TPOT", or "TPOT (7) and TTFT (3)" when not every point has all of them. */
   const causes = (verdicts: Verdict[]) => {
-    const names = verdicts.flatMap((v) => v.because);
+    const names = verdicts
+      .flatMap((v) => v.because)
+      .map((name) => causeIn(study, name, metric));
     const counts = [...new Set(names)]
       .map((name) => ({ name, n: names.filter((v) => v === name).length }))
       .sort((a, b) => b.n - a.n);
@@ -1361,6 +1365,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   );
 }
 
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 /** In the middle of a sentence, but "SSD" and "TPOT" stay as they are. */
 const lower = (label: string) =>
   /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
@@ -1381,10 +1386,15 @@ const found = (p: Point, m: Study["metrics"][number]) => {
   const value = typical(p, m.key);
   return value === 0 && !p.n_runs ? nothingFound : quantity(value, m.unit);
 };
-const against = (ratios: number[], unit: string, chosen: boolean) => {
-  if (!chosen) return rangeText(ratios, unit);
-  const { headline, range } = searchText(ratios, unit);
-  return headline + (range && ` (${range})`);
+const against = (
+  ratios: number[],
+  unit: string,
+  chosen: boolean,
+  baseline: string,
+) => {
+  if (!chosen) return capital(rangeText(ratios, unit, baseline));
+  const { headline, range } = searchText(ratios, unit, baseline);
+  return capital(headline + (range && ` (${range})`));
 };
 
 const limitText = (threshold: Threshold, study: Study) =>
@@ -1488,8 +1498,12 @@ function ValueTable({
                       )}
                       {strongest && (
                         <small>
-                          vs {strongest.baseline.label}:{" "}
-                          {against(strongest.ratios, m.unit, !checked.length)}
+                          {against(
+                            strongest.ratios,
+                            m.unit,
+                            !checked.length,
+                            strongest.baseline.label,
+                          )}
                         </small>
                       )}
                     </td>
@@ -1618,11 +1632,11 @@ function PointPanel({
                 ))}
                 {againstBaselines(study, point, m.key, points).map((c) => (
                   <small key={c.baseline.key}>
-                    vs {c.baseline.label}:{" "}
                     {against(
                       c.ratios,
                       m.unit,
                       chosenByLimit(points, thresholds),
+                      c.baseline.label,
                     )}
                     {c.ratios.length > 1 &&
                       `, over its ${c.ratios.length} points`}

@@ -6,6 +6,7 @@ import {
   crossing,
   hidden,
   layout,
+  causeIn,
   overtaking,
   reach,
   studyTarget,
@@ -189,12 +190,32 @@ describe("what lies between tested points", () => {
         base(p50),
       ]);
     expect(at(0.15)).toEqual({
-      headline: "faster up to about 150 ms, then slower",
+      headline: "faster than Single up to about 150 ms, then slower",
       detail: "interpolated between the tested 100 ms and 200 ms",
     });
     expect(
       overtaking(study, own, study.metrics[0], { ...delay, unit: "" }, "single", [...own, base(0.15)]), // prettier-ignore
-    ).toEqual({ headline: "faster up to 100, slower from 200", detail: "" });
+    ).toEqual({
+      headline: "faster than Single up to 100, slower from 200",
+      detail: "",
+    });
+    // Where both change along the axis, their lines meet, not the ratio and 1.
+    const meet = (from: number, to: number) => {
+      const lines = [
+        ...line([[from, 1], [to, 5]]), // prettier-ignore
+        ...line([[from, 2], [to, 3.5]], { series: "single" }), // prettier-ignore
+      ];
+      const prompt = { key: "latency_ms", label: "Prompt", unit: "tokens" };
+      return overtaking(study, lines.slice(0, 2), study.metrics[0], prompt, "single", lines)?.headline; // prettier-ignore
+    };
+    // 128 + 896 × 1 / (1 + 1.5) = 486; a line through the ratios gives 610.
+    expect(meet(128, 1024)).toBe(
+      "faster than Single up to about 490 tokens, then slower",
+    );
+    // Straight lines on logarithmic axes would meet near 100, not 400: no number.
+    expect(meet(1, 1000)).toBe(
+      "faster than Single up to 1 tokens, slower from 1,000 tokens",
+    );
     // Never behind, and behind by too little to say.
     expect(at(0.5)).toBeNull();
     expect(at(0.195)).toBeNull();
@@ -741,6 +762,51 @@ describe("number wording", () => {
     });
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
       "lower at both tested points",
+    );
+  });
+  it("names the baseline so that it cannot be taken for the faster one", () => {
+    const b = "1 desktop, GPU + CPU";
+    expect(standingText([2, 3, 4, 5], "s", b)).toEqual({
+      headline: `faster than ${b} at all 4 tested points`,
+      range: "2× to 5× faster",
+    });
+    expect(standingText([0.5, 1.01], "s", b).headline).toBe(
+      `about the same as ${b} at 1 of 2 tested points, otherwise slower`,
+    );
+    expect(standingText([0.5, 0.25], "s", b).headline).toBe(
+      `slower than ${b} at both tested points`,
+    );
+    expect(standingText([2], "token/s", b).headline).toBe(
+      `2× higher than ${b}`,
+    );
+    expect(rangeText([0.9, 1.01], "s", b)).toBe(
+      `1.11× slower to about the same as ${b}`,
+    );
+    expect(searchText([Infinity], "token/s", b).headline).toBe(
+      `cannot be compared with ${b}: only one of them has a load within the limits`,
+    );
+  });
+  it("marks a cause that the chart does not draw", () => {
+    const wait = { key: "ttft_s", label: "TTFT", unit: "s", better: "lower" };
+    const both = { ...study, metrics: [...study.metrics, wait] } as Study;
+    const points = [0.3, 0.1].map((p50, i) =>
+      point({
+        x: { speed: 100 * (i + 1) },
+        metrics: { tpot_s: { n: 1, p50 }, ttft_s: { n: 1, p50: 1 } },
+      }),
+    );
+    const speed = { key: "speed", label: "Speed", unit: "GB/s" };
+    const detail = (drawn?: Study["metrics"][number]) =>
+      reach(both, points, speed, limit, drawn)!.detail;
+    expect(detail(both.metrics[1])).toMatch(
+      /limited by TPOT \(not in this chart\)$/,
+    );
+    expect(detail(both.metrics[0])).toMatch(/limited by TPOT$/);
+    expect(causeIn(both, "TPOT", { ...both.metrics[1], unit: "share" })).toBe(
+      "TPOT",
+    );
+    expect(causeIn(both, "too few runs to be sure", both.metrics[1])).toBe(
+      "too few runs to be sure",
     );
   });
   it("compares only searches that found something", () => {

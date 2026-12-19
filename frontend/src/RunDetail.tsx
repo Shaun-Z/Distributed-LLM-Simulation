@@ -34,7 +34,7 @@ import {
 import { bytes, duration, number, percent } from "./format";
 import { Graphs } from "./Graphs";
 import { RunOverview } from "./RunOverview";
-import { placeText } from "./runs";
+import { placeText, requestName } from "./runs";
 import { simulatorTerms } from "./terms";
 import { ResourceChart, ResourceStrips, TimelineChart } from "./Charts";
 
@@ -149,6 +149,7 @@ export function RunDetail() {
   if (detail.isPending) return <Loading what="this run" />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data!;
+  const batch = d.tokens?.batch_size ?? 1;
   const busy = d.resources.filter((r) =>
     [r.service_integral, r.slot_utilization, r.exclusive_gate_fraction].some(
       (v) => Number(v) > 0,
@@ -287,13 +288,15 @@ export function RunDetail() {
               />
             </div>
             <select
-              aria-label="Request filter"
+              aria-label={batch > 1 ? "Batch filter" : "Request filter"}
               value={request}
               onChange={(e) => setRequest(e.target.value)}
             >
-              <option value="">All requests</option>
+              <option value="">All {batch > 1 ? "batches" : "requests"}</option>
               {specs.data?.workload.requests.map((r) => (
-                <option key={r.id}>{r.id}</option>
+                <option key={r.id} value={r.id}>
+                  {requestName(r.id, batch)}
+                </option>
               ))}
             </select>
             <TimeRange

@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from collections import Counter
 from math import inf, isclose
+from statistics import median
 
-from ..analysis.metrics import interval_union, nearest_rank
+from ..analysis.metrics import interval_union
 
 
 def token_summary(llm):
-    """Token times over all requests. Medians and maxima, because requests are often few."""
+    """Token times over all requests. Medians and maxima, because requests are often few.
+
+    The median is the usual one, between the two middle values of an even number. The core
+    takes the lower of them, which looks wrong beside the few values it comes from.
+    """
     requests = (llm or {}).get("requests")
     if not requests:
         return None
@@ -23,7 +28,7 @@ def token_summary(llm):
         values = [r[key] for r in requests if r.get(key) is not None]
         found[key] = {
             "n": len(values),
-            "p50": nearest_rank(values, 0.5),
+            "p50": median(values) if values else None,
             "max": max(values, default=None),
         }
     return found

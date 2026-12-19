@@ -447,6 +447,8 @@ class StudyStore:
                 ]
                 for run in point.runs:
                     if run.run_dir:
+                        # Equal machines that work apart: one was simulated, the study counts all.
+                        machines = getattr(run, "devices_apart", None)
                         found.setdefault(
                             run.run_dir,
                             {
@@ -457,6 +459,7 @@ class StudyStore:
                                 "series": series.get(point.series, point.series),
                                 "where": where,
                                 "seed": run.seed,
+                                "machines": machines if machines and machines > 1 else None,
                             },
                         )
         return found

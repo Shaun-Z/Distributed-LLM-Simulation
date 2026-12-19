@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { groupRuns } from "./Experiments";
 import { Compare } from "./Compare";
 import { RunOverview } from "./RunOverview";
-import { shortLoad } from "./runs";
+import { median, shortLoad } from "./runs";
 import { ThemeProvider } from "./theme";
 import type { Detail, Run } from "./types";
 
@@ -258,7 +258,57 @@ describe("run overview", () => {
         .nextElementSibling,
     ).toHaveTextContent("1,000 B");
   });
-  it("names the value a limit was judged on if it is not the one above", async () => {
+  it("takes the usual median and calls a batch a batch", () => {
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([])).toBeNull();
+    const base = detail("b9x4");
+    const row = (i: number) => ({
+      request_id: `request${i}`,
+      ttft_s: 1,
+      tpot_s: 0.1,
+      itl_s: [0.1],
+      delivered_tokens: 18,
+    });
+    show(
+      <RunOverview
+        detail={{
+          ...base,
+          study: {
+            id: "apart",
+            title: "Apart",
+            series: "2 × 1 desktop",
+            point: 0,
+            where: [],
+            machines: 2,
+          } as unknown as Detail["study"],
+          summary: {
+            ...base.summary,
+            metrics: { ...base.summary.metrics, latency_samples: 2 },
+          },
+          tokens: { ...base.tokens!, requests: 2, batch_size: 9 },
+          requests: [{ latency_s: "10" }, { latency_s: "30" }],
+          llm_metrics: { requests: [row(0), row(1)], output_tokens_per_s: 1 },
+        }}
+        onTrace={() => {}}
+      />,
+      [],
+    );
+    expect(screen.getByText("Batch 1 (9 requests)")).toBeVisible();
+    expect(screen.getByText("Tokens of the whole batch")).toBeVisible();
+    expect(screen.getAllByText("9 requests × 2")).toHaveLength(2);
+    // The study counts two machines, the run has one of them.
+    expect(
+      screen.getByText("One of 2 equal machines is simulated.").parentElement,
+    ).toHaveTextContent(
+      "for “2 × 1 desktop” the study counts the requests in progress and the total speeds of all 2 together",
+    );
+    expect(screen.queryByText("request1")).toBeNull();
+    expect(
+      screen.getByText("Batch latency, median").nextElementSibling,
+    ).toHaveTextContent("20 s");
+  });
+  it("puts the judged value first if it is not the median of the run", async () => {
     const batch = detail("b3x4", {
       study: {
         id: "sharing",
@@ -321,14 +371,22 @@ describe("run overview", () => {
         /Longest wait 9.97 s \(at most 10 s\) and Time per token 194 ms \(at most 200 ms\)/,
       ),
     ).toBeVisible();
-    const note = screen.getByText("Judged on 194 ms").parentElement!;
-    expect(note).toHaveTextContent(
-      "not on the 221 ms above. Time per token: Measured while every request is being answered.",
+    const [wait, token] = ["9.97 s", "194 ms"].map(
+      (value) => screen.getByText(value, { selector: "strong" }).parentElement!,
     );
-    expect(note).toHaveTextContent("includes stalls");
-    // The wait was judged on the slowest batch, which the figures above already show.
-    expect(screen.getAllByText(/^Judged on/)).toHaveLength(1);
-    expect(screen.getByText(/median of 4 batches, slowest 274/)).toBeVisible();
+    expect(wait).toHaveTextContent("Longest wait");
+    expect(wait).toHaveTextContent(
+      "All waits: 6.35 s, median of 4 batches; slowest 9.97 s.",
+    );
+    expect(token).toHaveTextContent("Time per token");
+    expect(token).toHaveTextContent(
+      "Measured while every request is being answered. 5.15 tokens/s for each of the 3 requests in a batch. The limits below are checked on this.",
+    );
+    expect(token).toHaveTextContent(
+      "Average over whole answers: 221 ms, median of 4 batches; slowest 274 ms. This includes the stalls while other prompts are processed.",
+    );
+    // No other large number competes with the judged one.
+    expect(screen.queryByText("221 ms", { selector: "strong" })).toBeNull();
   });
   it("puts the failure before any number", () => {
     const failed = detail("failed", {

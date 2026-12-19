@@ -79,6 +79,16 @@ def test_points_lead_to_stored_runs_only(studies):
     assert body["study"]["points"][0]["metrics"]["tpot_s"]["p95"] is None
 
 
+def test_a_run_says_if_it_stands_for_several_machines(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    write(study)
+    assert client.get("/api/runs").json()[0]["study"]["machines"] is None
+    study["points"][0]["runs"][0]["devices_apart"] = 2
+    write(study)
+    assert client.get("/api/runs").json()[0]["study"]["machines"] == 2
+
+
 @pytest.mark.parametrize(
     "change, message",
     [

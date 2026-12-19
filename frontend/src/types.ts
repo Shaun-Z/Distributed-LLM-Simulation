@@ -158,6 +158,8 @@ export type Place = {
   series: string;
   where: { label: string; value: number | string; unit?: string | null }[];
   seed?: number | null;
+  /** The study counts this many equal machines that work apart; the run simulates one. */
+  machines?: number | null;
 };
 export type Fact = { label: string; value: unknown; unit?: string | null };
 export type TimeSplit = {

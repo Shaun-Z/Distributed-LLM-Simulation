@@ -8,6 +8,7 @@ export const placeText = (place: Place) =>
       (w) => `${w.label} ${coordinate(w.value, w.unit ?? "")}`,
     ),
     place.seed != null && `seed ${place.seed}`,
+    place.machines && `1 of ${place.machines} equal machines simulated`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -56,6 +57,29 @@ const asWork = (asked: number, batch?: string | null) =>
   batch && batch !== "1"
     ? `${number(asked)} ${asked === 1 ? "batch" : "batches"} of ${batch} requests`
     : plural(asked, "request");
+/**
+ * A name for one "request" of the engine. Of a batch it says how many requests it holds, or
+ * a run of 36 requests would seem to show only 4. The number is the one in the identifier.
+ */
+export const requestName = (id: string, batch?: number | null) =>
+  (batch ?? 1) > 1
+    ? `Batch ${id.match(/^request(\d+)$/)?.[1] ?? id} (${batch} requests)`
+    : id;
+/** The usual median: between the two middle values if there is no single one. */
+export function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = sorted.length / 2;
+  return half % 1
+    ? sorted[Math.floor(half)]
+    : (sorted[half - 1] + sorted[half]) / 2;
+}
+/** Latencies of the finished requests of a run; the others have none. */
+export const latencies = (d: Pick<Detail, "requests">) =>
+  d.requests
+    .map((r) => r.latency_s)
+    .filter((v) => v !== "" && v != null)
+    .map(Number);
 /** What one latency of a run belongs to. */
 export const latencyUnit = (tokens?: { batch_size?: number } | null) =>
   (tokens?.batch_size ?? 1) > 1 ? "batches" : "requests";
