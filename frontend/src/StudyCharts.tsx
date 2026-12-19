@@ -1,0 +1,691 @@
+import { useEffect, useMemo, useState } from "react";
+import * as echarts from "echarts/core";
+import { BarChart, CustomChart, LineChart } from "echarts/charts";
+import { MarkLineComponent } from "echarts/components";
+import type { EChartsOption } from "echarts";
+import { Chart } from "./Charts";
+import { palettes, useTheme } from "./theme";
+import {
+  coordinate,
+  fits,
+  judge,
+  order,
+  partColor,
+  quantity,
+  seriesColors,
+  typical,
+  type ChartInfo,
+  type Point,
+  type Study,
+  type Threshold,
+} from "./study";
+echarts.use([BarChart, CustomChart, LineChart, MarkLineComponent]);
+const text = echarts.format.encodeHTML;
+
+export type ChartProps = {
+  study: Study;
+  chart: ChartInfo;
+  points: Point[];
+  thresholds: Threshold[];
+  slots: Record<string, number>;
+  selected?: Point;
+  onSelect: (point: Point) => void;
+};
+export function useSeriesColor(slots: Record<string, number>) {
+  const { theme } = useTheme();
+  return (key: string) => seriesColors[theme][(slots[key] ?? 0) % 8];
+}
+function useNarrow() {
+  const query = "(max-width: 700px)";
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia?.(query).matches ?? false,
+  );
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    const update = () => setNarrow(media.matches);
+    media?.addEventListener("change", update);
+    return () => media?.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+/** The range drawn around a dot: the tail when there is one, otherwise all there is. */
+function spread(point: Point, metric: string) {
+  const s = point.metrics[metric];
+  const middle = typical(point, metric);
+  if (!point.stochastic || !s || middle === null) return null;
+  if (s.p95 != null)
+    return { low: middle, high: s.p95, tail: true, label: "95% of runs" };
+  if (s.min != null && s.max != null)
+    return {
+      low: s.min,
+      high: s.max,
+      tail: false,
+      label: "fastest–slowest run",
+    };
+  return null;
+}
+
+export function SweepChart({
+  study,
+  chart,
+  points,
+  thresholds,
+  slots,
+  selected,
+  onSelect,
+}: ChartProps) {
+  const { theme } = useTheme();
+  const color = useSeriesColor(slots);
+  const narrow = useNarrow();
+  const metric = study.metrics.find((m) => m.key === chart.metric)!;
+  const variable = study.variables.find((v) => v.key === chart.x)!;
+  const { option, height, hidden } = useMemo(() => {
+    const palette = palettes[theme];
+    const surface = theme === "dark" ? "#111720" : "#ffffff";
+    const xs = order(
+      points.flatMap((p) => (p.x[chart.x] === undefined ? [] : [p.x[chart.x]])),
+    );
+    const category =
+      chart.x_scale === "category" ||
+      xs.some((x) => typeof x === "string") ||
+      (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0));
+    const at = (x: number | string) => (category ? xs.indexOf(x) : Number(x));
+    const keys = study.series
+      .map((s) => s.key)
+      .filter((key) => points.some((p) => p.series === key));
+    const name = (key: string) =>
+      study.series.find((s) => s.key === key)?.label ?? key;
+    const spreading = keys.filter((key) =>
+      points.some((p) => p.series === key && spread(p, metric.key)),
+    );
+    const lines: any[] = [];
+    const drawn: number[] = [];
+    // Values listed in the tooltip at each x, including the lines that span all of them.
+    const rows: Record<string, string[]> = {};
+    const note = (x: number | string, key: string, value: string) =>
+      (rows[String(at(x))] ??= []).push(
+        `<span style="display:inline-block;width:12px;height:3px;vertical-align:middle;background:${color(key)}"></span> <b>${text(value)}</b> ${text(name(key))}`,
+      );
+    for (const key of keys) {
+      const own = points.filter((p) => p.series === key);
+      const flat = own.find((p) => p.x[chart.x] === undefined);
+      const varying = own
+        .filter((p) => p.x[chart.x] !== undefined)
+        .sort((a, b) => at(a.x[chart.x]) - at(b.x[chart.x]));
+      const shift =
+        spreading.length > 1 && spreading.includes(key)
+          ? (spreading.indexOf(key) - (spreading.length - 1) / 2) * 12
+          : 0;
+      if (flat) {
+        const value = typical(flat, metric.key);
+        if (value !== null) {
+          drawn.push(value);
+          xs.forEach((x) => note(x, key, quantity(value, metric.unit)));
+          lines.push({
+            name: name(key),
+            type: "line",
+            showSymbol: false,
+            lineStyle: { width: 2, color: color(key) },
+            itemStyle: { color: color(key) },
+            data: xs.map((x) => ({ value: [at(x), value], point: flat })),
+            triggerLineEvent: true,
+          });
+        }
+      }
+      const visible = varying.filter((p) => typical(p, metric.key) !== null);
+      for (const p of varying) {
+        const value = typical(p, metric.key);
+        const range = spread(p, metric.key);
+        if (value === null) {
+          note(p.x[chart.x], key, "no finished run");
+          continue;
+        }
+        drawn.push(value, ...(range ? [range.low, range.high] : []));
+        note(
+          p.x[chart.x],
+          key,
+          quantity(value, metric.unit) +
+            (range
+              ? range.tail
+                ? ` median, ${quantity(range.high, metric.unit)} p95,`
+                : ` median (${quantity(range.low, metric.unit)}–${quantity(range.high, metric.unit)}, too few runs for a p95),`
+              : ""),
+        );
+      }
+      if (visible.length)
+        lines.push({
+          name: name(key),
+          type: "line",
+          symbol: "circle",
+          symbolOffset: [shift, 0],
+          lineStyle: { width: 2, color: color(key) },
+          z: 4,
+          data: visible.map((p) => {
+            const few = p.stochastic && p.metrics[metric.key]?.p95 == null;
+            return {
+              value: [at(p.x[chart.x]), typical(p, metric.key)],
+              point: p,
+              symbolSize: p === selected ? 15 : 10,
+              itemStyle: few
+                ? { color: surface, borderColor: color(key), borderWidth: 2 }
+                : { color: color(key), borderColor: surface, borderWidth: 2 },
+            };
+          }),
+        });
+      const ranged = visible.filter((p) => spread(p, metric.key));
+      if (ranged.length)
+        lines.push({
+          name: name(key) + " spread",
+          type: "custom",
+          silent: true,
+          z: 3,
+          data: ranged.map((p) => {
+            const range = spread(p, metric.key)!;
+            const ci = p.metrics[metric.key]?.ci?.find(
+              (c) => c.statistic === "p95",
+            );
+            if (ci) drawn.push(ci.low, ci.high);
+            return [
+              at(p.x[chart.x]),
+              range.low,
+              range.high,
+              range.tail ? 1 : 0,
+              ci?.low ?? NaN,
+              ci?.high ?? NaN,
+            ];
+          }),
+          encode: { x: 0, y: [1, 2] },
+          renderItem: (_: any, api: any) => {
+            const [x, low] = api.coord([api.value(0), api.value(1)]);
+            const high = api.coord([api.value(0), api.value(2)])[1];
+            const stroke = color(key);
+            const line = (x1: number, y1: number, x2: number, y2: number) => ({
+              type: "line",
+              shape: { x1, y1, x2, y2 },
+              style: {
+                stroke,
+                lineWidth: 2,
+                lineDash: api.value(3) ? undefined : [3, 3],
+              },
+            });
+            const c = x + shift;
+            const children: any[] = [
+              line(c, low, c, high),
+              line(c - 6, high, c + 6, high),
+            ];
+            if (!api.value(3)) children.push(line(c - 6, low, c + 6, low));
+            if (Number.isFinite(api.value(4))) {
+              const bottom = api.coord([api.value(0), api.value(4)])[1];
+              const top = api.coord([api.value(0), api.value(5)])[1];
+              children.push({
+                type: "rect",
+                shape: { x: c - 5, y: top, width: 10, height: bottom - top },
+                style: { fill: stroke, opacity: 0.3 },
+              });
+            }
+            return { type: "group", children };
+          },
+        });
+      const predicted = study.predictions
+        .filter(
+          (p) =>
+            p.series === key &&
+            p.metric === metric.key &&
+            p.value !== null &&
+            fits(p.x, chart.where),
+        )
+        .flatMap((p) =>
+          p.x[chart.x] === undefined
+            ? xs.map((x) => [at(x), p.value!])
+            : [[at(p.x[chart.x]), p.value!]],
+        )
+        .filter(([x]) => x !== -1)
+        .sort((a, b) => a[0] - b[0]);
+      if (predicted.length) {
+        drawn.push(...predicted.map((p) => p[1]));
+        predicted.forEach(([x, value]) =>
+          (rows[String(x)] ??= []).push(
+            `<span style="opacity:.8">··· <b>${text(quantity(value, metric.unit))}</b> ${text(name(key))}, predicted</span>`,
+          ),
+        );
+        lines.push({
+          name: name(key) + " predicted",
+          type: "line",
+          symbol: predicted.length === 1 ? "emptyDiamond" : "none",
+          symbolSize: 12,
+          silent: true,
+          z: 5,
+          lineStyle: { width: 2, type: [2, 5], color: palette.text },
+          itemStyle: { color: palette.text },
+          data: predicted,
+        });
+      }
+    }
+    const limits = thresholds.flatMap((t) =>
+      t.limits
+        .filter((l) => l.metric === metric.key)
+        .map((l) => ({
+          label: t.label,
+          value: (l.max ?? l.min)!,
+          upper: l.max != null,
+        })),
+    );
+    const log = chart.y_scale === "log" && drawn.every((v) => v > 0);
+    const top = Math.max(...drawn, 0);
+    // On a linear axis a distant limit would flatten the data, so it is named instead.
+    const inside = limits.filter(
+      (l) => l.value > 0 && (log || l.value <= top * 2.5),
+    );
+    const all = [...drawn, ...inside.map((l) => l.value)].filter((v) => v > 0);
+    const left = Math.min(...(xs as number[])),
+      right = Math.max(...(xs as number[]));
+    const pad = xs.length > 1 && !category ? (right / left) ** 0.06 : 1.5;
+    const axisText = { color: palette.text, fontSize: 12 };
+    const option: EChartsOption = {
+      animation: false,
+      backgroundColor: "transparent",
+      textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
+      grid: { left: 70, right: narrow ? 20 : 150, top: 34, bottom: 52 },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "line", snap: true },
+        confine: true,
+        backgroundColor: palette.tooltip,
+        borderColor: palette.border,
+        textStyle: { color: palette.text },
+        formatter: (found: any) => {
+          const x = found[0]?.value?.[0] ?? found[0]?.data?.value?.[0];
+          const where = category ? xs[x] : x;
+          return `${text(variable.label)}: ${text(coordinate(where, variable.unit))}<br/>${(rows[String(x)] ?? []).join("<br/>")}`;
+        },
+      },
+      xAxis: {
+        type: category ? "category" : chart.x_scale === "log" ? "log" : "value",
+        ...(category
+          ? { data: xs.map((x) => coordinate(x, variable.unit)) }
+          : chart.x_scale === "log"
+            ? { min: left / pad, max: right * pad }
+            : {}),
+        name: variable.label + (variable.unit ? ` (${variable.unit})` : ""),
+        nameLocation: "middle",
+        nameGap: 30,
+        nameTextStyle: axisText,
+        axisLabel: {
+          ...axisText,
+          ...(category
+            ? {}
+            : {
+                // Label the values that were simulated, not round numbers between them.
+                customValues: xs,
+                formatter: (v: number) => coordinate(v),
+              }),
+        },
+        axisTick: category ? {} : { customValues: xs },
+        axisLine: { lineStyle: { color: palette.border } },
+        splitLine: { show: false },
+      } as any,
+      yAxis: {
+        type: log ? "log" : "value",
+        ...(log && all.length
+          ? { min: Math.min(...all) / 1.6, max: Math.max(...all) * 1.6 }
+          : { min: 0, max: all.length ? Math.max(...all) * 1.1 : undefined }),
+        name: metric.label + (log ? " (log scale)" : ""),
+        nameLocation: "end",
+        nameTextStyle: { ...axisText, align: "left", padding: [0, 0, 0, -58] },
+        axisLabel: {
+          ...axisText,
+          showMinLabel: !log,
+          showMaxLabel: false,
+          formatter: (v: number) => quantity(v, metric.unit),
+        },
+        splitLine: { lineStyle: { color: palette.grid } },
+      },
+      series: [
+        ...lines,
+        ...inside.map((l) => ({
+          name: l.label,
+          type: "line",
+          // An empty series is dropped together with its line, so this one has a value
+          // at a position that exists, drawn without a symbol.
+          data: [[at(xs[0]), l.value]],
+          symbol: "none",
+          silent: true,
+          markLine: {
+            silent: true,
+            symbol: "none",
+            animation: false,
+            // The default rounds the position to two decimals, which moves small limits.
+            precision: 20,
+            data: [{ yAxis: l.value }],
+            lineStyle: { color: palette.text, width: 1.5, type: [6, 4] },
+            label: {
+              position: narrow ? "insideStartTop" : "end",
+              color: palette.text,
+              fontSize: 12,
+              formatter: () =>
+                `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
+            },
+          },
+        })),
+      ],
+    } as EChartsOption;
+    return {
+      option,
+      height: 360,
+      hidden: limits.filter((l) => !inside.includes(l)),
+    };
+  }, [study, chart, points, thresholds, slots, selected, theme, narrow]);
+  return (
+    <>
+      <Chart
+        option={option}
+        height={height}
+        label={`${chart.title}. The same values are in the table below.`}
+        onClick={(data) => {
+          const hit = (data as { point?: Point } | undefined)?.point;
+          if (hit) onSelect(hit);
+        }}
+      />
+      {hidden.map((l) => (
+        <p className="hint" key={l.label}>
+          Outside this chart: {l.label} limit, {quantity(l.value, metric.unit)}.
+        </p>
+      ))}
+    </>
+  );
+}
+
+export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
+  const { theme } = useTheme();
+  const [share, setShare] = useState(false);
+  const narrow = useNarrow();
+  const variable = study.variables.find((v) => v.key === chart.x)!;
+  // Subtracting times leaves rounding residue; below a millionth of a bar it is nothing.
+  const parts = study.breakdown_components.filter((part) =>
+    points.some((p) => {
+      const values = Object.values(p.breakdown ?? {}).map((v) => v ?? 0);
+      const all = values.reduce((a, b) => a + b, 0);
+      return (p.breakdown?.[part.key] ?? 0) > all * 1e-6;
+    }),
+  );
+  const unused = study.breakdown_components.filter((c) => !parts.includes(c));
+  const rows = useMemo(() => {
+    const xs = order(points.flatMap((p) => p.x[chart.x] ?? []));
+    const rank = (p: Point) =>
+      p.x[chart.x] === undefined ? -1 : xs.indexOf(p.x[chart.x]);
+    return points
+      .filter((p) => Object.values(p.breakdown ?? {}).some((v) => v != null))
+      .sort(
+        (a, b) =>
+          rank(a) - rank(b) ||
+          study.series.findIndex((s) => s.key === a.series) -
+            study.series.findIndex((s) => s.key === b.series),
+      );
+  }, [study, chart, points]);
+  const option = useMemo(() => {
+    const palette = palettes[theme];
+    const surface = theme === "dark" ? "#111720" : "#ffffff";
+    const several = new Set(rows.map((p) => p.series)).size > 1;
+    const value = (p: Point, key: string) =>
+      Math.max(0, p.breakdown?.[key] ?? 0);
+    const total = (p: Point) =>
+      parts.reduce((sum, part) => sum + value(p, part.key), 0);
+    const label = (p: Point) =>
+      [
+        several && study.series.find((s) => s.key === p.series)?.label,
+        p.x[chart.x] !== undefined && coordinate(p.x[chart.x], variable.unit),
+      ]
+        .filter(Boolean)
+        .join(", ") || p.series;
+    return {
+      animation: false,
+      textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
+      grid: {
+        left: several ? (narrow ? 118 : 230) : 90,
+        right: 80,
+        top: 10,
+        bottom: 46,
+      },
+      tooltip: {
+        trigger: "item",
+        confine: true,
+        backgroundColor: palette.tooltip,
+        borderColor: palette.border,
+        textStyle: { color: palette.text },
+        formatter: (item: any) => {
+          const p = rows[item.dataIndex],
+            all = total(p);
+          return `${text(label(p))}<br/>${parts
+            .map(
+              (part) =>
+                `<b>${text(quantity(p.breakdown?.[part.key], "s"))}</b> ${p.breakdown?.[part.key] == null ? "" : `(${((value(p, part.key) / all) * 100).toFixed(0)}%) `}${text(part.label)}`,
+            )
+            .join("<br/>")}`;
+        },
+      },
+      xAxis: {
+        type: "value",
+        max: share ? 100 : undefined,
+        name: share ? "Share of the time per token (%)" : "Time per token",
+        nameLocation: "middle",
+        nameGap: 28,
+        nameTextStyle: { color: palette.text, fontSize: 12 },
+        splitNumber: narrow ? 2 : 5,
+        axisLabel: {
+          color: palette.text,
+          hideOverlap: true,
+          formatter: (v: number) => (share ? `${v}%` : quantity(v, "s")),
+        },
+        splitLine: { lineStyle: { color: palette.grid } },
+      },
+      yAxis: {
+        type: "category",
+        inverse: true,
+        data: rows.map(label),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: palette.border } },
+        axisLabel: {
+          color: palette.text,
+          width: several ? (narrow ? 106 : 215) : 80,
+          overflow: "break",
+        },
+      },
+      series: parts.map((part, i) => ({
+        name: part.label,
+        type: "bar",
+        stack: "token",
+        barMaxWidth: 22,
+        itemStyle: {
+          color: partColor(study.breakdown_components, part.key, theme),
+          borderColor: surface,
+          borderWidth: 1,
+        },
+        data: rows.map((p) => ({
+          value: share
+            ? (value(p, part.key) / total(p)) * 100
+            : value(p, part.key),
+          point: p,
+        })),
+        label:
+          i === parts.length - 1
+            ? {
+                show: true,
+                position: "right",
+                color: palette.text,
+                formatter: (item: any) =>
+                  quantity(total(rows[item.dataIndex]), "s"),
+              }
+            : undefined,
+      })),
+    } as EChartsOption;
+  }, [study, chart, rows, share, theme, narrow]);
+  if (!rows.length)
+    return <p className="hint">No breakdown was recorded for these points.</p>;
+  return (
+    <>
+      <div className="chart-key">
+        {parts.map((part) => (
+          <span key={part.key} title={part.definition ?? undefined}>
+            <i
+              className="swatch"
+              style={{
+                background: partColor(
+                  study.breakdown_components,
+                  part.key,
+                  theme,
+                ),
+              }}
+            />
+            {part.label}
+          </span>
+        ))}
+        <div className="segmented">
+          <button
+            className={share ? "" : "selected"}
+            aria-pressed={!share}
+            onClick={() => setShare(false)}
+          >
+            Time
+          </button>
+          <button
+            className={share ? "selected" : ""}
+            aria-pressed={share}
+            onClick={() => setShare(true)}
+          >
+            Share
+          </button>
+        </div>
+      </div>
+      <Chart
+        option={option}
+        height={rows.length * (narrow ? 58 : 40) + 70}
+        label={`${chart.title}. The same values are in the table below.`}
+        onClick={(data) => {
+          const hit = (data as { point?: Point } | undefined)?.point;
+          if (hit) onSelect(hit);
+        }}
+      />
+      {unused.length > 0 && (
+        <p className="figure-note">
+          No measurable time in any of these bars:{" "}
+          {unused.map((c) => c.label).join(", ")}.
+        </p>
+      )}
+      <dl className="part-definitions">
+        {parts
+          .filter((part) => part.definition)
+          .map((part) => (
+            <div key={part.key}>
+              <dt>{part.label}</dt>
+              <dd>{part.definition}</dd>
+            </div>
+          ))}
+      </dl>
+    </>
+  );
+}
+
+/** A grid of buttons rather than a canvas: the numbers stay readable and focusable. */
+export function VerdictMap({
+  study,
+  chart,
+  points,
+  thresholds,
+  selected,
+  onSelect,
+}: ChartProps) {
+  const metric = study.metrics.find((m) => m.key === chart.metric)!;
+  const [vx, vy] = [chart.x, chart.y!].map((key) =>
+    study.variables.find((v) => v.key === key)!,
+  );
+  const axis = (key: string) => order(points.flatMap((p) => p.x[key] ?? []));
+  const xs = axis(vx.key),
+    ys = axis(vy.key).reverse();
+  const groups = study.series.filter((s) =>
+    points.some((p) => p.series === s.key),
+  );
+  const level = (p: Point) => {
+    const found = thresholds.map((t) => judge(p, t, study));
+    const met = found.findIndex((v) => v.state === "meets");
+    return met >= 0
+      ? {
+          name: `level-${Math.min(met, 2)}`,
+          words: `Meets ${thresholds[met].label}`,
+        }
+      : found.some((v) => v.state === "unknown")
+        ? {
+            name: "level-unknown",
+            words:
+              "Not shown: " + found.find((v) => v.state === "unknown")!.reason,
+          }
+        : { name: "level-none", words: "Meets no limit" };
+  };
+  return (
+    <>
+      <div className="chart-key">
+        {thresholds.map((t, i) => (
+          <span key={t.id}>
+            <i className={`swatch level-${Math.min(i, 2)}`} />
+            Meets {t.label}
+          </span>
+        ))}
+        <span>
+          <i className="swatch level-none" /> Meets no limit
+        </span>
+        <span>
+          <i className="swatch level-unknown" /> Not enough finished runs to say
+        </span>
+      </div>
+      {groups.map((group) => (
+        <div className="table-wrap" key={group.key}>
+          <table className="verdict-map">
+            <caption>
+              {group.label}: {metric.label} in each cell
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  {vy.label} ↓ &nbsp; {vx.label} →
+                </th>
+                {xs.map((x) => (
+                  <th scope="col" key={x}>
+                    {coordinate(x, vx.unit)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ys.map((y) => (
+                <tr key={y}>
+                  <th scope="row">{coordinate(y, vy.unit)}</th>
+                  {xs.map((x) => {
+                    const p = points.find(
+                      (p) =>
+                        p.series === group.key &&
+                        fits(p.x, { [vx.key]: x, [vy.key]: y }),
+                    );
+                    if (!p) return <td key={x}>not run</td>;
+                    const found = level(p);
+                    return (
+                      <td key={x}>
+                        <button
+                          className={found.name}
+                          aria-pressed={p === selected}
+                          title={found.words}
+                          aria-label={`${coordinate(x, vx.unit)}, ${coordinate(y, vy.unit)}: ${quantity(typical(p, metric.key), metric.unit)}. ${found.words}`}
+                          onClick={() => onSelect(p)}
+                        >
+                          {quantity(typical(p, metric.key), metric.unit)}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </>
+  );
+}

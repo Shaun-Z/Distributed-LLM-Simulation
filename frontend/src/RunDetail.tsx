@@ -134,13 +134,18 @@ export function RunDetail() {
   const metrics = d.summary.metrics ?? {};
   return (
     <>
-      <button className="back-button" onClick={() => navigate("/")}>
-        <ArrowLeft size={14} /> Experiments
+      <button className="back-button" onClick={() => navigate("/runs")}>
+        <ArrowLeft size={14} /> Runs
       </button>
       <PageTitle
         eyebrow={"Run / " + id.slice(0, 10)}
-        title={specs.data?.workload.name.replaceAll("_", " ") ?? d.directory}
-        description={d.directory}
+        title={d.label}
+        description={[
+          specs.data?.workload.name.replaceAll("_", " "),
+          d.directory !== d.label && d.directory,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         actions={
           <>
             <Status value={d.summary.status ?? "INCOMPLETE"} />
@@ -154,8 +159,13 @@ export function RunDetail() {
         <Badge tone="active">
           Model {String(d.manifest.model_level ?? "N/A")}
         </Badge>
-        <Badge>{specs.data?.config.scheduler ?? "N/A"}</Badge>
-        <Badge>{specs.data?.config.network_mode ?? "N/A"} network</Badge>
+        <Badge>
+          {specs.data?.config.scheduler ?? (specs.isPending ? "…" : "N/A")}
+        </Badge>
+        <Badge>
+          {specs.data?.config.network_mode ?? (specs.isPending ? "…" : "N/A")}{" "}
+          network
+        </Badge>
         <Badge tone={d.manifest.synthetic_hardware ? "warning" : "neutral"}>
           {d.manifest.synthetic_hardware
             ? "Synthetic hardware"
@@ -266,7 +276,7 @@ export function RunDetail() {
           {d.llm_metrics && (
             <Card
               title="Decoder performance"
-              subtitle="Token delivery markers, interpreted by the LLM plugin."
+              subtitle="TTFT: wait for the first token. TPOT: average gap between later tokens. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out."
             >
               <div className="table-wrap">
                 <table>

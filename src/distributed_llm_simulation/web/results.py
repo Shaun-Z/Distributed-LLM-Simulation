@@ -5,12 +5,13 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 from collections import defaultdict
 from pathlib import Path
 
 from ..spec import HardwareSpec
 from ..spec.schema import parse_spec
-from .drafts import Draft
+from .drafts import SECTIONS, Draft
 
 FILES = {
     "hardware.resolved.yaml",
@@ -50,11 +51,93 @@ def read_csv(directory, name):
         return list(csv.DictReader(file))
 
 
+def run_id(relative):
+    return hashlib.sha256(str(relative).encode()).hexdigest()[:24]
+
+
+def stamps(directory, names):
+    """Identify file contents without reading them."""
+    found = []
+    for name in names:
+        try:
+            stat = (directory / name).stat()
+        except OSError:
+            continue
+        found.append((name, stat.st_mtime_ns, stat.st_size))
+    return tuple(found)
+
+
+def workload_name(directory):
+    """Read the name alone: a 70B workload takes megabytes and the list needs every run."""
+    path = directory / "workload.json"
+    if not path.is_file():
+        return "Unknown workload"
+    with path.open() as file:
+        # The exporter sorts keys and indents by two, so only the top level matches.
+        for line in file:
+            if line.startswith('  "name": '):
+                return json.loads(line.split(":", 1)[1].strip().rstrip(","))
+    return read_json(directory, "workload.json").get("name", "Unknown workload")
+
+
+def stored_spec(directory, name, model):
+    """Exported specs are resolved JSON; as YAML a 70B workload takes half a minute."""
+    path = directory / f"{name}.json"
+    if name == "hardware" and (directory / "hardware.resolved.yaml").is_file():
+        path = directory / "hardware.resolved.yaml"
+    text = path.read_text()
+    if path.suffix == ".json":
+        try:
+            return model.model_validate(json.loads(text))
+        except ValueError:
+            pass  # Hand-written files may use units, which the full parser resolves.
+    return parse_spec(text, model)
+
+
 class RunStore:
     def __init__(self, root):
         self.root = Path(root).resolve()
         self.paths = {}
+        self.rows = {}
         self.series_cache = {}
+
+    def contained(self, directory):
+        return all(
+            p.resolve().is_relative_to(self.root)
+            for p in (directory / name for name in FILES)
+            if p.exists()
+        )
+
+    def row(self, rid, directory, resolved):
+        base = {
+            "id": rid,
+            "directory": str(directory.relative_to(self.root)),
+            "modified_at": directory.stat().st_mtime,
+        }
+        try:
+            summary = read_json(resolved, "summary.json", {})
+            manifest = read_json(resolved, "manifest.json", {})
+            config = read_json(resolved, "config.json", {})
+            invalid = read_json(resolved, "invalid.json", {})
+            return {
+                **base,
+                "label": base["directory"],
+                "workload": workload_name(resolved),
+                "status": summary.get("status", invalid.get("status", "INCOMPLETE")),
+                "makespan_s": summary.get("makespan_s"),
+                "metrics": summary.get("metrics", {}),
+                "model_level": manifest.get("model_level"),
+                "scheduler": config.get("scheduler"),
+                "network_mode": config.get("network_mode"),
+            }
+        except (ValueError, OSError):
+            return {
+                **base,
+                "label": directory.name,
+                "workload": "Unreadable artifacts",
+                "status": "INCOMPLETE",
+                "metrics": {},
+            }
 
     def scan(self):
         paths = set()
@@ -71,51 +154,38 @@ class RunStore:
             if not resolved.is_relative_to(self.root):
                 continue
             # Reject escaping artifact symlinks as well as escaping run directories.
-            if any(
-                p.exists() and not p.resolve().is_relative_to(self.root)
-                for p in (directory / name for name in FILES)
-            ):
+            if not self.contained(directory):
                 continue
-            rid = hashlib.sha256(str(directory.relative_to(self.root)).encode()).hexdigest()[:24]
+            rid = run_id(directory.relative_to(self.root))
             resolved_paths[rid] = resolved
-            try:
-                summary = read_json(resolved, "summary.json", {})
-                manifest = read_json(resolved, "manifest.json", {})
-                config = read_json(resolved, "config.json", {})
-                workload = read_json(resolved, "workload.json", {})
-                invalid = read_json(resolved, "invalid.json", {})
-                output.append(
-                    {
-                        "id": rid,
-                        "directory": str(directory.relative_to(self.root)),
-                        "label": str(directory.relative_to(self.root)),
-                        "workload": workload.get("name", "Unknown workload"),
-                        "status": summary.get("status", invalid.get("status", "INCOMPLETE")),
-                        "makespan_s": summary.get("makespan_s"),
-                        "metrics": summary.get("metrics", {}),
-                        "model_level": manifest.get("model_level"),
-                        "scheduler": config.get("scheduler"),
-                        "network_mode": config.get("network_mode"),
-                        "modified_at": directory.stat().st_mtime,
-                    }
-                )
-            except (ValueError, OSError):
-                output.append(
-                    {
-                        "id": rid,
-                        "directory": str(directory.relative_to(self.root)),
-                        "label": directory.name,
-                        "workload": "Unreadable artifacts",
-                        "status": "INCOMPLETE",
-                        "metrics": {},
-                        "modified_at": directory.stat().st_mtime,
-                    }
-                )
+            stamp = stamps(
+                resolved,
+                ("summary.json", "manifest.json", "config.json", "workload.json", "invalid.json"),
+            )
+            if rid not in self.rows or self.rows[rid][0] != stamp:
+                self.rows[rid] = (stamp, self.row(rid, directory, resolved))
+            output.append(self.rows[rid][1])
         self.paths = resolved_paths
+        self.rows = {rid: self.rows[rid] for rid in resolved_paths}
         return sorted(output, key=lambda row: row["modified_at"], reverse=True)
 
+    def locate(self, relative):
+        """Return the ID of a run stored at this relative path, or None if it is not here."""
+        if not relative or Path(relative).is_absolute() or ".." in Path(relative).parts:
+            return None
+        directory = self.root / relative
+        if not any(
+            (directory / name).is_file()
+            for name in ("summary.json", "invalid.json", "manifest.json")
+        ):
+            return None
+        return run_id(Path(relative))
+
     def directory(self, rid):
-        self.scan()
+        # Scanning reads every run, so it is only repeated for an ID not seen before.
+        known = self.paths.get(rid)
+        if known is None or not known.is_dir() or not self.contained(known):
+            self.scan()
         if rid not in self.paths:
             raise KeyError("Unknown run")
         directory = self.paths[rid]
@@ -160,17 +230,13 @@ class RunStore:
         }
 
     def specs(self, rid):
-        draft = self.draft(rid)
-        from .drafts import parse_draft
-
-        h, w, p, c = parse_draft(draft)
-        execution = read_json(self.directory(rid), "execution.json")
+        d = self.directory(rid)
         return {
-            "hardware": h.model_dump(mode="json"),
-            "workload": w.model_dump(mode="json"),
-            "placement": p.model_dump(mode="json"),
-            "config": c.model_dump(mode="json"),
-            "execution": execution,
+            **{
+                name: stored_spec(d, name, model).model_dump(mode="json")
+                for name, model in SECTIONS.items()
+            },
+            "execution": read_json(d, "execution.json"),
         }
 
     def timeline(self, rid, start=None, end=None, request=None, search=""):
@@ -226,11 +292,7 @@ class RunStore:
             "hardware.resolved.yaml",
             "hardware.json",
         )
-        stamp = tuple(
-            (name, (d / name).stat().st_mtime_ns, (d / name).stat().st_size)
-            for name in names
-            if (d / name).is_file()
-        )
+        stamp = stamps(d, names)
         if rid not in self.series_cache or self.series_cache[rid][0] != stamp:
             if len(self.series_cache) >= 8:
                 self.series_cache.pop(next(iter(self.series_cache)))
@@ -299,7 +361,8 @@ def reconstruct_series(directory):
     }
     points = {("memory", pool): [[0, 0]] for pool in pools}
     allocations, used = {}, defaultdict(int)
-    rates, demands = {}, defaultdict(dict)
+    # Per resource, the rate each running activity draws from it.
+    drawn, demands = defaultdict(dict), defaultdict(dict)
     for aid, a in activities.items():
         work = dict(a.get("rate_demands", []))
         for rid, amount in a.get("service_work", []):
@@ -342,15 +405,17 @@ def reconstruct_series(directory):
                 aid = event.get("activity_id")
                 if kind == "RATE_CHANGED":
                     rate_seen = True
-                    rates[aid] = event["rate"]
+                    rate = event["rate"]
                 elif kind == "ACTIVITY_FINISHED":
-                    rates[aid] = 0
+                    rate = 0
                 else:
                     continue
-                for rid in demands[aid]:
-                    total = sum(
-                        rates.get(other, 0) * dem.get(rid, 0) for other, dem in demands.items()
-                    )
+                for rid, demand in demands[aid].items():
+                    if rate:
+                        drawn[rid][aid] = rate * demand
+                    else:
+                        drawn[rid].pop(aid, None)
+                    total = math.fsum(drawn[rid].values())
                     points.setdefault(("service", rid), [[0, 0]]).append([time, total])
     finish = summary.get("finish_time_s", 0)
     level = config.get("trace_level", "resource_changes")

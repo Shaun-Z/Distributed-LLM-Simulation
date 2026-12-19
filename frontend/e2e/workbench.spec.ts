@@ -13,7 +13,7 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
 }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/runs");
   await expect(
     page.getByRole("heading", {
       name: "A clearer view of distributed compute.",
@@ -124,7 +124,7 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
     path: testInfo.outputPath("compare-desktop.png"),
     fullPage: true,
   });
-  await page.goto("/");
+  await page.goto("/runs");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page.getByRole("heading", {
@@ -201,7 +201,7 @@ test("cancel an actual worker from the interface", async ({ page }) => {
   const body = await draft.json();
   body.label = labels.cancel;
   await page.request.post("/api/jobs", { data: body });
-  await page.goto("/");
+  await page.goto("/runs");
   await expect(
     page.getByRole("button", {
       name: "Cancel " + labels.cancel,

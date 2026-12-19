@@ -53,6 +53,7 @@ class RunSummaryResponse(Payload):
 class RunResponse(Payload):
     id: str
     directory: str
+    label: str
     summary: dict[str, Any]
     manifest: dict[str, Any]
     critical_path: Any = None

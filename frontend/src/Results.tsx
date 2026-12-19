@@ -1,0 +1,1085 @@
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowUpRight,
+  Check,
+  CircleHelp,
+  Copy,
+  FlaskConical,
+  Minus,
+  RotateCcw,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import { api } from "./api";
+import { Card, Empty, ErrorBox, Loading, PageTitle } from "./ui";
+import {
+  againstBaseline,
+  chartPoints,
+  colorSlots,
+  coordinate,
+  judge,
+  overrideKey,
+  predictionGap,
+  quantity,
+  ratioText,
+  typical,
+  withOverrides,
+  type ChartInfo,
+  type Outcome,
+  type Overrides,
+  type Point,
+  type Question,
+  type Study,
+  type StudyCatalog,
+  type StudyResponse,
+  type Term,
+  type Threshold,
+  type Verdict,
+} from "./study";
+import {
+  BreakdownChart,
+  SweepChart,
+  useSeriesColor,
+  VerdictMap,
+} from "./StudyCharts";
+import "./results.css";
+
+const outcomes: Record<Outcome, { label: string; icon: ReactNode }> = {
+  favourable: { label: "Favourable", icon: <Check size={14} /> },
+  unfavourable: { label: "Unfavourable", icon: <X size={14} /> },
+  mixed: { label: "Depends on conditions", icon: <Minus size={14} /> },
+  open: { label: "Not answered yet", icon: <CircleHelp size={14} /> },
+};
+const confidences = {
+  high: "High confidence",
+  medium: "Medium confidence",
+  low: "Low confidence",
+  none: "Confidence not stated",
+};
+function OutcomeTag({ value }: { value: Outcome }) {
+  return (
+    <span className={"outcome " + value}>
+      {outcomes[value].icon}
+      {outcomes[value].label}
+    </span>
+  );
+}
+
+/** Marks every glossary term in a text and explains it on hover and on focus. */
+export function Explained({ text, terms }: { text: string; terms: Term[] }) {
+  if (!terms.length) return text;
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `\\b(${[...terms]
+      .sort((a, b) => b.term.length - a.term.length)
+      .map((t) => escape(t.term))
+      .join("|")})\\b`,
+    "gi",
+  );
+  return text.split(pattern).map((piece, i) => {
+    const term =
+      i % 2 && terms.find((t) => t.term.toLowerCase() === piece.toLowerCase());
+    return term ? (
+      <span className="term" tabIndex={0} key={i}>
+        {piece}
+        <span role="tooltip">
+          {term.name && <strong>{term.name}. </strong>}
+          {term.definition}
+        </span>
+      </span>
+    ) : (
+      <Fragment key={i}>{piece}</Fragment>
+    );
+  });
+}
+
+export function VerdictMark({ verdict }: { verdict: Verdict }) {
+  const words = { meets: "Meets", misses: "Misses", unknown: "Not shown" };
+  const icon = {
+    meets: <Check size={13} />,
+    misses: <X size={13} />,
+    unknown: <CircleHelp size={13} />,
+  };
+  return (
+    <span className={"verdict " + verdict.state} title={verdict.reason}>
+      {icon[verdict.state]}
+      {words[verdict.state]}
+    </span>
+  );
+}
+
+export function Results() {
+  const location = useLocation();
+  const catalog = useQuery({
+    queryKey: ["studies"],
+    queryFn: () => api<StudyCatalog>("/studies"),
+  });
+  const ids = catalog.data?.studies ?? [];
+  const found = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["study", id],
+      queryFn: () => api<StudyResponse>("/studies/" + encodeURIComponent(id)),
+    })),
+  });
+  const ready = catalog.isSuccess && found.every((r) => !r.isPending);
+  const loaded = found.flatMap((r) => (r.data ? [r.data] : []));
+  const signature = loaded.map((r) => r.study.id).join("\n");
+  const slots = useMemo(
+    () => colorSlots(loaded.map((r) => r.study)),
+    [signature],
+  );
+  const [overrides, setOverrides] = useState<Overrides>({});
+  useEffect(() => {
+    if (ready && location.hash)
+      document
+        .getElementById(decodeURIComponent(location.hash.slice(1)))
+        ?.scrollIntoView();
+  }, [ready, location.hash]);
+
+  if (catalog.error) return <ErrorBox error={catalog.error} />;
+  if (!ready) return <Loading />;
+  const { index, directory, problems } = catalog.data!;
+  const failures = [
+    ...problems.map((p) => `${p.file}: ${p.message}`),
+    ...found.flatMap((r, i) =>
+      r.error ? [`${ids[i]}/study.json: ${r.error.message}`] : [],
+    ),
+  ];
+  const studies = loaded.map((r) => r.study);
+  const terms = index?.glossary ?? [];
+  const cited = new Set(
+    index?.questions.flatMap((q) => q.evidence.map((e) => e.study)),
+  );
+  const uncited = loaded.filter((r) => !cited.has(r.study.id));
+  const statuses = new Set([index?.status, ...studies.map((s) => s.status)]);
+  const thresholds = studies
+    .flatMap((s) => s.thresholds.map((t) => ({ t, study: s })))
+    .filter(
+      ({ t }, i, all) => all.findIndex((other) => other.t.id === t.id) === i,
+    );
+  const shared = { slots, overrides, terms };
+  const problemList = failures.length > 0 && (
+    <div className="warning-box" role="alert">
+      <TriangleAlert size={18} />
+      <div>
+        <strong>Some results could not be read and are missing here</strong>
+        <ul>
+          {failures.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+  if (!index && !loaded.length)
+    return (
+      <>
+        <PageTitle
+          eyebrow="Study results"
+          title="No study results yet"
+          description="This page will answer the research questions once results are saved."
+        />
+        {problemList}
+        <Empty title="Nothing to show">
+          Looking for index.json and study folders in {directory}. Single runs
+          are under <Link to="/runs">Runs</Link>.
+        </Empty>
+      </>
+    );
+  const synthetic =
+    index?.synthetic_note ??
+    studies.find((s) => s.synthetic_hardware)?.synthetic_note ??
+    (studies.some((s) => s.synthetic_hardware)
+      ? "All hardware figures are assumed, not measured."
+      : null);
+  return (
+    <div className="results">
+      {statuses.has("example") && (
+        <div className="status-banner example" role="note">
+          <FlaskConical size={18} />
+          <span>
+            <strong>Example data, not research results.</strong> It only shows
+            how this page works. Do not draw any conclusion from it.
+          </span>
+        </div>
+      )}
+      {statuses.has("pilot") && (
+        <div className="status-banner" role="note">
+          <FlaskConical size={18} />
+          <span>
+            <strong>Pilot data.</strong> These runs test the method. They are
+            not the final results.
+          </span>
+        </div>
+      )}
+      <header className="headline">
+        <div className="eyebrow">
+          {index ? "The question" : "Study results"}
+        </div>
+        <h1>{index?.question ?? "Results without a written answer"}</h1>
+        {index && (
+          <div className="headline-answer">
+            <OutcomeTag value={index.answer ? index.outcome : "open"} />
+            <p className="answer">
+              {index.answer ? (
+                <Explained text={index.answer} terms={terms} />
+              ) : (
+                "No answer has been written yet. The data so far is below."
+              )}
+            </p>
+          </div>
+        )}
+        {synthetic && (
+          <p className="synthetic">
+            <TriangleAlert size={15} />
+            <span>
+              <strong>Simulated on synthetic hardware. </strong>
+              {synthetic}
+            </span>
+          </p>
+        )}
+      </header>
+      {problemList}
+      {index && index.questions.length > 0 && (
+        <nav className="scoreboard" aria-label="Questions and answers">
+          {index.questions.map((q) => (
+            <a href={"#" + q.id} key={q.id}>
+              <span className="q-id">{q.id}</span>
+              <span className="q-label">
+                <strong>
+                  {q.label}. {q.question}
+                </strong>
+                {q.answer}
+              </span>
+              <span className="q-tags">
+                <OutcomeTag value={q.answer ? q.outcome : "open"} />
+                {q.answer && <small>{confidences[q.confidence]}</small>}
+              </span>
+            </a>
+          ))}
+        </nav>
+      )}
+      {terms.length > 0 && (
+        <dl className="glossary" aria-label="Terms used on this page">
+          {terms.map((t) => (
+            <div key={t.term}>
+              <dt>
+                {t.term}
+                {t.name && <span> {t.name}</span>}
+              </dt>
+              <dd>{t.definition}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {thresholds.length > 0 && (
+        <Limits
+          thresholds={thresholds}
+          overrides={overrides}
+          onChange={setOverrides}
+        />
+      )}
+      {index?.questions.map((q) => (
+        <QuestionSection key={q.id} question={q} loaded={loaded} {...shared} />
+      ))}
+      {uncited.length > 0 && (
+        <section className="question">
+          <div className="eyebrow">
+            {index ? "Not part of an answer" : "Studies"}
+          </div>
+          <h2>{index ? "Other studies" : "Data without a written answer"}</h2>
+          {uncited.map((r) => (
+            <div key={r.study.id}>
+              <h3>{r.study.question}</h3>
+              {r.study.charts.map((chart) => (
+                <Figure key={chart.id} response={r} chart={chart} {...shared} />
+              ))}
+              <Caveats
+                assumptions={r.study.assumptions}
+                limitations={r.study.limitations}
+              />
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Limits({
+  thresholds,
+  overrides,
+  onChange,
+}: {
+  thresholds: { t: Threshold; study: Study }[];
+  overrides: Overrides;
+  onChange: (value: Overrides) => void;
+}) {
+  const changed = Object.keys(overrides).length > 0;
+  return (
+    <section className="limits" aria-label="Limits">
+      <div>
+        <h2>What counts as usable</h2>
+        <p>
+          Every chart and table below is checked against these limits. Enter
+          your own to see what changes.
+        </p>
+      </div>
+      <div className="limit-groups">
+        {thresholds.map(({ t, study }) => (
+          <fieldset key={t.id}>
+            <legend>{t.label}</legend>
+            {t.limits.map((l) => {
+              const metric = study.metrics.find((m) => m.key === l.metric);
+              const key = overrideKey(t.id, l.metric);
+              const original = (l.max ?? l.min)!;
+              const value = overrides[key] ?? original;
+              return (
+                <label key={l.metric}>
+                  <span title={metric?.definition ?? undefined}>
+                    {metric?.label ?? l.metric}{" "}
+                    {l.max != null ? "at most" : "at least"}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-label={`${t.label} ${metric?.label ?? l.metric} limit`}
+                    defaultValue={value}
+                    key={changed ? "own" : "default"}
+                    onChange={(e) => {
+                      const next = { ...overrides };
+                      const number = Number(e.target.value);
+                      if (number > 0 && number !== original) next[key] = number;
+                      else delete next[key];
+                      onChange(next);
+                    }}
+                  />
+                  <span>
+                    {metric?.unit}
+                    {l.metric === "tpot_s" &&
+                      ` (${quantity(1 / value)} tokens/s)`}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        ))}
+      </div>
+      {changed && (
+        <p className="limits-changed" role="status">
+          <TriangleAlert size={15} /> Charts and tables use your limits. The
+          written answers still refer to the original ones.
+          <button onClick={() => onChange({})}>
+            <RotateCcw size={14} /> Restore original limits
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+type Shared = {
+  slots: Record<string, number>;
+  overrides: Overrides;
+  terms: Term[];
+};
+
+function QuestionSection({
+  question: q,
+  loaded,
+  ...shared
+}: { question: Question; loaded: StudyResponse[] } & Shared) {
+  const figures = q.evidence.flatMap(
+    (
+      e,
+    ): {
+      found: { response: StudyResponse; chart: ChartInfo } | null;
+      missing: string;
+    }[] => {
+      const response = loaded.find((r) => r.study.id === e.study);
+      const charts = response?.study.charts.filter(
+        (c) => !e.chart || c.id === e.chart,
+      );
+      return response && charts?.length
+        ? charts.map((chart) => ({ found: { response, chart }, missing: "" }))
+        : [
+            {
+              found: null,
+              missing: e.study + (e.chart ? " / " + e.chart : ""),
+            },
+          ];
+    },
+  );
+  return (
+    <section className="question" id={q.id}>
+      <div className="eyebrow">
+        {q.id} · {q.label}
+      </div>
+      <p className="question-text">
+        <Explained text={q.question} terms={shared.terms} />
+      </p>
+      <h2 className="answer">
+        {q.answer ? (
+          <Explained text={q.answer} terms={shared.terms} />
+        ) : (
+          "No answer yet."
+        )}
+      </h2>
+      <div className="certainty">
+        <OutcomeTag value={q.answer ? q.outcome : "open"} />
+        {q.answer && (
+          <p>
+            <strong>{confidences[q.confidence]}.</strong>{" "}
+            {q.confidence_note ?? "No reason was recorded."}
+          </p>
+        )}
+      </div>
+      {figures.map((f) =>
+        f.found ? (
+          <Figure
+            key={f.found.response.study.id + f.found.chart.id}
+            response={f.found.response}
+            chart={f.found.chart}
+            {...shared}
+          />
+        ) : (
+          <div className="warning-box" key={f.missing}>
+            <TriangleAlert size={18} />
+            <span>The evidence {f.missing} could not be found.</span>
+          </div>
+        ),
+      )}
+      {!figures.length && (
+        <p className="hint">No data has been linked to this question.</p>
+      )}
+      <Caveats assumptions={q.assumptions} limitations={q.limitations} />
+    </section>
+  );
+}
+
+function Caveats({
+  assumptions,
+  limitations,
+}: {
+  assumptions: string[];
+  limitations: string[];
+}) {
+  if (!assumptions.length && !limitations.length) return null;
+  return (
+    <div className="caveats">
+      {[
+        { title: "This assumes", items: assumptions },
+        { title: "This does not tell you", items: limitations },
+      ].map(
+        ({ title, items }) =>
+          items.length > 0 && (
+            <div key={title}>
+              <h4>{title}</h4>
+              <ul>
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ),
+      )}
+    </div>
+  );
+}
+
+function Figure({
+  response: { study, warnings },
+  chart,
+  slots,
+  overrides,
+  terms,
+}: { response: StudyResponse; chart: ChartInfo } & Shared) {
+  const [selected, setSelected] = useState<Point>();
+  const color = useSeriesColor(slots);
+  const points = useMemo(() => chartPoints(study, chart), [study, chart]);
+  const thresholds = useMemo(
+    () => withOverrides(study.thresholds, overrides),
+    [study, overrides],
+  );
+  const metric = study.metrics.find((m) => m.key === chart.metric);
+  const drawable =
+    study.variables.some((v) => v.key === chart.x) &&
+    (chart.kind === "breakdown" || metric) &&
+    (chart.kind !== "heatmap" ||
+      study.variables.some((v) => v.key === chart.y));
+  const series = study.series.filter((s) =>
+    points.some((p) => p.series === s.key),
+  );
+  const stochastic = points.some((p) => p.stochastic);
+  const few = points.some(
+    (p) => p.stochastic && metric && p.metrics[metric.key]?.p95 == null,
+  );
+  const interval = points.some(
+    (p) =>
+      metric && p.metrics[metric.key]?.ci?.some((c) => c.statistic === "p95"),
+  );
+  const predicted =
+    chart.kind === "line" &&
+    study.predictions.filter(
+      (p) => p.metric === metric?.key && series.some((s) => s.key === p.series),
+    );
+  const match =
+    predicted && metric ? predictionGap(study, points, metric.key) : null;
+  const empty = points.filter((p) => !p.n_success);
+  const props = {
+    study,
+    chart,
+    points,
+    thresholds,
+    slots,
+    selected,
+    onSelect: setSelected,
+  };
+  const where = (p: Point) =>
+    study.variables
+      .filter((v) => p.x[v.key] !== undefined)
+      .map((v) => `${v.label} ${coordinate(p.x[v.key], v.unit)}`)
+      .join(", ");
+  return (
+    <Card className={"figure " + study.status}>
+      <div className="figure-head">
+        <h3>
+          <Explained text={chart.title} terms={terms} />
+        </h3>
+        {chart.reading && (
+          <p>
+            <Explained text={chart.reading} terms={terms} />
+          </p>
+        )}
+      </div>
+      {warnings.length > 0 && (
+        <details className="warning-box">
+          <summary>
+            This study contradicts its own runs in {warnings.length}{" "}
+            {warnings.length === 1 ? "place" : "places"}
+          </summary>
+          <ul>
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {chart.kind !== "breakdown" && metric && (
+        <AtAGlance {...props} color={color} />
+      )}
+      <div className="figure-plot">
+        {study.status === "example" && (
+          <span className="watermark" aria-hidden>
+            EXAMPLE DATA
+          </span>
+        )}
+        {!points.length ? (
+          <Empty title="No points recorded for this chart" />
+        ) : !drawable ? (
+          <p className="hint">
+            This chart refers to data the study does not declare. The recorded
+            values are in the table.
+          </p>
+        ) : chart.kind === "line" ? (
+          <>
+            <div className="chart-key">
+              {series.map((s) => (
+                <span key={s.key} title={s.definition ?? undefined}>
+                  <i className="line" style={{ background: color(s.key) }} />
+                  {s.label}
+                  {s.role === "baseline" && <em>baseline</em>}
+                  {s.role === "control" && <em>control</em>}
+                </span>
+              ))}
+              {predicted && predicted.length > 0 && (
+                <span>
+                  <i className="line dotted" />
+                  Predicted{predicted[0].label ? `: ${predicted[0].label}` : ""}
+                </span>
+              )}
+              <span>
+                <i className="line dashed" /> Limit
+              </span>
+            </div>
+            <SweepChart {...props} />
+          </>
+        ) : chart.kind === "breakdown" ? (
+          <BreakdownChart {...props} />
+        ) : (
+          <VerdictMap {...props} />
+        )}
+      </div>
+      <p className="figure-note">
+        {metric?.definition && (
+          <>
+            <strong>{metric.label}:</strong> {metric.definition}{" "}
+          </>
+        )}
+        {stochastic ? (
+          <>
+            Dots are medians.{" "}
+            {chart.kind === "line" &&
+              "Bars reach the 95th percentile, which is what the limits are checked against. "}
+            {interval &&
+              "The shaded box is the uncertainty of that percentile. "}
+            {few &&
+              "Hollow dots have too few runs for a 95th percentile; their dashed bars show the fastest and slowest run. "}
+          </>
+        ) : (
+          "Nothing random is simulated here, so each point is a single run and has no spread. "
+        )}
+        Select a point to see its runs.
+      </p>
+      {match && (
+        <p className="figure-note">
+          <strong>Prediction against simulation:</strong> they differ by{" "}
+          {match.gap < 0.001
+            ? "less than 0.1%"
+            : `at most ${quantity(match.gap * 100)}%`}{" "}
+          over {match.compared} {match.compared === 1 ? "point" : "points"}.
+        </p>
+      )}
+      {empty.length > 0 && (
+        <p className="figure-note">
+          <TriangleAlert size={14} /> Not drawn because no run finished:{" "}
+          {empty
+            .map(
+              (p) =>
+                `${study.series.find((s) => s.key === p.series)?.label} at ${where(p)}`,
+            )
+            .join("; ")}
+          .
+        </p>
+      )}
+      {selected && (
+        <PointPanel
+          study={study}
+          point={selected}
+          where={where(selected)}
+          thresholds={thresholds}
+          onClose={() => setSelected(undefined)}
+        />
+      )}
+      <details>
+        <summary>All values in this chart ({points.length} points)</summary>
+        <ValueTable {...props} color={color} metric={chart.metric} />
+      </details>
+      <details>
+        <summary>How this was produced</summary>
+        <dl className="setup">
+          {study.fixed.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>
+                {f.value} {f.unit}
+              </dd>
+            </div>
+          ))}
+          {Object.entries(chart.where).map(([key, value]) => {
+            const v = study.variables.find((v) => v.key === key);
+            return (
+              <div key={key}>
+                <dt>{v?.label ?? key}</dt>
+                <dd>{coordinate(value, v?.unit)}</dd>
+              </div>
+            );
+          })}
+          <div>
+            <dt>Sample</dt>
+            <dd>{study.sample_unit ?? "Not stated"}</dd>
+          </div>
+        </dl>
+        {series.some((s) => s.definition) && (
+          <dl className="setup">
+            {series.map((s) => (
+              <div key={s.key}>
+                <dt>{s.label}</dt>
+                <dd>{s.definition ?? "Not described"}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {typeof study.provenance.command === "string" && (
+          <Command value={study.provenance.command} />
+        )}
+        <p className="hint">
+          Study {study.id} · source revision{" "}
+          {String(study.provenance.source_revision ?? "not recorded")}
+          {study.provenance.source_dirty === true &&
+            " with uncommitted changes"}
+        </p>
+      </details>
+    </Card>
+  );
+}
+
+type FigureProps = {
+  study: Study;
+  chart: ChartInfo;
+  points: Point[];
+  thresholds: Threshold[];
+  color: (key: string) => string;
+  onSelect: (point: Point) => void;
+  selected?: Point;
+};
+
+/** The chart in numbers: at how many points is each option usable, or ahead? */
+function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
+  const unit = study.metrics.find((m) => m.key === chart.metric)?.unit ?? "";
+  const rows = study.series.filter((s) =>
+    points.some((p) => p.series === s.key),
+  );
+  const ratios = (key: string) =>
+    points
+      .filter((p) => p.series === key)
+      .flatMap((p) => againstBaseline(study, p, chart.metric!) ?? []);
+  const baseline = rows.flatMap((s) => ratios(s.key))[0]?.baseline;
+  if (!thresholds.length && !baseline) return null;
+  return (
+    <div className="table-wrap">
+      <table className="glance">
+        <thead>
+          <tr>
+            <th scope="col">At how many of the points shown…</th>
+            {thresholds.map((t) => (
+              <th scope="col" key={t.id}>
+                {t.label} limits hold
+              </th>
+            ))}
+            {baseline && <th scope="col">Compared with {baseline.label}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((s) => {
+            const own = points.filter((p) => p.series === s.key);
+            const found = ratios(s.key).map((r) => r.ratio);
+            const better = found.filter((r) => r > 1).length;
+            return (
+              <tr key={s.key}>
+                <th scope="row">
+                  <i className="swatch" style={{ background: color(s.key) }} />
+                  {s.label}
+                </th>
+                {thresholds.map((t) => {
+                  const states = own.map((p) => judge(p, t, study).state);
+                  const meets = states.filter((v) => v === "meets").length;
+                  const unknown = states.filter((v) => v === "unknown").length;
+                  return (
+                    <td key={t.id}>
+                      <strong>
+                        {meets} of {own.length}
+                      </strong>
+                      {unknown > 0 && <small>{unknown} cannot be shown</small>}
+                    </td>
+                  );
+                })}
+                {baseline && (
+                  <td>
+                    {s.role === "baseline" ? (
+                      "Baseline"
+                    ) : found.length ? (
+                      <>
+                        <strong>
+                          {better
+                            ? `${unit === "s" ? "Faster" : "Better"} at ${better} of ${found.length}`
+                            : `Not ${unit === "s" ? "faster" : "better"} at any of ${found.length}`}
+                        </strong>
+                        <small>
+                          {[
+                            ...new Set([
+                              Math.max(...found),
+                              Math.min(...found),
+                            ]),
+                          ]
+                            .map((r) => ratioText(r, unit))
+                            .join(" to ")}
+                        </small>
+                      </>
+                    ) : (
+                      "No matching baseline point"
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ValueTable({
+  study,
+  points,
+  thresholds,
+  color,
+  metric,
+  selected,
+  onSelect,
+}: FigureProps & { metric?: string | null }) {
+  const variables = study.variables.filter((v) =>
+    points.some((p) => p.x[v.key] !== undefined),
+  );
+  const parts = metric ? [] : study.breakdown_components;
+  const rows = [...points].sort((a, b) => {
+    for (const v of variables) {
+      const [x, y] = [a.x[v.key], b.x[v.key]];
+      if (x === y) continue;
+      if (x === undefined) return -1;
+      if (y === undefined) return 1;
+      if (typeof x === "number" && typeof y === "number") return x - y;
+    }
+    return 0;
+  });
+  return (
+    <div className="table-wrap">
+      <table className="values">
+        <thead>
+          <tr>
+            <th scope="col">Option</th>
+            {variables.map((v) => (
+              <th scope="col" key={v.key} title={v.definition ?? undefined}>
+                {v.label}
+              </th>
+            ))}
+            {study.metrics.map((m) => (
+              <th scope="col" key={m.key} title={m.definition ?? undefined}>
+                {m.label}
+              </th>
+            ))}
+            {parts.map((c) => (
+              <th scope="col" key={c.key} title={c.definition ?? undefined}>
+                {c.label}
+              </th>
+            ))}
+            {thresholds.map((t) => (
+              <th scope="col" key={t.id}>
+                {t.label}
+              </th>
+            ))}
+            <th scope="col">Runs finished</th>
+            <th scope="col">
+              <span className="visually-hidden">Details</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p, i) => {
+            const info = study.series.find((s) => s.key === p.series);
+            return (
+              <tr key={i} className={p === selected ? "selected" : ""}>
+                <td>
+                  <i
+                    className="swatch"
+                    style={{ background: color(p.series) }}
+                  />
+                  {info?.label ?? p.series}
+                </td>
+                {variables.map((v) => (
+                  <td key={v.key}>{coordinate(p.x[v.key], v.unit)}</td>
+                ))}
+                {study.metrics.map((m) => {
+                  const s = p.metrics[m.key];
+                  const ratio = againstBaseline(study, p, m.key);
+                  return (
+                    <td key={m.key}>
+                      {quantity(typical(p, m.key), m.unit)}
+                      {p.stochastic && typical(p, m.key) !== null && (
+                        <small>
+                          p95{" "}
+                          {s?.p95 != null
+                            ? quantity(s.p95, m.unit)
+                            : "needs more runs"}
+                        </small>
+                      )}
+                      {ratio && <small>{ratioText(ratio.ratio, m.unit)}</small>}
+                    </td>
+                  );
+                })}
+                {parts.map((c) => (
+                  <td key={c.key}>{quantity(p.breakdown?.[c.key], "s")}</td>
+                ))}
+                {thresholds.map((t) => (
+                  <td key={t.id}>
+                    <VerdictMark verdict={judge(p, t, study)} />
+                  </td>
+                ))}
+                <td>
+                  {p.n_success} of {p.n_runs}
+                </td>
+                <td>
+                  <button onClick={() => onSelect(p)}>Runs</button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Command({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="command">
+      <code>{value}</code>
+      <button
+        className="icon-button"
+        aria-label="Copy command"
+        title={copied ? "Copied" : "Copy command"}
+        onClick={() =>
+          navigator.clipboard?.writeText(value).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          )
+        }
+      >
+        {copied ? <Check size={14} /> : <Copy size={14} />}
+      </button>
+    </div>
+  );
+}
+
+/** Everything behind one point: what was measured, by which runs, and how to repeat it. */
+function PointPanel({
+  study,
+  point,
+  where,
+  thresholds,
+  onClose,
+}: {
+  study: Study;
+  point: Point;
+  where: string;
+  thresholds: Threshold[];
+  onClose: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(10);
+  useEffect(() => {
+    setShown(10);
+    panel.current?.scrollIntoView?.({ block: "nearest" });
+  }, [point]);
+  const info = study.series.find((s) => s.key === point.series);
+  return (
+    <div
+      className="point-panel"
+      ref={panel}
+      role="region"
+      aria-label="Selected point"
+    >
+      <div className="point-head">
+        <div>
+          <h4>{info?.label ?? point.series}</h4>
+          <p>{where || "Does not depend on the variables in this chart"}</p>
+        </div>
+        <button
+          className="icon-button"
+          aria-label="Close details"
+          onClick={onClose}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <dl className="point-metrics">
+        {study.metrics.map((m) => {
+          const s = point.metrics[m.key];
+          return (
+            <div key={m.key}>
+              <dt>{m.label}</dt>
+              <dd>
+                <strong>{quantity(typical(point, m.key), m.unit)}</strong>
+                {point.stochastic && s && (
+                  <small>
+                    median · p95 {quantity(s.p95, m.unit)} · range{" "}
+                    {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
+                  </small>
+                )}
+                {s?.ci?.map((c) => (
+                  <small key={c.statistic}>
+                    {c.statistic}: {Math.round(c.level * 100)}% interval{" "}
+                    {quantity(c.low, m.unit)} to {quantity(c.high, m.unit)}
+                    {c.method && ` (${c.method})`}
+                  </small>
+                ))}
+              </dd>
+            </div>
+          );
+        })}
+        {thresholds.map((t) => {
+          const verdict = judge(point, t, study);
+          return (
+            <div key={t.id}>
+              <dt>{t.label}</dt>
+              <dd>
+                <VerdictMark verdict={verdict} />
+                <small>{verdict.reason}</small>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div className="table-wrap">
+        <table className="values">
+          <thead>
+            <tr>
+              <th scope="col">Seed</th>
+              <th scope="col">Outcome</th>
+              {study.metrics.map((m) => (
+                <th scope="col" key={m.key}>
+                  {m.label}
+                </th>
+              ))}
+              <th scope="col">Run details</th>
+              <th scope="col">Command to repeat it</th>
+            </tr>
+          </thead>
+          <tbody>
+            {point.runs.slice(0, shown).map((r, i) => (
+              <tr key={i}>
+                <td>{r.seed ?? "N/A"}</td>
+                <td>
+                  {r.status === "SUCCESS" ? "Finished" : r.status}
+                  {r.failure_reason && <small>{r.failure_reason}</small>}
+                </td>
+                {study.metrics.map((m) => (
+                  <td key={m.key}>{quantity(r[m.key], m.unit)}</td>
+                ))}
+                <td>
+                  {r.run_id ? (
+                    <Link className="text-link" to={"/runs/" + r.run_id}>
+                      Open run <ArrowUpRight size={14} />
+                    </Link>
+                  ) : (
+                    <span className="muted">Not stored here</span>
+                  )}
+                </td>
+                <td>
+                  {r.command ? <Command value={r.command} /> : "Not recorded"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {point.runs.length > shown && (
+        <button onClick={() => setShown(point.runs.length)}>
+          Show all {point.runs.length} runs
+        </button>
+      )}
+    </div>
+  );
+}

@@ -5,12 +5,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Activity,
   ArrowUpRight,
+  ChartSpline,
   FlaskConical,
   LayoutDashboard,
   Plus,
   SquareStack,
   Terminal,
 } from "lucide-react";
+const Results = lazy(() =>
+  import("./Results").then((m) => ({ default: m.Results })),
+);
 const Experiments = lazy(() =>
   import("./Experiments").then((m) => ({ default: m.Experiments })),
 );
@@ -51,7 +55,10 @@ function App() {
           <div className="nav-label">WORKSPACE</div>
           <nav>
             <NavLink to="/" end>
-              <LayoutDashboard size={17} /> Experiments
+              <ChartSpline size={17} /> Results
+            </NavLink>
+            <NavLink to="/runs">
+              <LayoutDashboard size={17} /> Runs
             </NavLink>
             <NavLink to="/new">
               <Plus size={18} /> New experiment
@@ -94,7 +101,8 @@ function App() {
               fallback={<div className="loading">Loading workspace…</div>}
             >
               <Routes>
-                <Route path="/" element={<Experiments />} />
+                <Route path="/" element={<Results />} />
+                <Route path="/runs" element={<Experiments />} />
                 <Route path="/new" element={<NewExperiment />} />
                 <Route path="/runs/:id" element={<RunDetail />} />
                 <Route path="/compare" element={<Compare />} />
@@ -103,7 +111,7 @@ function App() {
                   element={
                     <div className="empty">
                       <h1>Page not found</h1>
-                      <NavLink to="/">Return to experiments</NavLink>
+                      <NavLink to="/">Return to results</NavLink>
                     </div>
                   }
                 />

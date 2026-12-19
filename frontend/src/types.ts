@@ -168,6 +168,7 @@ export type Job = {
 export type Detail = {
   id: string;
   directory: string;
+  label: string;
   summary: {
     status?: string;
     makespan_s?: number;

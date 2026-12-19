@@ -69,14 +69,14 @@ export function Compare() {
         title="Every trade-off, side by side."
         description="Compare recorded outcomes. Different model assumptions remain visible."
         actions={
-          <Link className="button" to="/">
+          <Link className="button" to="/runs">
             Choose experiments
           </Link>
         }
       />
       {ids.length < 2 ? (
         <Empty title="Select at least two experiments">
-          Use the checkboxes on the experiments page to compare up to four runs.
+          Use the checkboxes on the runs page to compare up to four runs.
         </Empty>
       ) : results.some((r) => r.isPending) ? (
         <Loading />
@@ -94,7 +94,7 @@ export function Compare() {
               >
                 {data.map((d) => (
                   <option value={d.id} key={d.id}>
-                    {d.directory}
+                    {d.label}
                   </option>
                 ))}
               </select>
@@ -107,7 +107,7 @@ export function Compare() {
                     <th>METRIC</th>
                     {data.map((d) => (
                       <th key={d.id}>
-                        <Link to={"/runs/" + d.id}>{d.directory}</Link>
+                        <Link to={"/runs/" + d.id}>{d.label}</Link>
                         <div className="comparison-meta">
                           <Status value={d.summary.status} />
                           <Badge>
@@ -178,8 +178,7 @@ export function Compare() {
                     ? [
                         {
                           name:
-                            data.find((d) => d.id === ids[i])?.directory ??
-                            ids[i],
+                            data.find((d) => d.id === ids[i])?.label ?? ids[i],
                           data: r.data,
                         },
                       ]

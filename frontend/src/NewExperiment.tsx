@@ -184,7 +184,7 @@ export function NewExperiment() {
       if (!result) throw Error("Resolve validation errors before running.");
       return api("/jobs", result.draft);
     },
-    onSuccess: () => navigate("/"),
+    onSuccess: () => navigate("/runs"),
     onError: setError,
   });
   const formPreview = pv ? { ...pv, specs: formSpecs ?? pv.specs } : null;
@@ -734,7 +734,7 @@ export function NewExperiment() {
     </>
   );
 }
-function Parameter({
+export function Parameter({
   name,
   value,
   onChange,
@@ -755,6 +755,24 @@ function Parameter({
           <option>true</option>
           <option>false</option>
         </select>
+      </label>
+    );
+  if (name === "weight_bits")
+    return (
+      <label className="field-label">
+        Stored bits per weight
+        <input
+          type="number"
+          min="0"
+          max="64"
+          step="any"
+          aria-label="Stored bits per weight"
+          placeholder="Same as dtype"
+          value={value === null ? "" : String(value)}
+          onChange={(e) =>
+            onChange(e.target.value === "" ? null : Number(e.target.value))
+          }
+        />
       </label>
     );
   if (typeof value === "object")

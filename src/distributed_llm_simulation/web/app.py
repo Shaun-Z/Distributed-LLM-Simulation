@@ -34,13 +34,15 @@ from .drafts import (
 )
 from .jobs import JobManager
 from .results import RunStore
+from .studies import StudyCatalogResponse, StudyResponse, StudyStore, studies_directory
 
 
-def create_app(runs_dir="runs", profiles_dir=None):
+def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
     root = Path(runs_dir).resolve()
     profiles = profile_directory(profiles_dir)
     manager = JobManager(root)
     store = RunStore(root)
+    studies = StudyStore(studies_directory(studies_dir), store)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -140,15 +142,30 @@ def create_app(runs_dir="runs", profiles_dir=None):
     async def cancel(jid: str):
         return await manager.cancel(jid)
 
+    def labels():
+        """Names given in the interface; runs made elsewhere are known by their directory."""
+        return {j["run_directory"]: j["label"] for j in manager.jobs.values()}
+
+    @app.get("/api/studies", response_model=StudyCatalogResponse)
+    def study_catalog():
+        return studies.catalog()
+
+    @app.get("/api/studies/{sid}", response_model=StudyResponse)
+    def study(sid: str):
+        return studies.study(sid)
+
     @app.get("/api/runs", response_model=list[RunSummaryResponse])
     def runs():
-        rows = store.scan()
-        labels = {j["run_directory"]: j["label"] for j in manager.jobs.values()}
-        return wire([{**row, "label": labels.get(row["directory"], row["label"])} for row in rows])
+        names = labels()
+        return wire(
+            [{**row, "label": names.get(row["directory"], row["label"])} for row in store.scan()]
+        )
 
     @app.get("/api/runs/{rid}", response_model=RunResponse)
     def run(rid: str):
-        return wire(store.detail(rid))
+        detail = store.detail(rid)
+        label = labels().get(detail["directory"], detail["directory"])
+        return wire({**detail, "label": label})
 
     @app.get("/api/runs/{rid}/draft")
     def run_draft(rid: str):

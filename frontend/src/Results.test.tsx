@@ -1,0 +1,257 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { fireEvent } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { StudyCatalog, StudyResponse } from "./study";
+
+// The canvas cannot run here; everything else on the page can.
+vi.mock("./Charts", () => ({
+  Chart: ({ label }: { label: string }) => (
+    <div role="img" aria-label={label} />
+  ),
+}));
+import { Explained, Results } from "./Results";
+
+const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
+const study = (): StudyResponse => ({
+  warnings: [],
+  study: {
+    id: "latency",
+    title: "Latency",
+    question: "How does latency change token time?",
+    question_ids: ["Q1"],
+    status: "final",
+    synthetic_hardware: true,
+    provenance: {},
+    variables: [
+      { key: "latency_ms", label: "Latency", unit: "ms" },
+      { key: "rate", label: "Rate", unit: "Mbit/s" },
+    ],
+    metrics: [{ key: "tpot_s", label: "TPOT", unit: "s", better: "lower" }],
+    series: [
+      { key: "pipeline", label: "Pipeline", role: "candidate" },
+      { key: "single", label: "Single", role: "baseline" },
+    ],
+    thresholds: [
+      {
+        id: "interactive",
+        label: "Interactive",
+        limits: [{ metric: "tpot_s", max: 0.2 }],
+      },
+    ],
+    threshold_statistic: "p95",
+    fixed: [],
+    assumptions: [],
+    limitations: [],
+    charts: [
+      {
+        id: "map",
+        title: "Latency decides",
+        kind: "heatmap",
+        metric: "tpot_s",
+        x: "latency_ms",
+        y: "rate",
+        where: {},
+        x_scale: "linear",
+        y_scale: "linear",
+      },
+    ],
+    breakdown_components: [],
+    points: [
+      {
+        series: "pipeline",
+        x: { latency_ms: 20, rate: 100 },
+        n_runs: 1,
+        n_success: 1,
+        n_failed: 0,
+        stochastic: false,
+        metrics: { tpot_s: { n: 1, p50: 0.1 } },
+        runs: [{ ...run, run_id: "abc", tpot_s: 0.1 }],
+      },
+      {
+        series: "pipeline",
+        x: { latency_ms: 90, rate: 100 },
+        n_runs: 1,
+        n_success: 0,
+        n_failed: 1,
+        stochastic: false,
+        metrics: { tpot_s: null },
+        runs: [
+          {
+            ...run,
+            status: "TRUNCATED",
+            failure_reason: "Too long",
+            run_id: null,
+          },
+        ],
+      },
+    ],
+    predictions: [],
+  },
+});
+const catalog = (): StudyCatalog => ({
+  directory: "/somewhere",
+  studies: ["latency"],
+  problems: [],
+  index: {
+    status: "final",
+    question: "Is it worth it?",
+    answer: "Only nearby.",
+    outcome: "mixed",
+    synthetic_note: "Figures are assumed.",
+    glossary: [{ term: "TPOT", definition: "Gap between tokens." }],
+    questions: [
+      {
+        id: "Q1",
+        label: "Usability",
+        question: "When is it usable?",
+        answer: "Below 50 ms.",
+        outcome: "mixed",
+        confidence: "low",
+        confidence_note: "One run each.",
+        evidence: [{ study: "latency", chart: "map" }],
+        assumptions: ["No failures."],
+        limitations: ["Not measured."],
+      },
+      {
+        id: "Q2",
+        label: "Benefit",
+        question: "Is it better?",
+        answer: null,
+        outcome: "open",
+        confidence: "none",
+        evidence: [{ study: "lost", chart: null }],
+        assumptions: [],
+        limitations: [],
+      },
+    ],
+  },
+});
+function show(index: StudyCatalog, response?: StudyResponse) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const body = url === "/api/studies" ? index : response;
+      return new Response(JSON.stringify(body ?? { detail: "broken file" }), {
+        status: body ? 200 : 422,
+      });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Results />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("results page", () => {
+  it("states the answer, how sure it is and what it rests on", async () => {
+    show(catalog(), study());
+    expect(
+      await screen.findByRole("heading", { name: "Is it worth it?" }),
+    ).toBeVisible();
+    expect(screen.getByText("Only nearby.")).toBeVisible();
+    expect(screen.getByText("Figures are assumed.")).toBeVisible();
+    expect(screen.getByText("One run each.", { exact: false })).toBeVisible();
+    expect(screen.getByText("No failures.")).toBeVisible();
+    expect(screen.getByText("Not measured.")).toBeVisible();
+    expect(screen.queryByText(/Example data/)).toBeNull();
+  });
+  it("shows an unanswered question and missing evidence as such", async () => {
+    show(catalog(), study());
+    expect(
+      await screen.findByRole("heading", { name: "No answer yet." }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("The evidence lost could not be found."),
+    ).toBeVisible();
+  });
+  it("leads from a point to its seed, command and stored run", async () => {
+    show(catalog(), study());
+    fireEvent.click(await screen.findByRole("button", { name: /^20 ms/ }));
+    const panel = within(
+      screen.getByRole("region", { name: "Selected point" }),
+    );
+    expect(panel.getByText("uv run one --seed 4")).toBeVisible();
+    expect(panel.getByRole("link", { name: "Open run" })).toHaveAttribute(
+      "href",
+      "/runs/abc",
+    );
+  });
+  it("keeps a failed point visible and does not link to an absent run", async () => {
+    show(catalog(), study());
+    fireEvent.click(await screen.findByRole("button", { name: /^90 ms/ }));
+    const panel = within(
+      screen.getByRole("region", { name: "Selected point" }),
+    );
+    expect(panel.getByText("Too long")).toBeVisible();
+    expect(panel.getByText("Not stored here")).toBeVisible();
+    expect(panel.getAllByText("N/A").length).toBeGreaterThan(0);
+  });
+  it("rechecks every point against the reader's limit and says so", async () => {
+    show(catalog(), study());
+    const cell = await screen.findByRole("button", { name: /^20 ms/ });
+    expect(cell).toHaveAccessibleName(/Meets Interactive/);
+    fireEvent.change(screen.getByLabelText("Interactive TPOT limit"), {
+      target: { value: "0.05" },
+    });
+    expect(screen.getByRole("button", { name: /^20 ms/ })).toHaveAccessibleName(
+      /Meets no limit/,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "written answers still refer to the original",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Restore original limits" }),
+    );
+    expect(screen.getByLabelText("Interactive TPOT limit")).toHaveValue(0.2);
+  });
+  it("marks example data and its contradictions", async () => {
+    const response = study();
+    response.study.status = "example";
+    response.warnings = ["pipeline: n is 3 but its runs give 2"];
+    show(catalog(), response);
+    expect(
+      await screen.findByText("Example data, not research results."),
+    ).toBeVisible();
+    expect(screen.getByText("EXAMPLE DATA")).toBeInTheDocument();
+    expect(
+      screen.getByText(/contradicts its own runs in 1 place/),
+    ).toBeVisible();
+  });
+  it("names a study that cannot be read", async () => {
+    show(catalog());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "latency/study.json: broken file",
+    );
+  });
+  it("explains an empty results directory", async () => {
+    show({ ...catalog(), index: null, studies: [] });
+    expect(
+      await screen.findByRole("heading", { name: "No study results yet" }),
+    ).toBeVisible();
+    expect(screen.getByText(/\/somewhere/)).toBeVisible();
+  });
+});
+
+it("explains terms as whole words only", () => {
+  render(
+    <p>
+      <Explained
+        text="TPOT, not STPOTS"
+        terms={[{ term: "TPOT", definition: "Gap between tokens." }]}
+      />
+    </p>,
+  );
+  expect(screen.getAllByRole("tooltip", { hidden: true })).toHaveLength(1);
+});

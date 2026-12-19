@@ -1,0 +1,391 @@
+"""Read-only access to study results: many runs summarized as answers, charts and points.
+
+Nothing is computed for display here. Files are checked against the run values they carry,
+and disagreements are reported next to the data instead of being repaired.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from ..analysis.metrics import nearest_rank
+
+ENVIRONMENT_VARIABLE = "HETEROSIM_STUDIES_DIR"
+Outcome = Literal["favourable", "unfavourable", "mixed", "open"]
+Status = Literal["example", "pilot", "final"]
+Scale = Literal["log", "linear", "category"]
+Coordinate = dict[str, float | int | str]
+
+
+class Entry(BaseModel):
+    # Producers may add fields; the ones the pages rely on are declared and checked.
+    model_config = ConfigDict(extra="allow")
+
+
+class Variable(Entry):
+    key: str
+    label: str
+    unit: str = ""
+    definition: str | None = None
+
+
+class Metric(Variable):
+    better: Literal["lower", "higher"]
+
+
+class SeriesInfo(Entry):
+    key: str
+    label: str
+    role: Literal["candidate", "baseline", "control", "reference"]
+    baseline_id: str | None = None
+    definition: str | None = None
+
+
+class Limit(Entry):
+    metric: str
+    max: float | None = None
+    min: float | None = None
+
+
+class Threshold(Entry):
+    id: str
+    label: str
+    limits: list[Limit]
+
+
+class Fact(Entry):
+    label: str
+    value: str | float | int
+    unit: str | None = None
+
+
+class Interval(Entry):
+    statistic: str
+    level: float
+    low: float
+    high: float
+    method: str | None = None
+
+
+class Summary(Entry):
+    n: int = Field(ge=0)
+    mean: float | None = None
+    p05: float | None = None
+    p50: float | None = None
+    p95: float | None = None
+    min: float | None = None
+    max: float | None = None
+    ci: list[Interval] | None = None
+
+
+class RunReference(Entry):
+    seed: int | None = None
+    run_dir: str | None = None
+    status: str
+    command: str | None = None
+    failure_reason: str | None = None
+    run_id: str | None = None
+
+
+class Point(Entry):
+    series: str
+    x: Coordinate
+    n_runs: int = Field(ge=0)
+    n_success: int = Field(ge=0)
+    n_failed: int = Field(ge=0)
+    stochastic: bool
+    metrics: dict[str, Summary | None]
+    breakdown: dict[str, float | None] | None = None
+    runs: list[RunReference]
+
+
+class Prediction(Entry):
+    series: str
+    metric: str
+    x: Coordinate
+    value: float | None
+    source: str | None = None
+    label: str | None = None
+    formula_ref: str | None = None
+
+
+class Component(Entry):
+    key: str
+    label: str
+    definition: str | None = None
+
+
+class ChartInfo(Entry):
+    id: str
+    title: str
+    reading: str | None = None
+    kind: Literal["line", "breakdown", "heatmap"]
+    metric: str | None = None
+    x: str
+    y: str | None = None
+    where: Coordinate = Field(default_factory=dict)
+    series: list[str] | None = None
+    x_scale: Scale = "linear"
+    y_scale: Literal["log", "linear"] = "linear"
+
+
+class Study(Entry):
+    schema_version: Literal[1]
+    id: str
+    title: str
+    question: str
+    question_ids: list[str] = Field(default_factory=list)
+    status: Status
+    status_note: str | None = None
+    synthetic_hardware: bool
+    synthetic_note: str | None = None
+    sample_unit: str | None = None
+    provenance: dict[str, Any] = Field(default_factory=dict)
+    variables: list[Variable]
+    metrics: list[Metric]
+    series: list[SeriesInfo]
+    thresholds: list[Threshold] = Field(default_factory=list)
+    threshold_statistic: str = "p95"
+    fixed: list[Fact] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    charts: list[ChartInfo] = Field(default_factory=list)
+    breakdown_components: list[Component] = Field(default_factory=list)
+    breakdown_of: str | None = None
+    points: list[Point]
+    predictions: list[Prediction] = Field(default_factory=list)
+
+
+class Evidence(Entry):
+    study: str
+    chart: str | None = None
+
+
+class Question(Entry):
+    id: str
+    label: str
+    question: str
+    answer: str | None = None
+    outcome: Outcome = "open"
+    confidence: Literal["high", "medium", "low", "none"] = "none"
+    confidence_note: str | None = None
+    evidence: list[Evidence] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+
+
+class Term(Entry):
+    term: str
+    name: str | None = None
+    definition: str
+
+
+class StudyIndex(Entry):
+    schema_version: Literal[1]
+    status: Status
+    question: str
+    answer: str | None = None
+    outcome: Outcome = "open"
+    synthetic_note: str | None = None
+    questions: list[Question] = Field(default_factory=list)
+    glossary: list[Term] = Field(default_factory=list)
+
+
+class StudyProblem(BaseModel):
+    file: str
+    message: str
+
+
+class StudyCatalogResponse(BaseModel):
+    directory: str
+    index: StudyIndex | None
+    studies: list[str]
+    problems: list[StudyProblem]
+
+
+class StudyResponse(BaseModel):
+    study: Study
+    warnings: list[str]
+
+
+def studies_directory(custom=None):
+    chosen = custom or os.environ.get(ENVIRONMENT_VARIABLE)
+    if chosen:
+        return Path(chosen).resolve()
+    repository = Path(__file__).resolve().parents[3]
+    base = repository if (repository / "pyproject.toml").is_file() else Path.cwd()
+    return base / "experiments" / "results"
+
+
+def explain(error):
+    if isinstance(error, ValidationError):
+        shown = [
+            f"{'.'.join(map(str, e['loc']))}: {e['msg']}"
+            for e in error.errors(include_context=False, include_input=False)
+        ]
+        extra = len(shown) - 5
+        return "; ".join(shown[:5]) + (f"; and {extra} more" if extra > 0 else "")
+    return str(error)
+
+
+def describe(point):
+    where = ", ".join(f"{key}={value}" for key, value in point.x.items())
+    return f"{point.series} ({where})" if where else point.series
+
+
+def close(a, b):
+    # Published values may be rounded; anything beyond 0.1% is a real disagreement.
+    return math.isclose(a, b, rel_tol=1e-3, abs_tol=1e-12)
+
+
+def check_references(study):
+    """Every key a page would look up has to be declared."""
+    variables = {v.key for v in study.variables}
+    metrics = {m.key for m in study.metrics}
+    series = {s.key for s in study.series}
+    components = {c.key for c in study.breakdown_components}
+    unknown = []
+
+    def need(kind, key, known, where):
+        if key not in known:
+            unknown.append(f"{where} refers to undeclared {kind} '{key}'")
+
+    for chart in study.charts:
+        where = f"Chart '{chart.id}'"
+        need("variable", chart.x, variables, where)
+        if chart.kind == "heatmap":
+            need("variable", chart.y, variables, where)
+        if chart.kind != "breakdown":
+            need("metric", chart.metric, metrics, where)
+        for key in chart.where:
+            need("variable", key, variables, where)
+        for key in chart.series or ():
+            need("series", key, series, where)
+    for threshold in study.thresholds:
+        for limit in threshold.limits:
+            need("metric", limit.metric, metrics, f"Threshold '{threshold.id}'")
+    for row in (*study.points, *study.predictions):
+        where = f"Point {describe(row)}"
+        need("series", row.series, series, where)
+        for key in row.x:
+            need("variable", key, variables, where)
+    for point in study.points:
+        for key in point.metrics:
+            need("metric", key, metrics, f"Point {describe(point)}")
+        for key in point.breakdown or ():
+            need("breakdown component", key, components, f"Point {describe(point)}")
+    return list(dict.fromkeys(unknown))
+
+
+def check_charts(study):
+    """A chart position may hold only one point per series, or one would hide the other."""
+    found = []
+    for chart in study.charts:
+        axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
+        seen = set()
+        for point in study.points:
+            fixed = all(point.x.get(k, v) == v for k, v in chart.where.items())
+            if not fixed or chart.series and point.series not in chart.series:
+                continue
+            position = (point.series, *(point.x.get(a) for a in axes))
+            if position in seen:
+                found.append(
+                    f"Chart '{chart.id}' has several points at the same place, "
+                    f"for example {describe(point)}; fix the other variables in 'where'"
+                )
+                break
+            seen.add(position)
+    return found
+
+
+def check_breakdown(study, point):
+    summary = point.metrics.get("tpot_s")
+    parts = [v for v in (point.breakdown or {}).values() if v is not None]
+    total = getattr(summary, study.breakdown_of or "", None)
+    if not parts or not isinstance(total, (int, float)):
+        return []
+    if math.isclose(sum(parts), total, rel_tol=0.01):
+        return []
+    return [f"{describe(point)}: breakdown adds up to {sum(parts):g}, not to TPOT {total:g}"]
+
+
+def check_point(point):
+    """Compare the published summary with the individual runs listed beside it."""
+    name, found = describe(point), []
+    succeeded = [r for r in point.runs if r.status == "SUCCESS"]
+    if point.n_success + point.n_failed != point.n_runs:
+        found.append(f"{name}: successful and failed runs do not add up to {point.n_runs}")
+    if len(point.runs) != point.n_runs:
+        found.append(f"{name}: {point.n_runs} runs declared but {len(point.runs)} listed")
+    elif len(succeeded) != point.n_success:
+        found.append(
+            f"{name}: {point.n_success} successes declared but {len(succeeded)} runs succeeded"
+        )
+    if not point.stochastic and point.n_runs > 1:
+        found.append(f"{name}: marked deterministic but lists {point.n_runs} runs")
+    for key, summary in point.metrics.items():
+        values = [getattr(run, key, None) for run in succeeded]
+        if summary is None or not values or not all(isinstance(v, (int, float)) for v in values):
+            continue
+        expected = {
+            "n": len(values),
+            "min": min(values),
+            "max": max(values),
+            "p05": nearest_rank(values, 0.05),
+            "p50": nearest_rank(values, 0.5),
+            "p95": nearest_rank(values, 0.95),
+        }
+        for statistic, value in expected.items():
+            published = getattr(summary, statistic)
+            if published is not None and not close(published, value):
+                found.append(
+                    f"{name}: {key} {statistic} is {published:g} but its runs give {value:g}"
+                )
+    return found
+
+
+class StudyStore:
+    def __init__(self, directory, runs):
+        self.root, self.runs = Path(directory).resolve(), runs
+
+    def paths(self):
+        if not self.root.is_dir():
+            return {}
+        return {
+            p.parent.name: p
+            for p in sorted(self.root.glob("*/study.json"))
+            if p.resolve().is_relative_to(self.root)
+        }
+
+    def catalog(self):
+        index, problems = None, []
+        path = self.root / "index.json"
+        if path.is_file():
+            try:
+                index = StudyIndex.model_validate_json(path.read_text())
+            except (ValueError, OSError) as error:
+                problems.append(StudyProblem(file=path.name, message=explain(error)))
+        return StudyCatalogResponse(
+            directory=str(self.root), index=index, studies=list(self.paths()), problems=problems
+        )
+
+    def study(self, sid):
+        paths = self.paths()
+        if sid not in paths:
+            raise KeyError(f"Unknown study: {sid}")
+        study = Study.model_validate(json.loads(paths[sid].read_text()))
+        warnings = check_references(study) + check_charts(study)
+        if study.id != sid:
+            warnings.append(f"The file declares id '{study.id}' but is stored as '{sid}'")
+        for point in study.points:
+            warnings += check_point(point) + check_breakdown(study, point)
+            for run in point.runs:
+                # A producer cannot supply this link: it depends on what is stored here.
+                run.run_id = self.runs.locate(run.run_dir)
+        return StudyResponse(study=study, warnings=warnings)

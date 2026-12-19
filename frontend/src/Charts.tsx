@@ -28,10 +28,12 @@ import { palettes, useTheme, type Theme } from "./theme";
 export function Chart({
   option,
   height = 320,
+  label = "Interactive experiment chart",
   onClick,
 }: {
   option: EChartsOption;
   height?: number;
+  label?: string;
   onClick?: (value: unknown) => void;
 }) {
   const { theme } = useTheme();
@@ -76,7 +78,7 @@ export function Chart({
   return (
     <div
       role="img"
-      aria-label="Interactive experiment chart"
+      aria-label={label}
       ref={element}
       style={{ height, width: "100%" }}
     />

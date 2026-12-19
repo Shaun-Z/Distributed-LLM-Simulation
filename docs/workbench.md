@@ -23,6 +23,31 @@ npm --prefix frontend run dev
 
 Open the URL printed by Vite. Its `/api` proxy preserves the request host, so same-origin mutation checks work in development. Restart the Python service after changing backend files, or use Uvicorn's factory/reload mode for backend development.
 
+## Study results
+
+The first page answers the research questions from many runs at once. It reads two kinds of files from `experiments/results`, or from the directory named in `HETEROSIM_STUDIES_DIR`:
+
+- `index.json` holds the overall question and answer, one entry per research question (answer, outcome, confidence and why, evidence, assumptions, limitations) and the glossary. All answers and chart titles come from these files, never from the frontend.
+- `<study-id>/study.json` holds one study: variables, metrics and their definitions, series, limits, charts, points and predictions. Each point lists its runs with seed, command and `run_dir` relative to `--runs-dir`. A run that is stored there can be opened from the point; otherwise only the seed and command are shown.
+
+`src/distributed_llm_simulation/web/studies.py` defines both formats. The server reads the files on every request and does not repair them. It reports undeclared keys, run counts that do not add up, and published `n`, min, max, p05, p50 or p95 that differ from the listed runs by more than 0.1%; the page shows these next to the chart.
+
+How to read the page:
+
+- A dot is the median. A solid bar reaches the 95th percentile (p95), which is what a limit is checked against; a shaded box is its confidence interval. A hollow dot has too few runs for a p95, and its dashed bar spans the fastest and slowest run. A point without randomness is one run and has no bar.
+- A point meets a limit only if every part of it holds. If p95 is unavailable, or more than 5% of the runs did not finish, the result is "Not shown", never "Meets".
+- A series that does not depend on the horizontal variable is a flat line. Dotted lines are predictions.
+- The limits can be edited on the page. Charts and tables follow; the written answers keep referring to the original limits, and the page says so.
+- Studies marked `example` or `pilot` carry a banner; example charts also have a watermark.
+
+To develop without research data, generate the example study. It simulates a toy model and is never loaded by default:
+
+```sh
+uv run python frontend/example-study/generate.py --output /tmp/heterosim-example
+HETEROSIM_STUDIES_DIR=/tmp/heterosim-example/results \
+  uv run --extra web heterosim ui --runs-dir /tmp/heterosim-example/runs --port 8772
+```
+
 ## Appearance
 
 Use the **Light theme / Dark theme** button in the header. Dark is the default; the browser remembers an explicit selection across page navigation and refresh. Theme changes also update React Flow, chart colors and the source editor without changing the experiment draft. Graph selection and viewport position are preserved.
@@ -55,7 +80,7 @@ Job states (`queued`, `running`, `finished`, `failed`, `cancelled`, `interrupted
 - Requests for a time window preserve the immediately preceding value. Downsampling retains bucket endpoints and extrema, including instantaneous memory peaks. Summary metrics are never computed from downsampled curves.
 - A summary-only trace cannot reconstruct memory/rate curves. Activity-only traces lack dynamic rate changes. The UI labels unavailable curves rather than inventing zeros or extrapolating from aggregate utilization. Legacy runs missing required inputs or artifacts show a diagnostic.
 - Raw trace pages contain at most 1,000 matching events per request (100 per UI page). Derived curves are lazily reconstructed from the saved trace and cached for up to eight runs; the first query still scans the source trace. Graph and timeline payloads are intended for prototype-scale workloads, not unbounded distributed telemetry.
-- The frontend does not add fluid compute, live engine streaming, topology creation by dragging, authentication, collaborative editing, or launch controls for sweeps and oracles. Use the CLI for search and load the resulting run directories for analysis.
+- The frontend does not add fluid compute, live engine streaming, topology creation by dragging, authentication, collaborative editing, or launch controls for sweeps and oracles. Use the CLI for search and load the resulting run directories for analysis, or summarize them as a study.
 
 ## Verification and packaging
 
@@ -69,10 +94,10 @@ npm --prefix frontend run build
 # With the local server running:
 cd frontend
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e   # HETEROSIM_URL selects a server other than port 8765
 ```
 
-Playwright exercises real execution, duplicate/import state, graph selection, trace filters, result comparison, Transformer token metrics, OOM diagnostics, worker cancellation and narrow-screen layout. It creates named browser-test runs in the server's results directory. Use a separate `--runs-dir` for acceptance testing. Screenshots and Playwright failure traces are test outputs; no experiment data is uploaded.
+`e2e/results.spec.ts` needs a server on the example study and is skipped otherwise. Playwright exercises real execution, duplicate/import state, graph selection, trace filters, result comparison, Transformer token metrics, OOM diagnostics, worker cancellation and narrow-screen layout. It creates named browser-test runs in the server's results directory. Use a separate `--runs-dir` for acceptance testing. Screenshots and Playwright failure traces are test outputs; no experiment data is uploaded.
 
 Build the frontend **before** `uv build`. The frontend build copies the canonical repository hardware profiles into package data; generated static/data folders are ignored by Git but included in wheel/sdist as Python package data. Release builds therefore contain both the UI and demo profiles. A packaged installation needs the `web` extra and no Node runtime:
 

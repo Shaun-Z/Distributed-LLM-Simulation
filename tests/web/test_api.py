@@ -4,6 +4,7 @@ import json
 import time
 
 import pytest
+import yaml
 
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
@@ -108,6 +109,7 @@ def test_worker_cli_equivalence_and_artifacts(client, tmp_path):
     assert len(runs) == 1 and runs[0]["makespan_s"] == pytest.approx(0.0091)
     rid = runs[0]["id"]
     detail = client.get("/api/runs/" + rid).json()
+    assert detail["label"] == runs[0]["label"] == "CPU → GPU pipeline"
     assert "bounds.json" in detail["artifacts"]
     assert "llm_metrics.json" not in detail["artifacts"]
     assert client.get(f"/api/runs/{rid}/draft").status_code == 200
@@ -192,6 +194,34 @@ def test_legacy_partial_and_symlink_safety(tmp_path):
     (root / "legacy/manifest.json").unlink()
     (root / "legacy/manifest.json").symlink_to(outside / "summary.json")
     assert all(r["directory"] not in ("legacy", "escape") for r in store.scan())
+
+
+def test_stored_specs_and_list_rows_follow_the_files(tmp_path):
+    root = tmp_path / "runs"
+    draft = build_template(TemplateRequest(template="pipeline"), profile_directory())
+    run_experiment(*parse_draft(draft), root / "one")
+    store = RunStore(root)
+    row = store.scan()[0]
+    assert row["workload"] == "two_stage_pipeline"
+    exported = store.specs(row["id"])
+    assert exported["workload"] == parse_draft(draft)[1].model_dump(mode="json")
+    # Hand-written files may carry units, which plain JSON reading cannot resolve.
+    placement = root / "one/placement.json"
+    placement.write_text("op_compute: not-json-but-yaml")
+    with pytest.raises(ValueError):
+        store.specs(row["id"])
+    hardware = yaml.safe_load((root / "one/hardware.resolved.yaml").read_text())
+    (root / "one/hardware.resolved.yaml").unlink()
+    memory = next(r for r in hardware["resources"] if r["id"] == "ram_capacity")
+    memory["capacity"] = "64 GiB"
+    (root / "one/hardware.json").write_text(json.dumps(hardware))
+    placement.write_text(json.dumps(exported["placement"]))
+    resources = store.specs(row["id"])["hardware"]["resources"]
+    assert next(r for r in resources if r["id"] == "ram_capacity")["capacity"] == 64 * 2**30
+    # A finished run replaces the partial row that an earlier poll remembered.
+    summary = json.loads((root / "one/summary.json").read_text())
+    (root / "one/summary.json").write_text(json.dumps({**summary, "status": "TRUNCATED"}))
+    assert store.scan()[0]["status"] == "TRUNCATED"
 
 
 def test_envelope_preserves_peaks_and_order():

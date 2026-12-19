@@ -1,0 +1,444 @@
+"""Generate example study files for developing and testing the results page.
+
+NOT RESEARCH RESULTS. The runs are real simulations, but of a two-layer toy decoder on
+two synthetic hosts, with limits picked so that every state of the page appears. Nothing
+here is loaded unless the server is pointed at it. From the repository root:
+
+    uv run python frontend/example-study/generate.py --output /tmp/heterosim-example
+    HETEROSIM_STUDIES_DIR=/tmp/heterosim-example/results \
+      uv run --extra web heterosim ui --runs-dir /tmp/heterosim-example/runs --port 8772
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from distributed_llm_simulation import (
+    Lowerer,
+    SimulationConfig,
+    Simulator,
+    load_hardware,
+)
+from distributed_llm_simulation.analysis.metrics import interval_union, nearest_rank
+from distributed_llm_simulation.io import write_json, write_results
+from distributed_llm_simulation.models.network import markov_capacity
+from distributed_llm_simulation.spec import HardwareSpec
+from distributed_llm_simulation.workloads import (
+    TransformerConfig,
+    TransformerWorkloadBuilder,
+    llm_metrics,
+)
+
+NOTE = (
+    "Example only: a two-layer toy decoder on made-up hardware. "
+    "These numbers say nothing about real devices or about the research question."
+)
+PLACEMENTS = {
+    "pipeline": {"stages": (("gpu0",), ("gpu1",)), "pools": (("hbm0",), ("hbm1",))},
+    "tensor": {"stages": (("gpu0", "gpu1"),), "pools": (("hbm0", "hbm1"),)},
+    "single": {"stages": (("gpu0",),), "pools": (("hbm0",),)},
+}
+SERIES = [
+    ("pipeline", "Pipeline over 2 hosts", "candidate", "Each host runs half of the layers."),
+    ("tensor", "Tensor parallel over 2 hosts", "candidate", "Both hosts share every layer."),
+    ("single", "One host alone", "baseline", "The whole toy model on one host."),
+]
+VARIABLES = {
+    "latency_us": ("One-way latency", "µs", "Fixed delay added to every transfer between hosts."),
+    "bandwidth_gbit": ("Link bandwidth", "Gbit/s", "Peak rate of the link between hosts."),
+}
+COMPONENTS = [
+    ("compute_s", "Compute and memory reads", "At least one operator is running."),
+    ("latency_s", "Network latency", "No operator runs; a transfer waits for its fixed delay."),
+    ("transfer_s", "Network transfer", "No operator runs; bytes are moving."),
+    ("other_s", "Other", "Time not covered by the parts above."),
+]
+METRICS = [
+    ("ttft_s", "TTFT", "From request arrival to the first delivered token."),
+    ("tpot_s", "TPOT", "Mean gap between later tokens; the first token is excluded."),
+]
+
+
+def simulate(series, x, seed, *, fluctuating=False, max_sim_time=1e30):
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml").model_dump()
+    bandwidth = x.get("bandwidth_gbit", 100) * 1e9 / 8
+    for channel in hardware["channels"]:
+        if channel["kind"] == "network":
+            channel["latency_s"] = x.get("latency_us", 10) * 1e-6
+            channel["payload_Bps"] = bandwidth
+    for resource in hardware["resources"]:
+        if resource["id"].startswith("wan_"):
+            resource["capacity"] = bandwidth
+    hardware = HardwareSpec.model_validate(hardware)
+    processes = ()
+    if fluctuating:
+        processes = tuple(
+            markov_capacity(
+                rid,
+                seed=seed,
+                horizon_s=0.05,
+                capacities=(bandwidth, bandwidth / 20, 0),
+                transition_rates=((0, 400, 200), (900, 0, 100), (900, 100, 0)),
+            )
+            for rid in ("wan_01", "wan_10")
+        )
+    config = SimulationConfig(
+        network_mode="fluid",
+        seed=seed,
+        capacity_processes=processes,
+        max_sim_time=max_sim_time,
+    )
+    builder = TransformerWorkloadBuilder(TransformerConfig(decode_steps=4))
+    workload, placement = builder.build(**PLACEMENTS[series])
+    execution = Lowerer(hardware).compile(workload, placement)
+    result = Simulator(hardware, config=config).run(execution)
+    inputs = {"hardware": hardware, "workload": workload, "placement": placement}
+    return result, {**inputs, "config": config, "execution": execution}
+
+
+def decompose(result):
+    """Split the decode interval into exclusive parts, per token after the first."""
+    markers = sorted(v for k, v in result.requests[0]["markers"].items() if "token_" in k)
+    low, high = markers[0], markers[-1]
+    compute, moving, waiting = [], [], []
+    for row in result.timeline:
+        start, finish = row["start_s"], row["finish_s"]
+        if row["kind"] == "transfer":
+            waiting.append((start, start + row["setup_s"]))
+            moving.append((start + row["setup_s"], finish))
+        else:
+            compute.append((start, finish))
+
+    def covered(*groups):
+        clipped = [(max(a, low), min(b, high)) for g in groups for a, b in g]
+        return interval_union([(a, b) for a, b in clipped if b > a])
+
+    steps = len(markers) - 1
+    c, cw, all_ = covered(compute), covered(compute, waiting), covered(compute, waiting, moving)
+    parts = {"compute_s": c, "latency_s": cw - c, "transfer_s": all_ - cw}
+    parts["other_s"] = high - low - all_
+    return {key: value / steps for key, value in parts.items()}
+
+
+class Generator:
+    def __init__(self, output, only):
+        self.output, self.only = output, only
+
+    def point(self, study, series, x, seeds=(0,), stochastic=False, **options):
+        runs, breakdown = [], None
+        tag = "-".join(f"{k.split('_')[0]}{v}" for k, v in x.items()) or "fixed"
+        for seed in seeds:
+            relative = f"studies/{study}/{series}/{tag}-seed{seed}"
+            run = {"seed": seed, "run_dir": relative}
+            run["command"] = (
+                "uv run python frontend/example-study/generate.py "
+                f"--output {self.output} --only {relative}"
+            )
+            if self.only and self.only != relative:
+                continue
+            result, inputs = simulate(series, x, seed, **options)
+            directory = self.output / "runs" / relative
+            write_results(result, directory, **inputs, overwrite=bool(self.only))
+            run["status"] = result.status
+            measured = {"ttft_s": None, "tpot_s": None}
+            if result.status == "SUCCESS":
+                llm = llm_metrics(result)
+                write_json(directory / "llm_metrics.json", llm)
+                measured = {key: llm["requests"][0][key] for key in measured}
+                breakdown = decompose(result)
+            else:
+                run["failure_reason"] = result.failure_reason or "Stopped at the time limit."
+            runs.append({**run, **measured})
+        good = [r for r in runs if r["status"] == "SUCCESS"]
+        metrics = {}
+        for key, _, _ in METRICS:
+            values = [r[key] for r in good]
+            metrics[key] = {
+                "n": len(values),
+                "mean": sum(values) / len(values) if values else None,
+                "p50": nearest_rank(values, 0.5),
+                "p95": nearest_rank(values, 0.95) if len(values) >= 20 else None,
+                "min": min(values, default=None),
+                "max": max(values, default=None),
+                "ci": None,
+            }
+        return {
+            "series": series,
+            "x": x,
+            "n_runs": len(runs),
+            "n_success": len(good),
+            "n_failed": len(runs) - len(good),
+            "stochastic": stochastic,
+            "metrics": metrics,
+            "breakdown": breakdown if len(runs) == 1 else None,
+            "runs": runs,
+        }
+
+    def study(self, sid, *, title, question, question_ids, variables, charts, points, **extra):
+        keys = {p["series"] for p in points}
+        write_json(
+            self.output / "results" / sid / "study.json",
+            {
+                "schema_version": 1,
+                "id": sid,
+                "title": title,
+                "question": question,
+                "question_ids": question_ids,
+                "status": "example",
+                "status_note": NOTE,
+                "synthetic_hardware": True,
+                "synthetic_note": NOTE,
+                "sample_unit": "independent runs, one request each",
+                "provenance": {
+                    "command": f"{__doc__.split('    ')[1].strip()}",
+                },
+                "variables": [
+                    dict(
+                        zip(("key", "label", "unit", "definition"), (k, *VARIABLES[k]), strict=True)
+                    )
+                    for k in variables
+                ],
+                "metrics": [
+                    {"key": k, "label": label, "unit": "s", "better": "lower", "definition": d}
+                    for k, label, d in METRICS
+                ],
+                "series": [
+                    {"key": k, "label": label, "role": role, "definition": d}
+                    | ({"baseline_id": "B1"} if role == "baseline" else {})
+                    for k, label, role, d in SERIES
+                    if k in keys
+                ],
+                "thresholds": [
+                    {
+                        "id": f"example-{name}",
+                        "label": f"Example limit {name.upper()}",
+                        "limits": [
+                            {"metric": "ttft_s", "max": ttft},
+                            {"metric": "tpot_s", "max": tpot},
+                        ],
+                    }
+                    for name, ttft, tpot in (("a", 0.5e-3, 0.5e-3), ("b", 2e-3, 2e-3))
+                ],
+                "threshold_statistic": "p95",
+                "fixed": [
+                    {"label": "Model", "value": "2-layer toy decoder, 64 hidden units"},
+                    {"label": "Prompt", "value": 8, "unit": "tokens"},
+                    {"label": "Generated", "value": 5, "unit": "tokens"},
+                ],
+                "assumptions": ["Toy model and toy hardware, chosen to finish quickly."],
+                "limitations": ["Example data. No conclusion can be drawn from it."],
+                "charts": charts,
+                "breakdown_components": [
+                    {"key": k, "label": label, "definition": d} for k, label, d in COMPONENTS
+                ],
+                "breakdown_of": "p50",
+                "points": points,
+                "predictions": [],
+                **extra,
+            },
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--only", help="regenerate one run directory and leave the rest alone")
+    args = parser.parse_args()
+    if not args.only and args.output.exists() and any(args.output.iterdir()):
+        parser.error("choose a new output directory")
+    g = Generator(args.output, args.only)
+
+    latencies = (10, 50, 200, 1000)
+    latency = [
+        g.point("example-latency", s, {"latency_us": value})
+        for s in ("pipeline", "tensor")
+        for value in latencies
+    ] + [g.point("example-latency", "single", {})]
+    grid = [
+        g.point("example-map", "pipeline", {"latency_us": value, "bandwidth_gbit": rate})
+        for value in latencies
+        for rate in (0.01, 0.1, 1)
+    ]
+    unstable = [
+        g.point(
+            "example-unstable",
+            "pipeline",
+            {"latency_us": value},
+            seeds=range(count),
+            stochastic=True,
+            fluctuating=True,
+            max_sim_time=limit,
+        )
+        for value, count, limit in (
+            (10, 40, 1e30),
+            (50, 8, 1e30),
+            (200, 40, 4.5e-3),
+            (1000, 4, 4e-3),
+        )
+    ] + [g.point("example-unstable", "single", {})]
+    if args.only:
+        return
+
+    for path in ("example-latency", "example-map", "example-unstable"):
+        (args.output / "results" / path).mkdir(parents=True)
+    start = latency[0]["metrics"]["tpot_s"]["p50"]
+    g.study(
+        "example-latency",
+        title="Example: latency sweep",
+        question="Example: how does latency between hosts change token time?",
+        question_ids=["Q1", "Q2", "Q3"],
+        variables=["latency_us"],
+        points=latency,
+        charts=[
+            {
+                "id": "tpot",
+                "title": "Example: token time grows with latency, and tensor parallel suffers most",
+                "reading": "Lower is faster. The flat line is one host, which has no network.",
+                "kind": "line",
+                "metric": "tpot_s",
+                "x": "latency_us",
+                "series": None,
+                "x_scale": "log",
+                "y_scale": "log",
+            },
+            {
+                "id": "parts",
+                "title": "Example: above 200 µs almost all of a token is network latency",
+                "reading": "Each bar is the time of one token, split by what it was spent on.",
+                "kind": "breakdown",
+                "x": "latency_us",
+                "series": ["pipeline", "single"],
+            },
+        ],
+        predictions=[
+            {
+                "series": "pipeline",
+                "metric": "tpot_s",
+                "x": {"latency_us": value},
+                "value": start + 2 * (value - 10) * 1e-6,
+                "label": "Token time at 10 µs plus two extra one-way delays",
+                "source": "example arithmetic",
+            }
+            for value in latencies
+        ],
+    )
+    g.study(
+        "example-map",
+        title="Example: latency and bandwidth map",
+        question="Example: which networks stay within the limits?",
+        question_ids=["Q1"],
+        variables=["latency_us", "bandwidth_gbit"],
+        points=grid,
+        charts=[
+            {
+                "id": "map",
+                "title": "Example: latency matters more than bandwidth",
+                "reading": "Each cell is one network. The number is TPOT.",
+                "kind": "heatmap",
+                "metric": "tpot_s",
+                "x": "latency_us",
+                "y": "bandwidth_gbit",
+            }
+        ],
+    )
+    g.study(
+        "example-unstable",
+        title="Example: fluctuating link",
+        question="Example: what does an unstable link do to the slowest runs?",
+        question_ids=["Q5"],
+        variables=["latency_us"],
+        points=unstable,
+        charts=[
+            {
+                "id": "tail",
+                "title": "Example: outages stretch the slowest runs far beyond the median",
+                "reading": "Every run sees a different random sequence of slowdowns and outages.",
+                "kind": "line",
+                "metric": "tpot_s",
+                "x": "latency_us",
+                "x_scale": "log",
+                "y_scale": "log",
+            }
+        ],
+    )
+    question = {"assumptions": ["Toy model."], "limitations": ["Example data."]}
+    write_json(
+        args.output / "results" / "index.json",
+        {
+            "schema_version": 1,
+            "status": "example",
+            "question": "Example: is it worth splitting a toy decoder over two hosts?",
+            "answer": "Example answer: no. The toy model fits on one host, which is always faster.",
+            "outcome": "unfavourable",
+            "synthetic_note": NOTE,
+            "questions": [
+                {
+                    "id": "Q1",
+                    "label": "Usability",
+                    "question": "Example: which networks stay within the limits?",
+                    "answer": "Example answer: limit A holds up to 200 µs one-way latency on fast links.",
+                    "outcome": "mixed",
+                    "confidence": "medium",
+                    "confidence_note": "Example note: one deterministic run per point.",
+                    "evidence": [
+                        {"study": "example-latency", "chart": "tpot"},
+                        {"study": "example-map", "chart": "map"},
+                    ],
+                    **question,
+                },
+                {
+                    "id": "Q3",
+                    "label": "Bottleneck",
+                    "question": "Example: where does the time of one token go?",
+                    "answer": "Example answer: into network latency, once it exceeds 200 µs.",
+                    "outcome": "unfavourable",
+                    "confidence": "high",
+                    "confidence_note": "Example note: the parts add up to the measured TPOT.",
+                    "evidence": [{"study": "example-latency", "chart": "parts"}],
+                    **question,
+                },
+                {
+                    "id": "Q4",
+                    "label": "Sharing",
+                    "question": "Example: a question without an answer yet.",
+                    "answer": None,
+                },
+                {
+                    "id": "Q5",
+                    "label": "Instability",
+                    "question": "Example: what does an unstable link do to the slowest runs?",
+                    "answer": "Example answer: it makes them several times slower.",
+                    "outcome": "unfavourable",
+                    "confidence": "low",
+                    "confidence_note": "Example note: two of the points have too few runs.",
+                    "evidence": [{"study": "example-unstable", "chart": "tail"}],
+                    **question,
+                },
+            ],
+            "glossary": [
+                {
+                    "term": "TTFT",
+                    "name": "Time to first token",
+                    "definition": "How long the user waits before the first token appears.",
+                },
+                {
+                    "term": "TPOT",
+                    "name": "Time per output token",
+                    "definition": "Average gap between later tokens. 0.2 s means 5 tokens per second.",
+                },
+                {
+                    "term": "p95",
+                    "name": "95th percentile",
+                    "definition": "95 of 100 runs are at least this fast.",
+                },
+            ],
+        },
+    )
+    print(args.output / "results")
+
+
+if __name__ == "__main__":
+    main()

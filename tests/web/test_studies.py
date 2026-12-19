@@ -1,0 +1,145 @@
+import copy
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from distributed_llm_simulation.web.app import create_app
+from distributed_llm_simulation.web.studies import ENVIRONMENT_VARIABLE, studies_directory
+
+RUN = {"status": "SUCCESS", "command": "uv run example --seed 0"}
+STUDY = {
+    "schema_version": 1,
+    "id": "latency",
+    "title": "Latency",
+    "question": "How does latency change token time?",
+    "status": "example",
+    "synthetic_hardware": True,
+    "variables": [{"key": "latency_ms", "label": "Latency", "unit": "ms"}],
+    "metrics": [{"key": "tpot_s", "label": "TPOT", "unit": "s", "better": "lower"}],
+    "series": [{"key": "pipeline", "label": "Pipeline", "role": "candidate"}],
+    "thresholds": [
+        {"id": "interactive", "label": "Interactive", "limits": [{"metric": "tpot_s", "max": 0.2}]}
+    ],
+    "charts": [{"id": "main", "title": "T", "kind": "line", "metric": "tpot_s", "x": "latency_ms"}],
+    "points": [
+        {
+            "series": "pipeline",
+            "x": {"latency_ms": 20},
+            "n_runs": 3,
+            "n_success": 2,
+            "n_failed": 1,
+            "stochastic": True,
+            "metrics": {"tpot_s": {"n": 2, "p50": 0.1, "p95": None, "min": 0.1, "max": 0.3}},
+            "runs": [
+                {**RUN, "seed": 0, "run_dir": "studies/latency/seed0", "tpot_s": 0.1},
+                {**RUN, "seed": 1, "run_dir": "studies/latency/seed1", "tpot_s": 0.3},
+                {"seed": 2, "run_dir": "../outside", "status": "TRUNCATED", "tpot_s": None},
+            ],
+        }
+    ],
+}
+
+
+@pytest.fixture
+def studies(tmp_path):
+    root = tmp_path / "results"
+    root.mkdir()
+    runs = tmp_path / "runs"
+    (runs / "studies/latency/seed0").mkdir(parents=True)
+    (runs / "studies/latency/seed0/summary.json").write_text('{"status": "SUCCESS"}')
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside/summary.json").write_text("{}")
+
+    def write(study, name="latency"):
+        (root / name).mkdir(exist_ok=True)
+        (root / name / "study.json").write_text(json.dumps(study))
+
+    with TestClient(create_app(runs, studies_dir=root)) as client:
+        yield client, root, write
+
+
+def test_no_results_is_an_ordinary_state(tmp_path):
+    with TestClient(create_app(tmp_path / "runs", studies_dir=tmp_path / "absent")) as client:
+        body = client.get("/api/studies").json()
+    assert body["index"] is None and body["studies"] == [] and body["problems"] == []
+
+
+def test_points_lead_to_stored_runs_only(studies):
+    client, _, write = studies
+    write(STUDY)
+    assert client.get("/api/studies").json()["studies"] == ["latency"]
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    stored, absent, escaping = body["study"]["points"][0]["runs"]
+    assert client.get("/api/runs/" + stored["run_id"]).json()["directory"] == stored["run_dir"]
+    assert absent["run_id"] is None and escaping["run_id"] is None
+    # Values the page shows are passed through, including the missing ones.
+    assert stored["tpot_s"] == 0.1 and escaping["tpot_s"] is None
+    assert body["study"]["points"][0]["metrics"]["tpot_s"]["p95"] is None
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda s: s["points"][0]["metrics"]["tpot_s"].update(p50=0.15), "p50 is 0.15"),
+        (lambda s: s["points"][0]["metrics"]["tpot_s"].update(p95=0.1), "p95 is 0.1"),
+        (lambda s: s["points"][0]["metrics"]["tpot_s"].update(n=3), "n is 3"),
+        (lambda s: s["points"][0].update(n_failed=0), "do not add up"),
+        (lambda s: s["points"][0]["runs"].pop(), "but 2 listed"),
+        (lambda s: s["points"][0].update(stochastic=False), "marked deterministic"),
+        (lambda s: s["charts"][0].update(x="bandwidth"), "undeclared variable 'bandwidth'"),
+        (lambda s: s["points"][0].update(series="other"), "undeclared series 'other'"),
+        (lambda s: s["points"].append(s["points"][0]), "several points at the same place"),
+        (
+            lambda s: (
+                s.update(breakdown_of="p50", breakdown_components=[{"key": "net", "label": "N"}]),
+                s["points"][0].update(breakdown={"net": 0.05}),
+            ),
+            "breakdown adds up to 0.05",
+        ),
+        (lambda s: s.update(id="renamed"), "declares id 'renamed'"),
+    ],
+)
+def test_disagreements_are_reported_not_repaired(studies, change, message):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    change(study)
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert any(message in warning for warning in body["warnings"]), body["warnings"]
+
+
+def test_unreadable_files_name_the_field(studies):
+    client, root, write = studies
+    broken = copy.deepcopy(STUDY)
+    del broken["synthetic_hardware"]
+    write(broken)
+    response = client.get("/api/studies/latency")
+    assert response.status_code == 422 and "synthetic_hardware" in response.text
+    (root / "index.json").write_text('{"schema_version": 1, "status": "final"}')
+    body = client.get("/api/studies").json()
+    assert body["index"] is None and "question" in body["problems"][0]["message"]
+    assert client.get("/api/studies/missing").status_code == 404
+
+
+def test_answers_come_from_the_index(studies):
+    client, root, _ = studies
+    index = {
+        "schema_version": 1,
+        "status": "pilot",
+        "question": "Is it worth it?",
+        "questions": [{"id": "Q1", "label": "Usability", "question": "When?", "answer": None}],
+    }
+    (root / "index.json").write_text(json.dumps(index))
+    body = client.get("/api/studies").json()["index"]
+    assert body["answer"] is None and body["outcome"] == "open"
+    assert body["questions"][0]["confidence"] == "none"
+
+
+def test_directory_choice(tmp_path, monkeypatch):
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, str(tmp_path / "from-environment"))
+    assert studies_directory() == tmp_path / "from-environment"
+    assert studies_directory(tmp_path / "explicit") == tmp_path / "explicit"
+    monkeypatch.delenv(ENVIRONMENT_VARIABLE)
+    assert studies_directory().parts[-2:] == ("experiments", "results")
