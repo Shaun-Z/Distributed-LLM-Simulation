@@ -83,28 +83,32 @@
    "label": "2 small on one LAN",
    "role": "control",
    "baseline_id": "B2",
-   "definition": "The 2 device pipeline on one gigabit local network."
+   "definition": "The 2 device pipeline on one gigabit local network.",
+   "like": "pipeline_2"
   },
   {
    "key": "lan_4",
    "label": "4 small on one LAN",
    "role": "control",
    "baseline_id": "B2",
-   "definition": "The 4 device pipeline on one gigabit local network."
+   "definition": "The 4 device pipeline on one gigabit local network.",
+   "like": "pipeline_4"
   },
   {
    "key": "lan_tp_2",
    "label": "2 small, tensor par., LAN",
    "role": "control",
    "baseline_id": "B2",
-   "definition": "Tensor parallelism over 2 devices on one gigabit local network."
+   "definition": "Tensor parallelism over 2 devices on one gigabit local network.",
+   "like": "tp_2"
   },
   {
    "key": "lan_tp_4",
    "label": "4 small, tensor par., LAN",
    "role": "control",
    "baseline_id": "B2",
-   "definition": "Tensor parallelism over 4 devices on one gigabit local network."
+   "definition": "Tensor parallelism over 4 devices on one gigabit local network.",
+   "like": "tp_4"
   }
  ],
  "thresholds": [
@@ -150,9 +154,9 @@
    "unit": "token"
   },
   {
-   "label": "Output tokens timed",
+   "label": "Intervals between output tokens timed",
    "value": 1,
-   "unit": "token"
+   "unit": ""
   },
   {
    "label": "Requests at a time",
@@ -174,7 +178,7 @@
   "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
   "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
   "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
-  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens four small devices 30 ms apart exceed the tolerable limit of 30 s.",
   "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
   "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth."
  ],
@@ -240,7 +244,7 @@
    "y_scale": "log",
    "id": "token-time",
    "title": "Time per token: two ways of splitting the model",
-   "reading": "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s.",
+   "reading": "Lower is better.",
    "kind": "line",
    "metric": "tpot_s",
    "x": "one_way_latency_ms"
@@ -262,8 +266,8 @@
  ],
  "provenance": {
   "command": "uv run python experiments/run_study.py q3-tensor-parallel",
-  "source_revision": "e2e5ded078909e5388dea353c0995e00451a3adc",
-  "source_sha256": "0607440255ebb5d7feee9137c9c5c7496b29fa1220b79a2ac658b0e4d051f90b",
+  "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
+  "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
   "source_dirty": false
  },
  "points": [

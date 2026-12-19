@@ -16,7 +16,7 @@
    "key": "layer_split",
    "label": "How layers are divided",
    "unit": "",
-   "definition": "even: 20 each. by_speed: in proportion to memory bandwidth, within each device's memory. fill_fastest: one layer each, then the fastest devices are filled. two_fastest: two devices are left out (desktop and one small device only), so the gain also comes from fewer network hops."
+   "definition": "equally: 20 layers each. by speed: in proportion to memory bandwidth, within each device's memory. fill the fastest: one layer each, then the fastest devices are filled. two devices only: the other two are left out (desktop and one small device remain), so the gain also comes from fewer network hops."
   }
  ],
  "metrics": [
@@ -66,24 +66,26 @@
   },
   {
    "key": "single_spill",
-   "label": "1 small device, SSD overflow",
+   "label": "1 small device alone",
    "role": "baseline",
    "baseline_id": "B1",
-   "definition": "One small device re-reads from SSD the weights that do not fit."
+   "definition": "One small device on its own. Weights that do not fit in its memory are re-read from SSD for every token; with enough memory nothing is read from SSD."
   },
   {
    "key": "single_gpu",
    "label": "1 desktop, streams to GPU",
    "role": "baseline",
    "baseline_id": "B1-stream",
-   "definition": "One desktop copies the weights that do not fit from host memory to the GPU every time they are used."
+   "definition": "One desktop copies the weights that do not fit from host memory to the GPU every time they are used.",
+   "like": "single_gpu_hybrid"
   },
   {
    "key": "single_gpu_cpu",
    "label": "1 desktop, CPU runs overflow",
    "role": "baseline",
    "baseline_id": "B1-cpu",
-   "definition": "One desktop keeps the layers that do not fit in GPU memory in host memory and computes them on the CPU."
+   "definition": "One desktop keeps the layers that do not fit in GPU memory in host memory and computes them on the CPU.",
+   "like": "single_gpu_hybrid"
   },
   {
    "key": "single_gpu_hybrid",
@@ -136,9 +138,9 @@
    "unit": "token"
   },
   {
-   "label": "Output tokens timed",
+   "label": "Intervals between output tokens timed",
    "value": 8,
-   "unit": "token"
+   "unit": ""
   },
   {
    "label": "Requests at a time",
@@ -160,7 +162,7 @@
   "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
   "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
   "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
-  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens four small devices 30 ms apart exceed the tolerable limit of 30 s.",
   "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
   "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth.",
   "Laptop: 12 GB usable memory at 60 GB/s, 2 TFLOP/s effective compute, 2 GB/s SSD."
@@ -224,8 +226,8 @@
    "x_scale": "category",
    "y_scale": "linear",
    "id": "token-time",
-   "title": "Time per token by layer split",
-   "reading": "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s.",
+   "title": "Time per token by how layers are divided (one option uses only two devices)",
+   "reading": "Lower is better.",
    "kind": "line",
    "metric": "tpot_s",
    "x": "layer_split"
@@ -238,7 +240,7 @@
    "y_scale": "linear",
    "id": "first-token",
    "title": "Time to first token by layer split",
-   "reading": "Lower is better. Interactive needs at most 10 s, tolerable at most 30 s.",
+   "reading": "Lower is better.",
    "kind": "line",
    "metric": "ttft_s",
    "x": "layer_split"
@@ -258,17 +260,18 @@
    "x": "layer_split"
   }
  ],
+ "primary_baseline": "single_gpu_hybrid",
  "provenance": {
   "command": "uv run python experiments/run_study.py q1-mixed",
-  "source_revision": "e2e5ded078909e5388dea353c0995e00451a3adc",
-  "source_sha256": "0607440255ebb5d7feee9137c9c5c7496b29fa1220b79a2ac658b0e4d051f90b",
+  "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
+  "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
   "source_dirty": false
  },
  "points": [
   {
    "series": "mixed",
    "x": {
-    "layer_split": "even"
+    "layer_split": "equally"
    },
    "n_runs": 1,
    "n_success": 1,
@@ -336,7 +339,7 @@
   {
    "series": "mixed",
    "x": {
-    "layer_split": "by_speed"
+    "layer_split": "by speed"
    },
    "n_runs": 1,
    "n_success": 1,
@@ -404,7 +407,7 @@
   {
    "series": "mixed",
    "x": {
-    "layer_split": "fill_fastest"
+    "layer_split": "fill the fastest"
    },
    "n_runs": 1,
    "n_success": 1,
@@ -472,7 +475,7 @@
   {
    "series": "mixed",
    "x": {
-    "layer_split": "two_fastest"
+    "layer_split": "two devices only"
    },
    "n_runs": 1,
    "n_success": 1,
@@ -873,7 +876,7 @@
    "series": "mixed",
    "metric": "ttft_s",
    "x": {
-    "layer_split": "even"
+    "layer_split": "equally"
    },
    "value": 9.38429800788,
    "source": "theorist",
@@ -884,7 +887,7 @@
    "series": "mixed",
    "metric": "tpot_s",
    "x": {
-    "layer_split": "even"
+    "layer_split": "equally"
    },
    "value": 0.5057379362,
    "source": "theorist",
@@ -895,7 +898,7 @@
    "series": "mixed",
    "metric": "ttft_s",
    "x": {
-    "layer_split": "by_speed"
+    "layer_split": "by speed"
    },
    "value": 5.952804386802667,
    "source": "theorist",
@@ -906,7 +909,7 @@
    "series": "mixed",
    "metric": "tpot_s",
    "x": {
-    "layer_split": "by_speed"
+    "layer_split": "by speed"
    },
    "value": 0.37658849108,
    "source": "theorist",
@@ -917,7 +920,7 @@
    "series": "mixed",
    "metric": "ttft_s",
    "x": {
-    "layer_split": "fill_fastest"
+    "layer_split": "fill the fastest"
    },
    "value": 5.026159600285333,
    "source": "theorist",
@@ -928,7 +931,7 @@
    "series": "mixed",
    "metric": "tpot_s",
    "x": {
-    "layer_split": "fill_fastest"
+    "layer_split": "fill the fastest"
    },
    "value": 0.35405774675999996,
    "source": "theorist",
@@ -939,7 +942,7 @@
    "series": "mixed",
    "metric": "ttft_s",
    "x": {
-    "layer_split": "two_fastest"
+    "layer_split": "two devices only"
    },
    "value": 4.16269313364,
    "source": "theorist",
@@ -950,7 +953,7 @@
    "series": "mixed",
    "metric": "tpot_s",
    "x": {
-    "layer_split": "two_fastest"
+    "layer_split": "two devices only"
    },
    "value": 0.288217629,
    "source": "theorist",
@@ -1022,6 +1025,24 @@
   },
   {
    "series": "single_gpu_cpu",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.3958871714,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 2.029753868373333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_hybrid",
    "metric": "tpot_s",
    "x": {},
    "value": 0.3958871714,

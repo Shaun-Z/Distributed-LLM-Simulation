@@ -1,0 +1,3802 @@
+{
+ "schema_version": 1,
+ "id": "q4-small-model",
+ "status": "final",
+ "status_note": null,
+ "title": "A model that already fits in one device",
+ "question": "If every device can hold the model, is it worth splitting it across devices?",
+ "question_ids": [
+  "Q4"
+ ],
+ "synthetic_hardware": true,
+ "synthetic_note": "All device and network figures are assumed, not measured.",
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "concurrent_requests",
+   "label": "Requests in progress at once",
+   "unit": "",
+   "definition": "Number of requests that arrive together."
+  },
+  {
+   "key": "output_tokens",
+   "label": "Output tokens per request",
+   "unit": "token",
+   "definition": "Length of each answer."
+  },
+  {
+   "key": "batch_size",
+   "label": "Requests per batch",
+   "unit": "",
+   "definition": "Requests computed in lockstep."
+  },
+  {
+   "key": "limit_level",
+   "label": "Limits that each request must meet",
+   "unit": "",
+   "definition": "See the usability limits."
+  },
+  {
+   "key": "measure",
+   "label": "What the speed counts",
+   "unit": "",
+   "definition": "with prompts: from arrival to the last token. prompts excluded: only while every request is being answered."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "tokens_per_s",
+   "label": "Total speed, prompts excluded",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "Tokens delivered per second to all requests together, measured while every request is being answered."
+  },
+  {
+   "key": "ttft_s",
+   "label": "Longest wait for a first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Wait of the request that receives its first token last."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per token of one request",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens of the slowest request while every request is being answered."
+  },
+  {
+   "key": "run_tokens_per_s",
+   "label": "Total speed including prompts",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "All tokens of all requests divided by the time from their arrival to the last token. Start and end, when some devices are idle, count too, which is slightly unfavourable to sharing."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of any request."
+  }
+ ],
+ "series": [
+  {
+   "key": "share_8b_batch",
+   "label": "4 small share 8B, one batch",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The 8B model is split over 4 devices and serves all requests as one batch."
+  },
+  {
+   "key": "share_8b_mixed",
+   "label": "4 small share 8B, mixed",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The split 8B model with several batches in flight."
+  },
+  {
+   "key": "share_8b_check",
+   "label": "8B shared, by operator",
+   "role": "control",
+   "baseline_id": null,
+   "definition": "Check of one shared load simulated operator by operator."
+  },
+  {
+   "key": "copies_8b_check",
+   "label": "8B alone, by operator",
+   "role": "control",
+   "baseline_id": null,
+   "definition": "Check of one lone-device load simulated operator by operator."
+  },
+  {
+   "key": "share_8b",
+   "label": "4 small share 8B, batch each",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The 8B model is split over 4 devices, with 4 batches in flight of the size one device would take on its own."
+  },
+  {
+   "key": "copies_8b",
+   "label": "4 \u00d7 1 small, own 8B each",
+   "role": "baseline",
+   "baseline_id": "B3-copies",
+   "definition": "Each of the 4 devices holds the whole 8B model and serves a quarter of the requests."
+  },
+  {
+   "key": "best_share_8b",
+   "label": "4 small share one 8B",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Best tested load of the split 8B model."
+  },
+  {
+   "key": "best_copies_8b",
+   "label": "4 \u00d7 own 8B each",
+   "role": "baseline",
+   "baseline_id": "B3-copies",
+   "definition": "Best tested load of four devices with their own copy."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "8B-class, 4.5 bits per element",
+   "unit": ""
+  },
+  {
+   "label": "Prompt length",
+   "value": 256,
+   "unit": "token"
+  },
+  {
+   "label": "Output tokens per request",
+   "value": "65, or 256 where stated",
+   "unit": "token"
+  },
+  {
+   "label": "Small device memory bandwidth",
+   "value": 100,
+   "unit": "GB/s"
+  },
+  {
+   "label": "One-way delay",
+   "value": 30,
+   "unit": "ms"
+  },
+  {
+   "label": "Uplink / downlink",
+   "value": "100 / 300",
+   "unit": "Mbit/s"
+  }
+ ],
+ "assumptions": [
+  "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+  "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
+  "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens four small devices 30 ms apart exceed the tolerable limit of 30 s.",
+  "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth.",
+  "All requests arrive at the same instant, each with a 256-token prompt, and each receives 65 tokens (256 where stated). No further requests arrive. Devices serve work first come, first served.",
+  "\"One batch\" computes all requests in lockstep, including all prompts together, so everyone waits for the whole batch. \"Separate requests\" processes prompts one after another and reads the weights once per request and token.",
+  "Devices that do not share split the requests equally. Their figures are derived: one device is simulated with its share and its speed is multiplied by the number of devices.",
+  "All layers of a device run as one operator. For batches of 16 this bills up to about 12% less device time than operator by operator; the check series show the difference for the same loads."
+ ],
+ "limitations": [
+  "No packet loss, TCP behaviour, jitter in delay, device failure or software overhead of a real serving stack.",
+  "No batching, speculative decoding or other serving optimisation.",
+  "The output vocabulary layer, sampling and de-quantization cost nothing; memory reading and arithmetic of an operator are assumed to overlap perfectly.",
+  "A single device that streams weights does not prefetch them while computing. With perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per token, which changes none of the usability verdicts shown here.",
+  "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and the desktop with a small device, up to about 9% faster per token; no usability verdict would change.",
+  "Says nothing about real hardware until device rates are measured.",
+  "No stream of new arrivals and no dynamic batching; the KV cache is kept until the end.",
+  "Only the listed numbers of requests are tested; the best load within the limits may lie between them.",
+  "Time per token is measured once every request has its first token. While other prompts are being processed, earlier requests stall; the longest wait between tokens shows it.",
+  "A device working alone was only given one batch at a time; several batches in flight on a lone device were not tested."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed 5 microsecond overhead per operator."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {
+    "measure": "with prompts"
+   },
+   "series": [
+    "best_share_8b",
+    "best_copies_8b"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "best",
+   "title": "8B model: highest total speed within the limits",
+   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "kind": "line",
+   "metric": "run_tokens_per_s",
+   "x": "limit_level"
+  },
+  {
+   "y": null,
+   "where": {
+    "measure": "prompts excluded"
+   },
+   "series": [
+    "best_share_8b",
+    "best_copies_8b"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "best-steady",
+   "title": "8B model: highest speed while all requests are being answered (prompts excluded)",
+   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "kind": "line",
+   "metric": "tokens_per_s",
+   "x": "limit_level"
+  },
+  {
+   "y": "concurrent_requests",
+   "where": {
+    "output_tokens": 65
+   },
+   "series": [
+    "share_8b_mixed"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "loads-8b",
+   "title": "Every tested mix of batch size and requests, 8B model on 4 small devices",
+   "reading": "Each cell is the total speed including prompts at 65 output tokens; its color shows which limits the load meets.",
+   "kind": "heatmap",
+   "metric": "run_tokens_per_s",
+   "x": "batch_size"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_8b",
+    "share_8b_batch",
+    "copies_8b",
+    "share_8b_check",
+    "copies_8b_check"
+   ],
+   "x_scale": "log",
+   "y_scale": "log",
+   "id": "speed",
+   "title": "8B model: total speed including prompts",
+   "reading": "Higher is better.",
+   "kind": "line",
+   "metric": "run_tokens_per_s",
+   "x": "concurrent_requests"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_8b",
+    "share_8b_batch",
+    "copies_8b"
+   ],
+   "x_scale": "log",
+   "y_scale": "log",
+   "id": "wait",
+   "title": "8B model: longest wait for a first token",
+   "reading": "Lower is better.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "concurrent_requests"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_8b",
+    "share_8b_batch",
+    "copies_8b",
+    "share_8b_check",
+    "copies_8b_check"
+   ],
+   "x_scale": "log",
+   "y_scale": "log",
+   "id": "token",
+   "title": "8B model: time per token of one request",
+   "reading": "Lower is better.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "concurrent_requests"
+  }
+ ],
+ "primary_baseline": "best_copies_8b",
+ "provenance": {
+  "command": "uv run python experiments/run_study.py q4-small-model",
+  "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
+  "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
+  "source_dirty": false
+ },
+ "points": [
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 6.184470978215021,
+     "p50": 6.184470978215021,
+     "p95": null,
+     "min": 6.184470978215021,
+     "max": 6.184470978215021,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 5.558653728749778,
+     "p50": 5.558653728749778,
+     "p95": null,
+     "min": 5.558653728749778,
+     "max": 5.558653728749778,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 1.3449785472512006,
+     "p50": 1.3449785472512006,
+     "p95": null,
+     "min": 1.3449785472512006,
+     "max": 1.3449785472512006,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1616953177600039,
+     "p50": 0.1616953177600039,
+     "p95": null,
+     "min": 0.1616953177600039,
+     "max": 0.1616953177600039,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16173660544000334,
+     "p50": 0.16173660544000334,
+     "p95": null,
+     "min": 0.16173660544000334,
+     "max": 0.16173660544000334,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r1-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r1-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 6.184470978215021,
+     "run_tokens_per_s": 5.558653728749778,
+     "ttft_s": 1.3449785472512006,
+     "tpot_s": 0.1616953177600039,
+     "longest_gap_s": 0.16173660544000334,
+     "requests_in_flight": 1,
+     "batch_size": 1,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.041440597333333336
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 6.184470978215021,
+     "p50": 6.184470978215021,
+     "p95": null,
+     "min": 6.184470978215021,
+     "max": 6.184470978215021,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 5.558653728749778,
+     "p50": 5.558653728749778,
+     "p95": null,
+     "min": 5.558653728749778,
+     "max": 5.558653728749778,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 1.3449785472512006,
+     "p50": 1.3449785472512006,
+     "p95": null,
+     "min": 1.3449785472512006,
+     "max": 1.3449785472512006,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1616953177600039,
+     "p50": 0.1616953177600039,
+     "p95": null,
+     "min": 0.1616953177600039,
+     "max": 0.1616953177600039,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16173660544000334,
+     "p50": 0.16173660544000334,
+     "p95": null,
+     "min": 0.16173660544000334,
+     "max": 0.16173660544000334,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch1-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch1-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 6.184470978215021,
+     "run_tokens_per_s": 5.558653728749778,
+     "ttft_s": 1.3449785472512006,
+     "tpot_s": 0.1616953177600039,
+     "longest_gap_s": 0.16173660544000334,
+     "requests_in_flight": 1,
+     "batch_size": 1,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.041440597333333336
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 25.180089409542003,
+     "p50": 25.180089409542003,
+     "p95": null,
+     "min": 25.180089409542003,
+     "max": 25.180089409542003,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 19.918258629657256,
+     "p50": 19.918258629657256,
+     "p95": null,
+     "min": 19.918258629657256,
+     "max": 19.918258629657256,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 0.7216467472512,
+     "p50": 0.7216467472512,
+     "p95": null,
+     "min": 0.7216467472512,
+     "max": 0.7216467472512,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.03971391776000008,
+     "p50": 0.03971391776000008,
+     "p95": null,
+     "min": 0.03971391776000008,
+     "max": 0.03971391776000008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.03975520544000011,
+     "p50": 0.03975520544000011,
+     "p95": null,
+     "min": 0.03975520544000011,
+     "max": 0.03975520544000011,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r1-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r1-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 25.180089409542003,
+     "run_tokens_per_s": 19.918258629657256,
+     "ttft_s": 0.7216467472512,
+     "tpot_s": 0.03971391776000008,
+     "longest_gap_s": 0.03975520544000011,
+     "requests_in_flight": 1,
+     "batch_size": 1,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.16532599733333334
+    }
+   ]
+  },
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 24.88791699582455,
+     "p50": 24.88791699582455,
+     "p95": null,
+     "min": 24.88791699582455,
+     "max": 24.88791699582455,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 21.216576429673168,
+     "p50": 21.216576429673168,
+     "p95": null,
+     "min": 21.216576429673168,
+     "max": 21.216576429673168,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 1.9060686727296012,
+     "p50": 1.9060686727296012,
+     "p95": null,
+     "min": 1.9060686727296012,
+     "max": 1.9060686727296012,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16169662848000407,
+     "p50": 0.16169662848000407,
+     "p95": null,
+     "min": 0.16169662848000407,
+     "max": 0.16169662848000407,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3707527811456004,
+     "p50": 0.3707527811456004,
+     "p95": null,
+     "min": 0.3707527811456004,
+     "max": 0.3707527811456004,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r4-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r4-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 24.88791699582455,
+     "run_tokens_per_s": 21.216576429673168,
+     "ttft_s": 1.9060686727296012,
+     "tpot_s": 0.16169662848000407,
+     "longest_gap_s": 0.3707527811456004,
+     "requests_in_flight": 4,
+     "batch_size": 1,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.042729472
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 23.676314281107608,
+     "p50": 23.676314281107608,
+     "p95": null,
+     "min": 23.676314281107608,
+     "max": 23.676314281107608,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 16.42207467469306,
+     "p50": 16.42207467469306,
+     "p95": null,
+     "min": 16.42207467469306,
+     "max": 16.42207467469306,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 5.019854189004801,
+     "p50": 5.019854189004801,
+     "p95": null,
+     "min": 5.019854189004801,
+     "max": 5.019854189004801,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16894521472000307,
+     "p50": 0.16894521472000307,
+     "p95": null,
+     "min": 0.16894521472000307,
+     "max": 0.16894521472000307,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16911036544000524,
+     "p50": 0.16911036544000524,
+     "p95": null,
+     "min": 0.16911036544000524,
+     "max": 0.16911036544000524,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch4-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch4-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 23.676314281107608,
+     "run_tokens_per_s": 16.42207467469306,
+     "ttft_s": 5.019854189004801,
+     "tpot_s": 0.16894521472000307,
+     "longest_gap_s": 0.16911036544000524,
+     "requests_in_flight": 1,
+     "batch_size": 4,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.043078997333333334
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 100.72035763816801,
+     "p50": 100.72035763816801,
+     "p95": null,
+     "min": 100.72035763816801,
+     "max": 100.72035763816801,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 79.67303451862902,
+     "p50": 79.67303451862902,
+     "p95": null,
+     "min": 79.67303451862902,
+     "max": 79.67303451862902,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 0.7216467472512,
+     "p50": 0.7216467472512,
+     "p95": null,
+     "min": 0.7216467472512,
+     "max": 0.7216467472512,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.03971391776000008,
+     "p50": 0.03971391776000008,
+     "p95": null,
+     "min": 0.03971391776000008,
+     "max": 0.03971391776000008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.03975520544000011,
+     "p50": 0.03975520544000011,
+     "p95": null,
+     "min": 0.03975520544000011,
+     "max": 0.03975520544000011,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r4-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r4-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 100.72035763816801,
+     "run_tokens_per_s": 79.67303451862902,
+     "ttft_s": 0.7216467472512,
+     "tpot_s": 0.03971391776000008,
+     "longest_gap_s": 0.03975520544000011,
+     "requests_in_flight": 1,
+     "batch_size": 1,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.16532599733333334
+    }
+   ]
+  },
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 49.042915840074784,
+     "p50": 49.042915840074784,
+     "p95": null,
+     "min": 49.042915840074784,
+     "max": 49.042915840074784,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 36.682678682611424,
+     "p50": 36.682678682611424,
+     "p95": null,
+     "min": 36.682678682611424,
+     "max": 36.682678682611424,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 3.6724630027392005,
+     "p50": 3.6724630027392005,
+     "p95": null,
+     "min": 3.6724630027392005,
+     "max": 3.6724630027392005,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16411457152000408,
+     "p50": 0.16411457152000408,
+     "p95": null,
+     "min": 0.16411457152000408,
+     "max": 0.16411457152000408,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.7316758909312,
+     "p50": 0.7316758909312,
+     "p95": null,
+     "min": 0.7316758909312,
+     "max": 0.7316758909312,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r8-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r8-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 49.042915840074784,
+     "run_tokens_per_s": 36.682678682611424,
+     "ttft_s": 3.6724630027392005,
+     "tpot_s": 0.16411457152000408,
+     "longest_gap_s": 0.7316758909312,
+     "requests_in_flight": 4,
+     "batch_size": 2,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.04456448
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 44.78988794823848,
+     "p50": 44.78988794823848,
+     "p95": null,
+     "min": 44.78988794823848,
+     "max": 44.78988794823848,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 24.355013673741986,
+     "p50": 24.355013673741986,
+     "p95": null,
+     "min": 24.355013673741986,
+     "max": 24.355013673741986,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.919688378009603,
+     "p50": 9.919688378009603,
+     "p95": null,
+     "min": 9.919688378009603,
+     "max": 9.919688378009603,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17861174400001212,
+     "p50": 0.17861174400001212,
+     "p95": null,
+     "min": 0.17861174400001212,
+     "max": 0.17861174400001212,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.17894204544002434,
+     "p50": 0.17894204544002434,
+     "p95": null,
+     "min": 0.17894204544002434,
+     "max": 0.17894204544002434,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch8-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch8-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 44.78988794823848,
+     "run_tokens_per_s": 24.355013673741986,
+     "ttft_s": 9.919688378009603,
+     "tpot_s": 0.17861174400001212,
+     "longest_gap_s": 0.17894204544002434,
+     "requests_in_flight": 1,
+     "batch_size": 8,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.04526353066666667
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 199.18260399050845,
+     "p50": 199.18260399050845,
+     "p95": null,
+     "min": 199.18260399050845,
+     "max": 199.18260399050845,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 129.55323245129063,
+     "p50": 129.55323245129063,
+     "p95": null,
+     "min": 129.55323245129063,
+     "max": 129.55323245129063,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 1.4432884945024,
+     "p50": 1.4432884945024,
+     "p95": null,
+     "min": 1.4432884945024,
+     "max": 1.4432884945024,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04016415008000006,
+     "p50": 0.04016415008000006,
+     "p95": null,
+     "min": 0.04016415008000006,
+     "max": 0.04016415008000006,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04024672543999985,
+     "p50": 0.04024672543999985,
+     "p95": null,
+     "min": 0.04024672543999985,
+     "max": 0.04024672543999985,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r8-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r8-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 199.18260399050845,
+     "run_tokens_per_s": 129.55323245129063,
+     "ttft_s": 1.4432884945024,
+     "tpot_s": 0.04016415008000006,
+     "longest_gap_s": 0.04024672543999985,
+     "requests_in_flight": 1,
+     "batch_size": 2,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.16707396533333332
+    }
+   ]
+  },
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 95.27995567973424,
+     "p50": 95.27995567973424,
+     "p95": null,
+     "min": 95.27995567973424,
+     "max": 95.27995567973424,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 57.720873318628215,
+     "p50": 57.720873318628215,
+     "p95": null,
+     "min": 57.720873318628215,
+     "max": 57.720873318628215,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 7.2052516627584025,
+     "p50": 7.2052516627584025,
+     "p95": null,
+     "min": 7.2052516627584025,
+     "max": 7.2052516627584025,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1689504576000067,
+     "p50": 0.1689504576000067,
+     "p95": null,
+     "min": 0.1689504576000067,
+     "max": 0.1689504576000067,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 1.4535221105024014,
+     "p50": 1.4535221105024014,
+     "p95": null,
+     "min": 1.4535221105024014,
+     "max": 1.4535221105024014,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 95.27995567973424,
+     "run_tokens_per_s": 57.720873318628215,
+     "ttft_s": 7.2052516627584025,
+     "tpot_s": 0.1689504576000067,
+     "longest_gap_s": 1.4535221105024014,
+     "requests_in_flight": 4,
+     "batch_size": 4,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.047888392
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 80.8306143585062,
+     "p50": 80.8306143585062,
+     "p95": null,
+     "min": 80.8306143585062,
+     "max": 80.8306143585062,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 32.11083264350117,
+     "p50": 32.11083264350117,
+     "p95": null,
+     "min": 32.11083264350117,
+     "max": 32.11083264350117,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 19.719356756019206,
+     "p50": 19.719356756019206,
+     "p95": null,
+     "min": 19.719356756019206,
+     "max": 19.719356756019206,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1979448025600246,
+     "p50": 0.1979448025600246,
+     "p95": null,
+     "min": 0.1979448025600246,
+     "max": 0.1979448025600246,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19860540544004834,
+     "p50": 0.19860540544004834,
+     "p95": null,
+     "min": 0.19860540544004834,
+     "max": 0.19860540544004834,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 80.8306143585062,
+     "run_tokens_per_s": 32.11083264350117,
+     "ttft_s": 19.719356756019206,
+     "tpot_s": 0.1979448025600246,
+     "longest_gap_s": 0.19860540544004834,
+     "requests_in_flight": 1,
+     "batch_size": 16,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.049632597333333334
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 389.6298579469526,
+     "p50": 389.6298579469526,
+     "p95": null,
+     "min": 389.6298579469526,
+     "max": 389.6298579469526,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 188.58661712432513,
+     "p50": 188.58661712432513,
+     "p95": null,
+     "min": 188.58661712432513,
+     "max": 188.58661712432513,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 2.8865719890048,
+     "p50": 2.8865719890048,
+     "p95": null,
+     "min": 2.8865719890048,
+     "max": 2.8865719890048,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.041064614720000156,
+     "p50": 0.041064614720000156,
+     "p95": null,
+     "min": 0.041064614720000156,
+     "max": 0.041064614720000156,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.041229765440000676,
+     "p50": 0.041229765440000676,
+     "p95": null,
+     "min": 0.041229765440000676,
+     "max": 0.041229765440000676,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 389.6298579469526,
+     "run_tokens_per_s": 188.58661712432513,
+     "ttft_s": 2.8865719890048,
+     "tpot_s": 0.041064614720000156,
+     "longest_gap_s": 0.041229765440000676,
+     "requests_in_flight": 1,
+     "batch_size": 4,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.17056990133333333
+    }
+   ]
+  },
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 180.24747276745416,
+     "p50": 180.24747276745416,
+     "p95": null,
+     "min": 180.24747276745416,
+     "max": 180.24747276745416,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 80.92761536429103,
+     "p50": 80.92761536429103,
+     "p95": null,
+     "min": 80.92761536429103,
+     "max": 80.92761536429103,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 14.270828982796807,
+     "p50": 14.270828982796807,
+     "p95": null,
+     "min": 14.270828982796807,
+     "max": 14.270828982796807,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17862222976001935,
+     "p50": 0.17862222976001935,
+     "p95": null,
+     "min": 0.17862222976001935,
+     "max": 0.17862222976001935,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 2.8972145496448025,
+     "p50": 2.8972145496448025,
+     "p95": null,
+     "min": 2.8972145496448025,
+     "max": 2.8972145496448025,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r32-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r32-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 180.24747276745416,
+     "run_tokens_per_s": 80.92761536429103,
+     "ttft_s": 14.270828982796807,
+     "tpot_s": 0.17862222976001935,
+     "longest_gap_s": 2.8972145496448025,
+     "requests_in_flight": 4,
+     "batch_size": 8,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.054881629333333334
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 117.10498745255293,
+     "p50": 117.10498745255293,
+     "p95": null,
+     "min": 117.10498745255293,
+     "max": 117.10498745255293,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 36.61502925776807,
+     "p50": 36.61502925776807,
+     "p95": null,
+     "min": 36.61502925776807,
+     "max": 36.61502925776807,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 39.31869351203842,
+     "p50": 39.31869351203842,
+     "p95": null,
+     "min": 39.31869351203842,
+     "max": 39.31869351203842,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.27325907031043695,
+     "p50": 0.27325907031043695,
+     "p95": null,
+     "min": 0.27325907031043695,
+     "max": 0.27325907031043695,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.27336476677123045,
+     "p50": 0.27336476677123045,
+     "p95": null,
+     "min": 0.27336476677123045,
+     "max": 0.27336476677123045,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch32-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch32-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 117.10498745255293,
+     "run_tokens_per_s": 36.61502925776807,
+     "ttft_s": 39.31869351203842,
+     "tpot_s": 0.27325907031043695,
+     "longest_gap_s": 0.27336476677123045,
+     "requests_in_flight": 1,
+     "batch_size": 32,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.05837073066666667
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 746.5203287750121,
+     "p50": 746.5203287750121,
+     "p95": null,
+     "min": 746.5203287750121,
+     "max": 746.5203287750121,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 244.2308162345384,
+     "p50": 244.2308162345384,
+     "p95": null,
+     "min": 244.2308162345384,
+     "max": 244.2308162345384,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 5.7731389780096,
+     "p50": 5.7731389780096,
+     "p95": null,
+     "min": 5.7731389780096,
+     "max": 5.7731389780096,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04286554400000034,
+     "p50": 0.04286554400000034,
+     "p95": null,
+     "min": 0.04286554400000034,
+     "max": 0.04286554400000034,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.043195845440001435,
+     "p50": 0.043195845440001435,
+     "p95": null,
+     "min": 0.043195845440001435,
+     "max": 0.043195845440001435,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r32-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r32-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 746.5203287750121,
+     "run_tokens_per_s": 244.2308162345384,
+     "ttft_s": 5.7731389780096,
+     "tpot_s": 0.04286554400000034,
+     "longest_gap_s": 0.043195845440001435,
+     "requests_in_flight": 1,
+     "batch_size": 8,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.17756177333333334
+    }
+   ]
+  },
+  {
+   "series": "share_8b",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 326.31670053567467,
+     "p50": 326.31670053567467,
+     "p95": null,
+     "min": 326.31670053567467,
+     "max": 326.31670053567467,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 101.26111054550228,
+     "p50": 101.26111054550228,
+     "p95": null,
+     "min": 101.26111054550228,
+     "max": 101.26111054550228,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 28.413444315673626,
+     "p50": 28.413444315673626,
+     "p95": null,
+     "min": 28.413444315673626,
+     "max": 28.413444315673626,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19797625984003195,
+     "p50": 0.19797625984003195,
+     "p95": null,
+     "min": 0.19797625984003195,
+     "max": 0.19797625984003195,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 2.9209540674048142,
+     "p50": 2.9209540674048142,
+     "p95": null,
+     "min": 2.9209540674048142,
+     "max": 2.9209540674048142,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b/share-r64-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r64-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 326.31670053567467,
+     "run_tokens_per_s": 101.26111054550228,
+     "ttft_s": 28.413444315673626,
+     "tpot_s": 0.19797625984003195,
+     "longest_gap_s": 2.9209540674048142,
+     "requests_in_flight": 4,
+     "batch_size": 16,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.068868104
+    }
+   ]
+  },
+  {
+   "series": "share_8b_batch",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 150.05927084895083,
+     "p50": 150.05927084895083,
+     "p95": null,
+     "min": 150.05927084895083,
+     "max": 150.05927084895083,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 39.31454782546548,
+     "p50": 39.31454782546548,
+     "p95": null,
+     "min": 39.31454782546548,
+     "max": 39.31454782546548,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 78.51736702407683,
+     "p50": 78.51736702407683,
+     "p95": null,
+     "min": 78.51736702407683,
+     "max": 78.51736702407683,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.426498140620863,
+     "p50": 0.426498140620863,
+     "p95": null,
+     "min": 0.426498140620863,
+     "max": 0.426498140620863,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.42670953354245,
+     "p50": 0.42670953354245,
+     "p95": null,
+     "min": 0.42670953354245,
+     "max": 0.42670953354245,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch64-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch64-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 150.05927084895083,
+     "run_tokens_per_s": 39.31454782546548,
+     "ttft_s": 78.51736702407683,
+     "tpot_s": 0.426498140620863,
+     "longest_gap_s": 0.42670953354245,
+     "requests_in_flight": 1,
+     "batch_size": 64,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.07584699733333333
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1377.3096078990086,
+     "p50": 1377.3096078990086,
+     "p95": null,
+     "min": 1377.3096078990086,
+     "max": 1377.3096078990086,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 286.497693194976,
+     "p50": 286.497693194976,
+     "p95": null,
+     "min": 286.497693194976,
+     "max": 286.497693194976,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 11.5462729560192,
+     "p50": 11.5462729560192,
+     "p95": null,
+     "min": 11.5462729560192,
+     "max": 11.5462729560192,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04646740256000073,
+     "p50": 0.04646740256000073,
+     "p95": null,
+     "min": 0.04646740256000073,
+     "max": 0.04646740256000073,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.047128005440001175,
+     "p50": 0.047128005440001175,
+     "p95": null,
+     "min": 0.047128005440001175,
+     "max": 0.047128005440001175,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r64-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r64-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1377.3096078990086,
+     "run_tokens_per_s": 286.497693194976,
+     "ttft_s": 11.5462729560192,
+     "tpot_s": 0.04646740256000073,
+     "longest_gap_s": 0.047128005440001175,
+     "requests_in_flight": 1,
+     "batch_size": 16,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.19154551733333333
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 52,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1152.5664232008812,
+     "p50": 1152.5664232008812,
+     "p95": null,
+     "min": 1152.5664232008812,
+     "max": 1152.5664232008812,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 275.49518711380256,
+     "p50": 275.49518711380256,
+     "p95": null,
+     "min": 275.49518711380256,
+     "max": 275.49518711380256,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.3813477142656,
+     "p50": 9.3813477142656,
+     "p95": null,
+     "min": 9.3813477142656,
+     "max": 9.3813477142656,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04511670560000072,
+     "p50": 0.04511670560000072,
+     "p95": null,
+     "min": 0.04511670560000072,
+     "max": 0.04511670560000072,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04565344544000105,
+     "p50": 0.04565344544000105,
+     "p95": null,
+     "min": 0.04565344544000105,
+     "max": 0.04565344544000105,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1152.5664232008812,
+     "run_tokens_per_s": 275.49518711380256,
+     "ttft_s": 9.3813477142656,
+     "tpot_s": 0.04511670560000072,
+     "longest_gap_s": 0.04565344544000105,
+     "requests_in_flight": 1,
+     "batch_size": 13,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.18630161333333334
+    }
+   ]
+  },
+  {
+   "series": "copies_8b",
+   "x": {
+    "concurrent_requests": 128,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1417.194797523253,
+     "p50": 1417.194797523253,
+     "p95": null,
+     "min": 1417.194797523253,
+     "max": 1417.194797523253,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 288.1587445386799,
+     "p50": 288.1587445386799,
+     "p95": null,
+     "min": 288.1587445386799,
+     "max": 288.1587445386799,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 23.0925409120384,
+     "p50": 23.0925409120384,
+     "p95": null,
+     "min": 23.0925409120384,
+     "max": 23.0925409120384,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.09031927031040332,
+     "p50": 0.09031927031040332,
+     "p95": null,
+     "min": 0.09031927031040332,
+     "max": 0.09031927031040332,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.09042496677120226,
+     "p50": 0.09042496677120226,
+     "p95": null,
+     "min": 0.09042496677120226,
+     "max": 0.09042496677120226,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1417.194797523253,
+     "run_tokens_per_s": 288.1587445386799,
+     "ttft_s": 23.0925409120384,
+     "tpot_s": 0.09031927031040332,
+     "longest_gap_s": 0.09042496677120226,
+     "requests_in_flight": 1,
+     "batch_size": 32,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.21951317866666667
+    }
+   ]
+  },
+  {
+   "series": "share_8b_mixed",
+   "x": {
+    "concurrent_requests": 36,
+    "batch_size": 3,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 216.4101636987128,
+     "p50": 216.4101636987128,
+     "p95": null,
+     "min": 216.4101636987128,
+     "max": 216.4101636987128,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 113.65509072112454,
+     "p50": 113.65509072112454,
+     "p95": null,
+     "min": 113.65509072112454,
+     "max": 113.65509072112454,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.930777758016015,
+     "p50": 9.930777758016015,
+     "p95": null,
+     "min": 9.930777758016015,
+     "max": 9.930777758016015,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16654037888001352,
+     "p50": 0.16654037888001352,
+     "p95": null,
+     "min": 0.16654037888001352,
+     "max": 0.16654037888001352,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 4.340016863347204,
+     "p50": 4.340016863347204,
+     "p95": null,
+     "min": 4.340016863347204,
+     "max": 4.340016863347204,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 216.4101636987128,
+     "run_tokens_per_s": 113.65509072112454,
+     "ttft_s": 9.930777758016015,
+     "tpot_s": 0.16654037888001352,
+     "longest_gap_s": 4.340016863347204,
+     "requests_in_flight": 12,
+     "batch_size": 3,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.056627229333333334
+    }
+   ]
+  },
+  {
+   "series": "share_8b_mixed",
+   "x": {
+    "concurrent_requests": 112,
+    "batch_size": 7,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 635.7822450319566,
+     "p50": 635.7822450319566,
+     "p95": null,
+     "min": 635.7822450319566,
+     "max": 635.7822450319566,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 185.2712858516562,
+     "p50": 185.2712858516562,
+     "p95": null,
+     "min": 185.2712858516562,
+     "max": 185.2712858516562,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 28.017243483942572,
+     "p50": 28.017243483942572,
+     "p95": null,
+     "min": 28.017243483942572,
+     "max": 28.017243483942572,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17622963471189113,
+     "p50": 0.17622963471189113,
+     "p95": null,
+     "min": 0.17622963471189113,
+     "max": 0.17622963471189113,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 15.165072016755243,
+     "p50": 15.165072016755243,
+     "p95": null,
+     "min": 15.165072016755243,
+     "max": 15.165072016755243,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 635.7822450319566,
+     "run_tokens_per_s": 185.2712858516562,
+     "ttft_s": 28.017243483942572,
+     "tpot_s": 0.17622963471189113,
+     "longest_gap_s": 15.165072016755243,
+     "requests_in_flight": 16,
+     "batch_size": 7,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.08983556
+    }
+   ]
+  },
+  {
+   "series": "share_8b_check",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 78.35970628301472,
+     "p50": 78.35970628301472,
+     "p95": null,
+     "min": 78.35970628301472,
+     "max": 78.35970628301472,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 31.60572273569967,
+     "p50": 31.60572273569967,
+     "p95": null,
+     "min": 31.60572273569967,
+     "max": 31.60572273569967,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 19.837492492288312,
+     "p50": 19.837492492288312,
+     "p95": null,
+     "min": 19.837492492288312,
+     "max": 19.837492492288312,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.20418657443931953,
+     "p50": 0.20418657443931953,
+     "p95": null,
+     "min": 0.20418657443931953,
+     "max": 0.20418657443931953,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.20484717731994806,
+     "p50": 0.20484717731994806,
+     "p95": null,
+     "min": 0.20484717731994806,
+     "max": 0.20484717731994806,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_check/share-check16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_check/share-check16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 78.35970628301472,
+     "run_tokens_per_s": 31.60572273569967,
+     "ttft_s": 19.837492492288312,
+     "tpot_s": 0.20418657443931953,
+     "longest_gap_s": 0.20484717731994806,
+     "requests_in_flight": 1,
+     "batch_size": 16,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.055924053333333335
+    }
+   ]
+  },
+  {
+   "series": "copies_8b_check",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1213.8644309091057,
+     "p50": 1213.8644309091057,
+     "p95": null,
+     "min": 1213.8644309091057,
+     "max": 1213.8644309091057,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 276.61835130907986,
+     "p50": 276.61835130907986,
+     "p95": null,
+     "min": 276.61835130907986,
+     "max": 276.61835130907986,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 11.664423692288102,
+     "p50": 11.664423692288102,
+     "p95": null,
+     "min": 11.664423692288102,
+     "max": 11.664423692288102,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.0527241744385476,
+     "p50": 0.0527241744385476,
+     "p95": null,
+     "min": 0.0527241744385476,
+     "max": 0.0527241744385476,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.05338477731856983,
+     "p50": 0.05338477731856983,
+     "p95": null,
+     "min": 0.05338477731856983,
+     "max": 0.05338477731856983,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b_check/check-r64-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b_check/check-r64-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1213.8644309091057,
+     "run_tokens_per_s": 276.61835130907986,
+     "ttft_s": 11.664423692288102,
+     "tpot_s": 0.0527241744385476,
+     "longest_gap_s": 0.05338477731856983,
+     "requests_in_flight": 1,
+     "batch_size": 16,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.19538466133333332
+    }
+   ]
+  },
+  {
+   "series": "best_share_8b",
+   "x": {
+    "limit_level": "Interactive",
+    "output_tokens": 65,
+    "measure": "with prompts"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 216.4101636987128,
+     "p50": 216.4101636987128,
+     "p95": null,
+     "min": 216.4101636987128,
+     "max": 216.4101636987128,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 113.65509072112454,
+     "p50": 113.65509072112454,
+     "p95": null,
+     "min": 113.65509072112454,
+     "max": 113.65509072112454,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.930777758016015,
+     "p50": 9.930777758016015,
+     "p95": null,
+     "min": 9.930777758016015,
+     "max": 9.930777758016015,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16654037888001352,
+     "p50": 0.16654037888001352,
+     "p95": null,
+     "min": 0.16654037888001352,
+     "max": 0.16654037888001352,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 4.340016863347204,
+     "p50": 4.340016863347204,
+     "p95": null,
+     "min": 4.340016863347204,
+     "max": 4.340016863347204,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 216.4101636987128,
+     "run_tokens_per_s": 113.65509072112454,
+     "ttft_s": 9.930777758016015,
+     "tpot_s": 0.16654037888001352,
+     "longest_gap_s": 4.340016863347204,
+     "requests_in_flight": 12,
+     "batch_size": 3,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.056627229333333334
+    }
+   ]
+  },
+  {
+   "series": "best_copies_8b",
+   "x": {
+    "limit_level": "Interactive",
+    "output_tokens": 65,
+    "measure": "with prompts"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1152.5664232008812,
+     "p50": 1152.5664232008812,
+     "p95": null,
+     "min": 1152.5664232008812,
+     "max": 1152.5664232008812,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 275.49518711380256,
+     "p50": 275.49518711380256,
+     "p95": null,
+     "min": 275.49518711380256,
+     "max": 275.49518711380256,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.3813477142656,
+     "p50": 9.3813477142656,
+     "p95": null,
+     "min": 9.3813477142656,
+     "max": 9.3813477142656,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04511670560000072,
+     "p50": 0.04511670560000072,
+     "p95": null,
+     "min": 0.04511670560000072,
+     "max": 0.04511670560000072,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04565344544000105,
+     "p50": 0.04565344544000105,
+     "p95": null,
+     "min": 0.04565344544000105,
+     "max": 0.04565344544000105,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1152.5664232008812,
+     "run_tokens_per_s": 275.49518711380256,
+     "ttft_s": 9.3813477142656,
+     "tpot_s": 0.04511670560000072,
+     "longest_gap_s": 0.04565344544000105,
+     "requests_in_flight": 1,
+     "batch_size": 13,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.18630161333333334
+    }
+   ]
+  },
+  {
+   "series": "best_share_8b",
+   "x": {
+    "limit_level": "Interactive",
+    "output_tokens": 65,
+    "measure": "prompts excluded"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 216.4101636987128,
+     "p50": 216.4101636987128,
+     "p95": null,
+     "min": 216.4101636987128,
+     "max": 216.4101636987128,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 113.65509072112454,
+     "p50": 113.65509072112454,
+     "p95": null,
+     "min": 113.65509072112454,
+     "max": 113.65509072112454,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.930777758016015,
+     "p50": 9.930777758016015,
+     "p95": null,
+     "min": 9.930777758016015,
+     "max": 9.930777758016015,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16654037888001352,
+     "p50": 0.16654037888001352,
+     "p95": null,
+     "min": 0.16654037888001352,
+     "max": 0.16654037888001352,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 4.340016863347204,
+     "p50": 4.340016863347204,
+     "p95": null,
+     "min": 4.340016863347204,
+     "max": 4.340016863347204,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 216.4101636987128,
+     "run_tokens_per_s": 113.65509072112454,
+     "ttft_s": 9.930777758016015,
+     "tpot_s": 0.16654037888001352,
+     "longest_gap_s": 4.340016863347204,
+     "requests_in_flight": 12,
+     "batch_size": 3,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.056627229333333334
+    }
+   ]
+  },
+  {
+   "series": "best_copies_8b",
+   "x": {
+    "limit_level": "Interactive",
+    "output_tokens": 65,
+    "measure": "prompts excluded"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1152.5664232008812,
+     "p50": 1152.5664232008812,
+     "p95": null,
+     "min": 1152.5664232008812,
+     "max": 1152.5664232008812,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 275.49518711380256,
+     "p50": 275.49518711380256,
+     "p95": null,
+     "min": 275.49518711380256,
+     "max": 275.49518711380256,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 9.3813477142656,
+     "p50": 9.3813477142656,
+     "p95": null,
+     "min": 9.3813477142656,
+     "max": 9.3813477142656,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04511670560000072,
+     "p50": 0.04511670560000072,
+     "p95": null,
+     "min": 0.04511670560000072,
+     "max": 0.04511670560000072,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04565344544000105,
+     "p50": 0.04565344544000105,
+     "p95": null,
+     "min": 0.04565344544000105,
+     "max": 0.04565344544000105,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1152.5664232008812,
+     "run_tokens_per_s": 275.49518711380256,
+     "ttft_s": 9.3813477142656,
+     "tpot_s": 0.04511670560000072,
+     "longest_gap_s": 0.04565344544000105,
+     "requests_in_flight": 1,
+     "batch_size": 13,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.18630161333333334
+    }
+   ]
+  },
+  {
+   "series": "best_share_8b",
+   "x": {
+    "limit_level": "Tolerable",
+    "output_tokens": 65,
+    "measure": "with prompts"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 635.7822450319566,
+     "p50": 635.7822450319566,
+     "p95": null,
+     "min": 635.7822450319566,
+     "max": 635.7822450319566,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 185.2712858516562,
+     "p50": 185.2712858516562,
+     "p95": null,
+     "min": 185.2712858516562,
+     "max": 185.2712858516562,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 28.017243483942572,
+     "p50": 28.017243483942572,
+     "p95": null,
+     "min": 28.017243483942572,
+     "max": 28.017243483942572,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17622963471189113,
+     "p50": 0.17622963471189113,
+     "p95": null,
+     "min": 0.17622963471189113,
+     "max": 0.17622963471189113,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 15.165072016755243,
+     "p50": 15.165072016755243,
+     "p95": null,
+     "min": 15.165072016755243,
+     "max": 15.165072016755243,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 635.7822450319566,
+     "run_tokens_per_s": 185.2712858516562,
+     "ttft_s": 28.017243483942572,
+     "tpot_s": 0.17622963471189113,
+     "longest_gap_s": 15.165072016755243,
+     "requests_in_flight": 16,
+     "batch_size": 7,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.08983556
+    }
+   ]
+  },
+  {
+   "series": "best_copies_8b",
+   "x": {
+    "limit_level": "Tolerable",
+    "output_tokens": 65,
+    "measure": "with prompts"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1417.194797523253,
+     "p50": 1417.194797523253,
+     "p95": null,
+     "min": 1417.194797523253,
+     "max": 1417.194797523253,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 288.1587445386799,
+     "p50": 288.1587445386799,
+     "p95": null,
+     "min": 288.1587445386799,
+     "max": 288.1587445386799,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 23.0925409120384,
+     "p50": 23.0925409120384,
+     "p95": null,
+     "min": 23.0925409120384,
+     "max": 23.0925409120384,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.09031927031040332,
+     "p50": 0.09031927031040332,
+     "p95": null,
+     "min": 0.09031927031040332,
+     "max": 0.09031927031040332,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.09042496677120226,
+     "p50": 0.09042496677120226,
+     "p95": null,
+     "min": 0.09042496677120226,
+     "max": 0.09042496677120226,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1417.194797523253,
+     "run_tokens_per_s": 288.1587445386799,
+     "ttft_s": 23.0925409120384,
+     "tpot_s": 0.09031927031040332,
+     "longest_gap_s": 0.09042496677120226,
+     "requests_in_flight": 1,
+     "batch_size": 32,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.21951317866666667
+    }
+   ]
+  },
+  {
+   "series": "best_share_8b",
+   "x": {
+    "limit_level": "Tolerable",
+    "output_tokens": 65,
+    "measure": "prompts excluded"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 635.7822450319566,
+     "p50": 635.7822450319566,
+     "p95": null,
+     "min": 635.7822450319566,
+     "max": 635.7822450319566,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 185.2712858516562,
+     "p50": 185.2712858516562,
+     "p95": null,
+     "min": 185.2712858516562,
+     "max": 185.2712858516562,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 28.017243483942572,
+     "p50": 28.017243483942572,
+     "p95": null,
+     "min": 28.017243483942572,
+     "max": 28.017243483942572,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.17622963471189113,
+     "p50": 0.17622963471189113,
+     "p95": null,
+     "min": 0.17622963471189113,
+     "max": 0.17622963471189113,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 15.165072016755243,
+     "p50": 15.165072016755243,
+     "p95": null,
+     "min": 15.165072016755243,
+     "max": 15.165072016755243,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 635.7822450319566,
+     "run_tokens_per_s": 185.2712858516562,
+     "ttft_s": 28.017243483942572,
+     "tpot_s": 0.17622963471189113,
+     "longest_gap_s": 15.165072016755243,
+     "requests_in_flight": 16,
+     "batch_size": 7,
+     "devices_apart": 1,
+     "output_tokens": 65,
+     "peak_memory_share": 0.08983556
+    }
+   ]
+  },
+  {
+   "series": "best_copies_8b",
+   "x": {
+    "limit_level": "Tolerable",
+    "output_tokens": 65,
+    "measure": "prompts excluded"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "tokens_per_s": {
+     "mean": 1417.194797523253,
+     "p50": 1417.194797523253,
+     "p95": null,
+     "min": 1417.194797523253,
+     "max": 1417.194797523253,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 288.1587445386799,
+     "p50": 288.1587445386799,
+     "p95": null,
+     "min": 288.1587445386799,
+     "max": 288.1587445386799,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 23.0925409120384,
+     "p50": 23.0925409120384,
+     "p95": null,
+     "min": 23.0925409120384,
+     "max": 23.0925409120384,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.09031927031040332,
+     "p50": 0.09031927031040332,
+     "p95": null,
+     "min": 0.09031927031040332,
+     "max": 0.09031927031040332,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.09042496677120226,
+     "p50": 0.09042496677120226,
+     "p95": null,
+     "min": 0.09042496677120226,
+     "max": 0.09042496677120226,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
+     "weight_bytes": 3925868544,
+     "tokens_per_s": 1417.194797523253,
+     "run_tokens_per_s": 288.1587445386799,
+     "ttft_s": 23.0925409120384,
+     "tpot_s": 0.09031927031040332,
+     "longest_gap_s": 0.09042496677120226,
+     "requests_in_flight": 1,
+     "batch_size": 32,
+     "devices_apart": 4,
+     "output_tokens": 65,
+     "peak_memory_share": 0.21951317866666667
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 1.3449785472512001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 0.1616946624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 6.184496044317169,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 5.558653728749938,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 1.3449785472512001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 0.1616946624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 6.184496044317169,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 5.558653728749938,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 0.7216467472512,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 0.0397132624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 25.180504938823663,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 1,
+    "output_tokens": 65
+   },
+   "value": 19.918258629657288,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 1.9060686727296001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 0.1616946624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 24.737984177268675,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 21.21657642967381,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 5.019854189004801,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 0.16894259328,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 23.676681660559865,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 16.42207467469332,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 0.7216467472512,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 0.0397132624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 100.72201975529465,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 4,
+    "output_tokens": 65
+   },
+   "value": 79.67303451862915,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 3.6724630027392,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 0.16411063936,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 48.74760119879165,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 36.68267868261248,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 9.919688378009601,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 0.17860650111999998,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 44.791202726854024,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 24.355013673742693,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 1.4432884945024,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 0.04016283936,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 199.1891043432443,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 8,
+    "output_tokens": 65
+   },
+   "value": 129.5532324512907,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 7.205251662758402,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 0.16894259328,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 94.70672664223946,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 57.72087331862998,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 19.719356756019202,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 0.1979343168,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 80.83489643772575,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 32.11083264350206,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 2.8865719890048,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 0.04106199328,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 389.65473231892753,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 16,
+    "output_tokens": 65
+   },
+   "value": 188.5866171243255,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 14.270828982796802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 0.17860650111999998,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 179.1648109074161,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 80.92761536429404,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 39.3186935120384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 0.2732573925888,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 117.10570644342592,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 36.61502925776898,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 5.7731389780096,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 0.04286030112,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 746.611646763904,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 32,
+    "output_tokens": 65
+   },
+   "value": 244.23081623453908,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 28.4134443156736,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 0.1979343168,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 323.339585750903,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 101.26111054550617,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 78.5173670240768,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 0.4264947851776,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 150.06045143869525,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_batch",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 39.314547825466335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 11.5462729560192,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 0.0464569168,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 1377.6204795407346,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 64,
+    "output_tokens": 65
+   },
+   "value": 286.49769319497693,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 52,
+    "output_tokens": 65
+   },
+   "value": 9.3813477142656,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 52,
+    "output_tokens": 65
+   },
+   "value": 0.045108185919999995,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 52,
+    "output_tokens": 65
+   },
+   "value": 1152.7841108978032,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 52,
+    "output_tokens": 65
+   },
+   "value": 275.4951871138036,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 128,
+    "output_tokens": 65
+   },
+   "value": 23.0925409120384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 128,
+    "output_tokens": 65
+   },
+   "value": 0.09031759258880001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 128,
+    "output_tokens": 65
+   },
+   "value": 1417.2211230514226,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "copies_8b",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 128,
+    "output_tokens": 65
+   },
+   "value": 288.1587445386821,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 36,
+    "batch_size": 3,
+    "output_tokens": 65
+   },
+   "value": 9.930777758016012,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 36,
+    "batch_size": 3,
+    "output_tokens": 65
+   },
+   "value": 0.16652661632,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 36,
+    "batch_size": 3,
+    "output_tokens": 65
+   },
+   "value": 216.18165789678852,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 36,
+    "batch_size": 3,
+    "output_tokens": 65
+   },
+   "value": 113.65509072112914,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "ttft_s",
+   "x": {
+    "concurrent_requests": 112,
+    "batch_size": 7,
+    "output_tokens": 65
+   },
+   "value": 28.0172434839424,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "tpot_s",
+   "x": {
+    "concurrent_requests": 112,
+    "batch_size": 7,
+    "output_tokens": 65
+   },
+   "value": 0.17619052415999997,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "tokens_per_s",
+   "x": {
+    "concurrent_requests": 112,
+    "batch_size": 7,
+    "output_tokens": 65
+   },
+   "value": 635.675502607007,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_8b_mixed",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "concurrent_requests": 112,
+    "batch_size": 7,
+    "output_tokens": 65
+   },
+   "value": 185.2712858516625,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}
