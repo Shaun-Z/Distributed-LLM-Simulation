@@ -295,7 +295,7 @@
    "x_scale": "linear",
    "y_scale": "log",
    "id": "token-time-lan",
-   "title": "Time per token: the same groups across regions and on one local network",
+   "title": "Time per token: groups with a desktop across regions and on one local network",
    "reading": "Lower is better.",
    "kind": "line",
    "metric": "tpot_s",

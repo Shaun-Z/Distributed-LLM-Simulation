@@ -86,14 +86,16 @@
    "label": "4 small share, batch each",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The 4 device pipeline keeps as many batches in flight as there are devices, each the size one device would take on its own."
+   "definition": "The 4 device pipeline keeps as many batches in flight as there are devices, each the size one device would take on its own.",
+   "like": "pipeline_4"
   },
   {
    "key": "share_gpu_match",
    "label": "2 desktops share, batch each",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The 2 desktop pipeline keeps two batches in flight, each the size one desktop would take on its own."
+   "definition": "The 2 desktop pipeline keeps two batches in flight, each the size one desktop would take on its own.",
+   "like": "gpu_2"
   },
   {
    "key": "copies_gpu_stream",
@@ -121,7 +123,8 @@
    "label": "4 small share, mixed",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The 4 device pipeline keeps several batches in flight together."
+   "definition": "The 4 device pipeline keeps several batches in flight together.",
+   "like": "pipeline_4"
   },
   {
    "key": "copies_small",
@@ -149,7 +152,8 @@
    "label": "2 desktops share, mixed",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The 2 desktop pipeline keeps several batches in flight together."
+   "definition": "The 2 desktop pipeline keeps several batches in flight together.",
+   "like": "gpu_2"
   },
   {
    "key": "copies_gpu",
@@ -172,21 +176,24 @@
    "role": "candidate",
    "baseline_id": null,
    "definition": "Best tested load of the shared 2 desktop pipeline.",
-   "like": "gpu_2"
+   "like": "gpu_2",
+   "compare_with": "best_copies_gpu"
   },
   {
    "key": "best_copies_small",
    "label": "4 small, each alone",
    "role": "baseline",
    "baseline_id": "B1-copies",
-   "definition": "Best tested load of four devices working alone."
+   "definition": "Best tested load of four devices working alone.",
+   "like": "copies_small"
   },
   {
    "key": "best_copies_gpu",
    "label": "2 desktops, each alone",
    "role": "baseline",
    "baseline_id": "B1-copies",
-   "definition": "Best tested load of two desktops working alone."
+   "definition": "Best tested load of two desktops working alone.",
+   "like": "copies_gpu"
   },
   {
    "key": "best_one_desktop",
@@ -345,7 +352,7 @@
    "y_scale": "linear",
    "id": "best",
    "title": "Highest total speed within the limits, 65 output tokens",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "limit_level"
@@ -367,7 +374,7 @@
    "y_scale": "linear",
    "id": "best-length",
    "title": "Highest total speed by answer length, tolerable limits",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"
@@ -389,7 +396,7 @@
    "y_scale": "linear",
    "id": "best-length-interactive",
    "title": "Highest total speed by answer length, interactive limits",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"
@@ -410,7 +417,7 @@
    "x_scale": "category",
    "y_scale": "linear",
    "id": "best-stall",
-   "title": "Longest stall between tokens at those best loads",
+   "title": "Longest wait between tokens at the best loads, 65 output tokens",
    "reading": "Lower is better. A request can stall while other prompts are processed.",
    "kind": "line",
    "metric": "longest_gap_s",
@@ -433,7 +440,7 @@
    "y_scale": "linear",
    "id": "best-steady",
    "title": "Highest speed while all requests are being answered (prompts excluded)",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "tokens_per_s",
    "x": "limit_level"

@@ -556,7 +556,7 @@ NET_METRIC_INFO = [
     if metric["key"] != "decode_tokens_per_s"
 ]
 
-BEST_READING = "Higher is better. Zero means no tested load is within both limits."
+BEST_READING = "Higher is better. None means no tested load is within both limits."
 
 VARIABLES = {
     "output_tokens": ("Output tokens per request", "token", "Length of each answer."),
@@ -712,6 +712,13 @@ SAME_DEVICES = {
     "avg_small": "pipeline_4",
     "avg_gpu": "gpu_2",
     "best_one_desktop": "single_gpu_hybrid",
+    **dict.fromkeys(
+        ("share_small_match", "share_small_mixed", "share_8b", "share_8b_mixed", "best_share_8b"),
+        "pipeline_4",
+    ),
+    **dict.fromkeys(("share_gpu_match", "share_gpu_mixed"), "gpu_2"),
+    **dict.fromkeys(("copies_8b", "best_copies_small", "best_copies_8b"), "copies_small"),
+    "best_copies_gpu": "copies_gpu",
     "best_share_small": "pipeline_4",
     "net_small": "pipeline_4",
     "best_share_gpu": "gpu_2",
@@ -720,11 +727,20 @@ SAME_DEVICES = {
 }
 
 
+# A series whose headline comparison is not the study's primary baseline: two shared desktops
+# are held against two desktops working alone.
+COMPARE_WITH = {"best_share_gpu": "best_copies_gpu"}
+
+
 def series_entry(key):
     entry = dict(
         zip(("key", "label", "role", "baseline_id", "definition"), (key, *SERIES[key]), strict=True)
     )
-    return {**entry, "like": SAME_DEVICES[key]} if key in SAME_DEVICES else entry
+    if key in SAME_DEVICES:
+        entry["like"] = SAME_DEVICES[key]
+    if key in COMPARE_WITH:
+        entry["compare_with"] = COMPARE_WITH[key]
+    return entry
 
 
 def variable_entry(key):
@@ -845,7 +861,7 @@ def q1_latency():
             ),
             line(
                 "token-time-lan",
-                "Time per token: the same groups across regions and on one local network",
+                "Time per token: small devices across regions and on one local network",
                 TOKEN_LIMITS,
                 "tpot_s",
                 x,
@@ -1116,7 +1132,7 @@ def q1_desktop_groups():
             ),
             line(
                 "token-time-lan",
-                "Time per token: the same groups across regions and on one local network",
+                "Time per token: groups with a desktop across regions and on one local network",
                 TOKEN_LIMITS,
                 "tpot_s",
                 x,
@@ -1484,7 +1500,7 @@ def q4_batching():
         ),
         line(
             "best-stall",
-            "Longest stall between tokens at those best loads",
+            "Longest wait between tokens at the best loads, 65 output tokens",
             "Lower is better. A request can stall while other prompts are processed.",
             "longest_gap_s",
             "limit_level",
@@ -1741,10 +1757,15 @@ def alone():
 
 def net_charts(x, shown, where=None, suffix="", **extra):
     where = where or {}
+    by = {
+        "outage_s": "by length of a disconnection",
+        "between_s": "by time between disconnections",
+        "condition": "by kind of swing",
+    }[x]
     return [
         line(
             f"{cid}{suffix}",
-            title,
+            f"{title}, {by}",
             reading,
             metric,
             x,
@@ -1997,6 +2018,7 @@ def index(available, status):
     ]
     charts = {
         "Q1": [
+            ("q1-latency", "token-time-by-count"),
             ("q1-latency", "token-time"),
             ("q1-latency", "first-token"),
             ("q1-memory-bandwidth", "token-time"),
@@ -2004,7 +2026,6 @@ def index(available, status):
             ("q1-uplink", "first-token"),
             ("q1-mixed", "token-time"),
             ("q1-desktop-groups", "token-time"),
-            ("q1-latency", "token-time-by-count"),
             ("q1-latency", "first-token-by-count"),
             ("q1-latency", "token-time-lan"),
             ("q1-desktop-groups", "token-time-lan"),
@@ -2030,8 +2051,8 @@ def index(available, status):
             ("q1-desktop-groups", "token-breakdown"),
         ],
         "Q4": [
-            ("q4-batching", "best"),
             ("q4-batching", "best-length"),
+            ("q4-batching", "best"),
             ("q4-batching", "best-length-interactive"),
             ("q4-batching", "best-stall"),
             ("q4-batching", "best-steady"),
@@ -2061,18 +2082,13 @@ def index(available, status):
             ),
         ],
     }
-    # The one or two charts per question that carry the answer; the rest start folded.
+    # The one chart per question that carries the answer; the rest start folded.
     main = {
-        ("Q1", "q1-latency", "token-time"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
-        ("Q2", "q1-desktop-groups", "first-token"),
         ("Q3", "q1-latency", "token-breakdown"),
-        ("Q3", "q3-tensor-parallel", "token-time"),
-        ("Q4", "q4-batching", "best"),
         ("Q4", "q4-batching", "best-length"),
         ("Q5", "q5-disconnect", "within"),
-        ("Q5", "q5-disconnect", "within-interactive"),
     }
     result = {
         "schema_version": 1,

@@ -17,8 +17,13 @@
    "evidence": [
     {
      "study": "q1-latency",
-     "chart": "token-time",
+     "chart": "token-time-by-count",
      "main": true
+    },
+    {
+     "study": "q1-latency",
+     "chart": "token-time",
+     "main": false
     },
     {
      "study": "q1-latency",
@@ -49,11 +54,6 @@
      "study": "q1-desktop-groups",
      "chart": "token-time",
      "main": false
-    },
-    {
-     "study": "q1-latency",
-     "chart": "token-time-by-count",
-     "main": true
     },
     {
      "study": "q1-latency",
@@ -133,7 +133,7 @@
     {
      "study": "q1-desktop-groups",
      "chart": "first-token",
-     "main": true
+     "main": false
     },
     {
      "study": "q2-single-memory",
@@ -207,7 +207,7 @@
     {
      "study": "q3-tensor-parallel",
      "chart": "token-time",
-     "main": true
+     "main": false
     },
     {
      "study": "q3-tensor-parallel",
@@ -249,13 +249,13 @@
    "evidence": [
     {
      "study": "q4-batching",
-     "chart": "best",
+     "chart": "best-length",
      "main": true
     },
     {
      "study": "q4-batching",
-     "chart": "best-length",
-     "main": true
+     "chart": "best",
+     "main": false
     },
     {
      "study": "q4-batching",
@@ -397,7 +397,7 @@
     {
      "study": "q5-disconnect",
      "chart": "within-interactive",
-     "main": true
+     "main": false
     },
     {
      "study": "q5-disconnect",

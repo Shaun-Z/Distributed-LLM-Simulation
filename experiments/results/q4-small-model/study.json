@@ -93,7 +93,8 @@
    "label": "4 small share 8B, mixed",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The split 8B model with several batches in flight."
+   "definition": "The split 8B model with several batches in flight.",
+   "like": "pipeline_4"
   },
   {
    "key": "share_8b_check",
@@ -114,28 +115,32 @@
    "label": "4 small share 8B, batch each",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The 8B model is split over 4 devices, with 4 batches in flight of the size one device would take on its own."
+   "definition": "The 8B model is split over 4 devices, with 4 batches in flight of the size one device would take on its own.",
+   "like": "pipeline_4"
   },
   {
    "key": "copies_8b",
    "label": "4 \u00d7 1 small, own 8B each",
    "role": "baseline",
    "baseline_id": "B3-copies",
-   "definition": "Each of the 4 devices holds the whole 8B model and serves a quarter of the requests."
+   "definition": "Each of the 4 devices holds the whole 8B model and serves a quarter of the requests.",
+   "like": "copies_small"
   },
   {
    "key": "best_share_8b",
    "label": "4 small share one 8B",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "Best tested load of the split 8B model."
+   "definition": "Best tested load of the split 8B model.",
+   "like": "pipeline_4"
   },
   {
    "key": "best_copies_8b",
    "label": "4 \u00d7 own 8B each",
    "role": "baseline",
    "baseline_id": "B3-copies",
-   "definition": "Best tested load of four devices with their own copy."
+   "definition": "Best tested load of four devices with their own copy.",
+   "like": "copies_small"
   }
  ],
  "thresholds": [
@@ -282,7 +287,7 @@
    "y_scale": "linear",
    "id": "best",
    "title": "8B model: highest total speed within the limits",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "limit_level"
@@ -300,7 +305,7 @@
    "y_scale": "linear",
    "id": "best-steady",
    "title": "8B model: highest speed while all requests are being answered (prompts excluded)",
-   "reading": "Higher is better. Zero means no tested load is within both limits.",
+   "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "tokens_per_s",
    "x": "limit_level"
