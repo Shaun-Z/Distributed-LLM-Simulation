@@ -286,6 +286,53 @@ def part_a_supplement():
           exact, rel=1e-6)  # fmt: skip
 
 
+def part_a_totals():
+    print("\nA10. Speed with the prompts included, and splitting over unequal devices")
+    gpu = P.Dev(30e12, 400e9, 5e-6, 24e9)
+    for label, devs, loads in (
+        ("4 minis", [MINI] * 4, ((2, 4), (1, 9), (4, 1))),
+        ("2 gpu_desktops", [gpu] * 2, ((9, 4), (3, 4), (11, 3))),
+    ):
+        hops = [((0.03, 12.5e6),)] * len(devs)
+        worst = 0.0
+        for batch, groups in loads:
+            for out in (32, 65, 256):
+                r = P.batched_point(M70, devs, hops, prompt_length=256, decode_steps=out - 1,
+                                    batch=batch, groups=groups)  # fmt: skip
+                approx = P.total_tokens_per_s(batch, groups, r["ttft_last_s"], r["tpot_s"], out)
+                worst = max(worst, abs(approx / r["run_tokens_per_s"] - 1))
+        check(f"{label}: closed form of the total speed vs replay (max relative error)", worst,
+              0.0, abs_tol=0.015)  # fmt: skip
+    shared, alone = (9, 4, 29.6, 0.2), (15, 1, 18.6, 0.93)
+    check("advantage tends to the ratio of steady speeds",
+          P.sharing_advantage(shared, alone, 2, 10**9),
+          P.sharing_advantage(shared, alone, 2, math.inf), rel=1e-6)  # fmt: skip
+    rng, worst = random.Random(21), 0.0
+    for _ in range(2000):
+        stages, layers = rng.randint(2, 5), rng.randint(6, 40)
+        devs = [
+            P.Dev(10 ** rng.uniform(11, 14), 10 ** rng.uniform(10, 12), 10 ** rng.uniform(-6, -2))
+            for _ in range(stages)
+        ]
+        cuts = sorted(rng.sample(range(1, layers), stages - 1))
+        split = [b - a for a, b in itertools.pairwise([0, *cuts, layers])]
+        model = P.Model(layers, 4096, 32, 8, 14336, weight_bits=4.5)
+        batch = rng.choice((1, 4, 16, 64))
+        step = P.fused_step(model, devs, [((0.0, 1e15),)] * stages, seq=1, context=300,
+                            split=split, batch=batch)  # fmt: skip
+        copies = sum(1 / P.fused_step(model, [d], [], seq=1, context=300, batch=batch).total_s
+                     for d in devs)  # fmt: skip
+        worst = max(worst, 1 / max(step.stage_s) / copies)
+    check("unequal devices: split never above one copy each, 2000 random draws",
+          float(worst <= 1 + 1e-12), 1.0)  # fmt: skip
+    m8 = P.Model(32, 4096, 32, 8, 14336, weight_bits=4.5)
+    step = P.fused_step(m8, [gpu, MINI], [((2e-4, 12.5e6),)] * 2, seq=1, context=272, split=(31, 1))
+    split_tpot = P.closed_pipeline(step.stage_s, step.hop_s, 2)["tpot_s"]
+    slow_copy = P.fused_step(m8, [MINI], [], seq=1, context=272).total_s
+    check("unequal devices: a split can beat the slower copy's time per token",
+          float(split_tpot < slow_copy), 1.0)  # fmt: skip
+
+
 def part_a_instability():
     print("\nA9. Random delay, disconnections, and the workbench's label")
     gpu = P.Dev(30e12, 400e9, 5e-6)
@@ -862,6 +909,7 @@ def main():
     part_a_churn()
     part_a_batches()
     part_a_supplement()
+    part_a_totals()
     part_a_instability()
     if "--no-engine" not in sys.argv:
         part_b()

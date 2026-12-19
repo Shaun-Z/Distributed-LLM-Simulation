@@ -2,6 +2,8 @@ prompt 256 tokens, 32 decode steps, stage-level operators (fuse_stages),
 FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one
 request of b sequences; N batches are in flight (microbatches=N, batch=b).
 TTFT = slowest batch, from the replay. TPOT and token/s = steady state.
+Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory
+and the section on speed with the prompts included. No other number changed.
 Revision 2. Changed since the first version (commit b0ca05a): the rows for one
 device re-reading its overflow now respect its memory. The first version listed
 one gpu_desktop over PCIe at b=24 with 25.4 token/s (TTFT 29.2, TPOT 0.945); that
@@ -24,16 +26,19 @@ and the arithmetic limit on token/s that each device adds to a pipeline
   b=8  N=1: 64.5 / 0.546 / 14.6   N=2: 78.6 / 0.546 / 29.3   N=4: 107.1 / 0.546 / 58.6   N=8: 164.6 / 0.790 / 81.0   N=16: 279.7 / 1.580 / 81.0
   b=16 N=1: 128.9 / 0.623 / 25.7   N=2: 157.1 / 0.623 / 51.3   N=4: 213.8 / 0.623 / 102.7   N=8: 327.8 / 0.881 / 145.3   N=16: 555.9 / 1.762 / 145.3
   b=32 N=1: 257.7 / 1.127 / 28.4   N=2: 314.1 / 1.127 / 56.8   N=4: 427.5 / 1.127 / 113.6   N=8: 655.5 / 1.762 / 145.3   N=16: 1111.6 / 3.523 / 145.3
+  * does not fit in memory: the figure ignores memory, the engine cannot run it
 
 70b on gpu_desktop x2, 30 ms one way: TTFT_s / TPOT_s / token/s  (fill point N* at b=1: 3.3; KV fits for 100 sequences per device)
   b=1  N=1: 1.6 / 0.158 / 6.3   N=2: 2.2 / 0.158 / 12.7   N=4: 3.4 / 0.193 / 20.7   N=8: 6.0 / 0.386 / 20.7   N=16: 10.7 / 0.773 / 20.7
   b=2  N=1: 3.1 / 0.160 / 12.5   N=2: 4.3 / 0.160 / 25.1   N=4: 6.7 / 0.194 / 41.3   N=8: 11.6 / 0.388 / 41.3   N=16: 21.4 / 0.775 / 41.3
   b=4  N=1: 6.1 / 0.163 / 24.6   N=2: 8.4 / 0.163 / 49.1   N=4: 13.2 / 0.195 / 82.0   N=8: 22.8 / 0.390 / 82.0   N=16: 42.0 / 0.780 / 82.0
-  b=8  N=1: 12.1 / 0.169 / 47.3   N=2: 16.8 / 0.169 / 94.5   N=4: 26.3 / 0.198 / 162.0   N=8: 45.3 / 0.395 / 162.0   N=16: 83.3 / 0.790 / 162.0
-  b=16 N=1: 24.2 / 0.182 / 87.8   N=2: 33.6 / 0.182 / 175.6   N=4: 52.5 / 0.202 / 316.1   N=8: 90.3 / 0.405 / 316.1   N=16: 166.1 / 0.810 / 316.1
-  b=32 N=1: 48.4 / 0.249 / 128.6   N=2: 67.2 / 0.249 / 257.2   N=4: 104.9 / 0.294 / 435.9   N=8: 180.5 / 0.587 / 435.9   N=16: 332.1 / 1.174 / 435.9
+  b=8  N=1: 12.1 / 0.169 / 47.3   N=2: 16.8 / 0.169 / 94.5   N=4: 26.3 / 0.198 / 162.0   N=8: 45.3 / 0.395 / 162.0   N=16: 83.3 / 0.790 / 162.0*
+  b=16 N=1: 24.2 / 0.182 / 87.8   N=2: 33.6 / 0.182 / 175.6   N=4: 52.5 / 0.202 / 316.1   N=8: 90.3 / 0.405 / 316.1*   N=16: 166.1 / 0.810 / 316.1*
+  b=32 N=1: 48.4 / 0.249 / 128.6   N=2: 67.2 / 0.249 / 257.2   N=4: 104.9 / 0.294 / 435.9*   N=8: 180.5 / 0.587 / 435.9*   N=16: 332.1 / 1.174 / 435.9*
+  * does not fit in memory: the figure ignores memory, the engine cannot run it
 
-largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
+largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits;
+the time spent on prompts is NOT counted here, see the next section
   cluster, one-way latency: interactive (10 s, 0.2 s) | tolerable (30 s, 1 s)
   70b mini x4, 5 ms: none | b=2 N=4: 19.3 token/s (TTFT 27.0, TPOT 0.415)
   70b mini x4, 30 ms: none | b=2 N=4: 15.5 token/s (TTFT 27.1, TPOT 0.515)
@@ -53,6 +58,34 @@ largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
     largest batch that fits a gpu_desktop with 2 GB kept free: 15
   70b one gpu_desktop, prompt on the GPU, CPU runs 35 layers (per operator, memory checked): none | b=8 N=2: 16.4 token/s (TTFT 20.6, TPOT 0.976); never above the CPU's 16.6 token/s
   70b two gpu_desktops, each on its own: none | 32.2 token/s re-reading with 2 GB kept free, 48.3 at best
+
+speed with the prompts included: largest token/s of one round (all batches arrive
+together, clock stops at the last token) with both limits met and memory checked at
+the full context; every entry picks its own load for that output length
+  interactive (10 s, 0.2 s)
+    70b mini x4, 30 ms: 32 out: none; 65 out: none; 256 out: none
+    70b gpu_desktop x2, 30 ms: 32 out: 24.1 (b=3 N=4); 65 out: 34.8 (b=3 N=4); 256 out: 51.5 (b=3 N=4)
+    70b gpu_desktop x4, 30 ms: 32 out: none; 65 out: none; 256 out: none
+    8b split over mini x4, 30 ms: 32 out: 79.7 (b=2 N=19); 65 out: 114.6 (b=2 N=19); 256 out: 175.6 (b=3 N=12)
+    8b four minis, one copy each: 32 out: 154.5 (b=13 N=1); 65 out: 275.5 (b=13 N=1); 256 out: 624.9 (b=13 N=1)
+    70b one gpu_desktop re-reading, 2 GB kept free: 32 out: none; 65 out: none; 256 out: none
+    70b one gpu_desktop re-reading, free space re-chosen: 32 out: none; 65 out: none; 256 out: none
+    70b two gpu_desktops on their own, 2 GB kept free: 32 out: none; 65 out: none; 256 out: none
+    70b two gpu_desktops on their own, free space re-chosen: 32 out: none; 65 out: none; 256 out: none
+  tolerable (30 s, 1 s)
+    70b mini x4, 30 ms: 32 out: 5.9 (b=2 N=4); 65 out: 8.7 (b=2 N=4); 256 out: 12.9 (b=2 N=4)
+    70b gpu_desktop x2, 30 ms: 32 out: 32.3 (b=9 N=4); 65 out: 55.4 (b=9 N=4); 256 out: 114.5 (b=9 N=4)
+    70b gpu_desktop x4, 30 ms: 32 out: 45.8 (b=4 N=14); 65 out: 73.6 (b=5 N=10); 256 out: 140.4 (b=5 N=10)
+    8b split over mini x4, 30 ms: 32 out: 111.0 (b=6 N=21); 65 out: 189.3 (b=7 N=17); 256 out: 399.5 (b=7 N=17)
+    8b four minis, one copy each: 32 out: 158.2 (b=41 N=1); 65 out: 288.2 (b=41 N=1); 256 out: 709.2 (b=41 N=1)
+    70b one gpu_desktop re-reading, 2 GB kept free: 32 out: 10.1 (b=15); 65 out: 12.5 (b=15); 256 out: 10.2 (b=10)
+    70b one gpu_desktop re-reading, free space re-chosen: 32 out: 12.8 (b=24); 65 out: 16.8 (b=24); 256 out: 16.7 (b=18)
+    70b two gpu_desktops on their own, 2 GB kept free: 32 out: 20.2 (b=15); 65 out: 25.0 (b=15); 256 out: 20.5 (b=10)
+    70b two gpu_desktops on their own, free space re-chosen: 32 out: 25.6 (b=24); 65 out: 33.6 (b=24); 256 out: 33.3 (b=18)
+  two gpu_desktops sharing (b=9 N=4) over two on their own, loads kept fixed while
+  the output grows (sharing_advantage; tolerable limits, memory not re-checked):
+    against b=15, 2 GB kept free: 1: 0.75, 8: 0.97, 16: 1.20, 32: 1.59, 65: 2.22, 128: 3.00, 256: 3.83, 1024: 5.01, inf: 5.64; sharing ahead from 9 output tokens
+    against b=24, free space re-chosen: 1: 0.74, 8: 0.88, 16: 1.02, 32: 1.26, 65: 1.65, 128: 2.13, 256: 2.64, 1024: 3.38, inf: 3.76; sharing ahead from 15 output tokens
 
 70b, same batch size everywhere: TTFT_s / TPOT_s / token/s
   per-operator granularity for the two re-reading baselines (fuse_stages cannot
@@ -98,7 +131,7 @@ largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
     4 minis alone, SSD: 232.1 / 6.429 / 19.9  DOES NOT FIT in memory with 2 GB kept free
     1 desktop, PCIe re-read: 38.7 / 0.984 / 32.5  DOES NOT FIT in memory with 2 GB kept free
     1 desktop, CPU layers N=1: 514.2 / 2.009 / 15.9
-    1 desktop, CPU layers N=2: 1007.3 / 3.853 / 16.6
+    1 desktop, CPU layers N=2: 1007.3 / 3.853 / 16.6  DOES NOT FIT in memory
 
 8b (fits on one mini): split over 4 minis at 30 ms vs 4 replicas vs 1 mini
   same batch size and same total number of batches N: token/s, TPOT_s, TTFT_s
@@ -123,7 +156,7 @@ after the steady window, and gaps left inside it with 32 decode steps
   mini x4, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 3+3, 27 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 4+4, 26 left; b=8 N=16: 4+4, 26 left
   mini x4, 100 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 3+3, 27 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 4+4, 26 left; b=8 N=16: 4+4, 26 left
   mini x8, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 5+5, 26 left; b=1 N=16: 5+5, 25 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 5+5, 25 left; b=8 N=16: 6+6, 24 left
-  gpu_desktop x2, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 2+2, 29 left; b=1 N=8: 2+2, 28 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 2+2, 29 left; b=8 N=8: 2+2, 28 left; b=8 N=16: 2+2, 28 left
+  gpu_desktop x2, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 2+2, 29 left; b=1 N=8: 2+2, 28 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 2+2, 29 left; b=8 N=8: 2+2, 28 left; b=8 N=16: 2+2, 28 left (does not fit)
 
 what a short run reports (70b, mini x4, 30 ms, b=2, N=4): mean TPOT over the run
   8 steps: slowest batch 1.716 s, mean 1.121 s, steady 0.515 s

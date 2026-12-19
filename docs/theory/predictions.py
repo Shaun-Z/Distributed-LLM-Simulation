@@ -927,6 +927,87 @@ def sustained_tokens_per_s(prefill: StepTime, decode: StepTime, batch, tokens_ou
     return batch * tokens_out / per_batch
 
 
+def total_tokens_per_s(batch, groups, ttft_s, tpot_s, output_tokens):
+    """Output tokens per second of one round, prompts included: ``groups`` batches arrive
+    together and the clock stops at the last token (the study's ``run_tokens_per_s``).
+
+    APPROX for several batches (up to 1.3% off the replay on the six loads tested):
+    the last batch has its first token at ``ttft_s`` and then keeps the steady pace.
+    PROVED for a single batch, up to the slow growth of the step time with the context.
+    """
+    return batch * groups * output_tokens / (ttft_s + (output_tokens - 1) * tpot_s)
+
+
+def sharing_advantage(shared, alone, copies, output_tokens):
+    """How many times more tokens/s (prompts included) one group delivers than ``copies``
+    devices on their own. ``shared`` and ``alone`` are (batch, groups, ttft_s, tpot_s);
+    ``output_tokens`` = math.inf gives the limit for very long answers, the ratio of the
+    steady speeds. Same approximation as ``total_tokens_per_s``; the loads are kept fixed.
+    """
+    if output_tokens == math.inf:
+        steady = [b * g / tpot for b, g, _, tpot in (shared, alone)]
+        return steady[0] / (copies * steady[1])
+    return total_tokens_per_s(*shared, output_tokens) / (
+        copies * total_tokens_per_s(*alone, output_tokens)
+    )
+
+
+def best_total(
+    m, devs, hops, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, split=None,
+    max_batch=64, max_groups=64,
+):  # fmt: skip
+    """Like ``best_compliant`` but maximising the tokens/s of one round with the prompts
+    included; memory is checked at the full context. The winner's value is the replay's."""
+    best = None
+    for batch in range(1, max_batch + 1):
+        for groups in range(1, max_groups + 1):
+            args = dict(prompt_length=prompt_length, decode_steps=output_tokens - 1, batch=batch,
+                        groups=groups, split=split)  # fmt: skip
+            quick = batched_point(m, devs, hops, replay=False, **args)
+            if quick["ttft_last_s"] > ttft_max_s:
+                break
+            if quick["tpot_s"] > tpot_max_s or not quick["fits"]:
+                continue
+            likely = total_tokens_per_s(
+                batch, groups, quick["ttft_last_s"], quick["tpot_s"], output_tokens
+            )
+            if best is not None and 1.03 * likely < best["run_tokens_per_s"]:
+                continue
+            p = batched_point(m, devs, hops, **args)
+            if p["ttft_last_s"] <= ttft_max_s and (
+                best is None or p["run_tokens_per_s"] > best["run_tokens_per_s"]
+            ):
+                best = p
+    return best
+
+
+def spill_best_total(
+    m, dev, reload_hop, usable_bytes, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s,
+    reserve_bytes=None, max_batch=64,
+):  # fmt: skip
+    """``spill_best_compliant`` for the tokens/s of one round with the prompt included.
+    Returns None or (tokens_per_s, batch, ttft_s, tpot_s, reserve_bytes)."""
+    context = prompt_length + max(1, (output_tokens - 1) // 2)
+    largest = max(m.weight_tensor_bytes().values())
+    best = None
+    for batch in range(1, max_batch + 1):
+        sizes = dict(prompt_length=prompt_length, decode_steps=output_tokens - 1, batch=batch)
+        reserve = reserve_bytes or largest + working_bytes(m, m.layers, **sizes)
+        budget = usable_bytes - reserve
+        if budget <= 0 or not spill_fits(m, usable_bytes, budget, **sizes)[0]:
+            continue
+        pre, _ = spill_step(
+            m, dev, reload_hop, budget, seq=prompt_length, context=prompt_length, batch=batch
+        )
+        dec, _ = spill_step(m, dev, reload_hop, budget, seq=1, context=context, batch=batch)
+        if pre.total_s > ttft_max_s or dec.total_s > tpot_max_s:
+            continue
+        rate = total_tokens_per_s(batch, 1, pre.total_s, dec.total_s, output_tokens)
+        if best is None or rate > best[0]:
+            best = (rate, batch, pre.total_s, dec.total_s, reserve)
+    return best
+
+
 def replicas_point(m, dev, *, prompt_length, decode_steps, batch, groups, devices, fused=True):
     """``devices`` equal devices that each hold the whole model and serve their own
     batches (batches dealt round-robin). PROVED: a single device is a one-stage pipeline.
@@ -2183,6 +2264,8 @@ def batch_table(prompt=256, steps=32):
     print("FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one")
     print("request of b sequences; N batches are in flight (microbatches=N, batch=b).")
     print("TTFT = slowest batch, from the replay. TPOT and token/s = steady state.")
+    print("Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory")
+    print("and the section on speed with the prompts included. No other number changed.")
     print("Revision 2. Changed since the first version (commit b0ca05a): the rows for one")
     print("device re-reading its overflow now respect its memory. The first version listed")
     print("one gpu_desktop over PCIe at b=24 with 25.4 token/s (TTFT 29.2, TPOT 0.945); that")
@@ -2222,11 +2305,13 @@ def batch_table(prompt=256, steps=32):
                 r = point(m70, devs, hops, batch, groups)
                 cells.append(
                     f"N={groups}: {r['ttft_last_s']:.1f} / {r['tpot_s']:.3f} /"
-                    f" {r['tokens_per_s']:.1f}"
+                    f" {r['tokens_per_s']:.1f}" + ("" if r["fits"] else "*")
                 )
             print(f"  b={batch:<2} " + "   ".join(cells))
+        print("  * does not fit in memory: the figure ignores memory, the engine cannot run it")
 
-    print("\nlargest steady token/s with TTFT (slowest batch) and steady TPOT both in limits")
+    print("\nlargest steady token/s with TTFT (slowest batch) and steady TPOT both in limits;")
+    print("the time spent on prompts is NOT counted here, see the next section")
     print("  cluster, one-way latency: interactive (10 s, 0.2 s) | tolerable (30 s, 1 s)")
     gpu = DEVICE_CLASSES["gpu_desktop"]
     on_gpu = min((gpu.usable_memory_bytes - SPILL_RESERVE_BYTES) // m70.layer_weight_bytes(), 79)
@@ -2338,6 +2423,70 @@ def batch_table(prompt=256, steps=32):
         f" free, {2 * best_lone:.1f} at best"
     )
 
+    print("\nspeed with the prompts included: largest token/s of one round (all batches arrive")
+    print("together, clock stops at the last token) with both limits met and memory checked at")
+    print("the full context; every entry picks its own load for that output length")
+    outputs = (32, 65, 256)
+    groups_of = [
+        ("70b mini x4, 30 ms", m70, "mini", 4, 1),
+        ("70b gpu_desktop x2, 30 ms", m70, "gpu_desktop", 2, 1),
+        ("70b gpu_desktop x4, 30 ms", m70, "gpu_desktop", 4, 1),
+        ("8b split over mini x4, 30 ms", m8, "mini", 4, 1),
+        ("8b four minis, one copy each", m8, "mini", 1, 4),
+    ]
+    for level, (ttft_max, tpot_max) in THRESHOLDS.items():
+        print(f"  {level} ({ttft_max:g} s, {tpot_max:g} s)")
+        for label, model, cls, count, copies in groups_of:
+            devs, hops = cluster(cls, count)
+            cells = []
+            for out in outputs:
+                best = best_total(
+                    model, devs, hops, prompt_length=prompt, output_tokens=out,
+                    ttft_max_s=ttft_max, tpot_max_s=tpot_max,
+                )  # fmt: skip
+                cells.append(
+                    f"{out} out: none"
+                    if best is None
+                    else f"{out} out: {copies * best['run_tokens_per_s']:.1f}"
+                    f" (b={best['batch']} N={best['groups']})"
+                )
+            print(f"    {label}: " + "; ".join(cells))
+        for label, copies, reserve in (
+            ("70b one gpu_desktop re-reading, 2 GB kept free", 1, SPILL_RESERVE_BYTES),
+            ("70b one gpu_desktop re-reading, free space re-chosen", 1, None),
+            ("70b two gpu_desktops on their own, 2 GB kept free", 2, SPILL_RESERVE_BYTES),
+            ("70b two gpu_desktops on their own, free space re-chosen", 2, None),
+        ):
+            cells = []
+            for out in outputs:
+                best = spill_best_total(
+                    m70, desk, bus, desk.mem_bytes, prompt_length=prompt, output_tokens=out,
+                    ttft_max_s=ttft_max, tpot_max_s=tpot_max, reserve_bytes=reserve,
+                )  # fmt: skip
+                cells.append(
+                    f"{out} out: none"
+                    if best is None
+                    else f"{out} out: {copies * best[0]:.1f} (b={best[1]})"
+                )
+            print(f"    {label}: " + "; ".join(cells))
+    devs, hops = cluster("gpu_desktop", 2)
+    pair = point(m70, devs, hops, 9, 4)
+    shared = (9, 4, pair["ttft_last_s"], pair["tpot_s"])
+    print("  two gpu_desktops sharing (b=9 N=4) over two on their own, loads kept fixed while")
+    print("  the output grows (sharing_advantage; tolerable limits, memory not re-checked):")
+    for label, reserve in (("2 GB kept free", SPILL_RESERVE_BYTES), ("free space re-chosen", None)):
+        _, batch, pre, dec, _ = spill_best_total(
+            m70, desk, bus, desk.mem_bytes, prompt_length=prompt, output_tokens=steps,
+            ttft_max_s=30.0, tpot_max_s=1.0, reserve_bytes=reserve,
+        )  # fmt: skip
+        own = (batch, 1, pre, dec)
+        row = ", ".join(
+            f"{out}: {sharing_advantage(shared, own, 2, out):.2f}"
+            for out in (1, 8, 16, 32, 65, 128, 256, 1024, math.inf)
+        )
+        even = next(o for o in range(1, 1000) if sharing_advantage(shared, own, 2, o) >= 1)
+        print(f"    against b={batch}, {label}: {row}; sharing ahead from {even} output tokens")
+
     print("\n70b, same batch size everywhere: TTFT_s / TPOT_s / token/s")
     print("  per-operator granularity for the two re-reading baselines (fuse_stages cannot")
     print("  re-read weights); their KV reserve of 2 GB holds about "
@@ -2371,7 +2520,7 @@ def batch_table(prompt=256, steps=32):
             r = point(m70, offload[0], offload[1], batch, groups, offload[2])
             rows.append(
                 f"1 desktop, CPU layers N={groups}: {r['ttft_last_s']:.1f} / {r['tpot_s']:.3f} /"
-                f" {r['tokens_per_s']:.1f}"
+                f" {r['tokens_per_s']:.1f}" + ("" if r["fits"] else "  DOES NOT FIT in memory")
             )
         print(f"  b={batch}")
         for row in rows:
@@ -2405,10 +2554,11 @@ def batch_table(prompt=256, steps=32):
         cells = []
         for batch in (1, 8):
             for groups in (2, 4, 8, 16):
-                w = point(m70, devs, hops, batch, groups)["window"]
+                r = point(m70, devs, hops, batch, groups)
+                w = r["window"]
                 cells.append(
                     f"b={batch} N={groups}: {w['drop_leading']}+{w['drop_trailing']},"
-                    f" {w['steady_gaps']} left"
+                    f" {w['steady_gaps']} left" + ("" if r["fits"] else " (does not fit)")
                 )
         print(f"  {label}: " + "; ".join(cells))
 

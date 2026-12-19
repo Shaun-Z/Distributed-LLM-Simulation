@@ -305,6 +305,8 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\
 
 2026-12-19 加入 C 组之后再次完整运行：169 项通过，0 项失败。新增 A9（时延波动的精确递推对 Monte Carlo、冻结与快切换两个极限；断连的等待时间对暴力仿真、单设备时等于闭式；标签阈值 293 和 276；数值表抽查两格）、B8（引擎，研究自己的三类随机事件：每个 token 时刻与重放相等）、B9（引擎的内存峰值对 `working_bytes`）。至此「没有用引擎验证随机链路」这一条只对 70B 规模仍然成立。
 
+2026-12-19 按 reviewer 的四条意见修改第 11 节之后再次完整运行：174 项通过，0 项失败。新增 A10（含 prompt 的总吞吐公式对回放；设备不相同时切分的稳态吞吐不超过各跑一份副本，2000 组随机参数；TPOT 的反例）。总吞吐公式的误差初稿写成 1% 以内，自检测得最大 1.3%，已改。
+
 ## 11. 静态批与多批在途（B 组，Q4）
 
 写于 Q4 正式运行之前。对象是 `TransformerConfig(fuse_stages=True, batch=b, microbatches=N)`、`scheduler="fifo"`、`network_mode="fluid"`：$N$ 批请求在时刻 0 同时到达，每批 $b$ 条序列同步推进。数值表：`docs/theory/batch_predictions.txt`，由 `uv run python docs/theory/predictions.py --table batch` 生成。
@@ -320,7 +322,7 @@ $n=1$ 是 decode，$n=n_p$ 是 prefill。它不大于逐算子粒度的耗时（
 - **批大小的拐点（已证明）**：decode 在 $b < b_\times = w / (\phi M/F - \beta)$ 时受读权重限制，耗时几乎不随 $b$ 变；超过后受算力限制，耗时正比于 $b$。$b_\times$ 与模型大小、层数无关：mini 14.6，gpu_desktop 22.5，laptop 9.6，台式机 CPU 5.7（8B：16.4 / 27.0 / 10.3）。函数：`batch_crossover`。
 - **吞吐对批大小是先线性后饱和**：流水线填满时每秒 token 数 $b / C_{\max}(b)$，$b < b_\times$ 时约为 $b\,S\,M/W$，之后趋于算力上限 $\sum_s F_s/(L\phi)$：70B 每台 mini 贡献 36 token/s（4 台 145），每台 gpu_desktop 218；8B 每台 mini 355。函数：`batched_ceiling`。
 - **prefill 本来就受算力限制**（$n_p = 256 \gg b_\times$），所以批处理对 TTFT 没有任何好处：prefill 耗时正比于 $b$。
-- **放得下吗**：KV 每条序列每层每 token 占 $2 k_w e$ 字节（70B 为 4096 B）。mini ×4（每台 20 层、上下文 288）每台还能放约 600 条序列，gpu_desktop ×2 约 100 条，所以表中的 $b N \le 512$ 不受内存限制。单机重读基线预留的 2 GB 除了 KV 还要放下正在流入的最大权重张量（264 MB）和 prompt 的激活（每条序列 27 MB），所以只放得下 15 条序列（引擎证实），不是只按 KV 算的 21 条。合并算子不记 stage 内部的激活，prompt 256 时它不到 KV 的 1%。函数：`max_sequences`。
+- **放得下吗**：KV 每条序列每层每 token 占 $2 k_w e$ 字节（70B 为 4096 B）。mini ×4（每台 20 层、上下文 288）每台还能放约 600 条序列，gpu_desktop ×2 约 100 条，所以表中 mini ×4 的格子都放得下；gpu_desktop ×2 的 8×16、16×8、16×16、32×4、32×8、32×16（批大小×批数）放不下，表中标 `*`，那些数只是不计内存的外推。单机重读基线预留的 2 GB 除了 KV 还要放下正在流入的最大权重张量（264 MB）和 prompt 的激活（每条序列 27 MB），所以只放得下 15 条序列（引擎证实），不是只按 KV 算的 21 条。合并算子不记 stage 内部的激活，prompt 256 时它不到 KV 的 1%。函数：`max_sequences`。
 
 ### 11.2 TTFT 随批大小和在途批数的变化
 
@@ -348,18 +350,18 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 
 **长期运行时 prompt 也占算力（已证明的上界）**：每个请求要一次 prefill 和 $m$ 步 decode，最忙的 stage 每批要花 $C_{\text{pre}} + m\,C_{\text{dec}}$，所以长期吞吐不超过 $b\,m/(C_{\text{pre}} + m C_{\text{dec}})$。mini ×4、$b=4$：只算 decode 是 41 token/s，每个请求输出 256 个 token 时是 32，输出 64 个时是 19。而且每来一批新请求，每个 stage 被它的 prompt 占住 $1.76\,b$ 秒，所有在途请求都停这么久（引擎没有抢占，也不把 prompt 分块）。函数：`sustained_tokens_per_s`。
 
-### 11.4 两项门槛都达标时的最大吞吐（Q4 要回答的量）
+### 11.4 两项门槛都达标时的最大稳态吞吐（不含处理 prompt 的时间）
 
-定义：最慢一批的 TTFT 和稳态 TPOT 都在门槛内，在 $b \le 64$、$N \le 64$ 上穷举（`best_compliant`）。prompt 256，上/下行 100/300 Mbit/s。
+**本小节的吞吐只算稳态 decode，不含处理 prompt 的时间**；Q4 的主指标是含 prompt 的总吞吐，见 11.4b，两者的比较结论不同。定义：最慢一批的 TTFT 和稳态 TPOT 都在门槛内，在 $b \le 64$、$N \le 64$ 上穷举（`best_compliant`）。prompt 256，上/下行 100/300 Mbit/s。
 
-| 配置（70B，除非注明） | 可交互（10 s，0.2 s） | 可忍受（30 s，1 s） |
+| 配置（70B，除非注明） | 可交互（10 s，0.2 s），稳态 | 可忍受（30 s，1 s），稳态 |
 |---|---|---|
 | mini ×4，5 ms | 无 | $b=2,N=4$：19.3 token/s |
 | mini ×4，30 ms | 无 | $b=2,N=4$：15.5 token/s |
 | mini ×4，100 ms | 无 | $b=1,N=9$：10.4 token/s |
 | mini ×2，30 ms | 无 | $b=2,N=3$：10.3 token/s |
 | mini ×8，30 ms | 无 | $b=1,N=14$：20.7 token/s |
-| gpu_desktop ×2，30 ms | $b=3,N=4$：61.7 token/s | $b=11,N=3$：190 token/s |
+| gpu_desktop ×2，30 ms | $b=3,N=4$：61.7 token/s（TTFT 9.97 s，离门槛只有 0.03 s） | $b=11,N=3$：190 token/s |
 | gpu_desktop ×4，30 ms | 无（单请求 TPOT 已是 0.22 s） | $b=5,N=10$：204 token/s |
 | 一台 gpu_desktop，CPU 算 35 层 | 无 | $b=1,N=1$：2.5 token/s（TTFT 16.1 s） |
 | 一台 gpu_desktop，经 PCIe 重读，保留 2 GB（逐算子，$N=1$） | 无 | $b=15$：16.1 token/s（TTFT 18.6 s，TPOT 0.930 s）；$b=16$ 放不下 |
@@ -373,22 +375,70 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 读法：
 - **限制吞吐的是 TTFT，不是 decode**。mini ×4 不设门槛的上限是 145 token/s，可忍受门槛下只剩 15.5，因为在途的序列总数被 $b(N+S-1)c_{\text{pre}} \le 30$ s 卡住（约 $b(N+3) \le 15$）。prompt 越短这个限制越松。
 - **更正（负责人指出，引擎证实）**：本表第一版写「一台台式机经 PCIe 重读、$b=24$、25.4 token/s」，没有检查内存，那个点放不下。引擎在 70B 上的实测：保留 2 GB 时 $b=15$ 成功（峰值 23.93 GB），$b=16$ 因内存受阻而失败；把保留区放大到 2.93 GB 后 $b=24$ 成功，TTFT 29.274 s、TPOT 0.9929 s，与公式逐位一致。这两个点因此不是盲测。
-- 4 台 mini 在可忍受门槛下的 15.5 token/s，与一台独显台式机独自运行相当或更低：台式机保留 2 GB 时 16.1，GPU 算 prompt、CPU 算溢出层时 16.4，重新选保留区时 24.2 token/s。差距从「明显低于」变成「持平到低三分之一」，结论的方向没有变，但不能再说成 4 台 mini 明显不如一台台式机。
-- 两台台式机协作是 190 token/s，各自独立是 32 到 48 token/s，协作高 4 到 6 倍；可交互门槛下协作是 61.7 token/s，各自独立无解。它仍是表中唯一在可交互门槛下能服务 70B 的配置。
+- 4 台 mini 在可忍受门槛下的 15.5 token/s，与一台独显台式机独自运行相当或更低：台式机保留 2 GB 时 16.1，GPU 算 prompt、CPU 算溢出层时 16.4，重新选保留区时 24.2 token/s。差距从「明显低于」变成「持平到低三分之一」，结论的方向没有变，但不能再说成 4 台 mini 明显不如一台台式机。这只对稳态吞吐成立；算上 prompt 后 4 台 mini 明显更低（11.4b）。
+- 两台台式机协作是 190 token/s，各自独立是 32 到 48 token/s，稳态口径下协作高 4 到 6 倍（算上 prompt 后小得多，见 11.4b）；可交互门槛下协作是 61.7 token/s，各自独立无解。它仍是表中唯一在可交互门槛下能服务 70B 的配置。
 - **内存约束（近似，按引擎的峰值校准）**：设备上的权重、正在流入的最大权重张量、全部序列的 KV 和当前批的激活之和不得超过可用内存。`working_bytes` 给出 KV 加激活：单批、逐算子时在 70B 台式机上与引擎峰值相差不到 4 MB（$b=1$ 到 15），多批在途时是偏保守的上估计。`best_compliant`、`spill_best_compliant` 已把它作为硬约束；表中各流水线行的占用最高是 gpu_desktop ×2、$b=11$、$N=3$ 的 87%（逐算子估计 91%），其余协作行不超过 84%；单台台式机的各行按定义把显存用到 90% 以上，都通过了同一检查。
 - 重读基线在 $N>1$ 时没有预测（多个请求的重读互相重叠，没有推导）；它的吞吐上界是 $b\,R/W_{\text{over}}$。
 
+### 11.4b 含 prompt 的总吞吐
+
+定义与 Q4 的 `run_tokens_per_s` 相同：$N$ 批同时到达，全部输出 token 数除以到最后一个 token 为止的时间。每格各自选最优的 $(b,N)$，两项门槛和内存（按完整上下文）都满足。$o$ 为每个请求的输出 token 数。
+
+| 可忍受档，token/s | $o=32$ | $o=65$ | $o=256$ |
+|---|---|---|---|
+| mini ×4，30 ms | 5.9 | 8.7 | 12.9 |
+| gpu_desktop ×2，30 ms | 32.3 | 55.4 | 114.5 |
+| gpu_desktop ×4，30 ms | 45.8 | 73.6 | 140.4 |
+| 一台 gpu_desktop 重读，保留 2 GB / 重新选保留区 | 10.1 / 12.8 | 12.5 / 16.8 | 10.2 / 16.7 |
+| 两台 gpu_desktop 各自独立，同上 | 20.2 / 25.6 | 25.0 / 33.6 | 20.5 / 33.3 |
+| 8B 切分到 mini ×4 | 111 | 189 | 400 |
+| 8B 四台 mini 各一份副本 | 158 | 288 | 709 |
+
+可交互档：gpu_desktop ×2 为 24.1 / 34.8 / 51.5；8B 切分 79.7 / 114.6 / 175.6，副本 154.5 / 275.5 / 624.9；其余 70B 配置无解。没有计算「GPU 算 prompt、CPU 算溢出层」的台式机的总吞吐，它的稳态上限是 16.6 token/s。
+
+**公式（近似；对回放，6 种负载 × 3 种输出长度，误差不超过 1.3%）**：
+
+$$X(o) \approx \frac{b\,N\,o}{\text{TTFT}_{\text{末批}} + (o-1)\,\text{TPOT}}$$
+
+**协作相对各自独立的倍数**（$c$ 为协作，$a$ 为独立的一台，共 $k$ 台）：
+
+$$A(o) = \frac{X_c(o)}{k\,X_a(o)} \approx \frac{b_c N_c}{k\,b_a}\cdot\frac{P_a + (o-1)T_a}{P_c + (o-1)T_c},\qquad A(\infty) = \frac{b_c N_c/T_c}{k\,b_a/T_a}$$
+
+$P$ 为末批 TTFT，$T$ 为稳态 TPOT。$A(1) < 1$，因为处理 prompt 的速度由算力决定，协作不增加算力，还要排队和经过网络；$A$ 随 $o$ 单调升到稳态吞吐之比。两台台式机（$b=9,N=4$），负载固定：
+
+| $o$ | 1 | 8 | 16 | 32 | 65 | 128 | 256 | 1024 | 极限 |
+|---|---|---|---|---|---|---|---|---|---|
+| 对保留 2 GB（$b=15$） | 0.75 | 0.97 | 1.20 | 1.59 | 2.22 | 3.00 | 3.83 | 5.01 | 5.6 |
+| 对重新选保留区（$b=24$） | 0.74 | 0.88 | 1.02 | 1.26 | 1.65 | 2.13 | 2.64 | 3.38 | 3.8 |
+
+输出超过约 9 到 15 个 token，协作才更快。输出很长时，独立的一台还会因 KV 变大而被迫减小批：$o=256$ 时各自重新选负载，倍数是 5.6 和 3.4，高于上表。函数：`total_tokens_per_s`、`sharing_advantage`、`best_total`、`spill_best_total`。
+
+读法：
+- **4 台 mini 算上 prompt 后不如一台台式机**：$o=65$ 时为 8.7 对 12.5 到 16.8 token/s，只有一半到七成；$o=256$ 时为 12.9 对 10.2 到 16.7，互有高低。
+- **单轮口径对协作不利**：开头和结尾有设备空闲。如果请求源源不断，协作的上界（已证明，`sustained_tokens_per_s`，同样的 $b$）在 $o=65$ 时是 mini ×4 13.4、gpu_desktop ×2 69.2、8B 切分 234 token/s，独立的一台每次只有一批，没有这项损失。所以两台台式机在 65 个 token 时的倍数在 2.2 到 2.8 之间（对保留 2 GB 的基线）。上界没有检查 TTFT，新来的 prompt 会插在其他请求中间。
+- **盲测情况**：不是盲测。这个口径是负责人转告 Q4 的新主指标和「65 个 token 时约 2 倍」之后才加的。
+
 ### 11.5 同样的批大小下三者对照（70B）
 
-`batch_predictions.txt` 列出 $b = 1 \ldots 32$ 时流水线（$N=1$ 与填满）、4 台 mini 各自从 SSD 重读、一台台式机经 PCIe 重读、一台台式机由 CPU 算溢出层的 TTFT / TPOT / 吞吐。要点：重读的代价每一步只付一次，与 $b$ 无关，所以批越大重读基线的吞吐越接近线性增长（mini SSD：$4b/5.9$ token/s；台式机 PCIe：$b/0.93$）。但保留 2 GB 时这两条基线在 $b \ge 16$ 放不下，表中已标出。流水线填满时在每个 $b$ 上都比「4 台 mini 各自重读」高约 15 倍（$b=1$：10.4 对 0.7；$b=8$：81 对 5.4），但只在 $N \ge \lceil N^\ast\rceil = 6$ 批同时在途时才达到，TTFT 相应更长。CPU 算溢出层的台式机在 $b \ge 6$ 后受 CPU 算力限制，停在 16.6 token/s。
+`batch_predictions.txt` 列出 $b = 1 \ldots 32$ 时流水线（$N=1$ 与填满）、4 台 mini 各自从 SSD 重读、一台台式机经 PCIe 重读、一台台式机由 CPU 算溢出层的 TTFT / TPOT / 吞吐。要点：重读的代价每一步只付一次，与 $b$ 无关，所以批越大重读基线的吞吐越接近线性增长（mini SSD：$4b/5.9$ token/s；台式机 PCIe：$b/0.93$）。但保留 2 GB 时这两条基线在 $b \ge 16$ 放不下，表中已标出。在放得下的范围内（$b \le 15$），流水线填满时的稳态吞吐比「4 台 mini 各自重读」高约 14 到 15 倍（$b=1$：10.4 对 0.7；$b=8$：81 对 5.4）；更大的批，重读基线放不下，但只在 $N \ge \lceil N^\ast\rceil = 6$ 批同时在途时才达到，TTFT 相应更长。CPU 算溢出层的台式机在 $b \ge 6$ 后受 CPU 算力限制，停在 16.6 token/s；$N=2$、$b=32$ 放不下，表中已标出。
 
 ### 11.6 放得下的模型：切分不如各跑一份（已证明）
 
-**命题**：$S$ 台设备、同一模型、同一 $b$，模型在每台设备上都放得下。则「切分成 $S$ 段流水」的稳态吞吐不高于「$S$ 台各跑一份完整副本」，每个请求的 TPOT 不低于副本方案（$N$ 是 $S$ 的倍数时）。
+**命题**（合并粒度，同一模型、同一 $b$、同一上下文，权重和在途请求的 KV 在每台设备上都放得下，每台设备都有请求）：
+1. 稳态吞吐：切分成 $S$ 段流水，不高于 $S$ 台各跑一份完整副本。设备可以互不相同。
+2. TPOT：设备相同、$N$ 是 $S$ 的倍数时，每个请求的 TPOT 不低于副本方案。**设备不相同时这一条不成立**（见下面的反例）。
 
-**证明**：副本上一步耗时 $C_1 = \ell + \max(\Phi/F, \mathcal{B}/M)$，$\Phi$、$\mathcal{B}$ 是整个模型一步的 FLOP 和字节。切分后 $\sum_s C_s = S\ell + \sum_s \max(\Phi_s/F, \mathcal{B}_s/M) \ge S\ell + \max(\Phi/F, \mathcal{B}/M) > C_1$，所以 $C_{\max} \ge C_1/S$，吞吐 $b/C_{\max} \le S b/C_1$，后者正是 $S$ 份副本的吞吐。TPOT：切分为 $\max(T_0, N C_{\max}) \ge \max(C_1 + \sum_j D_j,\ N C_1/S)$，副本为 $(N/S)\,C_1$。设备不相同时同理：每台设备每秒最多处理 $1/c_s$ 层，总吞吐不超过 $b\sum_s (1/c_s)/L$，等于各自跑副本的吞吐之和。∎
+**证明**：副本上一步耗时 $C_1 = \ell + \max(\Phi/F, \mathcal{B}/M)$，$\Phi$、$\mathcal{B}$ 是整个模型一步的 FLOP 和字节。切分后 $\sum_s C_s = S\ell + \sum_s \max(\Phi_s/F, \mathcal{B}_s/M) \ge S\ell + \max(\Phi/F, \mathcal{B}/M) > C_1$，所以 $C_{\max} \ge C_1/S$，吞吐 $b/C_{\max} \le S b/C_1$，后者正是 $S$ 份副本的吞吐。TPOT：切分为 $\max(T_0, N C_{\max}) \ge \max(C_1 + \sum_j D_j,\ N C_1/S)$，副本为 $(N/S)\,C_1$。∎（第 2 条，以及设备相同时的第 1 条）
 
-切分只在三种情况下可能更好，都在命题的假设之外：(1) 模型放不下，副本必须重读权重，这正是 70B 的情形；(2) $N$ 不是 $S$ 的倍数时，流水线让所有请求的 TPOT 相等，最慢请求的 TPOT 可以低于副本方案里排到两批的那台设备，总吞吐仍然不高；(3) KV 占满内存时：切分后每台只放 $1/S$ 的权重，同样的 4 台能多放约 15% 的序列（8B、24 GB）；而 KV 要到上下文很长才成为限制（3 万 token 时每份副本只放得下 4 条序列），所以这点好处很小。
+设备不相同时的第 1 条：stage $s$ 有 $L_s$ 层，耗时 $\ell_s + L_s c_s$；同一台设备跑完整副本的一步是 $\ell_s + L c_s$。因为 $L_s \le L$ 且 $\ell_s \ge 0$，
+
+$$\sum_s \frac{C_{\max}}{\ell_s + L c_s} \ge \sum_s \frac{\ell_s + L_s c_s}{\ell_s + L c_s} \ge \sum_s \frac{L_s}{L} = 1,$$
+
+所以 $b/C_{\max} \le \sum_s b/(\ell_s + L c_s)$，右边是各自跑副本的吞吐之和。∎（自检 A10：2000 组随机参数无反例。）
+
+**设备不相同时 TPOT 的反例（reviewer 给出，已复现）**：8B，gpu_desktop 加 mini，单向 0.2 ms，$b=1$，$N=2$，按 31/1 层切分，每个请求的 TPOT 是 0.0192 s；副本方案里分到 mini 的那一批是 0.0397 s。总吞吐仍是副本高（126 对 104 token/s）。
+
+切分只在三种情况下可能更好，都在命题的假设之外：(1) 模型放不下，副本必须重读权重，这正是 70B 的情形；(2) $N$ 不是 $S$ 的倍数时，流水线让所有请求的 TPOT 相等，最慢请求的 TPOT 可以低于副本方案里排到两批的那台设备，总吞吐仍然不高；(3) KV 占满内存时：切分后每台只放 $1/S$ 的权重，同样的 4 台能多放约 16% 的序列（8B，每台 24 GB、保留 2 GB，按连续容量算）；KV 要到上下文很长才成为限制，3 万 token 时取整后是 21 条对 16 条，所以这点好处很小。
 
 数值（8B，mini ×4，30 ms）：$b=1$、$N=4$ 时切分 24.7 token/s、TPOT 0.162 s，副本 100.8 token/s、0.040 s；$N=16$ 时 99.0 对 100.8，TPOT 0.162 对 0.159 s。切分要 $N \ge 17$ 才追平，并且 TTFT 更长。
 
@@ -409,9 +459,11 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 
 **盲测情况**：负责人试跑的一个点（mini ×4、30 ms、$b=8$、$N=1$：TTFT 64.5 s、TPOT 0.546 s）在写公式之前我已经知道，公式给出 64.53 s 和 0.5461 s，这个点不是盲测。回放在玩具配置上对过引擎。除此之外，本节和数值表里所有 70B、8B 规模的数（$N>1$ 的 TTFT、稳态吞吐、达标吞吐、8B 对照）写下时没有读过任何 Q4 结果。台式机 CPU 溢出一行与 experimenter 已有的试点（`q2-cpu-offload`，逐算子粒度）用的是同一个计算器，不是盲测。
 
+**事后核对**：reviewer 用引擎跑了本节 33 个配置，有效配置的数值与公式一致；experimenter 的 Q4 流水线运行共 22230 个 token 时刻，与 `burst_request` 的最大相对偏差为 $1.2\times10^{-13}$。
+
 **没有做的**：到达不同时（Poisson 到达）的 TTFT 分布；动态组批；重读基线在 $N>1$ 时的吞吐；prompt 分块或抢占。
 
-**界面说明（英文）**：*Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. For a model that already fits on a single device, splitting it across devices is never faster than giving each device its own full copy.*
+**界面说明（英文）**：*Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share are only about twice as fast as two on their own at 65 output tokens, but about four to six times as fast for very long answers. For a model that already fits on a single device, splitting it across devices never gives more output per second than giving each device its own full copy.*
 
 ## 12. 独显台式机由 CPU 计算溢出层（A 组，基线 B1d）
 
