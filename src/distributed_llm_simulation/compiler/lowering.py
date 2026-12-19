@@ -290,8 +290,9 @@ class Lowerer:
             )
         output_map = {}
         for tid in sorted(output_ids):
+            producer = ts[tid].producer_id
             rid = (
-                ensure(tid, final[tid])
+                ensure(tid, final[tid], ops[producer].request_id if producer else None)
                 if tid in final
                 else next(r for (t, _), r in resident.items() if t == tid)
             )

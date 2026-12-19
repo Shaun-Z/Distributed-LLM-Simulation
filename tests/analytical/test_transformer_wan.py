@@ -116,6 +116,16 @@ def test_every_token_pays_the_return_trip_to_the_entry_stage():
     assert result.metrics["bytes_transferred"] == 1024 + 2 * 128 + 3 * 4
 
 
+def test_every_token_return_carries_its_request():
+    _, result, _ = simulate(two_devices(), TransformerConfig(decode_steps=2, microbatches=2))
+    returns = {
+        r["tensor_id"]: r["request_id"]
+        for r in result.timeline
+        if r["kind"] == "transfer" and "/token" in r["tensor_id"]
+    }
+    assert returns == {f"request{q}/token{i}": f"request{q}" for q in range(2) for i in range(3)}
+
+
 def test_single_stage_has_no_network_cost():
     _, result, row = simulate(
         two_devices(), TransformerConfig(), stages=(("gpu0",),), pools=(("mem0",),)
