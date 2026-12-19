@@ -36,11 +36,29 @@ function requests(m: Run["metrics"] = {}): number | null {
 export const shortLoad = (run: Run) => {
   const asked = requests(run.metrics);
   const tokens = run.tokens?.delivered_tokens;
-  return asked === null
-    ? "Not recorded"
-    : plural(asked, "request") +
-        (tokens != null ? `, ${plural(tokens, "output token")}` : "");
+  if (asked === null) return "Not recorded";
+  const size = run.tokens?.batch_size ?? 1;
+  const each = (tokens ?? 0) / (asked * size);
+  // Unfinished or unequal requests have no common length.
+  const whole =
+    Number.isInteger(each) && !run.metrics?.unfinished_requests && each > 0;
+  return (
+    asWork(asked, number(size)) +
+    (tokens == null
+      ? ""
+      : whole
+        ? `, ${plural(each, "output token")}`
+        : `, ${plural(tokens, "output token")} in total`)
+  );
 };
+/** The engine calls a batch one request; here a request is what a user sends. */
+const asWork = (asked: number, batch?: string | null) =>
+  batch && batch !== "1"
+    ? `${number(asked)} ${asked === 1 ? "batch" : "batches"} of ${batch} requests`
+    : plural(asked, "request");
+/** What one latency of a run belongs to. */
+export const latencyUnit = (tokens?: { batch_size?: number } | null) =>
+  (tokens?.batch_size ?? 1) > 1 ? "batches" : "requests";
 /**
  * The work a run had to do, in words. Times of two runs are comparable only if these agree.
  * "partly" tells that the files do not say how long the prompts were.
@@ -53,9 +71,9 @@ export function loadOf(run: Detail): { text: string; partly: boolean } {
     return found && fact(found.value, found.unit);
   };
   const [prompt, output, batch, weights] = [
-    "Prompt tokens per sequence",
-    "Tokens generated per sequence",
-    "Sequences batched in one request",
+    "Prompt tokens per request",
+    "Tokens generated per request",
+    "Requests per batch",
     "Model weights",
   ].map(known);
   if (!run.tokens && !output) {
@@ -67,9 +85,7 @@ export function loadOf(run: Detail): { text: string; partly: boolean } {
   }
   return {
     text: [
-      batch && batch !== "1"
-        ? `${number(asked)} ${asked === 1 ? "batch" : "batches"} of ${batch} requests`
-        : plural(asked, "request"),
+      asWork(asked, batch),
       prompt ? `${prompt} prompt tokens` : "prompt length not recorded",
       output
         ? `${output} output tokens`

@@ -324,6 +324,17 @@ describe("results page", () => {
     expect(screen.getByText("Rate: 100 Mbit/s.")).toBeVisible();
     expect(screen.getByText(/the share of 4 random runs/)).toBeVisible();
   });
+  it("explains the names of the limits before they are used", async () => {
+    show(catalog(), study());
+    const word = await screen.findByText("Interactive:");
+    expect(word.nextElementSibling).toHaveTextContent("TPOT at most 200 ms.");
+    fireEvent.change(screen.getByLabelText("Interactive TPOT limit"), {
+      target: { value: "0.5" },
+    });
+    expect(word.nextElementSibling).toHaveTextContent(
+      "TPOT at most 500 ms (your limit; the written answers use 200 ms).",
+    );
+  });
   it("says what each level of confidence requires", async () => {
     show(catalog(), study());
     const list = await screen.findByLabelText("How sure an answer is");

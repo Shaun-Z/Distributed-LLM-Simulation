@@ -423,6 +423,26 @@ export function swapped(original: Threshold[], overrides: Overrides) {
   return found;
 }
 
+/** "Time to first token at most 10 s, …", with the limits that apply now. */
+export const limitWords = (
+  { id, limits }: Threshold,
+  overrides: Overrides,
+  metrics: Metric[],
+) =>
+  limits
+    .map((l) => {
+      const info = metrics.find((m) => m.key === l.metric);
+      const text = (v?: number | null) => quantity(v, info?.unit);
+      const own = overrides[overrideKey(id, l.metric)];
+      return (
+        `${info?.label ?? l.metric} ${l.max != null ? "at most" : "at least"} ` +
+        (own == null
+          ? text(l.max ?? l.min)
+          : `${text(own)} (your limit; the written answers use ${text(l.max ?? l.min)})`)
+      );
+    })
+    .join(", ");
+
 /** A variable the point does not name has no effect on it, so it fits any value. */
 export const fits = (x: Coordinate, where: Coordinate) =>
   Object.entries(where).every(([k, v]) => x[k] === undefined || x[k] === v);
@@ -524,14 +544,10 @@ export function ratioText(ratio: number, unit: string): string {
 }
 
 /** "1.8× faster", or the range when the baseline has several points to compare with. */
-export function rangeText(
-  ratios: number[],
-  unit: string,
-  zero = "one of them is zero",
-): string {
+export function rangeText(ratios: number[], unit: string): string {
   const finite = ratios.filter((r) => r > 0 && r < Infinity);
   if (finite.length && finite.length < ratios.length)
-    return `${rangeText(finite, unit)}; elsewhere ${zero}`;
+    return `${rangeText(finite, unit)}; elsewhere one of them is zero`;
   const ends = [Math.min(...ratios), Math.max(...ratios)];
   const [low, high] = ends.map((r) => ratioText(r, unit));
   if (low === high) return low;
@@ -541,13 +557,13 @@ export function rangeText(
   return `${times(near)} to ${ratioText(far, unit)}`;
 }
 /** How a series stands against a baseline over several tested points, count first. */
-export function standingText(ratios: number[], unit: string, zero?: string) {
+export function standingText(ratios: number[], unit: string) {
   const n = ratios.length;
   const count = (side: number) =>
     ratios.filter((r) => standing(r) === side).length;
   const [worse, same, better] = [count(-1), count(0), count(1)];
   if (n === 1 || same === n)
-    return { headline: rangeText(ratios, unit, zero), range: "" };
+    return { headline: rangeText(ratios, unit), range: "" };
   const at = (k: number) =>
     `at ${k < n ? `${k} of ${n}` : n === 2 ? "both" : `all ${n}`} tested points`;
   const headline = better
@@ -555,7 +571,22 @@ export function standingText(ratios: number[], unit: string, zero?: string) {
     : same
       ? `about the same ${at(same)}, otherwise ${words(unit)[0]}`
       : `${words(unit)[0]} ${at(worse)}`;
-  return { headline, range: rangeText(ratios, unit, zero) };
+  return { headline, range: rangeText(ratios, unit) };
+}
+
+/** Where points stand for a search, one that found nothing has no value to compare. */
+export const nothingFound = "None within the limits";
+export function searchText(ratios: number[], unit: string) {
+  const found = ratios.filter((r) => r > 0 && r < Infinity);
+  const alone = "only one of them has a load within the limits";
+  if (!found.length) return { headline: alone, range: "" };
+  const { headline, range } = standingText(found, unit);
+  return found.length === ratios.length
+    ? { headline, range }
+    : {
+        headline,
+        range: [range, `elsewhere ${alone}`].filter(Boolean).join("; "),
+      };
 }
 
 /**
@@ -721,7 +752,11 @@ export function overtaking(
         (c) => c.baseline.key === baseline,
       )?.ratios ?? [],
   }));
-  if (!compared?.every((c) => c.ratios.length === 1 && c.ratios[0] > 0))
+  if (
+    !compared?.every(
+      (c) => c.ratios.length === 1 && c.ratios[0] > 0 && c.ratios[0] < Infinity,
+    )
+  )
     return null;
   const sides = compared.map((c) => c.ratios[0] >= 1);
   const turns = sides.flatMap((s, i) => (i > 0 && s !== sides[i - 1] ? i : []));

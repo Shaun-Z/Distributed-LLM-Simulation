@@ -32,6 +32,7 @@ import {
   figureId,
   layout,
   limitSentence,
+  limitWords,
   offAxis,
   overtaking,
   reach,
@@ -49,7 +50,9 @@ import {
   percentText,
   predictionGap,
   quantity,
+  nothingFound,
   rangeText,
+  searchText,
   sameWithin,
   sentences,
   shareOfRuns,
@@ -233,10 +236,16 @@ export function Results() {
     .filter(
       ({ t }, i, all) => all.findIndex((other) => other.t.id === t.id) === i,
     );
+  // The answers speak of these levels long before the place where they can be changed.
+  const levels = thresholds.map(({ t, study }) => ({
+    term: t.label,
+    definition: limitWords(t, overrides, study.metrics) + ".",
+  }));
   const shared = {
     slots,
     overrides,
     terms,
+    levels,
     target: { id: target, visit: location.key },
   };
   const problemList = failures.length > 0 && (
@@ -302,13 +311,23 @@ export function Results() {
           <div className="headline-answer">
             <OutcomeTag of={index} />
             {index.answer ? (
-              <Answer text={index.answer} terms={terms} />
+              <Answer text={index.answer} terms={[...terms, ...levels]} />
             ) : (
               <p className="answer">
                 No answer has been written yet. The data so far is below.
               </p>
             )}
             {index.answer && Object.keys(overrides).length > 0 && <Outdated />}
+            {index.answer && levels.length > 0 && (
+              <dl className="levels">
+                {levels.map((l) => (
+                  <div key={l.term}>
+                    <dt>{l.term}:</dt>
+                    <dd>{l.definition}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
         )}
         {synthetic && (
@@ -440,8 +459,9 @@ function Limits({
       <div className="limits-head">
         <h2>What counts as usable</h2>
         <p>
-          Every chart and table below is checked against these limits. Enter
-          your own to see what changes.
+          The charts and tables below are checked against these limits. Enter
+          your own to see what changes. A few charts were worked out with the
+          original limits; they will say so.
         </p>
       </div>
       <div className="limit-groups">
@@ -531,6 +551,8 @@ type Shared = {
   slots: Record<string, Look>;
   overrides: Overrides;
   terms: Term[];
+  /** The names of the sets of limits, explained. */
+  levels: Term[];
   /** The element that the address points to, and which visit to it this is. */
   target: { id: string | null; visit: string };
 };
@@ -583,7 +605,11 @@ function QuestionSection({
         <Explained text={q.question} terms={shared.terms} />
       </p>
       {q.answer ? (
-        <Answer text={q.answer} terms={shared.terms} heading />
+        <Answer
+          text={q.answer}
+          terms={[...shared.terms, ...shared.levels]}
+          heading
+        />
       ) : (
         <h2 className="answer">No answer yet.</h2>
       )}
@@ -731,6 +757,7 @@ function Figure({
   slots,
   overrides,
   terms,
+  levels,
   target,
   folded = false,
 }: {
@@ -846,7 +873,7 @@ function Figure({
       <div className="figure-head">
         {!folded && (
           <h3>
-            <Explained text={chart.title} terms={terms} />
+            <Explained text={chart.title} terms={[...terms, ...levels]} />
           </h3>
         )}
         {reading && (
@@ -1169,12 +1196,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     }: { baseline: Study["series"][number]; ratios: number[] },
   ) => {
     const own = points.filter((p) => p.series === key);
-    const { headline, range } = standingText(
+    const { headline, range } = (checked.length ? standingText : searchText)(
       ratios,
       metric.unit,
-      checked.length
-        ? undefined
-        : "only one of them has a load within the limits",
     );
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
@@ -1321,6 +1345,8 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                       </>
                     ) : own.some((p) => p.n_runs > 0) ? (
                       "No baseline at the same conditions"
+                    ) : !checked.length ? (
+                      nothingFound
                     ) : (
                       "No run to compare"
                     )}
@@ -1349,6 +1375,17 @@ const chosenByLimit = (points: Point[], thresholds: Threshold[]) =>
   points.every((p) =>
     Object.values(p.x).some((v) => thresholds.some((t) => t.label === v)),
   );
+
+/** A value without a run behind it is a zero that stands for "found nothing". */
+const found = (p: Point, m: Study["metrics"][number]) => {
+  const value = typical(p, m.key);
+  return value === 0 && !p.n_runs ? nothingFound : quantity(value, m.unit);
+};
+const against = (ratios: number[], unit: string, chosen: boolean) => {
+  if (!chosen) return rangeText(ratios, unit);
+  const { headline, range } = searchText(ratios, unit);
+  return headline + (range && ` (${range})`);
+};
 
 const limitText = (threshold: Threshold, study: Study) =>
   threshold.limits
@@ -1433,10 +1470,7 @@ function ValueTable({
                   </td>
                 ))}
                 {loads && (
-                  <td>
-                    {loadBehind(p) ??
-                      (p.n_runs ? "N/A" : "None within the limits")}
-                  </td>
+                  <td>{loadBehind(p) ?? (p.n_runs ? "N/A" : nothingFound)}</td>
                 )}
                 {study.metrics.map((m) => {
                   const s = p.metrics[m.key];
@@ -1444,7 +1478,7 @@ function ValueTable({
                   const [strongest] = againstBaselines(study, p, m.key, points);
                   return (
                     <td key={m.key}>
-                      {quantity(typical(p, m.key), m.unit)}
+                      {found(p, m)}
                       {p.stochastic && typical(p, m.key) !== null && (
                         <small>
                           {share
@@ -1455,7 +1489,7 @@ function ValueTable({
                       {strongest && (
                         <small>
                           vs {strongest.baseline.label}:{" "}
-                          {rangeText(strongest.ratios, m.unit)}
+                          {against(strongest.ratios, m.unit, !checked.length)}
                         </small>
                       )}
                     </td>
@@ -1559,7 +1593,7 @@ function PointPanel({
             <div key={m.key}>
               <dt>{m.label}</dt>
               <dd>
-                <strong>{quantity(typical(point, m.key), m.unit)}</strong>
+                <strong>{found(point, m)}</strong>
                 {point.stochastic && s && !shareOfRuns(point, m.key) && (
                   <small>
                     median · p95 {quantity(s.p95, m.unit)} · range{" "}
@@ -1584,7 +1618,12 @@ function PointPanel({
                 ))}
                 {againstBaselines(study, point, m.key, points).map((c) => (
                   <small key={c.baseline.key}>
-                    vs {c.baseline.label}: {rangeText(c.ratios, m.unit)}
+                    vs {c.baseline.label}:{" "}
+                    {against(
+                      c.ratios,
+                      m.unit,
+                      chosenByLimit(points, thresholds),
+                    )}
                     {c.ratios.length > 1 &&
                       `, over its ${c.ratios.length} points`}
                   </small>

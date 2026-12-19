@@ -19,6 +19,7 @@ import {
   logTicks,
   rangeText,
   readingWithoutLimits,
+  searchText,
   sentences,
   seriesLooks,
   shareOfRuns,
@@ -741,6 +742,21 @@ describe("number wording", () => {
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
       "lower at both tested points",
     );
+  });
+  it("compares only searches that found something", () => {
+    const alone = "only one of them has a load within the limits";
+    expect(searchText([Infinity, Infinity], "token/s")).toEqual({
+      headline: alone,
+      range: "",
+    });
+    expect(searchText([Infinity, 1.65], "token/s")).toEqual({
+      headline: "1.65× higher",
+      range: `elsewhere ${alone}`,
+    });
+    expect(searchText([1.65, 3.44], "token/s")).toEqual({
+      headline: "higher at both tested points",
+      range: "1.65× to 3.44× higher",
+    });
   });
   it("splits an answer into sentences, not at decimals or abbreviated units", () => {
     expect(

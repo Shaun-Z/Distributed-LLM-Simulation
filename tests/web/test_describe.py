@@ -79,9 +79,9 @@ def test_setup_describes_only_what_was_used(client):
     assert setup["Devices used"] == "2 GPU on 2 hosts"
     assert setup["Memory bandwidth of each device"] == [600e9, 600e9]
     assert setup["Requests"] == 1 and setup["Seed"] == 7 and setup["Scheduler"] == "fifo"
-    assert setup["Tokens generated per sequence"] == [4, 4]
+    assert setup["Tokens generated per request"] == [4, 4]
     model = TransformerConfig(decode_steps=3)
-    assert setup["Prompt tokens per sequence"] == [model.prompt_length] * 2
+    assert setup["Prompt tokens per request"] == [model.prompt_length] * 2
     assert setup["Model weights"] > 0
 
 
@@ -118,8 +118,9 @@ def test_a_changing_delay_is_not_called_constant(processes, expected):
     facts = setup_facts(hardware, workload, placement, processes)
     found = {f["label"]: f["value"] for f in facts}
     assert found["Network over time"] == expected
-    assert found["Tokens generated per sequence"] == [2, 2]
-    assert found["Sequences batched in one request"] == [8, 8]
+    assert found["Tokens generated per request"] == [2, 2]
+    # One batch to the engine, eight requests to its users.
+    assert found["Requests per batch"] == [8, 8] and found["Requests"] == 8
 
 
 def test_time_split_adds_up_to_the_token_time(client):

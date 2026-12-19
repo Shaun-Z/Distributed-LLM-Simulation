@@ -107,9 +107,15 @@ def setup_facts(hardware, workload, placement, config):
             ),
         ]
     arrivals = [r["arrival_s"] for r in workload["requests"]]
+    # A batch is one request to the engine, marked by name only. Every step delivers one token
+    # for each sequence in it, and each of those is what a user calls a request.
+    batches = [
+        next((int(n[6:]) for n, _ in r.get("markers", ()) if n.startswith("batch_")), 1)
+        for r in workload["requests"]
+    ]
     facts += [
         ("Workload", workload["name"].replace("_", " "), None),
-        ("Requests", len(arrivals), ""),
+        ("Requests", sum(batches), ""),
     ]
     if len(arrivals) > 1:
         facts.append(("Requests arrive over", max(arrivals) - min(arrivals), "s"))
@@ -117,19 +123,14 @@ def setup_facts(hardware, workload, placement, config):
         sum(name.startswith("token_") for name, _ in request.get("markers", ()))
         for request in workload["requests"]
     ]
-    # A batch is marked by name only: every step delivers one token for each sequence in it.
-    batches = [
-        next((int(n[6:]) for n, _ in r.get("markers", ()) if n.startswith("batch_")), 1)
-        for r in workload["requests"]
-    ]
     weights, prompts = sequence_load(workload.get("tensors", ()))
     if weights:
         facts.append(("Model weights", weights, "byte"))
     if prompts:
-        facts.append(("Prompt tokens per sequence", prompts, ""))
+        facts.append(("Prompt tokens per request", prompts, ""))
     if any(tokens):
-        facts.append(("Tokens generated per sequence", spread(tokens), ""))
-        facts.append(("Sequences batched in one request", spread(batches), ""))
+        facts.append(("Tokens generated per request", spread(tokens), ""))
+        facts.append(("Requests per batch", spread(batches), ""))
     facts += [
         ("Arithmetic in the workload", sum(o["flops"] for o in workload["operators"]), "FLOP"),
         (

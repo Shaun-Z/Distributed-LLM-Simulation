@@ -46,7 +46,6 @@ export function useSeriesColor(slots: Record<string, Look>) {
   return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
 }
 const dashes = ["solid", [16, 5], [5, 4]];
-const needed = "Needed";
 /** Breaks a name into lines of at most so many characters. */
 const wrapped = (name: string, width: number) =>
   name.split(" ").reduce((text, word) => {
@@ -486,7 +485,7 @@ export function SweepChart({
         })),
     );
     if (points.some((p) => shareOfRuns(p, metric.key)))
-      limits.push({ label: needed, value: required, upper: false });
+      limits.push({ label: "Needed", value: required, upper: false });
     const log = chart.y_scale === "log" && drawn.every((v) => v > 0);
     const top = Math.max(...drawn, 0);
     // On a linear axis a distant limit would flatten the data, so it is named instead.
@@ -633,17 +632,12 @@ export function SweepChart({
             data: [{ yAxis: l.value }],
             lineStyle: { color: palette.text, width: 1.5, type: [6, 4] },
             label: {
-              // On a narrow screen a share leaves no free place; the legend names it.
-              show: !narrow || l.label !== needed,
-              position: narrow ? "insideStartTop" : "end",
+              // A narrow plot has no free place; legend and text name the limits.
+              show: !narrow,
+              position: "end",
               color: palette.text,
               fontSize: 12,
-              // Inside the plot it starts right of the points beside the axis.
-              ...(narrow
-                ? aside
-                  ? { distance: [56, 2] }
-                  : {}
-                : { distance: 10 }),
+              distance: 10,
               formatter: () =>
                 `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
             },

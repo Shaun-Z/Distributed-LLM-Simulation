@@ -119,6 +119,7 @@ export function RunOverview({
   const parts: Part[] | null = detailed?.length
     ? detailed
     : (split?.parts.map((p) => ({ ...p, color: color(p.key) })) ?? null);
+  const inBatches = (d.tokens?.batch_size ?? 1) > 1;
   const perToken = !!detailed?.length || split?.scope === "token";
   return (
     <>
@@ -173,6 +174,7 @@ export function RunOverview({
             thresholds={study!.thresholds}
             runs={own.shared.n_runs}
             random={own.shared.stochastic}
+            tokens={d.tokens}
           />
         ) : (
           d.tokens &&
@@ -247,13 +249,13 @@ export function RunOverview({
       {d.llm_metrics && (
         <Card
           title="Decoder performance"
-          subtitle="One row per request. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out."
+          subtitle={`One row per ${inBatches ? "batch" : "request"}. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out.`}
         >
           <TableWrap>
             <table>
               <thead>
                 <tr>
-                  <th>Request</th>
+                  <th>{inBatches ? "Batch" : "Request"}</th>
                   <th>
                     <TermTip term="ttft" />
                   </th>
@@ -285,15 +287,32 @@ export function RunOverview({
           <dl className="facts">
             {[
               ["Makespan", quantity(d.summary.makespan_s, "s")],
-              ["Requests finished", number(m.completed_requests)],
-              ["Requests unfinished", number(m.unfinished_requests)],
-              ["Requests per second", number(m.throughput_requests_per_s)],
-              ["Request latency, median", quantity(m.p50_latency_s, "s")],
+              [
+                `${inBatches ? "Batches" : "Requests"} finished`,
+                number(m.completed_requests),
+              ],
+              [
+                `${inBatches ? "Batches" : "Requests"} unfinished`,
+                number(m.unfinished_requests),
+              ],
+              [
+                `${inBatches ? "Batches" : "Requests"} per second`,
+                number(m.throughput_requests_per_s),
+              ],
+              [
+                `${inBatches ? "Batch" : "Request"} latency, median`,
+                quantity(m.p50_latency_s, "s"),
+              ],
               ...(samples >= enough
-                ? [["Request latency, p95", quantity(m.p95_latency_s, "s")]]
+                ? [
+                    [
+                      `${inBatches ? "Batch" : "Request"} latency, p95`,
+                      quantity(m.p95_latency_s, "s"),
+                    ],
+                  ]
                 : [
                     [
-                      "Request latency, p95",
+                      `${inBatches ? "Batch" : "Request"} latency, p95`,
                       `Not shown: ${samples} finished, at least ${enough} needed`,
                     ],
                   ]),
@@ -465,13 +484,15 @@ function TokenFigure({
   metric: "ttft_s" | "tpot_s";
 }) {
   const { n, p50, max } = d.tokens![metric];
+  const size = d.tokens!.batch_size ?? 1;
   const foot = [
     metric === "ttft_s"
-      ? "From the arrival of the request"
+      ? `From the arrival of the ${size > 1 ? "batch" : "request"}`
       : p50
-        ? `After the first token, ${number(1 / p50)} tokens/s${(d.tokens!.batch_size ?? 1) > 1 ? ` for each of ${d.tokens!.batch_size} batched sequences` : ""}`
+        ? `After the first token, ${number(1 / p50)} tokens/s${size > 1 ? ` for each of the ${size} requests in a batch` : ""}`
         : "Needs at least two tokens",
-    n > 1 && `median of ${n} requests, slowest ${quantity(max, "s")}`,
+    n > 1 &&
+      `median of ${n} ${size > 1 ? "batches" : "requests"}, slowest ${quantity(max, "s")}`,
   ];
   return (
     <Figure
@@ -494,16 +515,30 @@ function Limits({
   thresholds,
   runs,
   random,
+  tokens,
 }: {
   study: Study;
   point: Point;
   thresholds: Threshold[];
   runs: number;
   random: boolean;
+  tokens: Detail["tokens"];
 }) {
   if (!thresholds.length) return null;
   const metric = (key: string): StudyMetric | undefined =>
     study.metrics.find((m) => m.key === key);
+  const judged = (key: string) => point.metrics[key]?.p50;
+  // A study may measure over another period than the figures above it.
+  const other = (["ttft_s", "tpot_s"] as const).filter((key) => {
+    const value = judged(key);
+    const shown = [tokens?.[key].p50, tokens?.[key].max];
+    return (
+      value != null &&
+      shown[0] != null &&
+      thresholds.some((t) => t.limits.some((l) => l.metric === key)) &&
+      !shown.some((v) => v != null && Math.abs(v - value) <= 1e-3 * value)
+    );
+  });
   return (
     <div className="run-limits">
       {thresholds.map((t) => {
@@ -516,7 +551,9 @@ function Limits({
               {t.limits
                 .map((l) => {
                   const info = metric(l.metric);
-                  return `${info?.label ?? l.metric} ${l.max != null ? "at most" : "at least"} ${quantity(l.max ?? l.min, info?.unit)}`;
+                  const value = judged(l.metric);
+                  const limit = `${l.max != null ? "at most" : "at least"} ${quantity(l.max ?? l.min, info?.unit)}`;
+                  return `${info?.label ?? l.metric} ${value == null ? limit : `${quantity(value, info?.unit)} (${limit})`}`;
                 })
                 .join(" and ")}
               {verdict.state !== "meets" && (
@@ -526,6 +563,24 @@ function Limits({
               )}
             </span>
           </div>
+        );
+      })}
+      {other.map((key) => {
+        const [value, above] = [judged(key)!, tokens![key].p50!];
+        const info = metric(key);
+        return (
+          <p className="limits-note" key={key}>
+            <TriangleAlert size={15} />
+            <span>
+              <strong>Judged on {quantity(value, "s")}</strong>, not on the{" "}
+              {quantity(above, "s")} above. {info?.label ?? key}:{" "}
+              {info?.definition ?? "defined by the study."}
+              {key === "tpot_s" &&
+                tokens!.requests > 1 &&
+                value < above &&
+                " The figure above averages whole answers, so it includes stalls while other prompts are processed."}
+            </span>
+          </p>
         );
       })}
       {random && (

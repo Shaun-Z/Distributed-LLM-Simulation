@@ -1523,6 +1523,16 @@ td select {
   .validated {
     font-size: 8px;
   }
+  /* Wrapped, not scrolled: nothing would tell that there are more. */
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .tabs > span {
+    flex-basis: 100%;
+    margin: 6px 0 0;
+    padding: 0 0 0 11px;
+    border: 0;
+  }
   .tabs > button {
     font-size: 10px;
     padding: 11px;

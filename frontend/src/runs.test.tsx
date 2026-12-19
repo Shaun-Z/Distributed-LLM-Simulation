@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { groupRuns } from "./Experiments";
 import { Compare } from "./Compare";
 import { RunOverview } from "./RunOverview";
+import { shortLoad } from "./runs";
 import { ThemeProvider } from "./theme";
 import type { Detail, Run } from "./types";
 
@@ -135,16 +136,16 @@ describe("comparing runs", () => {
     expect(screen.queryByText(/All listed settings are the same/)).toBeNull();
   });
   it.each([
-    ["Prompt tokens per sequence", [64, 64], [1024, 1024], "", /64 prompt/],
+    ["Prompt tokens per request", [64, 64], [1024, 1024], "", /64 prompt/],
     ["Model weights", 38.5e9, 3.93e9, "byte", /38.5 GB model/],
-    ["Sequences batched in one request", [1, 1], [8, 8], "", /batch of 8/],
+    ["Requests per batch", [1, 1], [8, 8], "", /batch of 8/],
   ])(
     "calls nothing better if %s differs",
     async (label, one, two, unit, text) => {
       const load = (value: unknown) =>
         [
-          { label: "Prompt tokens per sequence", value: [64, 64], unit: "" },
-          { label: "Tokens generated per sequence", value: [9, 9], unit: "" },
+          { label: "Prompt tokens per request", value: [64, 64], unit: "" },
+          { label: "Tokens generated per request", value: [9, 9], unit: "" },
           { label, value, unit },
         ].reverse() as Detail["setup"];
       const slow = {
@@ -184,6 +185,22 @@ describe("comparing runs", () => {
       screen.getByRole("row", { name: /first token/ }),
     ).getAllByRole("cell");
     expect(cells[1]).toHaveTextContent("N/ACannot compare");
+  });
+});
+
+describe("the load of a run", () => {
+  const load = (asked: number, delivered: number, batch?: number, left = 0) =>
+    shortLoad({
+      metrics: { completed_requests: asked - left, unfinished_requests: left },
+      tokens: { batch_size: batch, delivered_tokens: delivered },
+    } as unknown as Run);
+  it("counts requests as their users do, with the tokens of each", () => {
+    expect(load(1, 130, 2)).toBe("1 batch of 2 requests, 65 output tokens");
+    expect(load(4, 780, 3)).toBe("4 batches of 3 requests, 65 output tokens");
+    expect(load(2, 130)).toBe("2 requests, 65 output tokens");
+    // No length that all of them share.
+    expect(load(2, 101)).toBe("2 requests, 101 output tokens in total");
+    expect(load(2, 100, 1, 1)).toBe("2 requests, 100 output tokens in total");
   });
 });
 
@@ -240,6 +257,78 @@ describe("run overview", () => {
       screen.getByText("Data sent between hosts, over the network")
         .nextElementSibling,
     ).toHaveTextContent("1,000 B");
+  });
+  it("names the value a limit was judged on if it is not the one above", async () => {
+    const batch = detail("b3x4", {
+      study: {
+        id: "sharing",
+        title: "Sharing",
+        series: "Two desktops",
+        point: 0,
+        where: [],
+      } as unknown as Detail["study"],
+      tokens: {
+        requests: 4,
+        batch_size: 3,
+        delivered_tokens: 780,
+        ttft_s: { n: 4, p50: 6.35, max: 9.97 },
+        tpot_s: { n: 4, p50: 0.221, max: 0.274 },
+      },
+    });
+    const study = {
+      id: "sharing",
+      metrics: [
+        { key: "ttft_s", label: "Longest wait", unit: "s", better: "lower" },
+        {
+          key: "tpot_s",
+          label: "Time per token",
+          unit: "s",
+          better: "lower",
+          definition: "Measured while every request is being answered.",
+        },
+      ],
+      thresholds: [
+        {
+          id: "interactive",
+          label: "Interactive",
+          limits: [
+            { metric: "ttft_s", max: 10 },
+            { metric: "tpot_s", max: 0.2 },
+          ],
+        },
+      ],
+      breakdown_components: [],
+      points: [
+        {
+          series: "two",
+          x: {},
+          n_runs: 1,
+          n_success: 1,
+          n_failed: 0,
+          stochastic: false,
+          metrics: {},
+          runs: [
+            { status: "SUCCESS", run_id: "b3x4", ttft_s: 9.97, tpot_s: 0.194 },
+          ],
+        },
+      ],
+    };
+    show(<RunOverview detail={batch} onTrace={() => {}} />, [
+      { id: "sharing", study, warnings: [] } as unknown as Detail,
+    ]);
+    expect(
+      await screen.findByText(
+        /Longest wait 9.97 s \(at most 10 s\) and Time per token 194 ms \(at most 200 ms\)/,
+      ),
+    ).toBeVisible();
+    const note = screen.getByText("Judged on 194 ms").parentElement!;
+    expect(note).toHaveTextContent(
+      "not on the 221 ms above. Time per token: Measured while every request is being answered.",
+    );
+    expect(note).toHaveTextContent("includes stalls");
+    // The wait was judged on the slowest batch, which the figures above already show.
+    expect(screen.getAllByText(/^Judged on/)).toHaveLength(1);
+    expect(screen.getByText(/median of 4 batches, slowest 274/)).toBeVisible();
   });
   it("puts the failure before any number", () => {
     const failed = detail("failed", {

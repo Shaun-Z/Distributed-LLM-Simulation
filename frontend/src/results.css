@@ -884,3 +884,22 @@ details.warning-box {
   margin-top: 10px;
   font-size: 14px;
 }
+
+.levels {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-secondary);
+}
+.levels div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+.levels dt {
+  font-weight: 600;
+  color: var(--fg);
+}
+.levels dd {
+  margin: 0;
+}

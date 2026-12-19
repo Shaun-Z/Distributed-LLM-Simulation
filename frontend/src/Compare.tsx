@@ -16,7 +16,7 @@ import {
 } from "./ui";
 import { bytes, delta, fact } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
-import { loadOf, runName } from "./runs";
+import { latencyUnit, loadOf, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
 import { OverlayChart } from "./Charts";
 
@@ -36,7 +36,7 @@ const many =
   (key: "ttft_s" | "tpot_s") =>
   (d: Detail): string | null => {
     const n = d.tokens?.[key].n ?? 0;
-    return n > 1 ? `median of ${n} requests` : null;
+    return n > 1 ? `median of ${n} ${latencyUnit(d.tokens)}` : null;
   };
 const rows: Row[] = [
   {
@@ -73,7 +73,7 @@ const rows: Row[] = [
     format: (v) => quantity(v, "s"),
     note: (d) =>
       Number(d.summary.metrics?.latency_samples ?? 0) > 1
-        ? `median of ${d.summary.metrics?.latency_samples} requests`
+        ? `median of ${d.summary.metrics?.latency_samples} ${latencyUnit(d.tokens)}`
         : null,
   },
   {
