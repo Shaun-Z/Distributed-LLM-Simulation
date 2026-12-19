@@ -1,0 +1,934 @@
+{
+ "schema_version": 1,
+ "id": "q1-uplink",
+ "status": "final",
+ "status_note": null,
+ "title": "Uplink bandwidth",
+ "question": "How much uplink bandwidth does each device need?",
+ "question_ids": [
+  "Q1",
+  "Q3"
+ ],
+ "synthetic_hardware": true,
+ "synthetic_note": "All device and network figures are assumed, not measured.",
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "uplink_Mbit",
+   "label": "Uplink of each device",
+   "unit": "Mbit/s",
+   "definition": "Sending rate of each device's link."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  }
+ ],
+ "series": [
+  {
+   "key": "pipeline_4",
+   "label": "4 small devices, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Layers split in order over 4 devices; each token visits all of them."
+  },
+  {
+   "key": "single_spill",
+   "label": "1 small device, SSD overflow",
+   "role": "baseline",
+   "baseline_id": "B1",
+   "definition": "One small device re-reads from SSD the weights that do not fit."
+  },
+  {
+   "key": "single_gpu",
+   "label": "1 desktop, streams to GPU",
+   "role": "baseline",
+   "baseline_id": "B1-stream",
+   "definition": "One desktop copies the weights that do not fit from host memory to the GPU every time they are used."
+  },
+  {
+   "key": "single_gpu_cpu",
+   "label": "1 desktop, CPU runs overflow",
+   "role": "baseline",
+   "baseline_id": "B1-cpu",
+   "definition": "One desktop keeps the layers that do not fit in GPU memory in host memory and computes them on the CPU."
+  },
+  {
+   "key": "single_gpu_hybrid",
+   "label": "1 desktop, GPU prompt + CPU",
+   "role": "baseline",
+   "baseline_id": "B1-hybrid",
+   "definition": "Like CPU overflow, but the prompt is processed on the GPU by streaming the weights."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "70B-class, 38.5 GB weights",
+   "unit": ""
+  },
+  {
+   "label": "Prompt length",
+   "value": 256,
+   "unit": "token"
+  },
+  {
+   "label": "Output tokens timed",
+   "value": 8,
+   "unit": "token"
+  },
+  {
+   "label": "Requests at a time",
+   "value": 1,
+   "unit": ""
+  },
+  {
+   "label": "Small device memory bandwidth",
+   "value": 100,
+   "unit": "GB/s"
+  },
+  {
+   "label": "One-way delay",
+   "value": 30,
+   "unit": "ms"
+  },
+  {
+   "label": "Downlink of each device",
+   "value": 300,
+   "unit": "Mbit/s"
+  }
+ ],
+ "assumptions": [
+  "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+  "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
+  "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+  "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth."
+ ],
+ "limitations": [
+  "No packet loss, TCP behaviour, jitter in delay, device failure or software overhead of a real serving stack.",
+  "No batching, speculative decoding or other serving optimisation.",
+  "The output vocabulary layer, sampling and de-quantization cost nothing; memory reading and arithmetic of an operator are assumed to overlap perfectly.",
+  "A single device that streams weights does not prefetch them while computing. With perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per token, which changes none of the usability verdicts shown here.",
+  "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and the desktop with a small device, up to about 9% faster per token; no usability verdict would change.",
+  "Says nothing about real hardware until device rates are measured.",
+  "The downlink stays at 300 Mbit/s, so an uplink faster than that changes nothing."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed 5 microsecond overhead per operator."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {},
+   "series": null,
+   "x_scale": "log",
+   "y_scale": "linear",
+   "id": "first-token",
+   "title": "Time to first token against uplink bandwidth",
+   "reading": "Lower is better. Interactive needs at most 10 s, tolerable at most 30 s.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "uplink_Mbit"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": null,
+   "x_scale": "log",
+   "y_scale": "log",
+   "id": "token-time",
+   "title": "Time per token against uplink bandwidth",
+   "reading": "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "uplink_Mbit"
+  }
+ ],
+ "provenance": {
+  "command": "uv run python experiments/run_study.py q1-uplink",
+  "source_revision": "e2e5ded078909e5388dea353c0995e00451a3adc",
+  "source_sha256": "0607440255ebb5d7feee9137c9c5c7496b29fa1220b79a2ac658b0e4d051f90b",
+  "source_dirty": false
+ },
+ "points": [
+  {
+   "series": "pipeline_4",
+   "x": {
+    "uplink_Mbit": 10
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 17.270589040640594,
+     "p50": 17.270589040640594,
+     "p95": null,
+     "min": 17.270589040640594,
+     "max": 17.270589040640594,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5491661312022416,
+     "p50": 0.5491661312022416,
+     "p95": null,
+     "min": 0.5491661312022416,
+     "max": 0.5491661312022416,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.8209425949316778,
+     "p50": 1.8209425949316778,
+     "p95": null,
+     "min": 1.8209425949316778,
+     "max": 1.8209425949316778,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5491776000021957,
+     "p50": 0.5491776000021957,
+     "p95": null,
+     "min": 0.5491776000021957,
+     "max": 0.5491776000021957,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3862413312010915,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000001142689,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.039324800000002824,
+    "network_latency_s": 0.12000000000000455,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/pipeline_4/up10-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only pipeline_4/up10-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 17.270589040640594,
+     "tpot_s": 0.5491661312022416,
+     "decode_tokens_per_s": 1.8209425949316778,
+     "longest_gap_s": 0.5491776000021957,
+     "makespan_s": 21.663918090258527
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "uplink_Mbit": 50
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 9.217522800640156,
+     "p50": 9.217522800640156,
+     "p95": null,
+     "min": 9.217522800640156,
+     "max": 9.217522800640156,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5177062912004224,
+     "p50": 0.5177062912004224,
+     "p95": null,
+     "min": 0.5177062912004224,
+     "max": 0.5177062912004224,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.931597156529173,
+     "p50": 1.931597156529173,
+     "p95": null,
+     "min": 1.931597156529173,
+     "max": 1.931597156529173,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5177177600004832,
+     "p50": 0.5177177600004832,
+     "p95": null,
+     "min": 0.5177177600004832,
+     "max": 0.5177177600004832,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3862413312005586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.007864960000002696,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/pipeline_4/up50-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only pipeline_4/up50-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 9.217522800640156,
+     "tpot_s": 0.5177062912004224,
+     "decode_tokens_per_s": 1.931597156529173,
+     "longest_gap_s": 0.5177177600004832,
+     "makespan_s": 13.359173130243535
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "uplink_Mbit": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 8.210889520640132,
+     "p50": 8.210889520640132,
+     "p95": null,
+     "min": 8.210889520640132,
+     "max": 8.210889520640132,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5137738112004246,
+     "p50": 0.5137738112004246,
+     "p95": null,
+     "min": 0.5137738112004246,
+     "max": 0.5137738112004246,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.9463818088810625,
+     "p50": 1.9463818088810625,
+     "p95": null,
+     "min": 1.9463818088810625,
+     "max": 1.9463818088810625,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5137852800004854,
+     "p50": 0.5137852800004854,
+     "p95": null,
+     "min": 0.5137852800004854,
+     "max": 0.5137852800004854,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3862413312005586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000004901,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/pipeline_4/up100-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only pipeline_4/up100-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 8.210889520640132,
+     "tpot_s": 0.5137738112004246,
+     "decode_tokens_per_s": 1.9463818088810625,
+     "longest_gap_s": 0.5137852800004854,
+     "makespan_s": 12.321080010243529
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "uplink_Mbit": 1000
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 7.539800667306789,
+     "p50": 7.539800667306789,
+     "p95": null,
+     "min": 7.539800667306789,
+     "max": 7.539800667306789,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5111521578670659,
+     "p50": 0.5111521578670659,
+     "p95": null,
+     "min": 0.5111521578670659,
+     "max": 0.5111521578670659,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.9563646256973595,
+     "p50": 1.9563646256973595,
+     "p95": null,
+     "min": 1.9563646256973595,
+     "max": 1.9563646256973595,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5111636266671518,
+     "p50": 0.5111636266671518,
+     "p95": null,
+     "min": 0.5111636266671518,
+     "max": 0.5111636266671518,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3862413312005335,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0013108266666709278,
+    "network_latency_s": 0.11999999999999778,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/pipeline_4/up1000-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only pipeline_4/up1000-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 7.539800667306789,
+     "tpot_s": 0.5111521578670659,
+     "decode_tokens_per_s": 1.9563646256973595,
+     "longest_gap_s": 0.5111636266671518,
+     "makespan_s": 11.629017930243316
+    }
+   ]
+  },
+  {
+   "series": "single_spill",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.599534512640211,
+     "p50": 12.599534512640211,
+     "p95": null,
+     "min": 12.599534512640211,
+     "max": 12.599534512640211,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 5.905119603203882,
+     "p50": 5.905119603203882,
+     "p95": null,
+     "min": 5.905119603203882,
+     "max": 5.905119603203882,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.16934458016014442,
+     "p50": 0.16934458016014442,
+     "p95": null,
+     "min": 0.16934458016014442,
+     "max": 0.16934458016014442,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 5.9051310720052115,
+     "p50": 5.9051310720052115,
+     "p95": null,
+     "min": 5.9051310720052115,
+     "max": 5.9051310720052115,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.38624133120217863,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000001013237,
+    "weight_loading_s": 5.51527827200069,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/single_spill/single-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only single_spill/single-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.599534512640211,
+     "tpot_s": 5.905119603203882,
+     "decode_tokens_per_s": 0.16934458016014442,
+     "longest_gap_s": 5.9051310720052115,
+     "makespan_s": 59.84049133827127
+    }
+   ]
+  },
+  {
+   "series": "single_gpu",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0127369371733996,
+     "p50": 2.0127369371733996,
+     "p95": null,
+     "min": 2.0127369371733996,
+     "max": 2.0127369371733996,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.9261120736002101,
+     "p50": 0.9261120736002101,
+     "p95": null,
+     "min": 0.9261120736002101,
+     "max": 0.9261120736002101,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.0797829209941672,
+     "p50": 1.0797829209941672,
+     "p95": null,
+     "min": 1.0797829209941672,
+     "max": 1.0797829209941672,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.9261149408006979,
+     "p50": 0.9261149408006979,
+     "p95": null,
+     "min": 0.9261149408006979,
+     "max": 0.9261149408006979,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280030585,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.8259517408000405,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/single_gpu/gpu-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only single_gpu/gpu-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0127369371733996,
+     "tpot_s": 0.9261120736002101,
+     "decode_tokens_per_s": 1.0797829209941672,
+     "longest_gap_s": 0.9261149408006979,
+     "makespan_s": 9.42163352597508
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_cpu",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 16.109852703560186,
+     "p50": 16.109852703560186,
+     "p95": null,
+     "min": 16.109852703560186,
+     "max": 16.109852703560186,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3958871714026877,
+     "p50": 0.3958871714026877,
+     "p95": null,
+     "min": 0.3958871714026877,
+     "max": 0.3958871714026877,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.525972227028347,
+     "p50": 2.525972227028347,
+     "p95": null,
+     "min": 2.525972227028347,
+     "max": 2.525972227028347,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.39589881940267446,
+     "p50": 0.39589881940267446,
+     "p95": null,
+     "min": 0.39589881940267446,
+     "max": 0.39589881940267446,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.39227635200154154,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000001142689,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819400003470037e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/single_gpu_cpu/gpu-cpu-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only single_gpu_cpu/gpu-cpu-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 16.109852703560186,
+     "tpot_s": 0.3958871714026877,
+     "decode_tokens_per_s": 2.525972227028347,
+     "longest_gap_s": 0.39589881940267446,
+     "makespan_s": 19.276950074781688
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.39588717140003454,
+     "p50": 0.39588717140003454,
+     "p95": null,
+     "min": 0.39588717140003454,
+     "max": 0.39588717140003454,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.525972227045276,
+     "p50": 2.525972227045276,
+     "p95": null,
+     "min": 2.525972227045276,
+     "max": 2.525972227045276,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3958988194001174,
+     "p50": 0.3958988194001174,
+     "p95": null,
+     "min": 0.3958988194001174,
+     "max": 0.3958988194001174,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3922763520001709,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-uplink/single_gpu_hybrid/hybrid-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-uplink --only single_gpu_hybrid/hybrid-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.39588717140003454,
+     "decode_tokens_per_s": 2.525972227045276,
+     "longest_gap_s": 0.3958988194001174,
+     "makespan_s": 5.197070954973676
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "uplink_Mbit": 10
+   },
+   "value": 17.270589040639997,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "uplink_Mbit": 10
+   },
+   "value": 0.5491661312,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "uplink_Mbit": 50
+   },
+   "value": 9.21752280064,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "uplink_Mbit": 50
+   },
+   "value": 0.5177062912,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "uplink_Mbit": 100
+   },
+   "value": 8.21088952064,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "uplink_Mbit": 100
+   },
+   "value": 0.5137738112,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "uplink_Mbit": 1000
+   },
+   "value": 7.539800667306666,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "uplink_Mbit": 1000
+   },
+   "value": 0.5111521578666667,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 12.599534512639998,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 5.9051196032,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 2.0127369371733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.9261120736,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_cpu",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 16.10985270356,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_cpu",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.3958871714,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}

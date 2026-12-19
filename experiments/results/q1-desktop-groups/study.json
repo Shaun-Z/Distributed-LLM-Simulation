@@ -1,0 +1,2410 @@
+{
+ "schema_version": 1,
+ "id": "q1-desktop-groups",
+ "status": "final",
+ "status_note": null,
+ "title": "Groups that include a desktop GPU",
+ "question": "If members own desktop GPUs, does working together beat one desktop on its own?",
+ "question_ids": [
+  "Q1",
+  "Q2"
+ ],
+ "synthetic_hardware": true,
+ "synthetic_note": "All device and network figures are assumed, not measured.",
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "one_way_latency_ms",
+   "label": "One-way delay between devices",
+   "unit": "ms",
+   "definition": "Propagation delay applied to every transfer between two devices."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  }
+ ],
+ "series": [
+  {
+   "key": "gpu_2",
+   "label": "2 desktops, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Two desktop GPUs in different places, 40 layers each, all in GPU memory."
+  },
+  {
+   "key": "gpu_4",
+   "label": "4 desktops, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Four desktop GPUs in different places, 20 layers each, all in GPU memory."
+  },
+  {
+   "key": "gpu_small",
+   "label": "1 desktop + 1 small, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The desktop holds 45 of 80 layers, what fits in its GPU memory with 2 GB kept free; one small device in another place holds the other 35."
+  },
+  {
+   "key": "lan_gpu_2",
+   "label": "2 desktops on one LAN",
+   "role": "control",
+   "baseline_id": "B2",
+   "definition": "The 2 desktop pipeline on one gigabit local network."
+  },
+  {
+   "key": "lan_gpu_4",
+   "label": "4 desktops on one LAN",
+   "role": "control",
+   "baseline_id": "B2",
+   "definition": "The 4 desktop pipeline on one gigabit local network."
+  },
+  {
+   "key": "lan_gpu_small",
+   "label": "Desktop + small, one LAN",
+   "role": "control",
+   "baseline_id": "B2",
+   "definition": "The desktop and small device pipeline on one gigabit local network."
+  },
+  {
+   "key": "single_gpu",
+   "label": "1 desktop, streams to GPU",
+   "role": "baseline",
+   "baseline_id": "B1-stream",
+   "definition": "One desktop copies the weights that do not fit from host memory to the GPU every time they are used."
+  },
+  {
+   "key": "single_gpu_cpu",
+   "label": "1 desktop, CPU runs overflow",
+   "role": "baseline",
+   "baseline_id": "B1-cpu",
+   "definition": "One desktop keeps the layers that do not fit in GPU memory in host memory and computes them on the CPU."
+  },
+  {
+   "key": "single_gpu_hybrid",
+   "label": "1 desktop, GPU prompt + CPU",
+   "role": "baseline",
+   "baseline_id": "B1-hybrid",
+   "definition": "Like CPU overflow, but the prompt is processed on the GPU by streaming the weights."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "70B-class, 38.5 GB weights",
+   "unit": ""
+  },
+  {
+   "label": "Prompt length",
+   "value": 256,
+   "unit": "token"
+  },
+  {
+   "label": "Output tokens timed",
+   "value": 8,
+   "unit": "token"
+  },
+  {
+   "label": "Requests at a time",
+   "value": 1,
+   "unit": ""
+  },
+  {
+   "label": "Uplink / downlink",
+   "value": "100 / 300",
+   "unit": "Mbit/s"
+  }
+ ],
+ "assumptions": [
+  "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+  "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
+  "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+  "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth."
+ ],
+ "limitations": [
+  "No packet loss, TCP behaviour, jitter in delay, device failure or software overhead of a real serving stack.",
+  "No batching, speculative decoding or other serving optimisation.",
+  "The output vocabulary layer, sampling and de-quantization cost nothing; memory reading and arithmetic of an operator are assumed to overlap perfectly.",
+  "A single device that streams weights does not prefetch them while computing. With perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per token, which changes none of the usability verdicts shown here.",
+  "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and the desktop with a small device, up to about 9% faster per token; no usability verdict would change.",
+  "Says nothing about real hardware until device rates are measured.",
+  "The desktops of a group compute on their GPUs only, and every member must already hold its share of the weights."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed 5 microsecond overhead per operator."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "gpu_2",
+    "gpu_4",
+    "gpu_small",
+    "lan_gpu_2",
+    "single_gpu",
+    "single_gpu_cpu",
+    "single_gpu_hybrid"
+   ],
+   "x_scale": "linear",
+   "y_scale": "log",
+   "id": "token-time",
+   "title": "Time per token: groups with a desktop against one desktop",
+   "reading": "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "gpu_2",
+    "gpu_4",
+    "gpu_small",
+    "lan_gpu_2",
+    "single_gpu",
+    "single_gpu_cpu",
+    "single_gpu_hybrid"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first-token",
+   "title": "Time to first token: groups with a desktop against one desktop",
+   "reading": "Lower is better. Interactive needs at most 10 s, tolerable at most 30 s.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "gpu_2"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-breakdown",
+   "title": "Where each token spends its time, two desktops",
+   "reading": "Each bar adds up to the time per token of that scenario.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms"
+  }
+ ],
+ "provenance": {
+  "command": "uv run python experiments/run_study.py q1-desktop-groups",
+  "source_revision": "e2e5ded078909e5388dea353c0995e00451a3adc",
+  "source_sha256": "0607440255ebb5d7feee9137c9c5c7496b29fa1220b79a2ac658b0e4d051f90b",
+  "source_dirty": false
+ },
+ "points": [
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.52316926717339,
+     "p50": 1.52316926717339,
+     "p95": null,
+     "min": 1.52316926717339,
+     "max": 1.52316926717339,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10189301160006611,
+     "p50": 0.10189301160006611,
+     "p95": null,
+     "min": 0.10189301160006611,
+     "max": 0.10189301160006611,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.81421575725956,
+     "p50": 9.81421575725956,
+     "p95": null,
+     "min": 9.81421575725956,
+     "max": 9.81421575725956,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10189587880001882,
+     "p50": 0.10189587880001882,
+     "p95": null,
+     "min": 0.10189587880001882,
+     "max": 0.10189587880001882,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.0965603328001085,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999999572208,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.163880000005669e-05,
+    "network_transfer_s": 0.0013110400000003741,
+    "network_latency_s": 0.00039999999999995595,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.52316926717339,
+     "tpot_s": 0.10189301160006611,
+     "decode_tokens_per_s": 9.81421575725956,
+     "longest_gap_s": 0.10189587880001882,
+     "makespan_s": 2.338313359973919
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.5327692671733901,
+     "p50": 1.5327692671733901,
+     "p95": null,
+     "min": 1.5327692671733901,
+     "max": 1.5327692671733901,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1114930116000597,
+     "p50": 0.1114930116000597,
+     "p95": null,
+     "min": 0.1114930116000597,
+     "max": 0.1114930116000597,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.969172019383002,
+     "p50": 8.969172019383002,
+     "p95": null,
+     "min": 8.969172019383002,
+     "max": 8.969172019383002,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.11149587880001866,
+     "p50": 0.11149587880001866,
+     "p95": null,
+     "min": 0.11149587880001866,
+     "max": 0.11149587880001866,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280011161,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003599999999947867,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.163880000005669e-05,
+    "network_transfer_s": 0.0013110400000003741,
+    "network_latency_s": 0.009999999999999787,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.5327692671733901,
+     "tpot_s": 0.1114930116000597,
+     "decode_tokens_per_s": 8.969172019383002,
+     "longest_gap_s": 0.11149587880001866,
+     "makespan_s": 2.4247133599738677
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.5827692671733915,
+     "p50": 1.5827692671733915,
+     "p95": null,
+     "min": 1.5827692671733915,
+     "max": 1.5827692671733915,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16149301160003862,
+     "p50": 0.16149301160003862,
+     "p95": null,
+     "min": 0.16149301160003862,
+     "max": 0.16149301160003862,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.1922184129963975,
+     "p50": 6.1922184129963975,
+     "p95": null,
+     "min": 6.1922184129963975,
+     "max": 6.1922184129963975,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16149587880001848,
+     "p50": 0.16149587880001848,
+     "p95": null,
+     "min": 0.16149587880001848,
+     "max": 0.16149587880001848,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280012213,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999999163645,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999945668e-05,
+    "network_transfer_s": 0.0013110400000004296,
+    "network_latency_s": 0.05999999999999975,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.5827692671733915,
+     "tpot_s": 0.16149301160003862,
+     "decode_tokens_per_s": 6.1922184129963975,
+     "longest_gap_s": 0.16149587880001848,
+     "makespan_s": 2.8747133599737005
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.6427692671733929,
+     "p50": 1.6427692671733929,
+     "p95": null,
+     "min": 1.6427692671733929,
+     "max": 1.6427692671733929,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.22149301160002713,
+     "p50": 0.22149301160002713,
+     "p95": null,
+     "min": 0.22149301160002713,
+     "max": 0.22149301160002713,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.514815130175771,
+     "p50": 4.514815130175771,
+     "p95": null,
+     "min": 4.514815130175771,
+     "max": 4.514815130175771,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22149587880001897,
+     "p50": 0.22149587880001897,
+     "p95": null,
+     "min": 0.22149587880001897,
+     "max": 0.22149587880001897,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280012805,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998986287,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999890157e-05,
+    "network_transfer_s": 0.0013110400000004574,
+    "network_latency_s": 0.1200000000000001,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay60ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay60ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.6427692671733929,
+     "tpot_s": 0.22149301160002713,
+     "decode_tokens_per_s": 4.514815130175771,
+     "longest_gap_s": 0.22149587880001897,
+     "makespan_s": 3.41471335997361
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.7227692671733934,
+     "p50": 1.7227692671733934,
+     "p95": null,
+     "min": 1.7227692671733934,
+     "max": 1.7227692671733934,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.30149301160002173,
+     "p50": 0.30149301160002173,
+     "p95": null,
+     "min": 0.30149301160002173,
+     "max": 0.30149301160002173,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.3168264653731296,
+     "p50": 3.3168264653731296,
+     "p95": null,
+     "min": 3.3168264653731296,
+     "max": 3.3168264653731296,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.301495878800055,
+     "p50": 0.301495878800055,
+     "p95": null,
+     "min": 0.301495878800055,
+     "max": 0.301495878800055,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280013748,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998836962,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.16387999998624e-05,
+    "network_transfer_s": 0.0013110400000005407,
+    "network_latency_s": 0.20000000000000012,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.7227692671733934,
+     "tpot_s": 0.30149301160002173,
+     "decode_tokens_per_s": 3.3168264653731296,
+     "longest_gap_s": 0.301495878800055,
+     "makespan_s": 4.134713359973567
+    }
+   ]
+  },
+  {
+   "series": "gpu_2",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.9227692671733934,
+     "p50": 1.9227692671733934,
+     "p95": null,
+     "min": 1.9227692671733934,
+     "max": 1.9227692671733934,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5014930116000642,
+     "p50": 0.5014930116000642,
+     "p95": null,
+     "min": 0.5014930116000642,
+     "max": 0.5014930116000642,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.9940457331786117,
+     "p50": 1.9940457331786117,
+     "p95": null,
+     "min": 1.9940457331786117,
+     "max": 1.9940457331786117,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5014958788001262,
+     "p50": 0.5014958788001262,
+     "p95": null,
+     "min": 0.5014958788001262,
+     "max": 0.5014958788001262,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280018961,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998737042,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638799999834646e-05,
+    "network_transfer_s": 0.0013110400000007072,
+    "network_latency_s": 0.40000000000000036,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_2/gpu_2-delay200ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_2/gpu_2-delay200ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.9227692671733934,
+     "tpot_s": 0.5014930116000642,
+     "decode_tokens_per_s": 1.9940457331786117,
+     "longest_gap_s": 0.5014958788001262,
+     "makespan_s": 5.934713359973907
+    }
+   ]
+  },
+  {
+   "series": "lan_gpu_2",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.2211790911733766,
+     "p50": 1.2211790911733766,
+     "p95": null,
+     "min": 1.2211790911733766,
+     "max": 1.2211790911733766,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10071307560010306,
+     "p50": 0.10071307560010306,
+     "p95": null,
+     "min": 0.10071307560010306,
+     "max": 0.10071307560010306,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.929197316648889,
+     "p50": 9.929197316648889,
+     "p95": null,
+     "min": 9.929197316648889,
+     "max": 9.929197316648889,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10071594280008433,
+     "p50": 0.10071594280008433,
+     "p95": null,
+     "min": 0.10071594280008433,
+     "max": 0.10071594280008433,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.0965603328000843,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000000018283,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1638800000223224e-05,
+    "network_transfer_s": 0.00013110400000029832,
+    "network_latency_s": 0.00039999999999995595,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/lan_gpu_2/gpu_2-lan-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only lan_gpu_2/gpu_2-lan-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.2211790911733766,
+     "tpot_s": 0.10071307560010306,
+     "decode_tokens_per_s": 9.929197316648889,
+     "longest_gap_s": 0.10071594280008433,
+     "makespan_s": 2.026883695974201
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.1955167679733933,
+     "p50": 2.1955167679733933,
+     "p95": null,
+     "min": 2.1955167679733933,
+     "max": 2.1955167679733933,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10493772840000437,
+     "p50": 0.10493772840000437,
+     "p95": null,
+     "min": 0.10493772840000437,
+     "max": 0.10493772840000437,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.529461093232111,
+     "p50": 9.529461093232111,
+     "p95": null,
+     "min": 9.529461093232111,
+     "max": 9.529461093232111,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10494059560001956,
+     "p50": 0.10494059560001956,
+     "p95": null,
+     "min": 0.10494059560001956,
+     "max": 0.10494059560001956,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280013965,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.003932480000000904,
+    "network_latency_s": 0.0007999999999999119,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.1955167679733933,
+     "tpot_s": 0.10493772840000437,
+     "decode_tokens_per_s": 9.529461093232111,
+     "longest_gap_s": 0.10494059560001956,
+     "makespan_s": 3.0350185951734283
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.2147167679733926,
+     "p50": 2.2147167679733926,
+     "p95": null,
+     "min": 2.2147167679733926,
+     "max": 2.2147167679733926,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.12413772840000403,
+     "p50": 0.12413772840000403,
+     "p95": null,
+     "min": 0.12413772840000403,
+     "max": 0.12413772840000403,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.05556870492861,
+     "p50": 8.05556870492861,
+     "p95": null,
+     "min": 8.05556870492861,
+     "max": 8.05556870492861,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.12414059560001922,
+     "p50": 0.12414059560001922,
+     "p95": null,
+     "min": 0.12414059560001922,
+     "max": 0.12414059560001922,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280013965,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.003932480000000904,
+    "network_latency_s": 0.019999999999999574,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.2147167679733926,
+     "tpot_s": 0.12413772840000403,
+     "decode_tokens_per_s": 8.05556870492861,
+     "longest_gap_s": 0.12414059560001922,
+     "makespan_s": 3.207818595173425
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.314716767973389,
+     "p50": 2.314716767973389,
+     "p95": null,
+     "min": 2.314716767973389,
+     "max": 2.314716767973389,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.22413772840001006,
+     "p50": 0.22413772840001006,
+     "p95": null,
+     "min": 0.22413772840001006,
+     "max": 0.22413772840001006,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.461542495047233,
+     "p50": 4.461542495047233,
+     "p95": null,
+     "min": 4.461542495047233,
+     "max": 4.461542495047233,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22414059560006994,
+     "p50": 0.22414059560006994,
+     "p95": null,
+     "min": 0.22414059560006994,
+     "max": 0.22414059560006994,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280014586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.00393248000000096,
+    "network_latency_s": 0.11999999999999933,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.314716767973389,
+     "tpot_s": 0.22413772840001006,
+     "decode_tokens_per_s": 4.461542495047233,
+     "longest_gap_s": 0.22414059560006994,
+     "makespan_s": 4.10781859517347
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.4347167679733888,
+     "p50": 2.4347167679733888,
+     "p95": null,
+     "min": 2.4347167679733888,
+     "max": 2.4347167679733888,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3441377284000545,
+     "p50": 0.3441377284000545,
+     "p95": null,
+     "min": 0.3441377284000545,
+     "max": 0.3441377284000545,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.9058133342401686,
+     "p50": 2.9058133342401686,
+     "p95": null,
+     "min": 2.9058133342401686,
+     "max": 2.9058133342401686,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3441405956001251,
+     "p50": 0.3441405956001251,
+     "p95": null,
+     "min": 0.3441405956001251,
+     "max": 0.3441405956001251,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280019005,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.003932480000001126,
+    "network_latency_s": 0.23999999999999944,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay60ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay60ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.4347167679733888,
+     "tpot_s": 0.3441377284000545,
+     "decode_tokens_per_s": 2.9058133342401686,
+     "longest_gap_s": 0.3441405956001251,
+     "makespan_s": 5.187818595173825
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.59471676797339,
+     "p50": 2.59471676797339,
+     "p95": null,
+     "min": 2.59471676797339,
+     "max": 2.59471676797339,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5041377284000851,
+     "p50": 0.5041377284000851,
+     "p95": null,
+     "min": 0.5041377284000851,
+     "max": 0.5041377284000851,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.9835849286137879,
+     "p50": 1.9835849286137879,
+     "p95": null,
+     "min": 1.9835849286137879,
+     "max": 1.9835849286137879,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5041405956001253,
+     "p50": 0.5041405956001253,
+     "p95": null,
+     "min": 0.5041405956001253,
+     "max": 0.5041405956001253,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280022075,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.003932480000001237,
+    "network_latency_s": 0.3999999999999992,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.59471676797339,
+     "tpot_s": 0.5041377284000851,
+     "decode_tokens_per_s": 1.9835849286137879,
+     "longest_gap_s": 0.5041405956001253,
+     "makespan_s": 6.6278185951740705
+    }
+   ]
+  },
+  {
+   "series": "gpu_4",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.994716767973394,
+     "p50": 2.994716767973394,
+     "p95": null,
+     "min": 2.994716767973394,
+     "max": 2.994716767973394,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.9041377284002654,
+     "p50": 0.9041377284002654,
+     "p95": null,
+     "min": 0.9041377284002654,
+     "max": 0.9041377284002654,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.10602618228237,
+     "p50": 1.10602618228237,
+     "p95": null,
+     "min": 1.10602618228237,
+     "max": 1.10602618228237,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.9041405956006248,
+     "p50": 0.9041405956006248,
+     "p95": null,
+     "min": 0.9041405956006248,
+     "max": 0.9041405956006248,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280039944,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.49156000001949e-05,
+    "network_transfer_s": 0.003932480000002403,
+    "network_latency_s": 0.7999999999999996,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_4/gpu_4-delay200ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_4/gpu_4-delay200ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.994716767973394,
+     "tpot_s": 0.9041377284002654,
+     "decode_tokens_per_s": 1.10602618228237,
+     "longest_gap_s": 0.9041405956006248,
+     "makespan_s": 10.227818595175517
+    }
+   ]
+  },
+  {
+   "series": "lan_gpu_4",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.289546815973381,
+     "p50": 1.289546815973381,
+     "p95": null,
+     "min": 1.289546815973381,
+     "max": 1.289546815973381,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10139849640009552,
+     "p50": 0.10139849640009552,
+     "p95": null,
+     "min": 0.10139849640009552,
+     "max": 0.10139849640009552,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.862079177724947,
+     "p50": 9.862079177724947,
+     "p95": null,
+     "min": 9.862079177724947,
+     "max": 9.862079177724947,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10140136360002083,
+     "p50": 0.10140136360002083,
+     "p95": null,
+     "min": 0.10140136360002083,
+     "max": 0.10140136360002083,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280009071,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0036000000000037946,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 4.491560000058348e-05,
+    "network_transfer_s": 0.0003932480000005123,
+    "network_latency_s": 0.0007999999999999119,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/lan_gpu_4/gpu_4-lan-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only lan_gpu_4/gpu_4-lan-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.289546815973381,
+     "tpot_s": 0.10139849640009552,
+     "decode_tokens_per_s": 9.862079177724947,
+     "longest_gap_s": 0.10140136360002083,
+     "makespan_s": 2.100734787174145
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.103093133640037,
+     "p50": 4.103093133640037,
+     "p95": null,
+     "min": 4.103093133640037,
+     "max": 4.103093133640037,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.22861762900016225,
+     "p50": 0.22861762900016225,
+     "p95": null,
+     "min": 0.22861762900016225,
+     "max": 0.22861762900016225,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.374115873624471,
+     "p50": 4.374115873624471,
+     "p95": null,
+     "min": 4.374115873624471,
+     "max": 4.374115873624471,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22862425940015907,
+     "p50": 0.22862425940015907,
+     "p95": null,
+     "min": 0.22862425940015907,
+     "max": 0.22862425940015907,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960029685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.0004000000000008441,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.103093133640037,
+     "tpot_s": 0.22861762900016225,
+     "decode_tokens_per_s": 4.374115873624471,
+     "longest_gap_s": 0.22862425940015907,
+     "makespan_s": 5.932034165641335
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.112693133640037,
+     "p50": 4.112693133640037,
+     "p95": null,
+     "min": 4.112693133640037,
+     "max": 4.112693133640037,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2382176290001612,
+     "p50": 0.2382176290001612,
+     "p95": null,
+     "min": 0.2382176290001612,
+     "max": 0.2382176290001612,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.19784213367065,
+     "p50": 4.19784213367065,
+     "p95": null,
+     "min": 4.19784213367065,
+     "max": 4.19784213367065,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.238224259400158,
+     "p50": 0.238224259400158,
+     "p95": null,
+     "min": 0.238224259400158,
+     "max": 0.238224259400158,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960029685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.009999999999999787,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.112693133640037,
+     "tpot_s": 0.2382176290001612,
+     "decode_tokens_per_s": 4.19784213367065,
+     "longest_gap_s": 0.238224259400158,
+     "makespan_s": 6.0184341656413265
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.162693133640036,
+     "p50": 4.162693133640036,
+     "p95": null,
+     "min": 4.162693133640036,
+     "max": 4.162693133640036,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2882176290001619,
+     "p50": 0.2882176290001619,
+     "p95": null,
+     "min": 0.2882176290001619,
+     "max": 0.2882176290001619,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.46960039699528,
+     "p50": 3.46960039699528,
+     "p95": null,
+     "min": 3.46960039699528,
+     "max": 3.46960039699528,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2882242594001587,
+     "p50": 0.2882242594001587,
+     "p95": null,
+     "min": 0.2882242594001587,
+     "max": 0.2882242594001587,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960029685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.0600000000000005,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.162693133640036,
+     "tpot_s": 0.2882176290001619,
+     "decode_tokens_per_s": 3.46960039699528,
+     "longest_gap_s": 0.2882242594001587,
+     "makespan_s": 6.468434165641331
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.222693133640036,
+     "p50": 4.222693133640036,
+     "p95": null,
+     "min": 4.222693133640036,
+     "max": 4.222693133640036,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3482176290001606,
+     "p50": 0.3482176290001606,
+     "p95": null,
+     "min": 0.3482176290001606,
+     "max": 0.3482176290001606,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.871767299292991,
+     "p50": 2.871767299292991,
+     "p95": null,
+     "min": 2.871767299292991,
+     "max": 2.871767299292991,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.34822425940015744,
+     "p50": 0.34822425940015744,
+     "p95": null,
+     "min": 0.34822425940015744,
+     "max": 0.34822425940015744,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960029685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.11999999999999922,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay60ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay60ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.222693133640036,
+     "tpot_s": 0.3482176290001606,
+     "decode_tokens_per_s": 2.871767299292991,
+     "longest_gap_s": 0.34822425940015744,
+     "makespan_s": 7.008434165641321
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.302693133640037,
+     "p50": 4.302693133640037,
+     "p95": null,
+     "min": 4.302693133640037,
+     "max": 4.302693133640037,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.4282176290001607,
+     "p50": 0.4282176290001607,
+     "p95": null,
+     "min": 0.4282176290001607,
+     "max": 0.4282176290001607,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.335261166932538,
+     "p50": 2.335261166932538,
+     "p95": null,
+     "min": 2.335261166932538,
+     "max": 2.335261166932538,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.4282242594001575,
+     "p50": 0.4282242594001575,
+     "p95": null,
+     "min": 0.4282242594001575,
+     "max": 0.4282242594001575,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960029685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000009292,
+    "network_latency_s": 0.1999999999999993,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.302693133640037,
+     "tpot_s": 0.4282176290001607,
+     "decode_tokens_per_s": 2.335261166932538,
+     "longest_gap_s": 0.4282242594001575,
+     "makespan_s": 7.728434165641323
+    }
+   ]
+  },
+  {
+   "series": "gpu_small",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.502693133640038,
+     "p50": 4.502693133640038,
+     "p95": null,
+     "min": 4.502693133640038,
+     "max": 4.502693133640038,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6282176290002726,
+     "p50": 0.6282176290002726,
+     "p95": null,
+     "min": 0.6282176290002726,
+     "max": 0.6282176290002726,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.5918050590069737,
+     "p50": 1.5918050590069737,
+     "p95": null,
+     "min": 1.5918050590069737,
+     "max": 1.5918050590069737,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.6282242594005627,
+     "p50": 0.6282242594005627,
+     "p95": null,
+     "min": 0.6282242594005627,
+     "max": 0.6282242594005627,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960040765,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0013110400000014844,
+    "network_latency_s": 0.3999999999999998,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/gpu_small/gpu_small-delay200ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only gpu_small/gpu_small-delay200ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 4.502693133640038,
+     "tpot_s": 0.6282176290002726,
+     "decode_tokens_per_s": 1.5918050590069737,
+     "longest_gap_s": 0.6282242594005627,
+     "makespan_s": 9.528434165642219
+    }
+   ]
+  },
+  {
+   "series": "lan_gpu_small",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.801102957640036,
+     "p50": 3.801102957640036,
+     "p95": null,
+     "min": 3.801102957640036,
+     "max": 3.801102957640036,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2274376930001425,
+     "p50": 0.2274376930001425,
+     "p95": null,
+     "min": 0.2274376930001425,
+     "max": 0.2274376930001425,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.396808580006892,
+     "p50": 4.396808580006892,
+     "p95": null,
+     "min": 4.396808580006892,
+     "max": 4.396808580006892,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2274443234001593,
+     "p50": 0.2274443234001593,
+     "p95": null,
+     "min": 0.2274443234001593,
+     "max": 0.2274443234001593,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.22329576960027692,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.00013110400000115874,
+    "network_latency_s": 0.0004000000000007886,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/lan_gpu_small/gpu_small-lan-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only lan_gpu_small/gpu_small-lan-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 3.801102957640036,
+     "tpot_s": 0.2274376930001425,
+     "decode_tokens_per_s": 4.396808580006892,
+     "longest_gap_s": 0.2274443234001593,
+     "makespan_s": 5.620604501641176
+    }
+   ]
+  },
+  {
+   "series": "single_gpu",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0127369371733996,
+     "p50": 2.0127369371733996,
+     "p95": null,
+     "min": 2.0127369371733996,
+     "max": 2.0127369371733996,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.9261120736002101,
+     "p50": 0.9261120736002101,
+     "p95": null,
+     "min": 0.9261120736002101,
+     "max": 0.9261120736002101,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.0797829209941672,
+     "p50": 1.0797829209941672,
+     "p95": null,
+     "min": 1.0797829209941672,
+     "max": 1.0797829209941672,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.9261149408006979,
+     "p50": 0.9261149408006979,
+     "p95": null,
+     "min": 0.9261149408006979,
+     "max": 0.9261149408006979,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280030585,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.8259517408000405,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/single_gpu/gpu-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only single_gpu/gpu-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0127369371733996,
+     "tpot_s": 0.9261120736002101,
+     "decode_tokens_per_s": 1.0797829209941672,
+     "longest_gap_s": 0.9261149408006979,
+     "makespan_s": 9.42163352597508
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_cpu",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 16.109852703560186,
+     "p50": 16.109852703560186,
+     "p95": null,
+     "min": 16.109852703560186,
+     "max": 16.109852703560186,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3958871714026877,
+     "p50": 0.3958871714026877,
+     "p95": null,
+     "min": 0.3958871714026877,
+     "max": 0.3958871714026877,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.525972227028347,
+     "p50": 2.525972227028347,
+     "p95": null,
+     "min": 2.525972227028347,
+     "max": 2.525972227028347,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.39589881940267446,
+     "p50": 0.39589881940267446,
+     "p95": null,
+     "min": 0.39589881940267446,
+     "max": 0.39589881940267446,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.39227635200154154,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000001142689,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819400003470037e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/single_gpu_cpu/gpu-cpu-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only single_gpu_cpu/gpu-cpu-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 16.109852703560186,
+     "tpot_s": 0.3958871714026877,
+     "decode_tokens_per_s": 2.525972227028347,
+     "longest_gap_s": 0.39589881940267446,
+     "makespan_s": 19.276950074781688
+    }
+   ]
+  },
+  {
+   "series": "single_gpu_hybrid",
+   "x": {},
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0299735837734,
+     "p50": 2.0299735837734,
+     "p95": null,
+     "min": 2.0299735837734,
+     "max": 2.0299735837734,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.39588717140003454,
+     "p50": 0.39588717140003454,
+     "p95": null,
+     "min": 0.39588717140003454,
+     "max": 0.39588717140003454,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.525972227045276,
+     "p50": 2.525972227045276,
+     "p95": null,
+     "min": 2.525972227045276,
+     "max": 2.525972227045276,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3958988194001174,
+     "p50": 0.3958988194001174,
+     "p95": null,
+     "min": 0.3958988194001174,
+     "max": 0.3958988194001174,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3922763520001709,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0819399999917323e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-desktop-groups/single_gpu_hybrid/hybrid-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-desktop-groups --only single_gpu_hybrid/hybrid-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.0299735837734,
+     "tpot_s": 0.39588717140003454,
+     "decode_tokens_per_s": 2.525972227045276,
+     "longest_gap_s": 0.3958988194001174,
+     "makespan_s": 5.197070954973676
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.5231692671733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.1018930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 1.5327692671733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.1114930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 1.5827692671733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.16149301159999999,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 1.6427692671733334,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 0.2214930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.7227692671733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.3014930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 1.9227692671733334,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_2",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 0.5014930116,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_2",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 1.2211790911733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_2",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.10071307560000001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.1955167679733334,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.1049377284,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 2.2147167679733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.12413772840000001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 2.3147167679733336,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.22413772839999999,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 2.4347167679733337,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 0.3441377284,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 2.5947167679733334,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.5041377283999999,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 2.9947167679733333,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 0.9041377284000001,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_4",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 1.2895468159733332,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_4",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.1013984964,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 4.10309313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.228617629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 4.11269313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.238217629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 4.16269313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.288217629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 4.22269313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 60
+   },
+   "value": 0.348217629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 4.30269313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.428217629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 4.50269313364,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "gpu_small",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 200
+   },
+   "value": 0.628217629,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_small",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 3.80110295764,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "lan_gpu_small",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.227437693,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 2.0127369371733335,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.9261120736,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_cpu",
+   "metric": "ttft_s",
+   "x": {},
+   "value": 16.10985270356,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_gpu_cpu",
+   "metric": "tpot_s",
+   "x": {},
+   "value": 0.3958871714,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}

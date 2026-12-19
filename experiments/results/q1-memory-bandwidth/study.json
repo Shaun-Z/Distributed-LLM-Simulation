@@ -1,0 +1,950 @@
+{
+ "schema_version": 1,
+ "id": "q1-memory-bandwidth",
+ "status": "final",
+ "status_note": null,
+ "title": "Memory speed of each device",
+ "question": "How fast must each device read memory before the answer arrives at a usable speed?",
+ "question_ids": [
+  "Q1",
+  "Q3"
+ ],
+ "synthetic_hardware": true,
+ "synthetic_note": "All device and network figures are assumed, not measured.",
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "memory_GBps",
+   "label": "Memory bandwidth of each small device",
+   "unit": "GB/s",
+   "definition": "Rate at which a device reads weights and KV cache."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  }
+ ],
+ "series": [
+  {
+   "key": "pipeline_4",
+   "label": "4 small devices, pipeline",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Layers split in order over 4 devices; each token visits all of them."
+  },
+  {
+   "key": "single_spill",
+   "label": "1 small device, SSD overflow",
+   "role": "baseline",
+   "baseline_id": "B1",
+   "definition": "One small device re-reads from SSD the weights that do not fit."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "70B-class, 38.5 GB weights",
+   "unit": ""
+  },
+  {
+   "label": "Prompt length",
+   "value": 256,
+   "unit": "token"
+  },
+  {
+   "label": "Output tokens timed",
+   "value": 8,
+   "unit": "token"
+  },
+  {
+   "label": "Requests at a time",
+   "value": 1,
+   "unit": ""
+  },
+  {
+   "label": "One-way delay",
+   "value": 30,
+   "unit": "ms"
+  },
+  {
+   "label": "Uplink / downlink",
+   "value": "100 / 300",
+   "unit": "Mbit/s"
+  }
+ ],
+ "assumptions": [
+  "Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+  "Hardware is synthetic. Small device: 100 GB/s unified memory, 5 TFLOP/s effective compute, 24 GB usable memory, 3 GB/s SSD. Desktop: 24 GB GPU memory at 400 GB/s, 30 TFLOP/s, 56 GB host memory at 50 GB/s, 1 TFLOP/s CPU, 20 GB/s PCIe.",
+  "70B-class model: 80 layers, 38.5 GB of weights (4.5 bits per element), 16-bit activations and KV cache.",
+  "The reference prompt is 256 tokens. The time to first token grows with the prompt: at 1024 tokens the four small devices exceed the tolerable limit of 30 s.",
+  "A device that cannot hold the whole model keeps 2 GB of its memory free of weights (KV cache, activations, weights being streamed in). This also sets the 45 / 35 layer split of the desktop with a small device.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth."
+ ],
+ "limitations": [
+  "No packet loss, TCP behaviour, jitter in delay, device failure or software overhead of a real serving stack.",
+  "No batching, speculative decoding or other serving optimisation.",
+  "The output vocabulary layer, sampling and de-quantization cost nothing; memory reading and arithmetic of an operator are assumed to overlap perfectly.",
+  "A single device that streams weights does not prefetch them while computing. With perfect prefetch it would be at most about 7% (SSD) or 12% (desktop GPU) faster per token, which changes none of the usability verdicts shown here.",
+  "A smaller memory reserve than 2 GB would make lone devices that stream or offload, and the desktop with a small device, up to about 9% faster per token; no usability verdict would change.",
+  "Says nothing about real hardware until device rates are measured."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed 5 microsecond overhead per operator."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {},
+   "series": null,
+   "x_scale": "linear",
+   "y_scale": "log",
+   "id": "token-time",
+   "title": "Time per token against device memory bandwidth",
+   "reading": "Lower is better. Interactive needs at most 0.2 s, tolerable at most 1 s.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "memory_GBps"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "pipeline_4"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-breakdown",
+   "title": "Where the time goes as memory gets faster",
+   "reading": "Each bar adds up to the time per token of that scenario.",
+   "kind": "breakdown",
+   "x": "memory_GBps"
+  }
+ ],
+ "provenance": {
+  "command": "uv run python experiments/run_study.py q1-memory-bandwidth",
+  "source_revision": "e2e5ded078909e5388dea353c0995e00451a3adc",
+  "source_sha256": "0607440255ebb5d7feee9137c9c5c7496b29fa1220b79a2ac658b0e4d051f90b",
+  "source_dirty": false
+ },
+ "points": [
+  {
+   "series": "pipeline_4",
+   "x": {
+    "memory_GBps": 60
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 8.235496104106778,
+     "p50": 8.235496104106778,
+     "p95": null,
+     "min": 8.235496104106778,
+     "max": 8.235496104106778,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.7712680320005898,
+     "p50": 0.7712680320005898,
+     "p95": null,
+     "min": 0.7712680320005898,
+     "max": 0.7712680320005898,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.2965661203487238,
+     "p50": 1.2965661203487238,
+     "p95": null,
+     "min": 1.2965661203487238,
+     "max": 1.2965661203487238,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.771287146667186,
+     "p50": 0.771287146667186,
+     "p95": null,
+     "min": 0.771287146667186,
+     "max": 0.771287146667186,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6437355520007237,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000004901,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/pipeline_4/m60-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only pipeline_4/m60-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 8.235496104106778,
+     "tpot_s": 0.7712680320005898,
+     "decode_tokens_per_s": 1.2965661203487238,
+     "longest_gap_s": 0.771287146667186,
+     "makespan_s": 14.405640360111496
+    }
+   ]
+  },
+  {
+   "series": "single_spill",
+   "x": {
+    "memory_GBps": 60
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.62414109610683,
+     "p50": 12.62414109610683,
+     "p95": null,
+     "min": 12.62414109610683,
+     "max": 12.62414109610683,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 6.162613824003857,
+     "p50": 6.162613824003857,
+     "p95": null,
+     "min": 6.162613824003857,
+     "max": 6.162613824003857,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.16226880809972594,
+     "p50": 0.16226880809972594,
+     "p95": null,
+     "min": 0.16226880809972594,
+     "max": 0.16226880809972594,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 6.162632938671628,
+     "p50": 6.162632938671628,
+     "p95": null,
+     "min": 6.162632938671628,
+     "max": 6.162632938671628,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6437355520021322,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0036000000010154576,
+    "weight_loading_s": 5.515278272000709,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/single_spill/single-m60-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only single_spill/single-m60-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.62414109610683,
+     "tpot_s": 6.162613824003857,
+     "decode_tokens_per_s": 0.16226880809972594,
+     "longest_gap_s": 6.162632938671628,
+     "makespan_s": 61.925051688137685
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "memory_GBps": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 8.210889520640132,
+     "p50": 8.210889520640132,
+     "p95": null,
+     "min": 8.210889520640132,
+     "max": 8.210889520640132,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5137738112004246,
+     "p50": 0.5137738112004246,
+     "p95": null,
+     "min": 0.5137738112004246,
+     "max": 0.5137738112004246,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.9463818088810625,
+     "p50": 1.9463818088810625,
+     "p95": null,
+     "min": 1.9463818088810625,
+     "max": 1.9463818088810625,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5137852800004854,
+     "p50": 0.5137852800004854,
+     "p95": null,
+     "min": 0.5137852800004854,
+     "max": 0.5137852800004854,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3862413312005586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000004901,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/pipeline_4/m100-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only pipeline_4/m100-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 8.210889520640132,
+     "tpot_s": 0.5137738112004246,
+     "decode_tokens_per_s": 1.9463818088810625,
+     "longest_gap_s": 0.5137852800004854,
+     "makespan_s": 12.321080010243529
+    }
+   ]
+  },
+  {
+   "series": "single_spill",
+   "x": {
+    "memory_GBps": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.599534512640211,
+     "p50": 12.599534512640211,
+     "p95": null,
+     "min": 12.599534512640211,
+     "max": 12.599534512640211,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 5.905119603203882,
+     "p50": 5.905119603203882,
+     "p95": null,
+     "min": 5.905119603203882,
+     "max": 5.905119603203882,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.16934458016014442,
+     "p50": 0.16934458016014442,
+     "p95": null,
+     "min": 0.16934458016014442,
+     "max": 0.16934458016014442,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 5.9051310720052115,
+     "p50": 5.9051310720052115,
+     "p95": null,
+     "min": 5.9051310720052115,
+     "max": 5.9051310720052115,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.38624133120217863,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.003600000001013237,
+    "weight_loading_s": 5.51527827200069,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/single_spill/single-m100-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only single_spill/single-m100-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.599534512640211,
+     "tpot_s": 5.905119603203882,
+     "decode_tokens_per_s": 0.16934458016014442,
+     "longest_gap_s": 5.9051310720052115,
+     "makespan_s": 59.84049133827127
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "memory_GBps": 200
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 8.192434583040129,
+     "p50": 8.192434583040129,
+     "p95": null,
+     "min": 8.192434583040129,
+     "max": 8.192434583040129,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3206531456004118,
+     "p50": 0.3206531456004118,
+     "p95": null,
+     "min": 0.3206531456004118,
+     "max": 0.3206531456004118,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.118634617251407,
+     "p50": 3.118634617251407,
+     "p95": null,
+     "min": 3.118634617251407,
+     "max": 3.118634617251407,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3206588800003889,
+     "p50": 0.3206588800003889,
+     "p95": null,
+     "min": 0.3206588800003889,
+     "max": 0.3206588800003889,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.19312066560054575,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000004901,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/pipeline_4/m200-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only pipeline_4/m200-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 8.192434583040129,
+     "tpot_s": 0.3206531456004118,
+     "decode_tokens_per_s": 3.118634617251407,
+     "longest_gap_s": 0.3206588800003889,
+     "makespan_s": 10.757659747843423
+    }
+   ]
+  },
+  {
+   "series": "single_spill",
+   "x": {
+    "memory_GBps": 200
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.58107957504021,
+     "p50": 12.58107957504021,
+     "p95": null,
+     "min": 12.58107957504021,
+     "max": 12.58107957504021,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 5.711998937604314,
+     "p50": 5.711998937604314,
+     "p95": null,
+     "min": 5.711998937604314,
+     "max": 5.711998937604314,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.17507006057312274,
+     "p50": 0.17507006057312274,
+     "p95": null,
+     "min": 0.17507006057312274,
+     "max": 0.17507006057312274,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 5.712004672005683,
+     "p50": 5.712004672005683,
+     "p95": null,
+     "min": 5.712004672005683,
+     "max": 5.712004672005683,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.19312066560262542,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0036000000010112387,
+    "weight_loading_s": 5.5152782720006766,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/single_spill/single-m200-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only single_spill/single-m200-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.58107957504021,
+     "tpot_s": 5.711998937604314,
+     "decode_tokens_per_s": 0.17507006057312274,
+     "longest_gap_s": 5.712004672005683,
+     "makespan_s": 58.277071075874716
+    }
+   ]
+  },
+  {
+   "series": "pipeline_4",
+   "x": {
+    "memory_GBps": 400
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 8.183207114240124,
+     "p50": 8.183207114240124,
+     "p95": null,
+     "min": 8.183207114240124,
+     "max": 8.183207114240124,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.22409281280067184,
+     "p50": 0.22409281280067184,
+     "p95": null,
+     "min": 0.22409281280067184,
+     "max": 0.22409281280067184,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.46243673548553,
+     "p50": 4.46243673548553,
+     "p95": null,
+     "min": 4.46243673548553,
+     "max": 4.46243673548553,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22409568000062485,
+     "p50": 0.22409568000062485,
+     "p95": null,
+     "min": 0.22409568000062485,
+     "max": 0.22409568000062485,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280080578,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0035999999998637122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000004901,
+    "network_latency_s": 0.11999999999999744,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/pipeline_4/m400-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only pipeline_4/m400-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 8.183207114240124,
+     "tpot_s": 0.22409281280067184,
+     "decode_tokens_per_s": 4.46243673548553,
+     "longest_gap_s": 0.22409568000062485,
+     "makespan_s": 9.975949616645499
+    }
+   ]
+  },
+  {
+   "series": "single_spill",
+   "x": {
+    "memory_GBps": 400
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.571852106240224,
+     "p50": 12.571852106240224,
+     "p95": null,
+     "min": 12.571852106240224,
+     "max": 12.571852106240224,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 5.615438604804383,
+     "p50": 5.615438604804383,
+     "p95": null,
+     "min": 5.615438604804383,
+     "max": 5.615438604804383,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.17808047961639778,
+     "p50": 0.17808047961639778,
+     "p95": null,
+     "min": 0.17808047961639778,
+     "max": 0.17808047961639778,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 5.615441472005919,
+     "p50": 5.615441472005919,
+     "p95": null,
+     "min": 5.615441472005919,
+     "max": 5.615441472005919,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.09656033280270493,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0036000000010094624,
+    "weight_loading_s": 5.515278272000669,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/q1-memory-bandwidth/single_spill/single-m400-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py q1-memory-bandwidth --only single_spill/single-m400-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.571852106240224,
+     "tpot_s": 5.615438604804383,
+     "decode_tokens_per_s": 0.17808047961639778,
+     "longest_gap_s": 5.615441472005919,
+     "makespan_s": 57.495360944675284
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 60
+   },
+   "value": 8.235496104106666,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 60
+   },
+   "value": 0.771268032,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 60
+   },
+   "value": 12.624141096106666,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 60
+   },
+   "value": 6.162613824,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 100
+   },
+   "value": 8.21088952064,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 100
+   },
+   "value": 0.5137738112,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 100
+   },
+   "value": 12.599534512639998,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 100
+   },
+   "value": 5.9051196032,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 200
+   },
+   "value": 8.19243458304,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 200
+   },
+   "value": 0.32065314559999997,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 200
+   },
+   "value": 12.58107957504,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 200
+   },
+   "value": 5.7119989376,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 400
+   },
+   "value": 8.18320711424,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "pipeline_4",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 400
+   },
+   "value": 0.22409281279999999,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "ttft_s",
+   "x": {
+    "memory_GBps": 400
+   },
+   "value": 12.57185210624,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "single_spill",
+   "metric": "tpot_s",
+   "x": {
+    "memory_GBps": 400
+   },
+   "value": 5.6154386048,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}
