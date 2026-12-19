@@ -149,6 +149,12 @@
   "result": "ae19de38d41e12dc2dd3eab4fa08a0ebddb2d8478c3db961d37a861651daa8f0",
   "critical_path": "2f2b89b1aaa3a5c14f4833bc14fa592b111b68a2f0b1096ddd84615fa46d7e4a"
  },
+ "fused-varying-latency": {
+  "status": "SUCCESS",
+  "execution": "99fc4aa6f86c954fa66d222648fe07838ff9108df01eea6d5f885ce15b7a8236",
+  "result": "6a5642a7118ddb22878a11783fd1c30ed04b8545666aacdb48b79a4e026a16d4",
+  "critical_path": "dba7a0ff69d24363662c7cdcdc34bbbe058c92d7b03729d495e2ce8fe3681af4"
+ },
  "offload-reload": {
   "status": "SUCCESS",
   "execution": "c7c52410a4120063c4b3bb6d2b92b0d545ad57af6cb493b3180445d6b1cd5a05",

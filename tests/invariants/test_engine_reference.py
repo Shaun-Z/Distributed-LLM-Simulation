@@ -15,7 +15,7 @@ import pytest
 
 from distributed_llm_simulation import Lowerer, SimulationConfig, Simulator, load_hardware
 from distributed_llm_simulation.analysis.critical_path import explain_critical_path
-from distributed_llm_simulation.models.network import CapacityProcess
+from distributed_llm_simulation.models.network import CapacityProcess, LatencyProcess
 from distributed_llm_simulation.spec import HardwareSpec
 from distributed_llm_simulation.workloads import (
     SyntheticWorkload,
@@ -85,6 +85,11 @@ def scenarios():
     yield "fused-degraded-link", two, fused, fluid | DEGRADED
     yield "fused-outage-recovers", two, fused, fluid | OUTAGE
     yield "fused-no-invariants", two, fused, fluid | {"check_invariants": False}
+    late = tuple(
+        LatencyProcess(channel_id=c, points=((0, 0), (1.5e-4, 2e-4), (6e-4, 5e-5)))
+        for c in ("hbm_01", "hbm_10")
+    )
+    yield "fused-varying-latency", two, fused, fluid | DEGRADED | {"latency_processes": late}
     yield "offload-reload", one, transformer({}, staggered, offload_pool="ram0"), fluid
     # The first device holds 81920 B of weights; 95 KB leave too little for activations and KV.
     for label, size in (("initially", 80_000), ("later", 95_000)):

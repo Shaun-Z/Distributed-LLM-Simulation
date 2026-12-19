@@ -20,7 +20,7 @@ def run_experiment(hardware, workload, placement, config, output, *, overwrite=F
         overwrite=overwrite,
     )
     export_graphs(hardware, workload, output)
-    if not config.capacity_processes:
+    if not config.capacity_processes and not config.latency_processes:
         from .analysis.bounds import critical_path_bound, execution_bounds, gap
 
         bounds = [critical_path_bound(hardware, workload), *execution_bounds(hardware, execution)]

@@ -135,7 +135,14 @@ def write_results(
         for p in config.capacity_processes
         for t, c in p.points
     ]
-    environment.sort(key=lambda r: (r["sim_time"], r["resource_id"]))
+    environment += [
+        {"sim_time": t, "channel_id": p.channel_id, "extra_latency_s": extra}
+        for p in config.latency_processes
+        for t, extra in p.points
+    ]
+    environment.sort(
+        key=lambda r: (r["sim_time"], r.get("resource_id", ""), r.get("channel_id", ""))
+    )
     (output / "environment_trace.jsonl").write_text(
         "".join(json.dumps(row, sort_keys=True) + "\n" for row in environment)
     )

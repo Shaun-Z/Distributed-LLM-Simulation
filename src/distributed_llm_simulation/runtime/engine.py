@@ -116,6 +116,15 @@ class _Run:
             self.capacities[rid] = process.points[0][1]
             for time, capacity in process.points[1:]:
                 self.queue.push(time, "CAPACITY_CHANGE", payload=(rid, capacity))
+        self.latencies = {}
+        for p in config.latency_processes:
+            # Every transfer demands the rate resource of each channel on its route.
+            rid = f"channel:{p.channel_id}"
+            require(rid in self.resources, "INVALID_TRACE", p.channel_id, "unknown channel")
+            require(
+                rid not in self.latencies, "DUPLICATE_PROCESS", "latency_processes", p.channel_id
+            )
+            self.latencies[rid] = p
         for a in execution.activities:
             for rid, _ in a.rate_demands:
                 require(
@@ -424,7 +433,14 @@ class _Run:
                     self.exclusive_owner[rid] = aid
                 s = self.states[aid]
                 s.start_s = self.now
-                s.state = "STARTUP" if a.setup_s else "ACTIVE"
+                extra = [
+                    self.latencies[rid].value_at(self.now)
+                    for rid, _ in a.rate_demands
+                    if rid in self.latencies
+                ]
+                s.extra_latency_s = sum(extra)
+                setup_s = a.setup_s + s.extra_latency_s
+                s.state = "STARTUP" if setup_s else "ACTIVE"
                 self.ready_ids.remove(aid)
                 self.started.add(aid)
                 self.running.add(aid)
@@ -435,9 +451,10 @@ class _Run:
                     phase=s.state,
                     total_work=a.total_work,
                     work_unit=a.work_unit,
+                    **({"extra_latency_s": s.extra_latency_s} if extra else {}),
                 )
-                if a.setup_s:
-                    self.queue.push(self.now + a.setup_s, "PHASE_READY", aid)
+                if setup_s:
+                    self.queue.push(self.now + setup_s, "PHASE_READY", aid)
                 changed = True
                 transitions += 1
             if transitions > self.config.max_same_time_transitions:
@@ -673,7 +690,7 @@ class _Run:
                 "request_id": a.request_id,
                 "start_s": self.states[a.id].start_s,
                 "finish_s": self.states[a.id].end_s,
-                "setup_s": a.setup_s,
+                "setup_s": a.setup_s + self.states[a.id].extra_latency_s,
                 "state": self.states[a.id].state,
                 "total_work": a.total_work,
                 "served_work": self.states[a.id].served,
@@ -701,6 +718,7 @@ class _Run:
             interval_union(transfer_intervals),
         )
         union = interval_union(compute_intervals + transfer_intervals)
+        processes = self.config.capacity_processes + self.config.latency_processes
         metrics = {
             "finish_time_s": self.now,
             "completed_requests": len(self.request_finish),
@@ -725,9 +743,9 @@ class _Run:
             "events_processed": self.processed,
             "stale_predictions_discarded": self.stale_events,
             "model_level": "D"
-            if any(p.model == "markov" for p in self.config.capacity_processes)
+            if any(p.model == "markov" for p in processes)
             else "C"
-            if self.config.capacity_processes
+            if processes
             else "B"
             if self.config.network_mode == "fluid"
             else "A",
