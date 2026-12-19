@@ -1,0 +1,82 @@
+# Reference point decided by the lead on 2026-12-19: prompt 256, 8 decode steps, 100/300 Mbit/s links.
+# Regenerate: uv run python docs/theory/predictions.py   (other values: --prompt N --steps K)
+# Inputs: experiments/scenarios.py f5b067c01dcfaf1c0ea41dc67877732f8afab291, experiments/workloads.py 291d58b1cac71648df39a73876e5609d640a301d
+# Written after the experimenter reported that six deterministic pilot points equal pipeline_request / spill_step,
+# so the single-request rows are no longer blind. Many-request and instability rows were not compared with any result.
+prompt 256 tokens, 8 decode steps, one request unless stated
+model 70b: weights 38.50 GB, a = 16384 B
+mini: W/M = 0.3850 s -> at most 2.60 token/s with a free network; n_b = 14.1; min devices = 2
+gpu_desktop: W/M = 0.0963 s -> at most 10.39 token/s with a free network; n_b = 21.1; min devices = 2
+laptop: W/M = 0.6417 s -> at most 1.56 token/s with a free network; n_b = 9.4; min devices = 4
+
+reference network (100 / 300 Mbit/s up / down), mini devices: TTFT_s / TPOT_s
+  mini x2: 5 ms: 7.430 / 0.4012, 30 ms: 7.480 / 0.4512, 60 ms: 7.540 / 0.5112, 100 ms: 7.620 / 0.5912
+  mini x4: 5 ms: 8.111 / 0.4138, 30 ms: 8.211 / 0.5138, 60 ms: 8.331 / 0.6338, 100 ms: 8.491 / 0.7938
+  mini x8: 5 ms: 9.473 / 0.4390, 30 ms: 9.673 / 0.6390, 60 ms: 9.913 / 0.8790, 100 ms: 10.233 / 1.1990
+prompt length at the reference point (4 mini, 30 ms): TTFT_s / TPOT_s
+  64: 2.139 / 0.5131, 256: 8.211 / 0.5138, 512: 16.367 / 0.5146, 1024: 32.885 / 0.5163
+single device, usable memory sweep (B1c): TTFT_s / TPOT_s (spilled GB)
+  mini: 16 GB: 15.274 / 8.5796 (24.5), 24 GB: 12.600 / 5.9051 (16.5), 32 GB: 9.935 / 3.2405 (8.5), 48 GB: 7.084 / 0.3898 (0.0)
+  gpu_desktop: 16 GB: 2.413 / 1.3266 (24.5), 24 GB: 2.013 / 0.9261 (16.5), 32 GB: 1.614 / 0.5271 (8.5), 48 GB: 1.187 / 0.1002 (0.0)
+
+scenario            TTFT_s  TPOT_s  tok/s | compute  latency transfer (decode, s)
+mini2-lan            7.118  0.3904   2.56 |  0.3898  0.0004  0.00013
+mini2-metro          7.430  0.4012   2.49 |  0.3898  0.0100  0.00131
+mini2-international  7.480  0.4512   2.22 |  0.3898  0.0600  0.00131
+mini2-intercontinental  7.955  0.5925   1.69 |  0.3898  0.2000  0.00262
+mini4-lan            7.186  0.3910   2.56 |  0.3898  0.0008  0.00039
+mini4-metro          8.111  0.4138   2.42 |  0.3898  0.0200  0.00393
+mini4-international  8.211  0.5138   1.95 |  0.3898  0.1200  0.00393
+mini4-intercontinental  9.498  0.7977   1.25 |  0.3898  0.4000  0.00786
+mini8-lan            7.321  0.3924   2.55 |  0.3898  0.0016  0.00092
+mini8-metro          9.473  0.4390   2.28 |  0.3898  0.0400  0.00918
+mini8-international  9.673  0.6390   1.56 |  0.3898  0.2400  0.00918
+mini8-intercontinental 12.582  1.2082   0.83 |  0.3898  0.8000  0.01835
+gpu_desktop2-lan     1.221  0.1007   9.93 |  0.1002  0.0004  0.00013
+gpu_desktop2-metro   1.533  0.1115   8.97 |  0.1002  0.0100  0.00131
+gpu_desktop2-international  1.583  0.1615   6.19 |  0.1002  0.0600  0.00131
+gpu_desktop2-intercontinental  2.058  0.3028   3.30 |  0.1002  0.2000  0.00262
+gpu_desktop4-lan     1.290  0.1014   9.86 |  0.1002  0.0008  0.00040
+gpu_desktop4-metro   2.215  0.1241   8.06 |  0.1002  0.0200  0.00394
+gpu_desktop4-international  2.315  0.2241   4.46 |  0.1002  0.1200  0.00394
+gpu_desktop4-intercontinental  3.601  0.5081   1.97 |  0.1002  0.4000  0.00787
+mini1-spill (B1)    12.600  5.9051   0.17 | spilled 16.51 GB in 134 tensors, reload 5.515 s/token
+gpu_desktop1-spill (B1)     2.013  0.9261   1.08 | spilled 16.51 GB in 134 tensors, reload 0.826 s/token
+
+largest equal one-way latency (ms) for 5 and 1 token/s; negative = unreachable
+  mini x2: 5 token/s <=    -94.9 ms   1 token/s <=    305.1 ms
+  mini x4: 5 token/s <=    -47.5 ms   1 token/s <=    152.5 ms
+  mini x8: 5 token/s <=    -23.7 ms   1 token/s <=     76.3 ms
+  gpu_desktop x2: 5 token/s <=     49.9 ms   1 token/s <=    449.9 ms
+  gpu_desktop x4: 5 token/s <=     25.0 ms   1 token/s <=    225.0 ms
+  gpu_desktop x8: 5 token/s <=     12.5 ms   1 token/s <=    112.5 ms
+
+tensor parallelism, decode at mid context (TPOT_s; break-even latency vs pipeline)
+  mini TP p=2: rounds/token 320; lan 0.284, metro 2.009, international 10.009, intercontinental 32.619; break-even latency at infinite / 1 Gbit / 100 Mbit: 0.599 ms / 0.533 ms / -0.056 ms (negative: TP never wins)
+  mini TP p=4: rounds/token 960; lan 0.328, metro 5.219, international 29.219, intercontinental 96.734; break-even latency at infinite / 1 Gbit / 100 Mbit: 0.299 ms / 0.266 ms / -0.026 ms (negative: TP never wins)
+
+break-even one-way latency vs single-device spill (decode), equal devices
+  mini: S=2: 2756 ms, S=4: 1378 ms, S=8: 688 ms
+  gpu_desktop: S=2: 412 ms, S=4: 205 ms, S=8: 102 ms
+
+many requests, visit-FIFO steady state (decode at mid context)
+  mini4-lan: fill N* = 4.0, ceiling 10.26 token/s; token/s at N=1,2,4,8,16: 2.56, 5.11, 10.23, 10.26, 10.26; TPOT_s: 0.39, 0.39, 0.39, 0.78, 1.56
+  mini4-metro: fill N* = 4.2, ceiling 10.26 token/s; token/s at N=1,2,4,8,16: 2.42, 4.83, 9.67, 10.26, 10.26; TPOT_s: 0.41, 0.41, 0.41, 0.78, 1.56
+  mini4-international: fill N* = 5.3, ceiling 10.26 token/s; token/s at N=1,2,4,8,16: 1.95, 3.89, 7.79, 10.26, 10.26; TPOT_s: 0.51, 0.51, 0.51, 0.78, 1.56
+  mini4-intercontinental: fill N* = 8.2, ceiling 10.26 token/s; token/s at N=1,2,4,8,16: 1.25, 2.51, 5.01, 10.03, 10.26; TPOT_s: 0.80, 0.80, 0.80, 0.80, 1.56
+  mixed4-metro (gpu_desktop, mini, mini, laptop): memory caps [45, 45, 45, 20] layers
+    throughput-optimal split (45, 14, 14, 7): ceiling 14.66 token/s (even split would give 6.18); single-request-optimal split (45, 33, 1, 1): compute 0.230 s vs 0.249 s
+
+illustrative instability numbers (parameters are examples, not the study's)
+  mini4-international, each hop outage 2 s every 60 s, stationary start, 64-token requests:
+    TTFT mean 8.503 s (no outage 8.211); TPOT mean 0.576 s (no outage 0.514), p95 over requests 0.700 s
+    inter-token p99 2.79 s; longest gap of a request: mean 3.16 s, p95 7.84 s; P(request never stalls) 0.145
+  mini4-international, each hop outage 10 s every 600 s, stationary start, 64-token requests:
+    TTFT mean 8.883 s (no outage 8.211); TPOT mean 0.548 s (no outage 0.514), p95 over requests 0.752 s
+    inter-token p99 0.51 s; longest gap of a request: mean 2.59 s, p95 15.02 s; P(request never stalls) 0.808
+  4 devices, mean session 10 min, 256 tokens, full re-prefill: P(no interruption) 0.394, goodput ratio 0.886, stall per departure 18.5 s
+  4 devices, mean session 10 min, 256 tokens, one stage re-prefill: P(no interruption) 0.394, goodput ratio 0.921, stall per departure 12.3 s
+  4 devices, mean session 60 min, 256 tokens, full re-prefill: P(no interruption) 0.856, goodput ratio 0.980, stall per departure 18.5 s
+  4 devices, mean session 60 min, 256 tokens, one stage re-prefill: P(no interruption) 0.856, goodput ratio 0.986, stall per departure 12.3 s
+  4 devices, mean session 600 min, 256 tokens, full re-prefill: P(no interruption) 0.985, goodput ratio 0.998, stall per departure 18.5 s
+  4 devices, mean session 600 min, 256 tokens, one stage re-prefill: P(no interruption) 0.985, goodput ratio 0.999, stall per departure 12.3 s

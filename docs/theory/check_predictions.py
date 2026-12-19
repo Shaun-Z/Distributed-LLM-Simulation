@@ -217,6 +217,22 @@ def part_a_markov():
         itl = sorted(x for r in runs for x in r)
         check(f"{label}: p99 inter-token time", itl[int(0.99 * len(itl)) - 1],
               P.onoff_itl_quantile(t0, links, 0.99), rel=0.10)  # fmt: skip
+        # Stationary start, a prefill step, and the longest gap of each request.
+        pre_stage, pre_bytes = (0.9, 0.9, 0.9, 0.9), [256 * a, 256 * a, 256 * a, 4]
+        full = P.simulate_markov_request(stage_s, hops, 64, 6000, 9, "stationary",
+                                         prefill=(pre_stage, pre_bytes))  # fmt: skip
+        ttft0 = sum(pre_stage) + 4 * d + sum(pre_bytes) / rate
+        want = P.onoff_ttft_mean(ttft0, [(b / rate, lam, mu) for b in pre_bytes])
+        check(f"{label}: mean TTFT, stationary start", statistics.mean(t for t, _ in full),
+              want, rel=0.02)  # fmt: skip
+        gaps = sorted(max(itl) for _, itl in full)
+        clean = sum(max(r) < t0 + 1e-9 for r in runs) / len(runs)
+        check(f"{label}: P(request never stalls)", clean, P.onoff_p_no_stall(t0, links, 64),
+              rel=0.15, abs_tol=0.002)  # fmt: skip
+        check(f"{label}: mean longest gap", statistics.mean(gaps),
+              P.onoff_longest_gap_mean(t0, links, 64), rel=0.10)  # fmt: skip
+        check(f"{label}: p95 longest gap", gaps[int(0.95 * len(gaps)) - 1],
+              P.onoff_longest_gap_quantile(t0, links, 64, 0.95), rel=0.10)  # fmt: skip
     one = [(d, a, (rate, 0.0), ((0, 0.3), (2.0, 0)))] + [(d, a, (rate,), ((0,),))] * 3
     runs = P.simulate_markov_pipeline(stage_s, one, tokens=200, reps=4000, seed=5)
     got = statistics.mean(x for r in runs for x in r[20:])
@@ -264,7 +280,10 @@ def part_b():
     gpu = DeviceClass("toy_gpu", 10**7, 8e6, 2e8, 4e4, 5e-6, 10**7, 1e6, 5e5)
     link = Link("toy", 0.03, 2e4, 5e4)
 
-    def run(devices, config, *, scheduler=None, processes=(), split=None, tp=False, mutate=None):
+    def run(
+        devices, config, *, scheduler=None, processes=(), split=None, tp=False, mutate=None,
+        policy="fifo",
+    ):  # fmt: skip
         hardware = build_hardware("toy", devices)
         ids = range(len(devices))
         stages = (
@@ -283,6 +302,7 @@ def part_b():
         execution = Lowerer(hardware).compile(workload, plan)
         sim = SimulationConfig(
             network_mode="fluid",
+            scheduler=policy,
             capacity_processes=processes,
             trace_level="summary",
             check_invariants=False,
@@ -414,6 +434,12 @@ def part_b():
         first = statistics.mean(r["itl_s"][0] for r in metrics["requests"])
         tail = statistics.mean(statistics.mean(r["itl_s"][-6:]) for r in metrics["requests"])
         check(f"N={n} engine FIFO: last inter-token times", tail, closed, rel=0.03)
+        if n in (2, 4):
+            _, metrics = run(devices, config, policy="critical_rank")
+            tail = statistics.mean(statistics.mean(r["itl_s"][-6:]) for r in metrics["requests"])
+            clumped = P.clumped_pipeline(late.stage_s, late.hop_s, n)["tpot_s"]
+            check(f"N={n} engine critical_rank: last inter-token times (group)", tail, clumped,
+                  rel=0.02)  # fmt: skip
         lo = P.closed_pipeline(early.stage_s, early.hop_s, n)["tpot_s"]
         hi = P.clumped_pipeline(early.stage_s, early.hop_s, n)["tpot_s"]
         inside = 0.98 * lo <= first <= 1.02 * hi

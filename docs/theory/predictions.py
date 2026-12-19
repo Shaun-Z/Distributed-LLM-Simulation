@@ -372,11 +372,14 @@ def closed_pipeline(stage_s, hop_s, n):
 
 
 def clumped_pipeline(stage_s, hop_s, n):
-    """Upper end of the start-up transient, not a steady state. N requests that reach a
-    device together under a scheduler that interleaves their operators (the engine's FIFO)
-    leave it almost together, so a stage visit takes up to N times longer. The group
-    drifts apart by roughly one operator per stage visit and the long run is
-    ``closed_pipeline``. APPROX: early inter-token times lie between the two.
+    """N requests that move through the pipeline as one group: every stage visit takes N
+    times longer and pipelining gives nothing.
+
+    APPROX (within 1% of the engine on toy cases) for scheduler="critical_rank": it always
+    starts the request with the most work left, which keeps all requests level, so the
+    group never separates. For scheduler="fifo" this is only the upper end of the start-up
+    transient after a simultaneous start; the group drifts apart by roughly one operator
+    per stage visit and the long run is ``closed_pipeline``.
     """
     cycle = n * sum(stage_s) + sum(hop_s)
     return {"tokens_per_s": n / cycle, "tpot_s": cycle}
@@ -543,6 +546,68 @@ def onoff_itl_quantile(t0_s, links, quantile):
     return t0_s + hi
 
 
+def onoff_ttft_mean(ttft0_s, links):
+    """PROVED for independent two-state links that start in their stationary distribution.
+
+    ``links``: one (prefill_bytes_over_rate_s, lam, mu) per hop, the token-return hop
+    included. The request has not used hop h before, so it finds it off with probability
+    pi_off,h and then waits Exp(mu_h); outages that begin during the transfer add
+    lam_h * x_h / mu_h. With links that all start on (initial_state=0) the mean lies
+    between ttft0_s and this value.
+    """
+    return ttft0_s + sum((lam / (lam + mu) + lam * x) / mu for x, lam, mu in links)
+
+
+def _stall_free(t0_s, links, tokens, wait):
+    """P(no single stall of a request exceeds ``wait``), stalls taken independent."""
+    q = onoff_stall_probabilities(t0_s, links)
+    result = 1.0
+    for qh, (x, lam, mu) in zip(q, links, strict=True):
+        result *= (1 - min(1.0, qh + lam * x) * math.exp(-mu * wait)) ** tokens
+    return result
+
+
+def onoff_p_no_stall(t0_s, links, tokens):
+    """Probability that a request of ``tokens`` decode steps never waits for an outage.
+
+    PROVED given every hop was on when the previous step crossed it: while nothing has
+    stalled the gap between crossings is exactly t0 - x_h, so each crossing succeeds with
+    probability (1 - P(off | on, gap)) * exp(-lam_h * x_h). The first decode step after a
+    long prefill sees a longer gap, which makes the true value slightly lower.
+    """
+    result = 1.0
+    for x, lam, mu in links:
+        result *= ((1 - p_off_after_gap(t0_s - x, lam, mu)) * math.exp(-lam * x)) ** tokens
+    return result
+
+
+def onoff_longest_gap_quantile(t0_s, links, tokens, quantile):
+    """APPROX: quantile over requests of the longest inter-token time of a request.
+
+    Longest gap = t0 + longest single stall. Two stalls inside the same token are counted
+    separately, so this is slightly low when stalls are frequent.
+    """
+    if onoff_p_no_stall(t0_s, links, tokens) >= quantile:
+        return t0_s
+    lo, hi = 0.0, 1.0
+    while _stall_free(t0_s, links, tokens, hi) < quantile:
+        hi *= 2
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _stall_free(t0_s, links, tokens, mid) < quantile else (lo, mid)
+    return t0_s + hi
+
+
+def onoff_longest_gap_mean(t0_s, links, tokens):
+    """APPROX: mean over requests of the longest inter-token time (same model as above)."""
+    slowest = min(mu for _, _, mu in links)
+    upper = 40 / slowest + math.log(tokens * len(links) + 1) / slowest
+    steps = 4000
+    dx = upper / steps
+    area = sum(1 - _stall_free(t0_s, links, tokens, (i + 0.5) * dx) for i in range(steps)) * dx
+    return t0_s + area
+
+
 def markov_transfer_mean(nbytes, capacities, rates, initial):
     """PROVED: mean time for a fluid transfer of nbytes over a finite CTMC capacity process.
 
@@ -664,27 +729,46 @@ class MarkovLink:
             now, index = end, index + 1
 
 
-def simulate_markov_pipeline(stage_s, hops, tokens, reps, seed, initial_state=0):
-    """Monte Carlo of the *abstract* model (not the engine): one request, ``tokens`` steps.
+def simulate_markov_request(stage_s, hops, tokens, reps, seed, initial_state=0, prefill=None):
+    """Monte Carlo of the *abstract* model (not the engine): one request per repetition.
 
     ``hops``: per hop (latency_s, bytes, capacities, rates). Latency elapses first, then the
-    bytes flow at the link's current capacity, as in the engine. Returns per-rep lists of
-    inter-token times.
+    bytes flow at the link's current capacity, as in the engine. ``initial_state`` is a
+    state index or "stationary" (each link draws its own). ``prefill`` is an optional
+    (stage_s, bytes_per_hop) for a first step. Returns [(ttft_s or None, [itl_s, ...])].
     """
     out = []
     for rep in range(reps):
         rng = random.Random(f"{seed}:{rep}")
-        links = [MarkovLink(c, r, rng, initial_state) for _, _, c, r in hops]
-        now, itl = 0.0, []
-        for _ in range(tokens):
-            start = now
-            for s, stage in enumerate(stage_s):
+        links = []
+        for _, _, caps, rates in hops:
+            state = initial_state
+            if initial_state == "stationary":
+                state = rng.choices(range(len(caps)), weights=stationary(rates))[0]
+            links.append(MarkovLink(caps, rates, rng, state))
+
+        def step(now, stages, sizes, links=links):
+            for s, stage in enumerate(stages):
                 now += stage
                 if s < len(hops):
-                    now = links[s].finish(now + hops[s][0], hops[s][1])
+                    now = links[s].finish(now + hops[s][0], sizes[s])
+            return now
+
+        now, ttft = 0.0, None
+        if prefill:
+            now = ttft = step(0.0, prefill[0], prefill[1])
+        itl = []
+        for _ in range(tokens):
+            start, now = now, step(now, stage_s, [h[1] for h in hops])
             itl.append(now - start)
-        out.append(itl)
+        out.append((ttft, itl))
     return out
+
+
+def simulate_markov_pipeline(stage_s, hops, tokens, reps, seed, initial_state=0):
+    """Inter-token times only; see ``simulate_markov_request``."""
+    runs = simulate_markov_request(stage_s, hops, tokens, reps, seed, initial_state)
+    return [itl for _, itl in runs]
 
 
 # --------------------------------------------------------------------------------------
@@ -819,8 +903,9 @@ def from_scenario(devices, latency_s=None):
     return devs, hops, reloads
 
 
-def pilot_table():
+def pilot_table(prompt=256, steps=8):
     import sys
+    from dataclasses import replace
     from pathlib import Path
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -828,8 +913,9 @@ def pilot_table():
     from experiments.workloads import MODELS, SPILL_RESERVE_BYTES
 
     m = Model(**MODELS["70b"])
-    prompt, steps = 512, 32
+    ctx = prompt + max(1, steps // 2)
     rows = []
+    print(f"prompt {prompt} tokens, {steps} decode steps, one request unless stated")
     print(f"model 70b: weights {m.total_weight_bytes() / GB:.2f} GB, a = {m.activation_bytes()} B")
     for name in ("mini", "gpu_desktop", "laptop"):
         c = DEVICE_CLASSES[name]
@@ -840,7 +926,40 @@ def pilot_table():
             f" n_b = {memory_bound_crossover(m, dev):.1f};"
             f" min devices = {min_devices(m, c.usable_memory_bytes, SPILL_RESERVE_BYTES)}"
         )
-    header = "scenario            TTFT_s  TPOT_s  tok/s | compute  latency transfer (decode, s)"
+    from experiments.scenarios import MBIT, Device, Link
+
+    def wan(latency_ms, uplink_mbit=100, downlink_mbit=300):
+        return Link("wan", latency_ms / 1000, uplink_mbit * MBIT, downlink_mbit * MBIT)
+
+    print("\nreference network (100 / 300 Mbit/s up / down), mini devices: TTFT_s / TPOT_s")
+    for n in (2, 4, 8):
+        cells = []
+        for ms in (5, 30, 60, 100):
+            devs, hops, _ = from_scenario(make_devices(("mini",) * n, wan(ms)))
+            r = pipeline_request(m, devs, hops, prompt_length=prompt, decode_steps=steps)
+            cells.append(f"{ms} ms: {r['ttft_s']:.3f} / {r['tpot_s']:.4f}")
+        print(f"  mini x{n}: " + ", ".join(cells))
+    print("prompt length at the reference point (4 mini, 30 ms): TTFT_s / TPOT_s")
+    devs, hops, _ = from_scenario(make_devices(("mini",) * 4, wan(30)))
+    cells = []
+    for n_p in (64, 256, 512, 1024):
+        r = pipeline_request(m, devs, hops, prompt_length=n_p, decode_steps=steps)
+        cells.append(f"{n_p}: {r['ttft_s']:.3f} / {r['tpot_s']:.4f}")
+    print("  " + ", ".join(cells))
+    print("single device, usable memory sweep (B1c): TTFT_s / TPOT_s (spilled GB)")
+    for cls in ("mini", "gpu_desktop"):
+        cells = []
+        for gb in (16, 24, 32, 48):
+            base = DEVICE_CLASSES[cls]
+            device = Device(replace(base, usable_memory_bytes=gb * GB), wan(30), 0)
+            (dev,), _, (reload,) = from_scenario((device,))
+            budget = dev.mem_bytes - SPILL_RESERVE_BYTES
+            pre, _ = spill_step(m, dev, reload, budget, seq=prompt, context=prompt)
+            dec, _ = spill_step(m, dev, reload, budget, seq=1, context=ctx)
+            spilled = spill_plan(m, budget)[1] / GB
+            cells.append(f"{gb} GB: {pre.total_s:.3f} / {dec.total_s:.4f} ({spilled:.1f})")
+        print(f"  {cls}: " + ", ".join(cells))
+    header = "\nscenario            TTFT_s  TPOT_s  tok/s | compute  latency transfer (decode, s)"
     print(header)
     for cls, counts in (("mini", (2, 4, 8)), ("gpu_desktop", (2, 4))):
         for n in counts:
@@ -858,7 +977,7 @@ def pilot_table():
         devs, _, reloads = from_scenario(make_devices((cls,), NETWORK_TIERS["lan"]))
         budget = devs[0].mem_bytes - SPILL_RESERVE_BYTES
         pre, _ = spill_step(m, devs[0], reloads[0], budget, seq=prompt, context=prompt)
-        dec, reload_s = spill_step(m, devs[0], reloads[0], budget, seq=1, context=prompt + 16)
+        dec, reload_s = spill_step(m, devs[0], reloads[0], budget, seq=1, context=ctx)
         _, spilled, count = spill_plan(m, budget)
         print(
             f"{cls}1-spill (B1)   {pre.total_s:7.3f} {dec.total_s:7.4f} {1 / dec.total_s:6.2f} |"
@@ -869,22 +988,20 @@ def pilot_table():
     for cls, counts in (("mini", (2, 4, 8)), ("gpu_desktop", (2, 4, 8))):
         c = DEVICE_CLASSES[cls]
         dev = Dev(c.flops, c.memory_Bps, c.launch_s)
-        step = pipeline_step(m, [dev], [], seq=1, context=prompt + 16)
+        step = pipeline_step(m, [dev], [], seq=1, context=ctx)
         for n in counts:
             a5, a1 = (1e3 * max_latency_for_rate(r, step.total_s, n) for r in (5, 1))
             print(f"  {cls} x{n}: 5 token/s <= {a5:8.1f} ms   1 token/s <= {a1:8.1f} ms")
-    print("\ntensor parallelism, decode at context 528 (TPOT_s; break-even latency vs pipeline)")
+    print("\ntensor parallelism, decode at mid context (TPOT_s; break-even latency vs pipeline)")
     c = DEVICE_CLASSES["mini"]
     dev = Dev(c.flops, c.memory_Bps, c.launch_s)
     for p in (2, 4):
         cells = []
         for tier, link in NETWORK_TIERS.items():
             hop = ((link.one_way_latency_s, min(link.uplink_Bps, link.downlink_Bps)),)
-            cells.append(
-                f"{tier} {tp_step(m, dev, hop, p, seq=1, context=prompt + 16).total_s:.3f}"
-            )
+            cells.append(f"{tier} {tp_step(m, dev, hop, p, seq=1, context=ctx).total_s:.3f}")
         stars = [
-            1e3 * tp_break_even_latency(m, dev, p, context=prompt + 16, bytes_per_s=rate)
+            1e3 * tp_break_even_latency(m, dev, p, context=ctx, bytes_per_s=rate)
             for rate in (math.inf, 125e6, 12.5e6)
         ]
         print(
@@ -898,17 +1015,17 @@ def pilot_table():
     for cls in ("mini", "gpu_desktop"):
         devs, _, reloads = from_scenario(make_devices((cls,), NETWORK_TIERS["lan"]))
         budget = devs[0].mem_bytes - SPILL_RESERVE_BYTES
-        dec, _ = spill_step(m, devs[0], reloads[0], budget, seq=1, context=prompt + 16)
-        base = pipeline_step(m, [devs[0]], [], seq=1, context=prompt + 16).total_s
+        dec, _ = spill_step(m, devs[0], reloads[0], budget, seq=1, context=ctx)
+        base = pipeline_step(m, [devs[0]], [], seq=1, context=ctx).total_s
         cells = [
             f"S={n}: {1e3 * break_even_latency_vs_spill(dec.total_s, base, n, 16384 / 12.5e6):.0f} ms"
             for n in (2, 4, 8)
         ]
         print(f"  {cls}: " + ", ".join(cells))
-    print("\nmany requests, visit-FIFO steady state (decode at context 528)")
+    print("\nmany requests, visit-FIFO steady state (decode at mid context)")
     for tier, link in NETWORK_TIERS.items():
         devs, hops, _ = from_scenario(make_devices(("mini",) * 4, link))
-        step = pipeline_step(m, devs, hops, seq=1, context=prompt + 16)
+        step = pipeline_step(m, devs, hops, seq=1, context=ctx)
         row = [closed_pipeline(step.stage_s, step.hop_s, n) for n in (1, 2, 4, 8, 16)]
         print(
             f"  mini4-{tier}: fill N* = {row[0]['fill_requests']:.1f}, ceiling "
@@ -918,7 +1035,7 @@ def pilot_table():
         )  # fmt: skip
     mixed = make_devices(("gpu_desktop", "mini", "mini", "laptop"), NETWORK_TIERS["metro"])
     devs, hops, _ = from_scenario(mixed)
-    per_layer = [sum(layer_time(m, d, 1, prompt + 16)[:2]) for d in devs]
+    per_layer = [sum(layer_time(m, d, 1, ctx)[:2]) for d in devs]
     caps = [math.floor((d.mem_bytes - SPILL_RESERVE_BYTES) / m.layer_weight_bytes()) for d in devs]
     best, tau = throughput_split(per_layer, caps, m.layers)
     even = even_split(m.layers, 4)
@@ -933,18 +1050,26 @@ def pilot_table():
     )
     print("\nillustrative instability numbers (parameters are examples, not the study's)")
     devs, hops, _ = from_scenario(make_devices(("mini",) * 4, NETWORK_TIERS["international"]))
-    step = pipeline_step(m, devs, hops, seq=1, context=prompt + 16)
+    step = pipeline_step(m, devs, hops, seq=1, context=ctx)
     x = 16384 / 12.5e6
+    pre = pipeline_step(m, devs, hops, seq=prompt, context=prompt)
+    pre_x = [prompt * 16384 / 12.5e6] * 3 + [4 / 12.5e6]
     for label, up_s, down_s in (
         ("outage 2 s every 60 s", 60, 2),
         ("outage 10 s every 600 s", 600, 10),
     ):
         links = [(x, 1 / up_s, 1 / down_s)] * 4
+        t0 = step.total_s
+        ttft = onoff_ttft_mean(pre.total_s, [(v, 1 / up_s, 1 / down_s) for v in pre_x])
         print(
-            f"  mini4-international, each hop {label}: mean TPOT "
-            f"{onoff_tpot_mean(step.total_s, links):.3f} s (no outage {step.total_s:.3f}), "
-            f"p95 over 64-token requests {onoff_tpot_quantile(step.total_s, links, 64, 0.95):.3f} s, "
-            f"p99 inter-token {onoff_itl_quantile(step.total_s, links, 0.99):.2f} s"
+            f"  mini4-international, each hop {label}, stationary start, 64-token requests:\n"
+            f"    TTFT mean {ttft:.3f} s (no outage {pre.total_s:.3f});"
+            f" TPOT mean {onoff_tpot_mean(t0, links):.3f} s (no outage {t0:.3f}),"
+            f" p95 over requests {onoff_tpot_quantile(t0, links, 64, 0.95):.3f} s\n"
+            f"    inter-token p99 {onoff_itl_quantile(t0, links, 0.99):.2f} s;"
+            f" longest gap of a request: mean {onoff_longest_gap_mean(t0, links, 64):.2f} s,"
+            f" p95 {onoff_longest_gap_quantile(t0, links, 64, 0.95):.2f} s;"
+            f" P(request never stalls) {onoff_p_no_stall(t0, links, 64):.3f}"
         )
     req = pipeline_request(m, devs, hops, prompt_length=prompt, decode_steps=64)
     for session_min in (10, 60, 600):
@@ -961,4 +1086,10 @@ def pilot_table():
 
 
 if __name__ == "__main__":
-    pilot_table()
+    import argparse
+
+    cli = argparse.ArgumentParser(description="Print the prediction table for the study.")
+    cli.add_argument("--prompt", type=int, default=256)
+    cli.add_argument("--steps", type=int, default=8)
+    args = cli.parse_args()
+    pilot_table(args.prompt, args.steps)
