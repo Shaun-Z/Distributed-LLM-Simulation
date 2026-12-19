@@ -30,9 +30,9 @@ The first page answers the research questions from many runs at once. It reads t
 - `index.json` holds the overall question and answer, one entry per research question (answer, outcome, confidence and why, explanations, evidence, assumptions, limitations) and the glossary. All answers and chart titles come from these files, never from the frontend.
 - `<study-id>/study.json` holds one study: variables, metrics and their definitions, series, limits, charts, points and predictions. Each point lists its runs with seed, command and `run_dir` relative to `--runs-dir`. A run that is stored there can be opened from the point; otherwise only the seed and command are shown.
 
-`src/distributed_llm_simulation/web/studies.py` defines both formats. The server reads the files on every request and does not repair them. It reports undeclared keys, run counts that do not add up, and published `n`, min, max, p05, p50 or p95 that differ from the listed runs by more than 0.1%; the page shows these next to the chart.
+`src/distributed_llm_simulation/web/studies.py` defines both formats. The server reads the files on every request and does not repair them. It reports undeclared keys, run counts that do not add up, and published `n`, min, max, p05, p50 or p95 that differ from the listed runs by more than 0.1%. A metric whose key starts with `within_` is a share of all planned runs: its `n` must be `n_runs` and its `mean` the number of finished runs with a value of 1 divided by `n_runs`. The page shows these next to the chart.
 
-Each explanation is `{"text": …, "basis": "simulation" | "calculation"}` in plain words. A calculation has no runs behind it, so the page frames it as "Calculated, not simulated".
+Each explanation is `{"text": …, "basis": "simulation" | "calculation"}` in plain words. A calculation has no runs behind it, so the page frames it as "Calculated, not simulated". Explanations are folded under "Why is that?".
 
 How to read the page:
 
@@ -42,8 +42,10 @@ How to read the page:
 - A series keeps its color wherever its key appears. `"like": "<key>"` gives a series with another key the color of that one, for the same devices in another study.
 - The share is recomputed from the listed runs when a limit is edited. If the value of any finished run is missing, the result is "Cannot tell"; p95 is never used instead. A point without randomness compares its single value and shows no share.
 - The table under a chart names the metric that limits a series and compares the charted metric with the strongest baseline; the others are folded. The other metrics that have limits are compared as well, with a warning where they are worse: a short time per token can come with a long wait for the first one.
+- Without randomness, a chart over separate cases (a `category` axis) shows bars, because nothing lies between the cases. Where every point was chosen by a limit, so that one of its coordinates is the label of that limit, the columns that check the limits are left out.
 - Differences within 5% read "about the same", in counts as well as ratios, because the inputs are assumed figures.
-- Each question opens with its answer and its main evidence: the entries marked `"main": true` in `evidence`, at most two, or the first entry if none is marked. Everything else is listed by title under "More evidence".
+- Each question opens with its answer and its main evidence: the entries marked `"main": true` in `evidence`, at most two, or the first two charts if none is marked. Everything else is listed by title under "More evidence".
+- Runs that record `batch_size` and `requests_in_flight` (the number of batches in progress) show the load they served, for example "3 batches of 11 requests", in the tooltip, the value table and the details of a point. With `devices_apart` above 1 the load is that of each machine.
 - Percentiles may rank runs that did not finish as the slowest. The number of such runs is shown at the point.
 - A series that does not depend on the horizontal variable is a flat line. Dotted lines are predictions.
 - The limits can be edited on the page. Charts and tables follow; the written answers keep referring to the original limits, and the page says so.

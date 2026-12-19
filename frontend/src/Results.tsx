@@ -29,6 +29,7 @@ import {
   coordinate,
   hidden,
   judge,
+  loadBehind,
   overrideKey,
   percentText,
   predictionGap,
@@ -387,7 +388,7 @@ function QuestionSection({
   }
   // The author marks what carries the answer. Two open charts are the most that fit.
   const marked = found.filter((f) => f.main);
-  const main = (marked.length ? marked : found.slice(0, 1)).slice(0, 2);
+  const main = (marked.length ? marked : found).slice(0, 2);
   const more = found.filter((f) => !main.includes(f));
   const studies = new Set(more.map((f) => f.response.study.id)).size;
   return (
@@ -429,8 +430,8 @@ function QuestionSection({
         />
       ))}
       {q.explanations.length > 0 && (
-        <div className="why">
-          <h3>Why</h3>
+        <details className="why">
+          <summary>Why is that?</summary>
           {q.explanations.map(({ text, basis }) =>
             basis === "calculation" ? (
               <aside key={text}>
@@ -441,15 +442,15 @@ function QuestionSection({
               <p key={text}>{text}</p>
             ),
           )}
-        </div>
+        </details>
       )}
       {more.length > 0 && (
-        <details className="more">
-          <summary>
+        <div className="more">
+          <h3>
             More evidence ({more.length}{" "}
             {more.length === 1 ? "chart" : "charts"} from {studies}{" "}
             {studies === 1 ? "study" : "studies"})
-          </summary>
+          </h3>
           {more.map((f) => (
             <FoldedFigure
               key={f.response.study.id + f.chart.id}
@@ -458,7 +459,7 @@ function QuestionSection({
               {...shared}
             />
           ))}
-        </details>
+        </div>
       )}
       {!found.length && !missing.length && (
         <p className="hint">No data has been linked to this question.</p>
@@ -670,7 +671,9 @@ function Figure({
         ) : (
           "Nothing random is simulated here, so each point is a single run and has no spread. "
         )}
-        Select a point to see its runs.
+        {points.some((p) => loadBehind(p))
+          ? "Point at a value to see which load it was reached with, or select it to see its runs."
+          : "Select a point to see its runs."}
       </p>
       {chart.kind === "line" &&
         metric &&
@@ -787,7 +790,8 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
     points.some((p) => p.series === s.key),
   );
   const baselines = study.series.filter((s) => s.role === "baseline");
-  if (!thresholds.length && !baselines.length) return null;
+  const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
+  if (!checked.length && !baselines.length) return null;
   // A gain in the charted metric may be paid for in another one that has a limit.
   const others = study.metrics.filter(
     (m) =>
@@ -854,8 +858,10 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
       <table className="glance">
         <thead>
           <tr>
-            <th scope="col">At how many of the points shown…</th>
-            {thresholds.map((t) => (
+            <th scope="col">
+              {checked.length ? "At how many of the points shown…" : "Option"}
+            </th>
+            {checked.map((t) => (
               <th scope="col" key={t.id}>
                 {t.label}: all limits hold
                 <small>
@@ -888,7 +894,7 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
                   <i className="swatch" style={{ background: color(s.key) }} />
                   {s.label}
                 </th>
-                {thresholds.map((t) => {
+                {checked.map((t) => {
                   const found = own.map((p) => judge(p, t, study));
                   const of = (state: Verdict["state"]) =>
                     found.filter((v) => v.state === state);
@@ -929,8 +935,10 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
                           </details>
                         )}
                       </>
-                    ) : (
+                    ) : own.some((p) => p.n_runs > 0) ? (
                       "No baseline at the same conditions"
+                    ) : (
+                      "No run to compare"
                     )}
                   </td>
                 )}
@@ -942,6 +950,13 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
     </div>
   );
 }
+
+/** True where every point was chosen by a limit, so checking it again tells nothing new. */
+const chosenByLimit = (points: Point[], thresholds: Threshold[]) =>
+  points.length > 0 &&
+  points.every((p) =>
+    Object.values(p.x).some((v) => thresholds.some((t) => t.label === v)),
+  );
 
 const limitText = (threshold: Threshold, study: Study) =>
   threshold.limits
@@ -964,6 +979,8 @@ function ValueTable({
     points.some((p) => p.x[v.key] !== undefined),
   );
   const parts = metric ? [] : study.breakdown_components;
+  const loads = points.some((p) => loadBehind(p));
+  const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
   const rows = [...points].sort((a, b) => {
     for (const v of variables) {
       const [x, y] = [a.x[v.key], b.x[v.key]];
@@ -985,6 +1002,7 @@ function ValueTable({
                 {v.label}
               </th>
             ))}
+            {loads && <th scope="col">Load</th>}
             {study.metrics.map((m) => (
               <th scope="col" key={m.key} title={m.definition ?? undefined}>
                 {m.label}
@@ -995,7 +1013,7 @@ function ValueTable({
                 {c.label}
               </th>
             ))}
-            {thresholds.map((t) => (
+            {checked.map((t) => (
               <th scope="col" key={t.id}>
                 {t.label}
               </th>
@@ -1021,6 +1039,7 @@ function ValueTable({
                 {variables.map((v) => (
                   <td key={v.key}>{coordinate(p.x[v.key], v.unit)}</td>
                 ))}
+                {loads && <td>{loadBehind(p) ?? "N/A"}</td>}
                 {study.metrics.map((m) => {
                   const s = p.metrics[m.key];
                   const share = shareOfRuns(p, m.key);
@@ -1047,7 +1066,7 @@ function ValueTable({
                 {parts.map((c) => (
                   <td key={c.key}>{quantity(p.breakdown?.[c.key], "s")}</td>
                 ))}
-                {thresholds.map((t) => (
+                {checked.map((t) => (
                   <td key={t.id}>
                     <VerdictMark verdict={judge(p, t, study)} />
                   </td>
@@ -1113,6 +1132,7 @@ function PointPanel({
     panel.current?.scrollIntoView?.({ block: "nearest" });
   }, [point]);
   const info = study.series.find((s) => s.key === point.series);
+  const load = loadBehind(point);
   return (
     <div
       className="point-panel"
@@ -1124,6 +1144,7 @@ function PointPanel({
         <div>
           <h4>{info?.label ?? point.series}</h4>
           <p>{where || "Does not depend on the variables in this chart"}</p>
+          {load && <p>Load: {load}</p>}
         </div>
         <button
           className="icon-button"

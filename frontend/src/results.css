@@ -617,7 +617,8 @@ details.warning-box {
   margin: 18px 0 22px;
   max-width: 76ch;
 }
-.why h3 {
+.why summary {
+  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
 }
@@ -686,10 +687,9 @@ details.warning-box {
   background: var(--panel);
   padding: 0 22px;
 }
-.more > summary,
+.more > h3,
 .more > details > summary {
-  cursor: pointer;
-  padding: 13px 0;
+  padding: 11px 0;
   font-size: 14px;
   font-weight: 600;
 }
@@ -697,6 +697,7 @@ details.warning-box {
   border-top: 1px solid var(--line);
 }
 .more > details > summary {
+  cursor: pointer;
   font-weight: 400;
   color: var(--fg-secondary);
 }

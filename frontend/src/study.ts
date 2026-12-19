@@ -398,6 +398,8 @@ export function againstBaselines(
         .filter(
           (p) =>
             p.series === baseline.key &&
+            // Without a run on either side there is no result to compare.
+            (p.n_runs > 0 || point.n_runs > 0) &&
             // One side may leave variables open, not both, or nothing ties them together.
             fits(p.x, point.x) &&
             (covers(p.x, point.x) || covers(point.x, p.x)),
@@ -506,21 +508,54 @@ export const seriesColors = {
   ],
 };
 /**
- * Parts of a token's time, by position. Found by searching the same eight hues for the
- * order in which parts that touch in practice are easiest to tell apart.
+ * Parts of a token's time. Each keeps its color in every study, whatever other parts that
+ * study has. Chosen by searching the same hues for the order in which parts that touch in
+ * practice are easiest to tell apart. The first hue is left to the series.
  */
-const partOrder = [6, 7, 2, 3, 4, 1];
+const partColors: Record<string, number> = {
+  memory_read_s: 1,
+  arithmetic_s: 2,
+  operator_launch_s: 3,
+  weight_loading_s: 4,
+  host_copy_s: 5,
+  network_transfer_s: 6,
+  network_latency_s: 7,
+};
 export function partColor(
   parts: { key: string }[],
   key: string,
   theme: "dark" | "light",
 ): string {
-  const i = parts.findIndex((p) => p.key === key);
-  return key.startsWith("other") || i >= partOrder.length
+  const taken = parts.map((p) => partColors[p.key]);
+  const free = Object.values(partColors).filter((i) => !taken.includes(i));
+  const unnamed = parts.filter(
+    (p) => !(p.key in partColors) && !p.key.startsWith("other"),
+  );
+  const index =
+    partColors[key] ?? free[unnamed.findIndex((p) => p.key === key)];
+  return index === undefined
     ? theme === "dark"
       ? "#7d8fa1"
       : "#8b9cad"
-    : seriesColors[theme][partOrder[i]];
+    : seriesColors[theme][index];
+}
+/**
+ * The requests that the runs of a point had to serve, if the runs say so and agree. Runs
+ * of machines that work apart give the load of each one.
+ */
+export function loadBehind(point: Point): string | null {
+  const texts = new Set(
+    point.runs.map((run) => {
+      const { batch_size: size, requests_in_flight: batches } = run;
+      if (typeof size !== "number" || typeof batches !== "number") return null;
+      const load =
+        size === 1
+          ? `${batches} separate ${batches === 1 ? "request" : "requests"}`
+          : `${batches} ${batches === 1 ? "batch" : "batches"} of ${size} requests`;
+      return Number(run.devices_apart) > 1 ? `${load} per machine` : load;
+    }),
+  );
+  return texts.size === 1 ? [...texts][0] : null;
 }
 /**
  * One color per series key over the whole page, whatever a chart or filter shows. With more

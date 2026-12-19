@@ -123,6 +123,38 @@ def test_unfinished_runs_may_rank_as_slowest_and_leave_an_interval_open(studies)
     assert body["study"]["points"][0]["metrics"]["tpot_s"]["ci"][0]["high"] is None
 
 
+def test_a_share_counts_unfinished_runs_as_misses(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    study["metrics"].append(
+        {"key": "within_tolerable", "label": "Within limits", "unit": "share", "better": "higher"}
+    )
+    point = study["points"][0]
+    point.update(n_runs=300, n_success=295, n_failed=5)
+    point["runs"] = [
+        {**RUN, "seed": i, "tpot_s": 0.1, "within_tolerable": int(i >= 10)} for i in range(295)
+    ] + [
+        {"seed": 295 + i, "status": "TRUNCATED", "tpot_s": None, "within_tolerable": 0}
+        for i in range(5)
+    ]
+    share = {"n": 300, "mean": 285 / 300, "p50": None}
+    point["metrics"] = {"tpot_s": {"n": 295, "p50": 0.1}, "within_tolerable": share}
+
+    def warnings():
+        write(study)
+        return client.get("/api/studies/latency").json()["warnings"]
+
+    assert warnings() == []
+    share.update(n=295, mean=285 / 295)
+    wrong = warnings()
+    assert len(wrong) == 2 and "n is 295 but its runs give 300" in wrong[0]
+    assert "mean is 0.966102 but its runs give 0.95" in wrong[1]
+    # A value of one finished run does not count the unfinished ones.
+    share.update(n=300, mean=285 / 300)
+    point["metrics"]["tpot_s"]["n"] = 300
+    assert "tpot_s n is 300 but its runs give 295" in warnings()[0]
+
+
 def test_unreadable_files_name_the_field(studies):
     client, root, write = studies
     broken = copy.deepcopy(STUDY)

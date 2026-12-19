@@ -172,6 +172,9 @@ describe("results page", () => {
     expect(screen.getByText("No failures.")).toBeVisible();
     expect(screen.getByText("Not measured.")).toBeVisible();
     const why = screen.getByText("A lost device costs a rebuild.");
+    expect(why).not.toBeVisible();
+    fireEvent.click(screen.getByText("Why is that?"));
+    expect(why).toBeVisible();
     expect(why.parentElement).toHaveTextContent("Calculated, not simulated");
     expect(
       screen.getByText("Every hop waits once.").closest("aside"),
@@ -199,7 +202,26 @@ describe("results page", () => {
     // Only the open one is drawn; the others are titles until they are opened.
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-    ).toEqual(["Two", "Why"]);
+    ).toEqual(["Two", "More evidence (2 charts from 1 study)"]);
+  });
+  it("opens the first two charts when none is marked", async () => {
+    const index = catalog();
+    const response = study();
+    const [chart] = response.study.charts;
+    response.study.charts = ["One", "Two", "Three"].map((title) => ({
+      ...chart,
+      id: title,
+      title,
+    }));
+    index.index!.questions[0].evidence = [{ study: "latency", chart: null }];
+    show(index, response);
+    expect(
+      await screen.findByText("More evidence (1 chart from 1 study)"),
+    ).toBeVisible();
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["One", "Two", "More evidence (1 chart from 1 study)"]);
+    expect(screen.getByText("Three")).toBeVisible();
   });
   it("does not call a partial answer unanswered", async () => {
     const partial = catalog();
@@ -227,6 +249,40 @@ describe("results page", () => {
       "href",
       "/runs/abc",
     );
+  });
+  it("says which load a value was reached with", async () => {
+    const response = study();
+    Object.assign(response.study.points[0].runs[0], {
+      batch_size: 11,
+      requests_in_flight: 3,
+    });
+    show(catalog(), response);
+    expect(
+      await screen.findByRole("cell", { name: "3 batches of 11 requests" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^20 ms/ }));
+    expect(
+      within(screen.getByRole("region", { name: "Selected point" })).getByText(
+        "Load: 3 batches of 11 requests",
+      ),
+    ).toBeVisible();
+  });
+  it("does not check points against the limit they were chosen by", async () => {
+    const response = study();
+    show(catalog(), response);
+    expect(
+      await screen.findAllByRole("columnheader", { name: "Interactive" }),
+    ).not.toHaveLength(0);
+    cleanup();
+    response.study.variables[1].key = "limit";
+    response.study.charts[0].y = "limit";
+    for (const p of response.study.points)
+      p.x = { latency_ms: p.x.latency_ms, limit: "Interactive" };
+    show(catalog(), response);
+    await screen.findByText("Latency decides");
+    expect(
+      screen.queryAllByRole("columnheader", { name: "Interactive" }),
+    ).toHaveLength(0);
   });
   it("keeps a failed point visible and does not link to an absent run", async () => {
     show(catalog(), study());

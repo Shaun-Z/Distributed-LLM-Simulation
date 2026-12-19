@@ -30,18 +30,10 @@ type Part = {
   color: string;
 };
 /** The colors of the matching parts on the results page, so both read the same. */
-const studyParts = [
-  "memory",
-  "arithmetic",
-  "launch",
-  "loading",
-  "moving",
-  "delay",
-].map((key) => ({ key }));
 const sameAs: Record<string, string> = {
-  computing: "memory",
-  moving: "moving",
-  delay: "delay",
+  computing: "memory_read_s",
+  moving: "network_transfer_s",
+  delay: "network_latency_s",
   idle: "other",
 };
 
@@ -98,7 +90,7 @@ export function RunOverview({
     .filter((v) => v !== "" && v !== undefined)
     .map(Number)
     .sort((a, b) => b - a)[0];
-  const color = (key: string) => partColor(studyParts, sameAs[key], theme);
+  const color = (key: string) => partColor([], sameAs[key], theme);
   const detailed =
     own && own.shared.n_runs === 1 && own.shared.breakdown
       ? study!.breakdown_components.flatMap((c): Part[] => {

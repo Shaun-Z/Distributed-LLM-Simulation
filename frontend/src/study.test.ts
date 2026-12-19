@@ -4,8 +4,10 @@ import {
   chartPoints,
   colorSlots,
   hidden,
+  loadBehind,
   judge,
   order,
+  partColor,
   predictionGap,
   quantity,
   logTicks,
@@ -280,6 +282,28 @@ describe("points on a chart", () => {
 });
 
 describe("number wording", () => {
+  it("does not call two options without any run the same", () => {
+    const study = {
+      series: [
+        { key: "pipeline", label: "P", role: "candidate" },
+        { key: "single", label: "S", role: "baseline" },
+      ],
+      metrics: [{ key: "speed", label: "Speed", unit: "x", better: "higher" }],
+    } as unknown as Study;
+    const at = (series: string, n: number, mean: number) =>
+      point({
+        series,
+        n_runs: n,
+        n_success: n,
+        metrics: { speed: { n, mean } },
+      });
+    const [own, none] = [at("pipeline", 1, 5), at("pipeline", 0, 0)];
+    const among = [at("single", 0, 0)];
+    expect(againstBaselines(study, none, "speed", among)).toEqual([]);
+    expect(againstBaselines(study, own, "speed", among)[0].ratio).toBe(
+      Infinity,
+    );
+  });
   it("compares with a baseline at zero instead of calling it missing", () => {
     expect(ratioText(Infinity, "share")).toBe("higher (one of them is zero)");
     expect(ratioText(0, "share")).toBe("lower (one of them is zero)");
@@ -332,6 +356,46 @@ describe("number wording", () => {
     expect(slots.share_two).toBe(slots.two);
     expect(slots.steady).not.toBe(slots.four);
     expect(slots.x).not.toBe(slots.two);
+  });
+  it("gives each part of the time one color, with or without the others", () => {
+    const keys = [
+      "memory_read_s",
+      "arithmetic_s",
+      "operator_launch_s",
+      "weight_loading_s",
+      "host_copy_s",
+      "network_transfer_s",
+      "network_latency_s",
+      "other_s",
+    ].map((key) => ({ key }));
+    const fewer = keys.filter((p) => p.key !== "host_copy_s");
+    for (const theme of ["dark", "light"] as const) {
+      const colors = keys.map((p) => partColor(keys, p.key, theme));
+      expect(new Set(colors).size).toBe(8);
+      for (const p of fewer)
+        expect(partColor(fewer, p.key, theme)).toBe(
+          partColor(keys, p.key, theme),
+        );
+    }
+    const others = [{ key: "compute_s" }, { key: "memory_read_s" }];
+    expect(partColor(others, "compute_s", "dark")).not.toBe(
+      partColor(others, "memory_read_s", "dark"),
+    );
+  });
+  it("describes the load behind a point only if its runs agree on it", () => {
+    const load = (...runs: object[]) =>
+      loadBehind({ runs } as unknown as Point);
+    const shared = { batch_size: 11, requests_in_flight: 3, devices_apart: 1 };
+    expect(load(shared)).toBe("3 batches of 11 requests");
+    expect(
+      load({ batch_size: 14, requests_in_flight: 1, devices_apart: 2 }),
+    ).toBe("1 batch of 14 requests per machine");
+    expect(load({ batch_size: 1, requests_in_flight: 8 })).toBe(
+      "8 separate requests",
+    );
+    expect(load(shared, { ...shared, batch_size: 2 })).toBeNull();
+    expect(load({})).toBeNull();
+    expect(load()).toBeNull();
   });
   it("labels a short logarithmic axis with more than powers of ten", () => {
     expect(logTicks(0.13, 9)).toEqual([0.2, 0.5, 1, 2, 5]);

@@ -345,7 +345,20 @@ def check_point(point, better=None):
         found.append(f"{name}: marked deterministic but lists {point.n_runs} runs")
     for key, summary in point.metrics.items():
         values = [getattr(run, key, None) for run in succeeded]
-        if summary is None or not values or not all(isinstance(v, (int, float)) for v in values):
+        if summary is None or not all(isinstance(v, (int, float)) for v in values):
+            continue
+        if key.startswith("within_"):
+            # A share of all planned runs; one that did not finish is a miss.
+            met = sum(1 for v in values if v)
+            share = {"n": point.n_runs, "mean": met / point.n_runs} if point.n_runs else {}
+            for statistic, value in share.items():
+                published = getattr(summary, statistic)
+                if published is not None and not close(published, value):
+                    found.append(
+                        f"{name}: {key} {statistic} is {published:g} but its runs give {value:g}"
+                    )
+            continue
+        if not values:
             continue
         expected = {
             "n": len(values),

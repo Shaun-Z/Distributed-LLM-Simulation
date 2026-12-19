@@ -9,6 +9,7 @@ import {
   coordinate,
   fits,
   judge,
+  loadBehind,
   logTicks,
   order,
   partColor,
@@ -91,6 +92,10 @@ export function SweepChart({
       chart.x_scale === "category" ||
       xs.some((x) => typeof x === "string") ||
       (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0));
+    // Nothing lies between separate cases, so a line would suggest values that do not exist.
+    const bars =
+      category && chart.y_scale !== "log" && points.every((p) => !p.stochastic);
+    const separate = xs.some((x) => typeof x === "string");
     const at = (x: number | string) => (category ? xs.indexOf(x) : Number(x));
     const keys = study.series
       .map((s) => s.key)
@@ -104,9 +109,14 @@ export function SweepChart({
     const drawn: number[] = [];
     // Values listed in the tooltip at each x, including the lines that span all of them.
     const rows: Record<string, string[]> = {};
-    const note = (x: number | string, key: string, value: string) =>
+    const note = (
+      x: number | string,
+      key: string,
+      value: string,
+      load?: string | null,
+    ) =>
       (rows[String(at(x))] ??= []).push(
-        `<span style="display:inline-block;width:12px;height:3px;vertical-align:middle;background:${color(key)}"></span> <b>${text(value)}</b> ${text(name(key))}`,
+        `<span style="display:inline-block;width:12px;height:3px;vertical-align:middle;background:${color(key)}"></span> <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
       );
     for (const key of keys) {
       const own = points.filter((p) => p.series === key);
@@ -156,15 +166,20 @@ export function SweepChart({
                 ? ` (${quantity(share.low, metric.unit)} to ${quantity(share.high, metric.unit)}, ${Math.round(share.level * 100)}% interval),`
                 : "") +
             (p.n_failed ? ` ${p.n_failed} of ${p.n_runs} unfinished,` : ""),
+          loadBehind(p),
         );
       }
       if (visible.length)
         lines.push({
           name: name(key),
-          type: "line",
-          symbol: "circle",
-          symbolOffset: [shift, 0],
-          lineStyle: { width: 2, color: color(key) },
+          ...(bars
+            ? { type: "bar", barMaxWidth: 44, barMinHeight: 1 }
+            : {
+                type: "line",
+                symbol: "circle",
+                symbolOffset: [shift, 0],
+                lineStyle: { width: separate ? 0 : 2, color: color(key) },
+              }),
           z: 4,
           data: visible.map((p) => {
             const few =
@@ -175,16 +190,31 @@ export function SweepChart({
               value: [at(p.x[chart.x]), typical(p, metric.key)],
               point: p,
               symbolSize: p === selected ? 15 : 10,
-              label: {
-                show: p.n_failed > 0,
-                position: "bottom",
-                color: palette.text,
-                fontSize: 12,
-                formatter: `${p.n_failed} of ${p.n_runs} unfinished`,
-              },
-              itemStyle: few
-                ? { color: surface, borderColor: color(key), borderWidth: 2 }
-                : { color: color(key), borderColor: surface, borderWidth: 2 },
+              label: bars
+                ? {
+                    show: true,
+                    position: "top",
+                    color: palette.text,
+                    fontSize: narrow ? 10 : 12,
+                    formatter: quantity(typical(p, metric.key)),
+                  }
+                : {
+                    show: p.n_failed > 0,
+                    position: "bottom",
+                    color: palette.text,
+                    fontSize: 12,
+                    formatter: `${p.n_failed} of ${p.n_runs} unfinished`,
+                  },
+              itemStyle: bars
+                ? {
+                    color: color(key),
+                    borderColor: p === selected ? palette.text : surface,
+                    borderWidth: p === selected ? 2 : 1,
+                    borderRadius: [4, 4, 0, 0],
+                  }
+                : few
+                  ? { color: surface, borderColor: color(key), borderWidth: 2 }
+                  : { color: color(key), borderColor: surface, borderWidth: 2 },
             };
           }),
         });
@@ -327,10 +357,16 @@ export function SweepChart({
       animation: false,
       backgroundColor: "transparent",
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
-      grid: { left: 70, right: narrow ? 20 : 150, top: 34, bottom: 52 },
+      grid: {
+        left: 70,
+        right: narrow || !inside.length ? 20 : 150,
+        top: 34,
+        bottom: 52,
+      },
       tooltip: {
         trigger: "axis",
-        axisPointer: { type: "line", snap: true },
+        axisPointer: { type: bars ? "shadow" : "line", snap: true },
+        extraCssText: "max-width:100%;white-space:normal;",
         confine: true,
         backgroundColor: palette.tooltip,
         borderColor: palette.border,
@@ -487,12 +523,13 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       grid: {
         left: several ? (narrow ? 118 : 230) : 90,
         right: 80,
-        top: 10,
+        top: 30,
         bottom: 46,
       },
       tooltip: {
         trigger: "item",
         confine: true,
+        extraCssText: "max-width:100%;white-space:normal;",
         backgroundColor: palette.tooltip,
         borderColor: palette.border,
         textStyle: { color: palette.text },
@@ -526,6 +563,10 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
         type: "category",
         inverse: true,
         data: rows.map(label),
+        name: variable.label + (several ? " of each option" : ""),
+        nameLocation: "start",
+        nameGap: 12,
+        nameTextStyle: { color: palette.text, fontSize: 12, align: "left" },
         axisTick: { show: false },
         axisLine: { lineStyle: { color: palette.border } },
         axisLabel: {
