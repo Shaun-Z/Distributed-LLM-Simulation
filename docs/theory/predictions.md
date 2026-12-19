@@ -602,7 +602,7 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 
 ## 14. 单机的总线和主存更快时，两台台式机协作还剩多少优势（盲测）
 
-写于 2026-12-19，在研究运行 PCIe、主存和长 prompt 三个实验之前，没有看过它们的任何结果。数值表：`docs/theory/lone_predictions.txt`（`uv run python docs/theory/predictions.py --table lone`）。场景同前：70B，两台台式机协作，单向 30 ms，100/300 Mbit/s。单位 GB/s。
+写于 2026-12-19。写定时研究对 PCIe、主存和长 prompt 三个实验的正式运行已经开始，但我没有看过它们的任何结果。与结果的比较在 14.5。数值表：`docs/theory/lone_predictions.txt`（`uv run python docs/theory/predictions.py --table lone`）。场景同前：70B，两台台式机协作，单向 30 ms，100/300 Mbit/s。单位 GB/s。
 
 **结论**
 1. 协作的总吞吐优势主要取决于单机的 PCIe。50 GB/s 时只剩 1.03 倍（输出 65 个 token）和 1.42 倍（256 个）。
@@ -674,3 +674,18 @@ $W_c = 16.8$ GB，$a = 16384$ B，$B$ 是上行 12.5 MB/s。每个 prompt token 
 **可检验预测**：(1) 14.1 的「重读」列：达标最优批和总吞吐；(2) 协作的总吞吐不随 PCIe 变；(3) 14.2 中 45 层的四个 TPOT，首 token 2.030 s 不随主存变；(4) 14.3 的三行首 token 时间。
 
 **界面说明（英文）**：*Two sharing desktops win because neither has to fetch the model's weights again for every token. A lone desktop must, so its speed depends on how fast it can read them from main memory. With a connection to the graphics card two and a half times as fast as assumed here, two desktops working separately almost match the sharing pair for short answers, and the pair keeps a lead of about 40 percent for long ones. Faster main memory also lets a lone desktop answer one or two requests at interactive speed. Sharing keeps its advantage when many requests are served at once, but long prompts reduce it, because the whole prompt must cross the slow uplink. These are calculations made before the simulation.*
+
+### 14.5 与正式结果的比较（2026-12-19，看到结果之后写）
+
+数据：`experiments/results/` 下的 `q4-bus-speed`、`q2-host-memory` 和 `q1-prompt` 三个 `study.json`，由提交 c5d8f36 的干净代码生成。预测在提交 098db48 里写定，之后数字没有改过。以下是我自己读 `study.json` 核对的。
+
+| 预测 | 结果 |
+|---|---|
+| 1. 「重读」列的最优批和总吞吐 | **符合**。PCIe 20 / 25 / 32 / 50、两种输出长度共 8 个点，最优批全部相同，总吞吐的相对误差不超过 $4\times10^{-5}$。倍数为 1.65 / 1.45 / 1.27 / 1.03（65 个 token）和 3.44 / 2.35 / 1.96 / 1.42（256 个） |
+| 2. 协作总吞吐不随 PCIe 变 | **符合**。20 到 50 只升 0.01% 以内（55.362 到 55.365，114.463 到 114.467 token/s） |
+| 3. 45 层的四个 TPOT，首 token 不随主存变 | **符合**。0.3959 / 0.2692 / 0.2269 / 0.1706 s，首 token 都是 2.030 s |
+| 4. 首 token 与 prompt 长度 | **PCIe 20 一行符合**：四个长度、两边共 8 个数，误差不超过 $2\times10^{-4}$。512 个 token 时协作仍领先（3.11 对 3.22 s），1024 个时落后（6.21 对 5.65 s），与门槛 597 相容。**另外两行只检验了 256 个 token 的单机一侧**（32 时 1.714 s，50 时 1.524 s），也符合 |
+
+**没有被检验的**：PCIe 40；「混合」和「预取」两列（研究没有跑）；反转点 54 和 98；主存更快时的可交互档；100 ms 时的 prompt 门槛。研究只跑了公式给出的最优批和它左右各一个批，较大的一侧都超出限制，所以「最优」仍然依赖公式，而不是完整搜索。
+
+**一致说明什么**：公式和仿真器对同一套计费规则的计算相同。它不说明真实台式机的 PCIe 重读能达到标称速度，也不说明 CPU 真能有 1 TFLOP/s。
