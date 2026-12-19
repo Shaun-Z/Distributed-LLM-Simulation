@@ -2,6 +2,13 @@ prompt 256 tokens, 32 decode steps, stage-level operators (fuse_stages),
 FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one
 request of b sequences; N batches are in flight (microbatches=N, batch=b).
 TTFT = slowest batch, from the replay. TPOT and token/s = steady state.
+Revision 2. Changed since the first version (commit b0ca05a): the rows for one
+device re-reading its overflow now respect its memory. The first version listed
+one gpu_desktop over PCIe at b=24 with 25.4 token/s (TTFT 29.2, TPOT 0.945); that
+batch does not fit next to 22 GB of weights. It is 16.1 token/s at b=15 with 2 GB
+kept free, or 24.2 token/s at b=24 when 2.93 GB are kept free and more is re-read.
+New rows: desktop with the prompt on its GPU, two desktops on their own. The
+same-batch table marks batches that do not fit. No other number changed.
 
 batch size b_x at which a decode stage turns from weight reading to arithmetic,
 and the arithmetic limit on token/s that each device adds to a pipeline
@@ -38,8 +45,14 @@ largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
   70b one gpu_desktop, CPU runs 35 layers: none | b=1 N=1: 2.5 token/s (TTFT 16.1, TPOT 0.392)
   8b split over mini x4, 30 ms: b=3 N=12: 216.3 token/s (TTFT 9.9, TPOT 0.166) | b=7 N=17: 662.3 token/s (TTFT 29.3, TPOT 0.180)
   8b one mini (x4 for four replicas): b=13 N=1: 289.9 token/s (TTFT 9.4, TPOT 0.045) | b=41 N=1: 354.5 token/s (TTFT 29.6, TPOT 0.116)
-  70b mini alone re-reading from SSD (x4 for four of them), one batch at a time, per operator: none | none
-  70b one gpu_desktop re-reading over PCIe, one batch at a time, per operator: none | b=24 N=1: 25.4 token/s (TTFT 29.2, TPOT 0.945)
+  one device re-reading its overflow, one batch at a time, per operator, memory checked:
+    70b mini re-reading from SSD (x4 for four of them), 2 GB kept free: none | none
+    70b mini re-reading from SSD (x4 for four of them), free space re-chosen: none | none
+    70b one gpu_desktop re-reading over PCIe, 2 GB kept free: none | b=15: 16.1 token/s (TTFT 18.6, TPOT 0.930, free 2.00 GB)
+    70b one gpu_desktop re-reading over PCIe, free space re-chosen: none | b=24: 24.2 token/s (TTFT 29.3, TPOT 0.993, free 2.93 GB)
+    largest batch that fits a gpu_desktop with 2 GB kept free: 15
+  70b one gpu_desktop, prompt on the GPU, CPU runs 35 layers (per operator, memory checked): none | b=8 N=2: 16.4 token/s (TTFT 20.6, TPOT 0.976); never above the CPU's 16.6 token/s
+  70b two gpu_desktops, each on its own: none | 32.2 token/s re-reading with 2 GB kept free, 48.3 at best
 
 70b, same batch size everywhere: TTFT_s / TPOT_s / token/s
   per-operator granularity for the two re-reading baselines (fuse_stages cannot
@@ -75,15 +88,15 @@ largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
   b=16
     pipeline x4 N=1: 128.9 / 0.623 / 25.7
     pipeline x4 N=6: 270.8 / 0.661 / 145.3
-    4 minis alone, SSD: 118.8 / 5.974 / 10.7
-    1 desktop, PCIe re-read: 19.8 / 0.931 / 17.2
+    4 minis alone, SSD: 118.8 / 5.974 / 10.7  DOES NOT FIT in memory with 2 GB kept free
+    1 desktop, PCIe re-read: 19.8 / 0.931 / 17.2  DOES NOT FIT in memory with 2 GB kept free
     1 desktop, CPU layers N=1: 257.1 / 1.020 / 15.7
     1 desktop, CPU layers N=2: 503.7 / 1.927 / 16.6
   b=32
     pipeline x4 N=1: 257.7 / 1.127 / 28.4
     pipeline x4 N=6: 541.5 / 1.321 / 145.3
-    4 minis alone, SSD: 232.1 / 6.429 / 19.9
-    1 desktop, PCIe re-read: 38.7 / 0.984 / 32.5
+    4 minis alone, SSD: 232.1 / 6.429 / 19.9  DOES NOT FIT in memory with 2 GB kept free
+    1 desktop, PCIe re-read: 38.7 / 0.984 / 32.5  DOES NOT FIT in memory with 2 GB kept free
     1 desktop, CPU layers N=1: 514.2 / 2.009 / 15.9
     1 desktop, CPU layers N=2: 1007.3 / 3.853 / 16.6
 

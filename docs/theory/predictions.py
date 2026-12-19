@@ -15,6 +15,7 @@ Status tags used in docstrings: PROVED (within the declared model), APPROX
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 from dataclasses import dataclass
@@ -562,6 +563,95 @@ def max_sequences(m: Model, usable_bytes, layers_on_device, context):
     return max(0, math.floor(free / per_sequence))
 
 
+def working_bytes(m: Model, layers, *, prompt_length, decode_steps, batch, groups=1, fused=False):
+    """Bytes a device needs next to its weights at the worst moment of a run: the KV cache
+    of every sequence plus the activations in use.
+
+    APPROX, calibrated on the engine's ``peak_memory_bytes``: for one batch per operator
+    it is within 4 MB on the study's lone desktop (70b, batch 1 to 15) and within 2% of the
+    pool on toy runs; for several batches it is an upper estimate (the engine stayed 5% to
+    26% below it on activation-heavy toy runs; weight-heavy devices differ by far less).
+    Two candidates: the end of a prompt step, when a batch holds its prompt's KV and three
+    activations plus the widened MLP tensor (a stage-level operator holds only its input
+    and output), and the end of the run, when every sequence holds prompt + decode_steps
+    tokens of KV. With several batches, operator-level scheduling interleaves them, so all
+    of them can hold prompt activations at once, and waiting prompts occupy the first stage.
+    """
+    kv_token = layers * 2 * m.kv_width * m.act_bytes
+    a, a_one = m.activation_bytes(prompt_length), m.activation_bytes(1)
+    widened = m.intermediate * m.act_bytes
+    live = 2 * a if fused else 3 * a + prompt_length * widened
+    sequences = batch * groups
+    during_prompt = sequences * kv_token * prompt_length + batch * live
+    if groups > 1:
+        during_prompt += (sequences - batch) * (kv_token * decode_steps + a)
+        if not fused:
+            during_prompt += (sequences - batch) * live
+    at_end = sequences * (kv_token * (prompt_length + decode_steps) + 3 * a_one + widened)
+    return max(during_prompt, at_end)
+
+
+def spill_fits(m: Model, usable_bytes, budget_bytes, *, prompt_length, decode_steps, batch):
+    """Whether one device that re-reads its overflow can hold a batch: resident weights
+    (first fit up to ``budget_bytes``) + the largest tensor being streamed in +
+    ``working_bytes``. The engine blocks (run fails) when this exceeds the pool.
+    Returns (fits, bytes needed).
+    """
+    resident, spilled, _ = spill_plan(m, budget_bytes)
+    streamed = max(m.weight_tensor_bytes().values()) if spilled else 0
+    need = resident + streamed
+    need += working_bytes(
+        m, m.layers, prompt_length=prompt_length, decode_steps=decode_steps, batch=batch
+    )
+    return need <= usable_bytes, need
+
+
+def spill_best_compliant(
+    m, dev, reload_hop, usable_bytes, *, prompt_length, decode_steps, ttft_max_s, tpot_max_s,
+    reserve_bytes=None, max_batch=64,
+):  # fmt: skip
+    """Largest token/s of one device that re-reads its overflow, one batch at a time, with
+    TTFT, TPOT and memory all satisfied (per-operator granularity).
+
+    ``reserve_bytes`` fixed: weights fill usable - reserve and the batch must fit in the
+    rest. None: for every batch size the smallest reserve that holds it is used, so a
+    larger batch keeps fewer weights resident and re-reads more.
+    Returns None or a dict with batch, reserve_bytes, ttft_s, tpot_s, tokens_per_s.
+    """
+    context = prompt_length + max(1, decode_steps // 2)
+    largest = max(m.weight_tensor_bytes().values())
+    best = None
+    for batch in range(1, max_batch + 1):
+        reserve = reserve_bytes
+        if reserve is None:
+            reserve = largest + working_bytes(
+                m, m.layers, prompt_length=prompt_length, decode_steps=decode_steps, batch=batch
+            )
+        budget = usable_bytes - reserve
+        fits, _ = spill_fits(
+            m, usable_bytes, budget, prompt_length=prompt_length, decode_steps=decode_steps,
+            batch=batch,
+        )  # fmt: skip
+        if not fits or budget <= 0:
+            continue
+        pre, _ = spill_step(
+            m, dev, reload_hop, budget, seq=prompt_length, context=prompt_length, batch=batch
+        )
+        dec, _ = spill_step(m, dev, reload_hop, budget, seq=1, context=context, batch=batch)
+        if pre.total_s > ttft_max_s or dec.total_s > tpot_max_s:
+            continue
+        rate = batch / dec.total_s
+        if best is None or rate > best["tokens_per_s"]:
+            best = {
+                "batch": batch,
+                "reserve_bytes": reserve,
+                "ttft_s": pre.total_s,
+                "tpot_s": dec.total_s,
+                "tokens_per_s": rate,
+            }
+    return best
+
+
 def burst_ttft(prefill: StepTime, groups, link_s=0.0):
     """TTFT of each of ``groups`` batches that all arrive at time 0 (FIFO, one batch per
     stage visit): TTFT_i = sum(stage) + sum(hop) + i * max(stage), i = 0 .. groups - 1.
@@ -768,6 +858,17 @@ def batched_point(
         "prefill": pre,
         "decode": dec,
     }
+    layers = split or even_split(m.layers, len(devs))
+    need = [
+        n * m.layer_weight_bytes()
+        + working_bytes(
+            m, n, prompt_length=prompt_length, decode_steps=decode_steps, batch=batch,
+            groups=groups, fused=True,
+        )
+        for n in layers
+    ]  # fmt: skip
+    out["memory_need_bytes"] = tuple(need)
+    out["fits"] = all(x <= d.mem_bytes for x, d in zip(need, devs, strict=True))
     if replay:
         times = burst_request(
             m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps,
@@ -790,7 +891,8 @@ def best_compliant(
     split=None, max_batch=64, max_groups=64,
 ):  # fmt: skip
     """Largest steady tokens/s over (batch, groups) with the slowest batch's TTFT and the
-    steady TPOT both inside the thresholds. Exhaustive search; None if nothing qualifies.
+    steady TPOT both inside the thresholds and every device's weights, KV and activations
+    inside its ``mem_bytes``. Exhaustive search; None if nothing qualifies.
     Ties go to fewer sequences in flight.
     """
     best = None
@@ -803,7 +905,7 @@ def best_compliant(
             quick = batched_point(m, devs, hops, replay=False, **args)
             if quick["ttft_last_s"] > ttft_max_s:
                 break  # a lower bound that only grows with more batches
-            if quick["tpot_s"] > tpot_max_s:
+            if quick["tpot_s"] > tpot_max_s or not quick["fits"]:
                 continue
             key = (quick["tokens_per_s"], -quick["sequences"])
             if best is not None and key <= (best["tokens_per_s"], -best["sequences"]):
@@ -853,7 +955,6 @@ def best_subset(m: Model, devs, hop_s, caps, *, context):
     (PROVED optimal for a fixed subset, see ``latency_split``). Returns (tpot, indices,
     split).
     """
-    import itertools
 
     per_layer = [sum(layer_time(m, d, 1, context)[:2]) for d in devs]
     best = (math.inf, (), ())
@@ -1205,6 +1306,518 @@ def simulate_markov_pipeline(stage_s, hops, tokens, reps, seed, initial_state=0)
     """Inter-token times only; see ``simulate_markov_request``."""
     runs = simulate_markov_request(stage_s, hops, tokens, reps, seed, initial_state)
     return [itl for _, itl in runs]
+
+
+# --------------------------------------------------------------------------------------
+# 6c. Random delay and device-level link events (the study's "jitter", "outage", "swing")
+# --------------------------------------------------------------------------------------
+
+
+class ConstantTrace:
+    def __init__(self, value):
+        self._value = value
+
+    def value(self, _t):
+        return self._value
+
+    def next_change(self, _t):
+        return math.inf
+
+
+class PointsTrace:
+    """Piecewise-constant trace from (time, value) points, as CapacityProcess.points and
+    LatencyProcess.points store it; the last value holds forever."""
+
+    def __init__(self, points):
+        self.times = [t for t, _ in points]
+        self.values = [v for _, v in points]
+
+    def _index(self, t):
+        import bisect
+
+        return max(0, bisect.bisect_right(self.times, t) - 1)
+
+    def value(self, t):
+        return self.values[self._index(t)]
+
+    def next_change(self, t):
+        i = self._index(t) + 1
+        return self.times[i] if i < len(self.times) else math.inf
+
+
+class TwoStateTrace:
+    """Lazily sampled normal / event chain started from its long-run shares: the law of
+    ``experiments.scenarios.two_state`` (own random stream, so not the same sample path).
+    ``view(normal, event)`` maps the same path to different values (uplink and downlink
+    of one device go down together)."""
+
+    def __init__(self, rng, mean_normal_s, mean_event_s):
+        self.rng, self.means = rng, (mean_normal_s, mean_event_s)
+        share = mean_event_s / (mean_normal_s + mean_event_s)
+        self.first = int(rng.random() < share)
+        self.times = [0.0]
+
+    def _state(self, t):
+        import bisect
+
+        while self.times[-1] <= t:
+            state = (self.first + len(self.times) - 1) % 2
+            self.times.append(self.times[-1] + self.rng.expovariate(1 / self.means[state]))
+        i = bisect.bisect_right(self.times, t) - 1
+        return (self.first + i) % 2, self.times[i + 1]
+
+    def view(self, normal, event):
+        trace = self
+
+        class View:
+            def value(self, t):
+                return (normal, event)[trace._state(t)[0]]
+
+            def next_change(self, t):
+                return trace._state(t)[1]
+
+        return View()
+
+
+def _flow_finish(start_s, nbytes, traces):
+    """When nbytes are through a link whose rate is the minimum of ``traces`` (fluid)."""
+    now, left = start_s, float(nbytes)
+    while True:
+        rate = min(tr.value(now) for tr in traces)
+        end = min(tr.next_change(now) for tr in traces)
+        if rate > 0 and left <= rate * (end - now):
+            return now + left / rate
+        if end == math.inf:
+            return math.inf
+        left -= rate * (end - now)
+        now = end
+
+
+def unstable_costs(m, devs, hops, *, prompt_length, decode_steps, split=None, batch=1, fused=False):
+    """Step costs of the prompt step and every decode step, for ``unstable_request``."""
+    step = fused_step if fused else pipeline_step
+    return [
+        step(
+            m,
+            devs,
+            hops,
+            seq=prompt_length if k == 0 else 1,
+            context=prompt_length + k,
+            split=split,
+            batch=batch,
+        )
+        for k in range(decode_steps + 1)
+    ]
+
+
+def unstable_request(
+    m, devs, hops, *, prompt_length, decode_steps, split=None, batch=1, fused=False,
+    extra=None, up=None, down=None, costs=None, readings=None,
+):  # fmt: skip
+    """Token times of one request on a pipeline whose links change over time.
+
+    PROVED equal to the engine (to rounding, toy pipelines, the study's three event kinds)
+    when given the engine's own traces as ``PointsTrace``. ``extra[h]`` is the extra one-way
+    delay of hop h (read once, when its wide-area transfer starts); ``up[i]`` / ``down[i]``
+    are device i's uplink / downlink in bytes/s. A missing entry means: no extra delay, or
+    the hop's declared rate. The wide-area segment of a hop is its slowest one; latency
+    elapses first, whatever the capacity, then the bytes flow at min(uplink of the sender,
+    downlink of the receiver) and wait while that is zero.
+    Returns times[k], k = 0 .. decode_steps (times[0] is the TTFT). ``readings``, when a
+    list, receives the instants at which a hop's delay is read, in order.
+    """
+    stages = len(devs)
+    extra, up, down = extra or {}, up or {}, down or {}
+    costs = costs or unstable_costs(
+        m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps, split=split,
+        batch=batch, fused=fused,
+    )  # fmt: skip
+    now, times = 0.0, []
+    for k in range(decode_steps + 1):
+        seq = prompt_length if k == 0 else 1
+        cost = costs[k]
+        for s in range(stages):
+            now += cost.stage_s[s]
+            if stages == 1:
+                break
+            last = s == stages - 1
+            nbytes = TOKEN_BYTES * batch if last else m.activation_bytes(seq, batch)
+            hop = hops[s]
+            wide = min(range(len(hop)), key=lambda j: hop[j][1])
+            for j, (latency, rate) in enumerate(hop):
+                if j != wide:
+                    now += latency + nbytes / rate
+                    continue
+                if readings is not None:
+                    readings.append(now)
+                now += latency + (extra[s].value(now) if s in extra else 0.0)
+                sender, receiver = s, (s + 1) % stages
+                limits = [
+                    up.get(sender, ConstantTrace(rate)),
+                    down.get(receiver, ConstantTrace(rate)),
+                ]
+                now = _flow_finish(now, nbytes, limits)
+        times.append(now)
+    return times
+
+
+def simulate_unstable(
+    m, devs, hops, *, prompt_length, decode_steps, kind, normal_s, event_s, reps, seed,
+    extra_s=0.0, low_Bps=0.0, uplink_Bps=None, downlink_Bps=None, split=None, fused=False,
+):  # fmt: skip
+    """Monte Carlo of the abstract model (not the engine) with the study's event kinds:
+    "jitter" adds ``extra_s`` to a channel's delay, "outage" takes a device's uplink and
+    downlink to zero together, "swing" lowers its uplink to ``low_Bps``. Events last
+    ``event_s`` and are ``normal_s`` apart on average (exponential), independent per channel
+    (jitter) or per device, started from the long-run shares.
+    Returns [(ttft_s, tpot_s, longest_gap_s)], one per repetition.
+    """
+    stages = len(devs)
+    out = []
+    costs = unstable_costs(
+        m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps, split=split,
+        fused=fused,
+    )  # fmt: skip
+    for rep in range(reps):
+        rng = random.Random(f"{seed}:{rep}")
+        extra, up, down = {}, {}, {}
+        if kind == "jitter":
+            for h in range(stages):
+                extra[h] = TwoStateTrace(rng, normal_s, event_s).view(0.0, extra_s)
+        else:
+            for i in range(stages):
+                path = TwoStateTrace(rng, normal_s, event_s)
+                low = 0.0 if kind == "outage" else low_Bps
+                up[i] = path.view(uplink_Bps, low)
+                if kind == "outage":
+                    down[i] = path.view(downlink_Bps, 0.0)
+                else:
+                    down[i] = ConstantTrace(downlink_Bps)
+        times = unstable_request(
+            m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps,
+            split=split, fused=fused, extra=extra, up=up, down=down, costs=costs,
+        )  # fmt: skip
+        gaps = [b - a for a, b in zip(times, times[1:], strict=False)]
+        out.append((times[0], (times[-1] - times[0]) / decode_steps, max(gaps)))
+    return out
+
+
+def pass_fraction(samples, ttft_max_s, tpot_max_s):
+    """Share of runs with TTFT and TPOT both inside the limits, with a 95% Wilson interval."""
+    n = len(samples)
+    k = sum(1 for ttft, tpot, *_ in samples if ttft <= ttft_max_s and tpot <= tpot_max_s)
+    z, phat = 1.959963984540054, k / n
+    centre = (phat + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(phat * (1 - phat) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return {"fraction": phat, "low": max(0.0, centre - half), "high": min(1.0, centre + half)}
+
+
+def _compound_poisson_cdf(mean_count, mean_jump_s, limit_s):
+    """P(sum of a Poisson number of exponential jumps <= limit)."""
+    if limit_s < 0:
+        return 0.0
+    total, weight, k = 0.0, math.exp(-mean_count), 0
+    x = limit_s / mean_jump_s
+    while k < 400:
+        if k == 0:
+            cdf = 1.0
+        else:  # Erlang-k cdf at x
+            term, acc = math.exp(-x), 0.0
+            for j in range(k):
+                acc += term
+                term *= x / (j + 1)
+            cdf = 1.0 - acc
+        total += weight * cdf
+        k += 1
+        weight *= mean_count / k
+        if weight < 1e-15 and k > mean_count:
+            break
+    return total
+
+
+def _poisson_weights(mean, tail=1e-13):
+    """Poisson probabilities 0 .. n with the mass beyond n below ``tail``."""
+    n = int(mean + 10 * math.sqrt(mean) + 30)
+    return [math.exp(-mean + k * math.log(mean) - math.lgamma(k + 1)) for k in range(n + 1)]
+
+
+def stall_cdf(devices, normal_s, event_s, work_s, slack_s, start="stationary"):
+    """P(time lost <= slack_s while doing work_s of work) when any offline device stops
+    the work at once.
+
+    PROVED for that idealisation: devices go offline independently (exponential, mean
+    ``normal_s`` online and ``event_s`` offline). The number offline is a birth-death
+    chain; periods with every device online are exponential with rate devices / normal_s,
+    so the periods with somebody offline that interrupt the work are a Poisson stream on
+    the work clock and their lengths are independent copies of the chain's time to return
+    to "all online". ``start``: "stationary" draws the number offline at time zero from
+    the long-run shares, "online" starts with every device online.
+    """
+    if slack_s < 0:
+        return 0.0
+    if work_s <= 0:
+        return 1.0
+    counts = _poisson_weights(devices * work_s / normal_s)
+    top = len(counts)  # periods needed at most: index top means "enough"
+    recover = [j / event_s for j in range(devices + 1)]
+    fail = [(devices - j) / normal_s for j in range(devices + 1)]
+    rate = max(r + f for r, f in zip(recover, fail, strict=True))
+    # state[c][j]: c periods over, j >= 1 devices offline, on the clock of lost time
+    state = [[0.0] * (devices + 1) for _ in range(top + 1)]
+    if start == "online":
+        state[1][1] = 1.0
+    else:
+        share = event_s / (normal_s + event_s)
+        for j, q in enumerate(_binomial_pmf(devices, share)):
+            state[1 if j == 0 else 0][max(j, 1)] += q
+    done = [0.0] * (top + 1)  # distribution of the number of periods over at slack_s
+    for weight in _poisson_weights(rate * slack_s) if slack_s > 0 else [1.0]:
+        for c in range(top + 1):
+            done[c] += weight * sum(state[c])
+        new = [[0.0] * (devices + 1) for _ in range(top + 1)]
+        for c in range(top + 1):
+            for j in range(1, devices + 1):
+                q = state[c][j]
+                if not q:
+                    continue
+                if c == top:
+                    new[c][j] += q
+                    continue
+                new[c][j] += q * (1 - (recover[j] + fail[j]) / rate)
+                if j < devices:
+                    new[c][j + 1] += q * fail[j] / rate
+                if j > 1:
+                    new[c][j - 1] += q * recover[j] / rate
+                else:
+                    new[c + 1][1] += q * recover[j] / rate
+        state = new
+    # n interruptions need n + 1 periods over (the start counts as one)
+    tail, total = 0.0, 0.0
+    for n in range(top - 1, -1, -1):
+        tail += done[n + 1]
+        total += counts[n] * tail
+    return min(1.0, total)
+
+
+def outage_pass_probability(
+    ttft0_s, t0_s, devices, normal_s, event_s, tokens, ttft_max_s, tpot_max_s, mode="chain",
+):  # fmt: skip
+    """P(TTFT and TPOT inside the limits) for one request when each device's link drops
+    out for ``event_s`` on average after ``normal_s`` online (both directions together).
+
+    APPROX: a request passes when the time it loses stays below its slack,
+    ttft_max - ttft0 before the first token and tokens * (tpot_max - t0) after it; the two
+    phases are treated as independent, the second starting with every device online; and
+    an offline device is assumed to stop the request at once (``stall_cdf``). In the
+    simulator it stops the request only when a transfer needs that device, so a
+    disconnection that falls inside somebody else's computing costs less: the formula
+    leans low when disconnections are not much longer than a step.
+    ``mode="single"`` is the closed form for rare disconnections: a Poisson number, mean
+    devices * work / normal_s, of exponential losses of mean event_s, plus one loss per
+    device already offline at the start; it ignores disconnections that overlap.
+    """
+    if mode == "single":
+        share = event_s / (normal_s + event_s)
+        prompt = _compound_poisson_cdf(
+            devices * (ttft0_s / normal_s + share), event_s, ttft_max_s - ttft0_s
+        )
+        decode = _compound_poisson_cdf(
+            devices * tokens * t0_s / normal_s, event_s, tokens * (tpot_max_s - t0_s)
+        )
+        return prompt * decode
+    prompt = stall_cdf(devices, normal_s, event_s, ttft0_s, ttft_max_s - ttft0_s)
+    decode = stall_cdf(
+        devices, normal_s, event_s, tokens * t0_s, tokens * (tpot_max_s - t0_s), "online"
+    )
+    return prompt * decode
+
+
+def _binomial_pmf(n, p):
+    return [math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(n + 1)]
+
+
+def jitter_ttft_distribution(ttft0_s, hops_count, extra_s, normal_s, event_s):
+    """PROVED: every hop is read once before the first token and hops are independent and
+    start from their long-run shares, so TTFT = ttft0 + extra * Binomial(hops, share).
+    Returns [(ttft_s, probability)]."""
+    share = event_s / (normal_s + event_s)
+    return [(ttft0_s + k * extra_s, q) for k, q in enumerate(_binomial_pmf(hops_count, share))]
+
+
+def jitter_tpot_mean(t0_s, hops_count, extra_s, normal_s, event_s):
+    """UPPER LIMIT of the mean TPOT: t0 + hops * share * extra, reached when events are
+    much shorter than a token. A slow token makes the next reading of a hop later, so a
+    request samples an event fewer times than a clock would: the mean over tokens is
+    lower (``jitter_exact`` gives it)."""
+    share = event_s / (normal_s + event_s)
+    return t0_s + hops_count * share * extra_s
+
+
+def jitter_readings(m, devs, hops, *, prompt_length, decode_steps, split=None, fused=False):
+    """(instants at which a hop's delay is read, token times) with no event, one request."""
+    readings = []
+    times = unstable_request(
+        m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps, split=split,
+        fused=fused, readings=readings,
+    )  # fmt: skip
+    return readings, times
+
+
+def jitter_exact(
+    readings, times, stages, extra_s, normal_s, event_s, ttft_max_s=math.inf, tpot_max_s=math.inf
+):
+    """Exact law of one request under two-state delay events, by recursion over readings.
+
+    PROVED for the abstract model (which equals the engine to rounding on toy pipelines):
+    with nothing else random, token k arrives at times[k] + extra * (event readings so
+    far), and the time from one reading to the next is its no-event value plus ``extra_s``
+    when the hop just read was in an event. The channels' states therefore form a Markov
+    chain observed at the readings; the recursion carries the joint state of all channels
+    and the number of event readings after the first token.
+    ``readings``, ``times``: from ``jitter_readings``; ``stages`` hops are read per step.
+    Returns {"pass": P(TTFT <= ttft_max and TPOT <= tpot_max), "ttft_mean_s", "tpot_mean_s"}.
+    """
+    share = event_s / (normal_s + event_s)
+    relax = 1 / normal_s + 1 / event_s
+    tokens = len(times) - 1
+    ttft0, t0 = times[0], (times[-1] - times[0]) / tokens
+    eps = 1e-12
+
+    def allowed(slack_s, most):  # event readings that still fit into the slack
+        if slack_s < -eps:
+            return -1
+        if not extra_s or slack_s / extra_s >= most:
+            return most
+        return math.floor(slack_s / extra_s + eps)
+
+    max_first = allowed(ttft_max_s - ttft0, stages)
+    max_later = allowed(tokens * (tpot_max_s - t0), tokens * stages)
+    if max_first < 0 or max_later < 0:
+        max_first = max_later = -1
+    full = 1 << stages
+
+    def evolve(vector, gap):
+        """All channels move for ``gap`` seconds."""
+        decay = math.exp(-relax * gap)
+        to_event = (share * (1 - decay), share + (1 - share) * decay)
+        for h in range(stages):
+            bit = 1 << h
+            new = [0.0] * full
+            for x, q in enumerate(vector):
+                if q:
+                    up = to_event[1 if x & bit else 0]
+                    new[x | bit] += q * up
+                    new[x & ~bit] += q * (1 - up)
+            vector = new
+        return vector
+
+    def advance(vector, hop, gap):
+        """Read ``hop``; returns the vectors after the gap for 'normal' and 'event'."""
+        bit = 1 << hop
+        normal = [q if not x & bit else 0.0 for x, q in enumerate(vector)]
+        event = [q if x & bit else 0.0 for x, q in enumerate(vector)]
+        return evolve(normal, gap), evolve(event, gap + extra_s)
+
+    start = [0.0] * full
+    for x in range(full):
+        k = bin(x).count("1")
+        start[x] = share**k * (1 - share) ** (stages - k)
+    gaps = [b - a for a, b in itertools.pairwise(readings)] + [0.0]
+    # all[c]: every path (for the means); kept[c]: paths still inside both limits
+    first = {0: start}
+    for n in range(stages):
+        new = {}
+        for k, vector in first.items():
+            normal, event = advance(vector, n % stages, gaps[n])
+            for key, part in ((k, normal), (k + 1, event)):
+                new[key] = (
+                    [a + b for a, b in zip(new[key], part, strict=True)] if key in new else part
+                )
+        first = new
+    ttft_mean = ttft0 + extra_s * sum(k * sum(v) for k, v in first.items())
+    everything = [sum(v[x] for v in first.values()) for x in range(full)]
+    kept = {0: [sum(v[x] for k, v in first.items() if k <= max_first) for x in range(full)]}
+    expected = 0.0
+    for n in range(stages, len(readings)):
+        hop = n % stages
+        expected += sum(q for x, q in enumerate(everything) if x & (1 << hop))
+        normal, event = advance(everything, hop, gaps[n])
+        everything = [a + b for a, b in zip(normal, event, strict=True)]
+        new = {}
+        for c, vector in kept.items():
+            if not any(vector):
+                continue
+            normal, event = advance(vector, hop, gaps[n])
+            for key, part in ((c, normal), (c + 1, event)):
+                if key > max_later:
+                    continue
+                new[key] = (
+                    [a + b for a, b in zip(new[key], part, strict=True)] if key in new else part
+                )
+        kept = new
+    return {
+        "pass": sum(sum(v) for v in kept.values()),
+        "ttft_mean_s": ttft_mean,
+        "tpot_mean_s": t0 + extra_s * expected / tokens,
+    }
+
+
+def jitter_pass_limit(
+    ttft0_s, t0_s, hops_count, extra_s, normal_s, event_s, ttft_max_s, tpot_max_s, mode="frozen"
+):
+    """P(TTFT <= ttft_max and TPOT <= tpot_max) in the two limits of the event time scale.
+
+    PROVED in each limit: ``mode="frozen"``, events much longer than a request, so every
+    hop keeps the state it starts in and TTFT - ttft0 = TPOT - t0 = extra * Binomial(hops,
+    share); ``mode="averaged"``, events much shorter than a token, so TPOT equals
+    ``jitter_tpot_mean`` while TTFT keeps its exact law. ``jitter_exact`` covers what lies
+    between.
+    """
+    share = event_s / (normal_s + event_s)
+    eps = 1e-12
+    if mode == "frozen":
+        return sum(
+            q
+            for k, q in enumerate(_binomial_pmf(hops_count, share))
+            if ttft0_s + k * extra_s <= ttft_max_s + eps and t0_s + k * extra_s <= tpot_max_s + eps
+        )
+    if jitter_tpot_mean(t0_s, hops_count, extra_s, normal_s, event_s) > tpot_max_s + eps:
+        return 0.0
+    return sum(
+        q
+        for ttft, q in jitter_ttft_distribution(ttft0_s, hops_count, extra_s, normal_s, event_s)
+        if ttft <= ttft_max_s + eps
+    )
+
+
+def verdict_odds(share_within, runs=300, required=0.95):
+    """Chances of the workbench's three labels for a point of ``runs`` runs whose true
+    share within the limits is ``share_within``.
+
+    PROVED given independent runs: the workbench shows "Meets" when the exact binomial 95%
+    interval of the observed share lies at or above ``required``, "Misses" when it lies
+    below, otherwise "Cannot tell". Returns {"meets", "misses", "cannot_tell",
+    "meets_from", "misses_up_to"} (the last two are counts of runs within the limits).
+    """
+
+    def upper_tail(k, p):  # P(X >= k)
+        return sum(math.comb(runs, i) * p**i * (1 - p) ** (runs - i) for i in range(k, runs + 1))
+
+    meets_from = next(
+        (k for k in range(runs + 1) if k > 0 and upper_tail(k, required) <= 0.025), runs + 1
+    )
+    misses_up_to = max(
+        (k for k in range(runs) if 1 - upper_tail(k + 1, required) < 0.025), default=-1
+    )
+    meets = upper_tail(meets_from, share_within) if meets_from <= runs else 0.0
+    misses = 1 - upper_tail(misses_up_to + 1, share_within)
+    return {
+        "meets": meets,
+        "misses": misses,
+        "cannot_tell": max(0.0, 1 - meets - misses),
+        "meets_from": meets_from,
+        "misses_up_to": misses_up_to,
+    }
 
 
 # --------------------------------------------------------------------------------------
@@ -1570,6 +2183,13 @@ def batch_table(prompt=256, steps=32):
     print("FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one")
     print("request of b sequences; N batches are in flight (microbatches=N, batch=b).")
     print("TTFT = slowest batch, from the replay. TPOT and token/s = steady state.")
+    print("Revision 2. Changed since the first version (commit b0ca05a): the rows for one")
+    print("device re-reading its overflow now respect its memory. The first version listed")
+    print("one gpu_desktop over PCIe at b=24 with 25.4 token/s (TTFT 29.2, TPOT 0.945); that")
+    print("batch does not fit next to 22 GB of weights. It is 16.1 token/s at b=15 with 2 GB")
+    print("kept free, or 24.2 token/s at b=24 when 2.93 GB are kept free and more is re-read.")
+    print("New rows: desktop with the prompt on its GPU, two desktops on their own. The")
+    print("same-batch table marks batches that do not fit. No other number changed.")
     print("\nbatch size b_x at which a decode stage turns from weight reading to arithmetic,")
     print("and the arithmetic limit on token/s that each device adds to a pipeline")
     for name in ("mini", "gpu_desktop", "laptop"):
@@ -1611,8 +2231,9 @@ def batch_table(prompt=256, steps=32):
     gpu = DEVICE_CLASSES["gpu_desktop"]
     on_gpu = min((gpu.usable_memory_bytes - SPILL_RESERVE_BYTES) // m70.layer_weight_bytes(), 79)
     pcie = ((5e-6, gpu.pcie_Bps),)
+    cpu = Dev(c.cpu_flops, c.host_memory_Bps, c.launch_s, c.host_memory_bytes)
     offload = (
-        [Dev(gpu.flops, gpu.memory_Bps, gpu.launch_s), cpu],
+        [Dev(gpu.flops, gpu.memory_Bps, gpu.launch_s, gpu.usable_memory_bytes), cpu],
         [pcie, pcie],
         (on_gpu, 80 - on_gpu),
     )
@@ -1644,28 +2265,78 @@ def batch_table(prompt=256, steps=32):
         print(f"  {label}: " + " | ".join(cells))
     (mini,), _, (ssd,) = from_scenario(make_devices(("mini",), wan(30)))
     (desk,), _, (bus,) = from_scenario(make_devices(("gpu_desktop",), wan(30)))
-    for label, dev, reload, copies in (
-        ("70b mini alone re-reading from SSD (x4 for four of them)", mini, ssd, 1),
-        ("70b one gpu_desktop re-reading over PCIe", desk, bus, 1),
+    print(
+        "  one device re-reading its overflow, one batch at a time, per operator, memory checked:"
+    )
+    lone = {}
+    for label, key, dev, reload in (
+        ("70b mini re-reading from SSD (x4 for four of them)", "mini", mini, ssd),
+        ("70b one gpu_desktop re-reading over PCIe", "desk", desk, bus),
     ):
-        budget = dev.mem_bytes - SPILL_RESERVE_BYTES
-        cells = []
-        for ttft_max, tpot_max in THRESHOLDS.values():
-            best = None
-            for batch in range(1, 65):
-                pre, _ = spill_step(
-                    m70, dev, reload, budget, seq=prompt, context=prompt, batch=batch
+        for tag, reserve in (
+            ("2 GB kept free", SPILL_RESERVE_BYTES),
+            ("free space re-chosen", None),
+        ):
+            cells = []
+            for name, (ttft_max, tpot_max) in THRESHOLDS.items():
+                best = spill_best_compliant(
+                    m70, dev, reload, dev.mem_bytes, prompt_length=prompt, decode_steps=steps,
+                    ttft_max_s=ttft_max, tpot_max_s=tpot_max, reserve_bytes=reserve,
+                )  # fmt: skip
+                lone[key, tag, name] = best["tokens_per_s"] if best else 0.0
+                cells.append(
+                    "none"
+                    if best is None
+                    else f"b={best['batch']}: {best['tokens_per_s']:.1f} token/s (TTFT"
+                    f" {best['ttft_s']:.1f}, TPOT {best['tpot_s']:.3f}, free"
+                    f" {best['reserve_bytes'] / 1e9:.2f} GB)"
                 )
-                dec, _ = spill_step(m70, dev, reload, budget, seq=1, context=ctx, batch=batch)
-                if pre.total_s <= ttft_max and dec.total_s <= tpot_max:
-                    best = (batch, copies * batch / dec.total_s, pre.total_s, dec.total_s)
-            cells.append(
-                "none"
-                if best is None
-                else f"b={best[0]} N=1: {best[1]:.1f} token/s (TTFT {best[2]:.1f},"
-                f" TPOT {best[3]:.3f})"
+            print(f"    {label}, {tag}: " + " | ".join(cells))
+    limit = 0
+    for batch in range(1, 65):
+        fits, _ = spill_fits(
+            m70, desk.mem_bytes, desk.mem_bytes - SPILL_RESERVE_BYTES, prompt_length=prompt,
+            decode_steps=steps, batch=batch,
+        )  # fmt: skip
+        limit = batch if fits else limit
+    print(f"    largest batch that fits a gpu_desktop with 2 GB kept free: {limit}")
+    # Desktop whose GPU processes the prompt (streaming the CPU layers' weights) and whose
+    # CPU runs the overflow layers token by token.
+    hybrid = None
+    weights_on_gpu = on_gpu * m70.layer_weight_bytes()
+    streamed = max(m70.weight_tensor_bytes().values())
+    for batch in range(1, 65):
+        pre, _ = spill_step(m70, offload[0][0], pcie, weights_on_gpu, seq=prompt, context=prompt,
+                            batch=batch)  # fmt: skip
+        dec = pipeline_step(m70, offload[0], offload[1], seq=1, context=ctx, split=offload[2],
+                            batch=batch)  # fmt: skip
+        for groups in range(1, 9):
+            need = (
+                weights_on_gpu
+                + streamed
+                + working_bytes(
+                    m70, 80, prompt_length=prompt, decode_steps=steps, batch=batch, groups=groups
+                )
             )
-        print(f"  {label}, one batch at a time, per operator: " + " | ".join(cells))
+            steady = closed_pipeline(dec.stage_s, dec.hop_s, groups)
+            ttft = groups * pre.total_s
+            if need > desk.mem_bytes or ttft > 30.0 or steady["tpot_s"] > 1.0:
+                continue
+            rate = batch * steady["tokens_per_s"]
+            if hybrid is None or rate > hybrid[0] + 1e-9:
+                hybrid = (rate, batch, groups, ttft, steady["tpot_s"])
+    cpu_limit = batched_ceiling(m70, [cpu], ctx) * 80 / (80 - on_gpu)
+    print(
+        "  70b one gpu_desktop, prompt on the GPU, CPU runs 35 layers (per operator, memory"
+        f" checked): none | b={hybrid[1]} N={hybrid[2]}: {hybrid[0]:.1f} token/s (TTFT"
+        f" {hybrid[3]:.1f}, TPOT {hybrid[4]:.3f}); never above the CPU's {cpu_limit:.1f} token/s"
+    )
+    best_lone = max(lone["desk", "free space re-chosen", "tolerable"], hybrid[0])
+    print(
+        "  70b two gpu_desktops, each on its own: none | "
+        f"{2 * lone['desk', '2 GB kept free', 'tolerable']:.1f} token/s re-reading with 2 GB kept"
+        f" free, {2 * best_lone:.1f} at best"
+    )
 
     print("\n70b, same batch size everywhere: TTFT_s / TPOT_s / token/s")
     print("  per-operator granularity for the two re-reading baselines (fuse_stages cannot")
@@ -1689,8 +2360,12 @@ def batch_table(prompt=256, steps=32):
             budget = dev.mem_bytes - SPILL_RESERVE_BYTES
             pre, _ = spill_step(m70, dev, reload, budget, seq=prompt, context=prompt, batch=batch)
             dec, _ = spill_step(m70, dev, reload, budget, seq=1, context=ctx, batch=batch)
+            fits, _ = spill_fits(
+                m70, dev.mem_bytes, budget, prompt_length=prompt, decode_steps=steps, batch=batch
+            )
             rows.append(
                 f"{tag}: {pre.total_s:.1f} / {dec.total_s:.3f} / {copies * batch / dec.total_s:.1f}"
+                + ("" if fits else "  DOES NOT FIT in memory with 2 GB kept free")
             )
         for groups in (1, 2):
             r = point(m70, offload[0], offload[1], batch, groups, offload[2])
@@ -1916,17 +2591,200 @@ def supplement_table(prompt=256, steps=8):
         )
 
 
+def instability_table(prompt=256, steps=64, reps=10000, seeds=300):
+    """Group C: the study's Q5 conditions (one request, stage-level operators)."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from experiments.scenarios import MBIT, Link, make_devices, network_processes
+    from experiments.workloads import MODELS
+
+    m = Model(**MODELS["70b"])
+    up_rate, down_rate = 100 * MBIT, 300 * MBIT
+    horizon_s = 3600  # experiments/run_study.py HORIZON_S
+
+    def group(cls, count, latency_ms=30.0, uplink=up_rate, downlink=down_rate):
+        link = Link("wan", latency_ms / 1000, uplink, downlink)
+        devices = make_devices((cls,) * count, link)
+        devs, hops, _ = from_scenario(devices)
+        return devices, devs, hops
+
+    def steady(devs, hops):
+        times = unstable_request(
+            m, devs, hops, prompt_length=prompt, decode_steps=steps, fused=True
+        )
+        return times[0], (times[-1] - times[0]) / steps
+
+    def quantile(values, q):
+        ordered = sorted(values)
+        return ordered[min(len(ordered) - 1, math.ceil(q * len(ordered)) - 1)]
+
+    def replay(devices, devs, hops, spec, costs):
+        """The study's own traces for seeds 0 .. seeds-1 through the abstract model."""
+        count, runs = len(devices), []
+        for seed in range(seeds):
+            capacity, latency = network_processes(devices, spec, seed, horizon_s)
+            extra = {
+                h: PointsTrace(
+                    next(p.points for p in latency if p.channel_id == f"net/{h}-{(h + 1) % count}")
+                )
+                for h in range(count)
+                if latency
+            }
+            up, down = {}, {}
+            for process in capacity:
+                index, side = process.resource_id[1:].split("/")
+                (up if side == "up" else down)[int(index)] = PointsTrace(process.points)
+            times = unstable_request(
+                m, devs, hops, prompt_length=prompt, decode_steps=steps, fused=True,
+                extra=extra, up=up, down=down, costs=costs,
+            )  # fmt: skip
+            runs.append((times[0], (times[-1] - times[0]) / steps))
+        return runs
+
+    def label(within):
+        odds = verdict_odds(1.0, seeds)
+        if within >= odds["meets_from"]:
+            return "Meets"
+        return "Misses" if within <= odds["misses_up_to"] else "Cannot tell"
+
+    odds = verdict_odds(1.0, seeds)
+    print(f"prompt {prompt} tokens, {steps} decode steps, one request, stage-level operators,")
+    print("30 ms one way, 100 / 300 Mbit/s, model 70b. Events are exponential with the given")
+    print("mean length and mean time between them (from the end of one to the start of the")
+    print("next), start drawn from the long-run shares.")
+    print("Limits: interactive 10 s and 0.2 s per token, tolerable 30 s and 1 s per token; a")
+    print("run is 'within' only if it meets both.")
+    print(f"MC      = {reps} repetitions of the abstract model with its own random numbers")
+    print("          (not the engine); 95% interval in brackets.")
+    print("exact   = jitter_exact (delay events only). chain / single = the two modes of")
+    print("          outage_pass_probability (approximate).")
+    print(f"replay  = the study's own traces for seeds 0 to {seeds - 1}, generated by")
+    print("          experiments.scenarios.network_processes and run through the abstract")
+    print("          model (unstable_request), not through the engine.")
+    print(f"label   = what the workbench shows for {seeds} runs: Meets from {odds['meets_from']}")
+    print(f"          runs within, Misses up to {odds['misses_up_to']}, otherwise Cannot tell.")
+    print("          'odds' are the chances of the three labels for fresh seeds, from the MC")
+    print("          share (meets / cannot tell / misses).")
+    conditions = [
+        (
+            "swing0",
+            "delay +50 ms, 2 s every 20 s",
+            dict(kind="jitter", normal_s=20, event_s=2, extra_s=0.05),
+        ),
+        (
+            "swing1",
+            "delay +200 ms, 2 s every 20 s",
+            dict(kind="jitter", normal_s=20, event_s=2, extra_s=0.2),
+        ),
+        (
+            "swing2",
+            "uplink falls to 10 Mbit/s, 10 s every 60 s",
+            dict(kind="swing", normal_s=60, event_s=10, low_Bps=10 * MBIT),
+        ),
+    ]
+    conditions += [
+        (
+            f"off{off}s-every{between}s",
+            f"offline {off} s every {between} s",
+            dict(kind="outage", normal_s=between, event_s=off),
+        )
+        for off, between in ((1, 120), (5, 120), (20, 120), (5, 30), (5, 600))
+    ]
+    for tag, title, cls, count in (
+        ("small", "4 minis", "mini", 4),
+        ("gpu", "2 gpu_desktops", "gpu_desktop", 2),
+    ):
+        devices, devs, hops = group(cls, count)
+        ttft0, t0 = steady(devs, hops)
+        costs = unstable_costs(m, devs, hops, prompt_length=prompt, decode_steps=steps, fused=True)
+        readings, times0 = jitter_readings(
+            m, devs, hops, prompt_length=prompt, decode_steps=steps, fused=True
+        )
+        print(f"\n{title}: no fluctuation TTFT {ttft0:.3f} s, TPOT {t0:.4f} s")
+        for point_id, name, spec in conditions:
+            runs = simulate_unstable(
+                m, devs, hops, prompt_length=prompt, decode_steps=steps, reps=reps, seed=7,
+                uplink_Bps=up_rate, downlink_Bps=down_rate, fused=True, **spec,
+            )  # fmt: skip
+            same = replay(devices, devs, hops, spec, costs)
+            share = spec["event_s"] / (spec["normal_s"] + spec["event_s"])
+            if spec["kind"] == "jitter":
+                control = group(cls, count, latency_ms=30 + 1e3 * share * spec["extra_s"])
+            elif spec["kind"] == "swing":
+                control = group(cls, count, uplink=up_rate * (1 - share) + spec["low_Bps"] * share)
+            else:
+                # a transfer needs the sender and the receiver online, so (1 - share) squared
+                control = group(cls, count, uplink=up_rate * (1 - share) ** 2)
+            c_ttft, c_tpot = steady(*control[1:])
+            print(f"  {name}  [point {tag}-{point_id}]")
+            for level, (ttft_max, tpot_max) in THRESHOLDS.items():
+                frac = pass_fraction(runs, ttft_max, tpot_max)
+                text = f"MC {frac['fraction']:.3f} [{frac['low']:.3f}, {frac['high']:.3f}]"
+                if spec["kind"] == "jitter":
+                    exact = jitter_exact(
+                        readings, times0, count, spec["extra_s"], spec["normal_s"],
+                        spec["event_s"], ttft_max, tpot_max,
+                    )  # fmt: skip
+                    text += f", exact {exact['pass']:.3f}"
+                elif spec["kind"] == "outage":
+                    rest = (count, spec["normal_s"], spec["event_s"], steps, ttft_max, tpot_max)
+                    chain = outage_pass_probability(ttft0, t0, *rest)
+                    single = outage_pass_probability(ttft0, t0, *rest, mode="single")
+                    text += f", chain {chain:.3f}, single {single:.3f}"
+                within = sum(1 for a, b in same if a <= ttft_max and b <= tpot_max)
+                chance = verdict_odds(frac["fraction"], seeds)
+                text += (
+                    f"; replay {within} of {seeds} -> {label(within)}; odds"
+                    f" {chance['meets']:.2f} / {chance['cannot_tell']:.2f} / {chance['misses']:.2f}"
+                )
+                print(f"    within {level} limits: {text}")
+            gaps = [r[2] for r in runs]
+            text = (
+                f"    TTFT mean {sum(r[0] for r in runs) / reps:.3f} s, p95"
+                f" {quantile([r[0] for r in runs], 0.95):.3f} s; TPOT mean"
+                f" {sum(r[1] for r in runs) / reps:.4f} s, p95"
+                f" {quantile([r[1] for r in runs], 0.95):.4f} s; longest gap mean"
+                f" {sum(gaps) / reps:.3f} s, p95 {quantile(gaps, 0.95):.3f} s (MC)"
+            )
+            print(text)
+            if spec["kind"] == "jitter":
+                exact = jitter_exact(
+                    readings, times0, count, spec["extra_s"], spec["normal_s"], spec["event_s"]
+                )
+                print(
+                    f"    exact means: TTFT {exact['ttft_mean_s']:.3f} s, TPOT"
+                    f" {exact['tpot_mean_s']:.4f} s"
+                )
+            print(
+                f"    replay of the {seeds} seeds: TTFT mean"
+                f" {sum(a for a, _ in same) / seeds:.3f} s, TPOT mean"
+                f" {sum(b for _, b in same) / seeds:.4f} s"
+            )
+            print(
+                f"    steady control with the same long-run average: TTFT {c_ttft:.3f} s,"
+                f" TPOT {c_tpot:.4f} s"
+            )
+
+
 if __name__ == "__main__":
     import argparse
 
     cli = argparse.ArgumentParser(description="Print the prediction table for the study.")
     cli.add_argument("--prompt", type=int, default=256)
     cli.add_argument("--steps", type=int, default=8)
-    cli.add_argument("--table", choices=("reference", "batch", "supplement"), default="reference")
+    cli.add_argument(
+        "--table",
+        choices=("reference", "batch", "supplement", "instability"),
+        default="reference",
+    )
     args = cli.parse_args()
     if args.table == "batch":
         batch_table(args.prompt, 32 if args.steps == 8 else args.steps)
     elif args.table == "supplement":
         supplement_table(args.prompt, args.steps)
+    elif args.table == "instability":
+        instability_table(args.prompt, 64 if args.steps == 8 else args.steps)
     else:
         pilot_table(args.prompt, args.steps)

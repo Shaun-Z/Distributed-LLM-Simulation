@@ -80,7 +80,7 @@ TTFT 结构相同，把序列长度换成 $n_p$：前向每跳传 $n_p a$ 字节
 
 **函数**：`weight_read_floor`、`memory_bound_crossover`。
 
-**界面说明（英文）**：*To produce one token the devices must read through all of the model's weights once, one device after another. A device that can read 100 GB per second needs about 0.39 s to get through 38.5 GB, so a single answer cannot go faster than about 2.6 tokens per second, even with a perfect network and however many devices join. Sharing lets a group run a model none of them could hold alone; it does not make one answer faster than a single device with enough memory would be.*
+**界面说明（英文）**：*To produce one token the devices must read through all of the model's weights once, one device after another. A device that can read 100 GB per second needs about 0.39 s to get through 38.5 GB, so when each device holds a block of layers, a single answer produced one token at a time cannot go faster than about 2.6 tokens per second, even with a perfect network and however many devices join. This holds for a model whose weights are all used for every token and are stored at 4.5 bits each. Splitting every layer across devices can go past this limit, but only on a fast local network: two small devices reached 0.285 s per token in the simulation. A block-by-block split lets a group run a model none of them could hold alone; it does not make one answer faster than a single such device with enough memory would be.*
 
 ## 3. 张量并行与流水并行
 
@@ -96,7 +96,7 @@ $$\text{TPOT}_{\text{TP}} \approx \frac{C}{p} + 4L(p-1)\Big(d + \frac{a}{pB}\Big
 
 **函数**：`tp_sync_rounds`、`tp_step`、`tp_break_even_latency`。
 
-**界面说明（英文）**：*There are two ways to split a model across devices. A pipeline gives each device a block of layers, so a token crosses the network once per device. Tensor parallelism splits every layer across all devices, so they must exchange data twice per layer: hundreds of network round trips per token instead of a handful. It is faster only when devices sit on the same local network (delay well under a millisecond). Across cities or countries it is tens to hundreds of times slower than a pipeline.*
+**界面说明（英文）**：*There are two ways to split a model across devices. A pipeline gives each device a block of layers, so a token crosses the network once per device. Tensor parallelism splits every layer across all devices, so they must exchange data twice per layer: hundreds of network round trips per token instead of a handful. It is faster only when devices sit on the same local network (delay well under a millisecond). Over the internet it is much slower than a pipeline: with four small devices, about 13 times slower per token at 5 ms one-way delay, about 57 times at 30 ms and about 120 times at 100 ms; with two devices, about 5, 22 and 55 times.*
 
 ## 4. 与单机溢出（B1）的盈亏平衡
 
@@ -291,7 +291,7 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\
 5. **上下文增长**。TPOT 随上下文缓慢上升（每 1000 token 约 3 ms），公式已逐步计入；用单一上下文长度的闭式会有千分之几的偏差。
 6. **层数不整除或设备内存不足**时的切分，以及 B1 的 first-fit 溢出顺序：预测照搬了 `experiments/workloads.py` 当前的规则，规则一改就不再一致。
 
-模型本身没有覆盖、因而理论和仿真都答不了的：时延抖动、丢包与重传、动态 batching、抢占、prefill 分块流水、KV 迁移、真实设备的校准。
+模型本身没有覆盖、因而理论和仿真都答不了的：丢包与重传、动态 batching、抢占、prefill 分块流水、KV 迁移、真实设备的校准。
 
 ## 10. 自检记录
 
@@ -302,6 +302,8 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\
 自检和 experimenter 的探针改正过的四处初稿错误：张量并行每 token 多算了一轮交接；曾把 FIFO 下的成团误判为稳态，后又漏掉了 critical_rank 下成团确实是稳态（experimenter 指出）；多跳断连的均值曾直接用平均间隔，高估约 9%；全程不等待的概率曾用平均等待概率计算，低估约 20%。没有做的：没有在 70B 规模上运行引擎；没有用引擎验证随机链路的分布（只验证了确定性断连的语义）；两张数值表中多请求、不稳定和设备退出部分的数没有与任何研究结果比较过。
 
 2026-12-19 加入 B 组之后再次完整运行：115 项通过，0 项失败（约 3 分钟）。新增 A7（合并粒度不长于逐算子；批大小拐点处两项相等；大批趋于算力上限；reviewer 的两段流水线反例 6、10、12 s；回放的 TTFT 不低于闭式；各 stage 相等时两头丢弃的间隔数不超过 $\min(N-1,8)$，600 组随机参数；切分不优于副本，400 组随机参数；设备数与子集选择）、B6（引擎，合并算子加批加多请求：四种玩具配置下每个 token 时刻与回放相等到 $10^{-9}$，含传输重叠和设备不相同；40 步运行的间隔中位数等于稳态 TPOT）、B7（引擎，逐算子粒度带批：流水并行和 SSD 重读的 TTFT、TPOT 逐位一致）。初稿中被自检推翻的一条：曾猜想「丢弃的间隔数不超过 $N$」对任意设备成立，随机的不等 stage 例子里有收敛很慢的反例，已改为只对各 stage 相等的情形成立。
+
+2026-12-19 加入 C 组之后再次完整运行：169 项通过，0 项失败。新增 A9（时延波动的精确递推对 Monte Carlo、冻结与快切换两个极限；断连的等待时间对暴力仿真、单设备时等于闭式；标签阈值 293 和 276；数值表抽查两格）、B8（引擎，研究自己的三类随机事件：每个 token 时刻与重放相等）、B9（引擎的内存峰值对 `working_bytes`）。至此「没有用引擎验证随机链路」这一条只对 70B 规模仍然成立。
 
 ## 11. 静态批与多批在途（B 组，Q4）
 
@@ -318,7 +320,7 @@ $n=1$ 是 decode，$n=n_p$ 是 prefill。它不大于逐算子粒度的耗时（
 - **批大小的拐点（已证明）**：decode 在 $b < b_\times = w / (\phi M/F - \beta)$ 时受读权重限制，耗时几乎不随 $b$ 变；超过后受算力限制，耗时正比于 $b$。$b_\times$ 与模型大小、层数无关：mini 14.6，gpu_desktop 22.5，laptop 9.6，台式机 CPU 5.7（8B：16.4 / 27.0 / 10.3）。函数：`batch_crossover`。
 - **吞吐对批大小是先线性后饱和**：流水线填满时每秒 token 数 $b / C_{\max}(b)$，$b < b_\times$ 时约为 $b\,S\,M/W$，之后趋于算力上限 $\sum_s F_s/(L\phi)$：70B 每台 mini 贡献 36 token/s（4 台 145），每台 gpu_desktop 218；8B 每台 mini 355。函数：`batched_ceiling`。
 - **prefill 本来就受算力限制**（$n_p = 256 \gg b_\times$），所以批处理对 TTFT 没有任何好处：prefill 耗时正比于 $b$。
-- **放得下吗**：KV 每条序列每层每 token 占 $2 k_w e$ 字节（70B 为 4096 B）。mini ×4（每台 20 层、上下文 288）每台还能放约 600 条序列，gpu_desktop ×2 约 100 条，所以表中的 $b N \le 512$ 不受内存限制。单机溢出基线为 KV 预留的 2 GB 只够约 21 条序列，$b > 21$ 时该基线本身不成立。合并算子不记 stage 内部的激活，prompt 256 时它不到 KV 的 1%。函数：`max_sequences`。
+- **放得下吗**：KV 每条序列每层每 token 占 $2 k_w e$ 字节（70B 为 4096 B）。mini ×4（每台 20 层、上下文 288）每台还能放约 600 条序列，gpu_desktop ×2 约 100 条，所以表中的 $b N \le 512$ 不受内存限制。单机重读基线预留的 2 GB 除了 KV 还要放下正在流入的最大权重张量（264 MB）和 prompt 的激活（每条序列 27 MB），所以只放得下 15 条序列（引擎证实），不是只按 KV 算的 21 条。合并算子不记 stage 内部的激活，prompt 256 时它不到 KV 的 1%。函数：`max_sequences`。
 
 ### 11.2 TTFT 随批大小和在途批数的变化
 
@@ -360,19 +362,25 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 | gpu_desktop ×2，30 ms | $b=3,N=4$：61.7 token/s | $b=11,N=3$：190 token/s |
 | gpu_desktop ×4，30 ms | 无（单请求 TPOT 已是 0.22 s） | $b=5,N=10$：204 token/s |
 | 一台 gpu_desktop，CPU 算 35 层 | 无 | $b=1,N=1$：2.5 token/s（TTFT 16.1 s） |
-| 一台 gpu_desktop，经 PCIe 重读（逐算子粒度，只算 $N=1$） | 无 | $b=24$：25.4 token/s（TTFT 29.2 s，TPOT 0.95 s） |
+| 一台 gpu_desktop，经 PCIe 重读，保留 2 GB（逐算子，$N=1$） | 无 | $b=15$：16.1 token/s（TTFT 18.6 s，TPOT 0.930 s）；$b=16$ 放不下 |
+| 同上，重新选保留区（留 2.93 GB，多重读 0.93 GB） | 无 | $b=24$：24.2 token/s（TTFT 29.3 s，TPOT 0.993 s） |
+| 一台 gpu_desktop，GPU 算 prompt、CPU 算 35 层（逐算子） | 无 | $b=8,N=2$：16.4 token/s（TTFT 20.6 s，TPOT 0.976 s）；不可能超过 CPU 的算力上限 16.6 |
+| 两台 gpu_desktop 各自独立 | 无 | 32.2 token/s（保留 2 GB）到 48.3 token/s（重新选保留区） |
 | 一台 mini，从 SSD 重读 | 无 | 无（TPOT 5.9 s） |
 | 8B 切分到 mini ×4，30 ms | $b=3,N=12$：216 token/s | $b=7,N=17$：662 token/s |
 | 8B 四台 mini 各一份副本 | $4\times290 = 1160$ token/s | $4\times355 = 1418$ token/s |
 
 读法：
 - **限制吞吐的是 TTFT，不是 decode**。mini ×4 不设门槛的上限是 145 token/s，可忍受门槛下只剩 15.5，因为在途的序列总数被 $b(N+S-1)c_{\text{pre}} \le 30$ s 卡住（约 $b(N+3) \le 15$）。prompt 越短这个限制越松。
-- 4 台 mini 在可忍受门槛下的 15.5 token/s，低于一台独显台式机用同样的静态批经 PCIe 重读的 25 token/s；两台台式机协作是 190 token/s，并且是表中唯一在可交互门槛下能服务 70B 的配置。
+- **更正（负责人指出，引擎证实）**：本表第一版写「一台台式机经 PCIe 重读、$b=24$、25.4 token/s」，没有检查内存，那个点放不下。引擎在 70B 上的实测：保留 2 GB 时 $b=15$ 成功（峰值 23.93 GB），$b=16$ 因内存受阻而失败；把保留区放大到 2.93 GB 后 $b=24$ 成功，TTFT 29.274 s、TPOT 0.9929 s，与公式逐位一致。这两个点因此不是盲测。
+- 4 台 mini 在可忍受门槛下的 15.5 token/s，与一台独显台式机独自运行相当或更低：台式机保留 2 GB 时 16.1，GPU 算 prompt、CPU 算溢出层时 16.4，重新选保留区时 24.2 token/s。差距从「明显低于」变成「持平到低三分之一」，结论的方向没有变，但不能再说成 4 台 mini 明显不如一台台式机。
+- 两台台式机协作是 190 token/s，各自独立是 32 到 48 token/s，协作高 4 到 6 倍；可交互门槛下协作是 61.7 token/s，各自独立无解。它仍是表中唯一在可交互门槛下能服务 70B 的配置。
+- **内存约束（近似，按引擎的峰值校准）**：设备上的权重、正在流入的最大权重张量、全部序列的 KV 和当前批的激活之和不得超过可用内存。`working_bytes` 给出 KV 加激活：单批、逐算子时在 70B 台式机上与引擎峰值相差不到 4 MB（$b=1$ 到 15），多批在途时是偏保守的上估计。`best_compliant`、`spill_best_compliant` 已把它作为硬约束；表中各流水线行的占用最高是 gpu_desktop ×2、$b=11$、$N=3$ 的 87%（逐算子估计 91%），其余协作行不超过 84%；单台台式机的各行按定义把显存用到 90% 以上，都通过了同一检查。
 - 重读基线在 $N>1$ 时没有预测（多个请求的重读互相重叠，没有推导）；它的吞吐上界是 $b\,R/W_{\text{over}}$。
 
 ### 11.5 同样的批大小下三者对照（70B）
 
-`batch_predictions.txt` 列出 $b = 1 \ldots 32$ 时流水线（$N=1$ 与填满）、4 台 mini 各自从 SSD 重读、一台台式机经 PCIe 重读、一台台式机由 CPU 算溢出层的 TTFT / TPOT / 吞吐。要点：重读的代价每一步只付一次，与 $b$ 无关，所以批越大重读基线的吞吐越接近线性增长（mini SSD：$4b/5.9$ token/s；台式机 PCIe：$b/0.93$）。流水线填满时在每个 $b$ 上都比「4 台 mini 各自重读」高约 15 倍（$b=1$：10.4 对 0.7；$b=8$：81 对 5.4），但只在 $N \ge \lceil N^\ast\rceil = 6$ 批同时在途时才达到，TTFT 相应更长。CPU 算溢出层的台式机在 $b \ge 6$ 后受 CPU 算力限制，停在 16.6 token/s。
+`batch_predictions.txt` 列出 $b = 1 \ldots 32$ 时流水线（$N=1$ 与填满）、4 台 mini 各自从 SSD 重读、一台台式机经 PCIe 重读、一台台式机由 CPU 算溢出层的 TTFT / TPOT / 吞吐。要点：重读的代价每一步只付一次，与 $b$ 无关，所以批越大重读基线的吞吐越接近线性增长（mini SSD：$4b/5.9$ token/s；台式机 PCIe：$b/0.93$）。但保留 2 GB 时这两条基线在 $b \ge 16$ 放不下，表中已标出。流水线填满时在每个 $b$ 上都比「4 台 mini 各自重读」高约 15 倍（$b=1$：10.4 对 0.7；$b=8$：81 对 5.4），但只在 $N \ge \lceil N^\ast\rceil = 6$ 批同时在途时才达到，TTFT 相应更长。CPU 算溢出层的台式机在 $b \ge 6$ 后受 CPU 算力限制，停在 16.6 token/s。
 
 ### 11.6 放得下的模型：切分不如各跑一份（已证明）
 
@@ -437,3 +445,83 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 **盲测情况**：不是盲测。experimenter 已有的试点（`q2-cpu-offload`，未提交代码上的试运行）用的就是这个计算器，三个 CPU 算力下的 TTFT、TPOT 与仿真相等到 $10^{-12}$ 量级；盈亏平衡时延和 CPU 算力门槛是由它推出的新数，没有与仿真比较过。
 
 **界面说明（英文）**：*A desktop with a graphics card can also run the layers that do not fit in graphics memory on its processor, using ordinary memory. Token by token this is as fast as four small devices on a local network and faster than four small devices over the internet, because it is limited by ordinary memory speed, not by processor speed. Its weak point is the wait for the first token, which is set by processor speed and by prompt length; processing the prompt on the graphics card instead removes that weakness. Against this stronger single machine, only a group of desktops with graphics cards is clearly faster, and only when the network delay between them is below roughly 150 milliseconds one way.*
+
+## 13. 不稳定网络下的联合达标比例（C 组，Q5）
+
+数值表：`docs/theory/instability_predictions.txt`（`uv run python docs/theory/predictions.py --table instability`，约 4 分钟）。条件取自 `experiments/studies.py`（提交 e2e5ded）的 `q5_disconnect` 和 `q5_swings`；断连的稳定对照按负责人 #173 的新定义。单请求，prompt 256，decode 64 步，合并粒度，单向 30 ms，100/300 Mbit/s。「达标」指一次运行的 TTFT 和 TPOT 同时不超过限制。
+
+### 13.1 预测的达标比例与界面标签
+
+「比例」是抽象模型的 Monte Carlo（10000 次，自己的随机数）；「300 个 seed」是把研究自己的轨迹（seed 0–299）放进抽象模型得到的达标次数，没有运行引擎。标签按工作台的规则：300 次里至少 293 次达标为 Meets，至多 276 次为 Misses，之间为 Cannot tell。
+
+| 条件（平均时长，平均间隔） | 4 台 mini，可忍受 | 标签 | 2 台台式机，可交互 | 标签 | 2 台台式机，可忍受 | 标签 |
+|---|---|---|---|---|---|---|
+| 时延 +50 ms（2 s，20 s） | 1.000（300） | Meets | 0.995（300） | Meets | 1.000（300） | Meets |
+| 时延 +200 ms（2 s，20 s） | 1.000（300） | Meets | 0.842（250） | Misses | 1.000（300） | Meets |
+| 上行降到 10 Mbit/s（10 s，60 s） | 1.000（300） | Meets | 1.000（300） | Meets | 1.000（300） | Meets |
+| 断连 1 s，120 s | 1.000（300） | Meets | 0.987（300） | Meets | 1.000（300） | Meets |
+| 断连 5 s，120 s | 0.980（295） | Meets | 0.891（264） | Misses | 1.000（300） | Meets |
+| 断连 20 s，120 s | 0.515（152） | Misses | 0.703（213） | Misses | 0.907（279） | Cannot tell |
+| 断连 5 s，30 s | 0.633（181） | Misses | 0.616（187） | Misses | 0.998（300） | Meets |
+| 断连 5 s，600 s | 0.998（299） | Meets | 0.979（291） | Cannot tell | 1.000（300） | Meets |
+
+4 台 mini 的可交互档在所有条件下都是 0（无波动时 TPOT 已是 0.51 s），标签 Misses。
+
+有三格的标签靠近分界，换一批 seed 可能变：台式机可交互「5 s，600 s」（Meets 的机会 0.69，Cannot tell 0.31）、mini 可忍受「5 s，120 s」（0.75 / 0.25）、台式机可忍受「20 s，120 s」（Cannot tell 0.20，Misses 0.80，所以研究的这批 seed 给出的 Cannot tell 偏乐观）。
+
+### 13.2 模型，以及断连的相关性
+
+**已在玩具配置上验证**：`unstable_request` 逐次重放一个请求，给定引擎的轨迹时，每个 token 时刻与引擎相等（自检 B8，相对误差不超过 $4\times10^{-13}$，覆盖三类事件、两种粒度、两种设备组合）。没有在 70B 配置上与引擎比较过。
+
+**断连不按独立的跳处理**：第 $h$ 跳的速率是发送端上行与接收端下行中较小的一个，任一端离线即为零；一台设备离线时它的上行和下行同时为零，所以相邻两跳共用一个状态。Monte Carlo、重放和下面的公式都按设备建模。离线只在传输需要该设备时才挡住请求，设备自己的计算照常进行。
+
+### 13.3 时延波动：精确计算
+
+符号：$x$ 为额外时延（`extra_s`），$u, v$ 为正常期和事件期的平均时长（`normal_s`、`event_s`），$\rho = v/(u+v)$，$S$ 为跳数，$m$ 为 decode 步数。
+
+- **TTFT（已证明）**：$\text{TTFT} = \text{TTFT}_0 + x\cdot\text{Binomial}(S, \rho)$。每跳在首 token 之前恰好读一次时延，各跳独立。
+- **达标比例（已证明，对抽象模型）**：各跳状态在读取时刻上构成 Markov 链，两次读取的间隔只取决于前一次读到的状态，所以联合分布可以递推算出，不需要抽样。函数 `jitter_exact`。
+- **两个极限（已证明）**：事件远长于请求时 $\text{TPOT} - \text{TPOT}_0 = x\cdot\text{Binomial}(S,\rho)$；事件远短于一个 token 时 $\text{TPOT} = \text{TPOT}_0 + S\rho x$。
+- **稳定对照高估 TPOT 均值**：慢的 token 把下一次读取推后，所以按 token 平均碰到事件的次数少于按时间平均。两台台式机 +200 ms 时均值为 0.1775 s，稳定对照为 0.1943 s。同一条件下对照能达到 0.2 s，而 16% 的运行达不到：**平均值达标不说明每次都达标**。
+
+### 13.4 断连：由余量决定（近似）
+
+一次请求能吸收的等待时间是它的余量：首 token 之前 $\theta_1 - \text{TTFT}_0$，之后 $m(\theta_2 - \text{TPOT}_0)$。
+
+| | 首 token 之前 | 64 个 token 合计 |
+|---|---|---|
+| 4 台 mini，可忍受 | 21.8 s | 31.3 s |
+| 2 台台式机，可交互 | 8.4 s | 2.7 s |
+| 2 台台式机，可忍受 | 28.4 s | 53.9 s |
+
+断连的次数近似为 Poisson，均值 $S\cdot(\text{工作时间})/u$，每次损失指数分布的 $v$。达标比例就是总损失不超过余量的概率。函数 `outage_pass_probability`：`mode="chain"` 精确处理重叠的断连，并假设任一设备离线就立即停下，因此偏低；`mode="single"` 是闭式，忽略重叠。
+
+误差（对 Monte Carlo）：台式机各点不超过 0.011；mini 在断连占比 1% 到 4% 时不超过 0.008；mini 在断连占比 14% 时 `chain` 偏低 0.04 到 0.09，`single` 偏高 0.02 到 0.07。占比高时以 Monte Carlo 为准。
+
+**外推：达标比例 95% 所需的平均在线间隔**（`chain`）：
+
+| 平均断连时长 | 4 台 mini，可忍受 | 2 台台式机，可交互 | 2 台台式机，可忍受 |
+|---|---|---|---|
+| 1 s | 8 s | 40 s | 不超过 1 s |
+| 5 s | 90 s | 280 s | 9 s |
+| 20 s | 22 分钟 | 15 分钟 | 4 分钟 |
+| 60 s | 87 分钟 | 41 分钟 | 27 分钟 |
+
+用 Monte Carlo 抽查了 4 点：台式机可交互 5 s / 330 s 为 0.958（公式 0.958），1 s / 20 s 为 0.888（0.877）；mini 可忍受 5 s / 80 s 为 0.948（0.937），20 s / 900 s 为 0.932（0.926）。其余各格没有抽查。离线占比超过 10% 的格子（mini 的 1 s，台式机可忍受的 1 s 和 5 s）只能看作量级。
+
+### 13.5 带宽波动
+
+每步只传 16 KB，上行一直停在 10 Mbit/s 时 TPOT 也只从 0.510 升到 0.546 s（mini）、从 0.158 升到 0.170 s（台式机）。影响集中在首 token：全程低速时 TTFT 为 17.2 s 和 4.6 s。两者都在各自可达的限制之内，所以无论事件怎样分布都达标（已证明：全程低速是最坏情形）。
+
+### 13.6 可检验预测与盲测情况
+
+1. 每个点 300 次中的达标次数应当**恰好等于**表里的重放次数，因为轨迹相同、抽象模型与引擎在玩具配置上相等。差一次就说明两者语义有差别，请把那个 seed 发给我。
+2. +200 ms 时 TPOT 的均值低于它的稳定对照。
+3. 在断连时长 5 s 一组里，两台台式机的可交互比例随 $1/u$ 近似按 $e^{-\text{常数}/u}$ 下降。
+4. 稳定对照几乎看不出断连的代价，而随机运行的最长间隔与断连时长同量级。
+
+**盲测情况**：全部是盲测。写定前我没有打开任何 Q5 的运行结果。重放用了 `experiments/scenarios.py` 的轨迹生成函数，所以它不能检验轨迹的分布本身；我另外核对过断连轨迹的平均时长和指数尾，与声明一致。
+
+**没有覆盖**：设备离开后不再回来（第 6b 节）、重连开销、多台设备同时受同一原因影响、多请求在途时的波动、台式机由 CPU 计算的单机基线。事件的频率和时长都是假设值，没有实测依据。
+
+**界面说明（英文）**：*How much a disconnection hurts depends on how much time the request can spare. A request absorbs waiting until its spare time is used up; after that it misses its limit. Four small devices are never fast enough for the interactive limits, but under the tolerable limits they can lose about half a minute in total while generating 64 tokens. Two desktops meet the interactive limits on a steady network, but with less than three seconds to spare over the same 64 tokens, so one disconnection of five seconds is enough to miss them if it stops the request. Short delays and a slow uplink matter much less than disconnections, because each token sends only a small message. The average network speed is a poor guide: a steady network with the same average looks fine in cases where many individual requests fail. The rates of disconnection used here are assumptions, not measurements.*

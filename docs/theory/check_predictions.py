@@ -286,6 +286,120 @@ def part_a_supplement():
           exact, rel=1e-6)  # fmt: skip
 
 
+def part_a_instability():
+    print("\nA9. Random delay, disconnections, and the workbench's label")
+    gpu = P.Dev(30e12, 400e9, 5e-6)
+    hop = ((0.03, 12.5e6),)
+    count, steps = 2, 32
+    devs, hops = [gpu] * count, [hop] * count
+    readings, times = P.jitter_readings(M70, devs, hops, prompt_length=256, decode_steps=steps)
+    ttft0, t0 = times[0], (times[-1] - times[0]) / steps
+    limits = (ttft0 + 0.25, t0 + 0.04)
+    for extra, normal, event in ((0.2, 20.0, 2.0), (0.05, 3.0, 1.0)):
+        exact = P.jitter_exact(readings, times, count, extra, normal, event, *limits)
+        runs = P.simulate_unstable(
+            M70, devs, hops, prompt_length=256, decode_steps=steps, kind="jitter",
+            normal_s=normal, event_s=event, extra_s=extra, reps=12000, seed=5,
+        )  # fmt: skip
+        tag = f"delay +{extra} s, {event:g} s every {normal:g} s"
+        check(f"{tag}: exact share within limits vs Monte Carlo", exact["pass"],
+              P.pass_fraction(runs, *limits)["fraction"], rel=0, abs_tol=0.015)  # fmt: skip
+        check(f"{tag}: exact mean TPOT vs Monte Carlo", exact["tpot_mean_s"],
+              statistics.mean(r[1] for r in runs), rel=0.005)  # fmt: skip
+        share = event / (normal + event)
+        check(f"{tag}: exact mean TTFT = ttft0 + hops * share * extra", exact["ttft_mean_s"],
+              ttft0 + count * share * extra)  # fmt: skip
+        below = exact["tpot_mean_s"] < P.jitter_tpot_mean(t0, count, extra, normal, event)
+        check(f"{tag}: mean TPOT below the time-average value", float(below), 1.0)
+    slow = P.jitter_exact(readings, times, count, 0.2, 2e6, 2e5, *limits)["pass"]
+    check("events far longer than a request: the frozen limit", slow,
+          P.jitter_pass_limit(ttft0, t0, count, 0.2, 2e6, 2e5, *limits), rel=1e-4)  # fmt: skip
+    fast = P.jitter_exact(readings, times, count, 0.01, 2e-4, 2e-5)["tpot_mean_s"]
+    check("events far shorter than a token: mean TPOT is the time average", fast,
+          P.jitter_tpot_mean(t0, count, 0.01, 2e-4, 2e-5), rel=1e-4)  # fmt: skip
+    check("no extra delay: always within limits that the steady values meet",
+          P.jitter_exact(readings, times, count, 0.0, 20, 2, *limits)["pass"], 1.0)  # fmt: skip
+    check("no extra delay: never within limits that the steady values miss",
+          P.jitter_exact(readings, times, count, 0.0, 20, 2, ttft0 - 0.1, t0 + 1)["pass"], 0.0)  # fmt: skip
+
+    def idealised(devices, normal, event, work, slack, start, reps=40000):
+        """Brute force: work advances only while every device is online."""
+        rng, within = random.Random(1), 0
+        share = event / (normal + event)
+        for _ in range(reps):
+            state = [start == "stationary" and rng.random() < share for _ in range(devices)]
+            done = lost = 0.0
+            while True:
+                rates = [1 / event if off else 1 / normal for off in state]
+                step = rng.expovariate(sum(rates))
+                if any(state):
+                    lost += step
+                    if lost > slack:
+                        break
+                elif done + step >= work:
+                    within += 1
+                    break
+                else:
+                    done += step
+                pick, i = rng.random() * sum(rates), 0
+                while pick > rates[i]:
+                    pick -= rates[i]
+                    i += 1
+                state[i] = not state[i]
+        return within / reps
+
+    for args in ((4, 30.0, 5.0, 8.17, 21.8), (2, 120.0, 20.0, 10.1, 2.7), (3, 2.0, 1.0, 5.0, 6.0)):
+        for start in ("stationary", "online"):
+            check(f"lost time {args}, start {start}: chain vs brute force",
+                  P.stall_cdf(*args, start), idealised(*args, start), rel=0, abs_tol=0.008)  # fmt: skip
+    check("one device, start online: chain equals the compound Poisson closed form",
+          P.stall_cdf(1, 50.0, 4.0, 30.0, 6.0, "online"),
+          P._compound_poisson_cdf(30.0 / 50.0, 4.0, 6.0), rel=1e-9)  # fmt: skip
+    check("rare disconnections: the two modes of the formula agree",
+          P.outage_pass_probability(1.6, 0.16, 2, 5000.0, 5.0, 64, 10, 0.2),
+          P.outage_pass_probability(1.6, 0.16, 2, 5000.0, 5.0, 64, 10, 0.2, mode="single"),
+          rel=1e-4)  # fmt: skip
+    check("no slack: nothing passes", P.stall_cdf(2, 30.0, 5.0, 3.0, -0.1), 0.0)
+    check("unlimited slack: everything passes", P.stall_cdf(2, 30.0, 5.0, 3.0, 5000.0), 1.0,
+          rel=1e-9)  # fmt: skip
+    # Stopping at once whenever anybody is offline can only delay the first token, so the
+    # chain is a lower bound of the share with TTFT inside its limit.
+    minis, wan = [MINI] * 4, [hop] * 4
+    runs = P.simulate_unstable(
+        M70, minis, wan, prompt_length=256, decode_steps=8, kind="outage", normal_s=30.0,
+        event_s=5.0, reps=6000, seed=2, uplink_Bps=12.5e6, downlink_Bps=12.5e6, fused=True,
+    )  # fmt: skip
+    base = P.unstable_request(M70, minis, wan, prompt_length=256, decode_steps=8, fused=True)[0]
+    for limit in (base + 2, base + 10, base + 25):
+        got = sum(1 for r in runs if r[0] <= limit) / len(runs)
+        bound = P.stall_cdf(4, 30.0, 5.0, base, limit - base)
+        check(f"disconnections: chain is a lower bound for TTFT <= {limit:.1f} s",
+              float(bound <= got + 0.012), 1.0)  # fmt: skip
+    odds = P.verdict_odds(0.97, 100)
+    check("label: 100 of 100 runs are needed for Meets at 100 runs", odds["meets_from"], 100)
+    odds = P.verdict_odds(0.97, 300)
+    check("label: Meets from 293 of 300", odds["meets_from"], 293)
+    check("label: Misses up to 276 of 300", odds["misses_up_to"], 276)
+    check("label: the three chances add up to 1",
+          odds["meets"] + odds["misses"] + odds["cannot_tell"], 1.0)  # fmt: skip
+    table = (Path(__file__).resolve().parent / "instability_predictions.txt").read_text()
+    from experiments.scenarios import MBIT, Link, make_devices
+
+    link = Link("wan", 0.03, 100 * MBIT, 300 * MBIT)
+    devs, hops, _ = P.from_scenario(make_devices(("gpu_desktop",) * 2, link))
+    readings, times = P.jitter_readings(
+        M70, devs, hops, prompt_length=256, decode_steps=64, fused=True
+    )
+    value = P.jitter_exact(readings, times, 2, 0.2, 20, 2, 10, 0.2)["pass"]
+    row = table.split("[point gpu-swing1]")[1].splitlines()[1]
+    check("table row gpu-swing1: exact value as stored", float(f"exact {value:.3f}" in row), 1.0)
+    ttft0, t0 = times[0], (times[-1] - times[0]) / 64
+    value = P.outage_pass_probability(ttft0, t0, 2, 120, 5, 64, 10, 0.2)
+    row = table.split("[point gpu-off5s-every120s]")[1].splitlines()[1]
+    check("table row gpu-off5s-every120s: chain value as stored",
+          float(f"chain {value:.3f}" in row), 1.0)  # fmt: skip
+
+
 # --------------------------------------------------------------------------------------
 # Part B: the engine itself, on toy configurations
 # --------------------------------------------------------------------------------------
@@ -404,6 +518,7 @@ def part_b():
         Link,
         build_hardware,
         compute_id,
+        network_processes,
         pool_ids,
     )
 
@@ -416,7 +531,7 @@ def part_b():
 
     def run(
         devices, config, *, scheduler=None, processes=(), split=None, tp=False, mutate=None,
-        policy="fifo",
+        policy="fifo", latency=(),
     ):  # fmt: skip
         hardware = build_hardware("toy", devices)
         ids = range(len(devices))
@@ -438,6 +553,7 @@ def part_b():
             network_mode="fluid",
             scheduler=policy,
             capacity_processes=processes,
+            latency_processes=latency,
             trace_level="summary",
             check_invariants=False,
         )
@@ -667,6 +783,77 @@ def part_b():
     check("batch 3 re-reading from SSD: TTFT", row["ttft_s"], pre.total_s)
     check("batch 3 re-reading from SSD: TPOT", row["tpot_s"], sum(dec) / 4)
 
+    print("\nB8. Engine, the study's random delay, disconnection and uplink events (toy)")
+    events = (
+        {"kind": "jitter", "normal_s": 1.5, "event_s": 0.8, "extra_s": 0.2},
+        {"kind": "outage", "normal_s": 3.0, "event_s": 0.7},
+        {"kind": "swing", "normal_s": 2.0, "event_s": 1.0, "low_Bps": 2e3},
+    )
+    for classes in ((uma,) * 3, (gpu, uma)):
+        devices = tuple(Device(c, link, i) for i, c in enumerate(classes))
+        devs, hops, _ = P.from_scenario(devices)
+        count = len(devices)
+        for fused in (False, True):
+            config = TransformerConfig(**toy, prompt_length=12, decode_steps=20, fuse_stages=fused)
+            for spec in events:
+                worst = 0.0
+                for seed in range(4):
+                    capacity, delays = network_processes(devices, spec, seed, 4000.0)
+                    _, metrics = run(devices, config, processes=capacity, latency=delays)
+                    row = metrics["requests"][0]
+                    got = list(itertools.accumulate([row["ttft_s"], *row["itl_s"]]))
+                    extra = {
+                        h: P.PointsTrace(
+                            next(
+                                d.points
+                                for d in delays
+                                if d.channel_id == f"net/{h}-{(h + 1) % count}"
+                            )
+                        )
+                        for h in range(count)
+                        if delays
+                    }
+                    up, down = {}, {}
+                    for process in capacity:
+                        index, side = process.resource_id[1:].split("/")
+                        (up if side == "up" else down)[int(index)] = P.PointsTrace(process.points)
+                    want = P.unstable_request(
+                        model, devs, hops, prompt_length=12, decode_steps=20, fused=fused,
+                        extra=extra, up=up, down=down,
+                    )  # fmt: skip
+                    worst = max(worst, *(abs(g - w) / w for g, w in zip(got, want, strict=True)))
+                name = f"{count} devices ({classes[0].name}), {'stage' if fused else 'operator'}"
+                check(f"{name} level, {spec['kind']}: token times equal the replay "
+                      "(max relative error)", worst, 0.0, abs_tol=1e-9)  # fmt: skip
+
+    print("\nB9. Engine, peak memory against working_bytes (toy)")
+    close = Link("toy_close", 0.004, 2e5, 5e5)
+    single, several = 0.0, 0.0
+    for count, fused in ((1, False), (1, True), (3, False), (3, True)):
+        devices = tuple(Device(uma, close, i) for i in range(count))
+        shares = P.even_split(toy["layers"], count)
+        for batch, groups, prompt, steps in ((1, 1, 24, 4), (3, 1, 24, 4), (3, 1, 8, 40),
+                                             (2, 3, 24, 6)):  # fmt: skip
+            config = TransformerConfig(
+                **toy, prompt_length=prompt, decode_steps=steps, batch=batch,
+                microbatches=groups, fuse_stages=fused,
+            )  # fmt: skip
+            result, _ = run(devices, config)
+            peaks = result.metrics["peak_memory_bytes"]
+            for i, device in enumerate(devices):
+                need = shares[i] * model.layer_weight_bytes() + P.working_bytes(
+                    model, shares[i], prompt_length=prompt, decode_steps=steps, batch=batch,
+                    groups=groups, fused=fused,
+                )  # fmt: skip
+                ratio = peaks[pool_ids(i, device)[0]] / need
+                if groups == 1:
+                    single = max(single, abs(ratio - 1))
+                else:
+                    several = max(several, ratio)
+    check("one batch: engine peak within 12% of weights + working_bytes", float(single < 0.12),
+          1.0)  # fmt: skip
+    check("several batches: engine peak never above the estimate", float(several <= 1.0), 1.0)
+
 
 def main():
     part_a_closed_forms()
@@ -675,6 +862,7 @@ def main():
     part_a_churn()
     part_a_batches()
     part_a_supplement()
+    part_a_instability()
     if "--no-engine" not in sys.argv:
         part_b()
     print(f"\n{len(FAILED)} failed" + (": " + "; ".join(FAILED) if FAILED else ""))
