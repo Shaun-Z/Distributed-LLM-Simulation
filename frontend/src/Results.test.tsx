@@ -221,6 +221,8 @@ describe("results page", () => {
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
     ).toEqual(["One", "Two", "More evidence (1 chart from 1 study)"]);
+    expect(screen.getByText("Three")).not.toBeVisible();
+    fireEvent.click(screen.getByText(/^More evidence/));
     expect(screen.getByText("Three")).toBeVisible();
   });
   it("marks every written answer that rests on a changed limit", async () => {
@@ -316,9 +318,9 @@ describe("results page", () => {
       },
     ];
     show(catalog(), response);
-    expect(await screen.findByText("50% against 100%")).toBeVisible();
-    expect(screen.getByText("lower")).toBeVisible();
-    expect(screen.getByText("Needed: 95% of runs")).toBeVisible();
+    expect(await screen.findByText("Needed: 95% of runs")).toBeVisible();
+    // A multiple of another share would say little.
+    expect(screen.queryByText(/against the baseline/)).toBeNull();
     expect(screen.getByText("Rate: 100 Mbit/s.")).toBeVisible();
     expect(screen.getByText(/the share of 4 random runs/)).toBeVisible();
   });
@@ -356,6 +358,7 @@ describe("results page", () => {
     show(index, response, "/#figure-latency-Three");
     const folded = (await screen.findByText("Three")).closest("details")!;
     expect(folded).toHaveAttribute("open");
+    expect(screen.getByText("Three")).toBeVisible();
     expect(scroll.mock.contexts[0]).toBe(folded);
     cleanup();
     // A run knows its study only; that leads to the first main chart.

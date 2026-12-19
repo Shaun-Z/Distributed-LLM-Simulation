@@ -732,11 +732,18 @@ details.warning-box {
   background: var(--panel);
   padding: 0 22px;
 }
-.more > h3,
+.more > summary,
 .more > details > summary {
   padding: 11px 0;
   font-size: 14px;
   font-weight: 600;
+}
+.more > summary {
+  cursor: pointer;
+}
+.more > summary h3 {
+  display: inline;
+  font: inherit;
 }
 .more > details {
   border-top: 1px solid var(--line);

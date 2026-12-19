@@ -200,7 +200,15 @@ export function Results() {
       )
     : hash;
   useEffect(() => {
-    if (ready && target) document.getElementById(target)?.scrollIntoView();
+    const found = ready && target ? document.getElementById(target) : null;
+    // Nothing inside a closed element has a place to scroll to.
+    for (
+      let box = found?.closest("details");
+      box;
+      box = box.parentElement?.closest("details")
+    )
+      box.open = true;
+    found?.scrollIntoView();
     // The same link can be followed twice.
   }, [ready, target, location.key]);
 
@@ -637,12 +645,14 @@ function QuestionSection({
         </details>
       )}
       {(more.length > 0 || links(false).length > 0) && (
-        <div className="more">
-          <h3>
-            More evidence
-            {more.length > 0 &&
-              ` (${more.length} ${more.length === 1 ? "chart" : "charts"} from ${studies} ${studies === 1 ? "study" : "studies"})`}
-          </h3>
+        <details className="more">
+          <summary>
+            <h3>
+              More evidence
+              {more.length > 0 &&
+                ` (${more.length} ${more.length === 1 ? "chart" : "charts"} from ${studies} ${studies === 1 ? "study" : "studies"})`}
+            </h3>
+          </summary>
           {links(false)}
           {more.map((f) => (
             <FoldedFigure
@@ -652,7 +662,7 @@ function QuestionSection({
               {...shared}
             />
           ))}
-        </div>
+        </details>
       )}
       {!q.evidence.length && (
         <p className="hint">No data has been linked to this question.</p>
@@ -1091,11 +1101,17 @@ type FigureProps = {
 /** The chart in numbers: at how many points is each option usable, or ahead? */
 function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
-  const rows = study.series.filter((s) =>
-    points.some((p) => p.series === s.key),
+  const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
+  const rows = study.series.filter(
+    (s) =>
+      points.some((p) => p.series === s.key) &&
+      // Nothing but "Baseline" could be said of it.
+      (checked.length > 0 || s.role !== "baseline"),
   );
+  // A share of runs is judged by what is needed; a multiple of another share says little.
   const baselines = study.series.filter(
     (s) =>
+      metric.unit !== "share" &&
       s.role === "baseline" &&
       points.some(
         (p) =>
@@ -1105,8 +1121,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           ),
       ),
   );
-  const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
-  if (!checked.length && !baselines.length) return null;
+  if (!rows.length || (!checked.length && !baselines.length)) return null;
   // A gain in the charted metric may be paid for in another one that has a limit.
   const others = study.metrics.filter(
     (m) =>
@@ -1146,25 +1161,6 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
         )
       : null;
   const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
-  /** Shares are read as they are: "2× lower" would hide that it is 51% against 100%. */
-  const shareStanding = (ratios: number[], own: Point[], baseline: string) => {
-    const span = (of: Point[]) => {
-      const values = of.flatMap((p) => typical(p, metric.key) ?? []);
-      const ends = [Math.min(...values), Math.max(...values)].map((v) =>
-        quantity(v, metric.unit),
-      );
-      return ends[0] === ends[1] ? ends[0] : ends.join(" to ");
-    };
-    const single = ratios.length === 1 && standing(ratios[0]);
-    return {
-      headline: single
-        ? single > 0
-          ? "higher"
-          : "lower"
-        : standingText(ratios, metric.unit).headline,
-      range: `${span(own)} against ${span(points.filter((p) => p.series === baseline))}`,
-    };
-  };
   const versus = (
     key: string,
     {
@@ -1173,16 +1169,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     }: { baseline: Study["series"][number]; ratios: number[] },
   ) => {
     const own = points.filter((p) => p.series === key);
-    const { headline, range } =
-      metric.unit === "share"
-        ? shareStanding(ratios, own, baseline.key)
-        : standingText(
-            ratios,
-            metric.unit,
-            chosenByLimit(points, thresholds)
-              ? "only one of them has a load within the limits"
-              : undefined,
-          );
+    const { headline, range } = standingText(
+      ratios,
+      metric.unit,
+      checked.length
+        ? undefined
+        : "only one of them has a load within the limits",
+    );
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
     return (
