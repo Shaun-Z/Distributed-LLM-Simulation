@@ -15,7 +15,11 @@ from distributed_llm_simulation.models.network import (
     markov_latency,
 )
 from distributed_llm_simulation.spec import HardwareSpec, ResourceSpec
-from distributed_llm_simulation.workloads import TransformerConfig, TransformerWorkloadBuilder
+from distributed_llm_simulation.workloads import (
+    DAGBuilder,
+    TransformerConfig,
+    TransformerWorkloadBuilder,
+)
 
 RATES = ((0, 5), (20, 0))
 
@@ -82,6 +86,49 @@ def test_latency_and_capacity_traces_combine():
     capacity = CapacityProcess(resource_id="channel:a", points=((0, 1000), (1, 100)))
     result = transfers((0, 1000), points={"a": ((0, 0.3),)}, capacity_processes=(capacity,))
     assert ends(result) == pytest.approx([5.0])
+
+
+def test_latency_trace_with_zero_capacity_and_recovery():
+    capacity = CapacityProcess(resource_id="channel:a", points=((0, 1000), (0.5, 0), (1, 1000)))
+    result = transfers(
+        (0, 400),
+        (0.6, 400),
+        points={"a": ((0, 0.2), (0.4, 5))},
+        capacity_processes=(capacity,),
+    )
+    # The first sends 200 B between 0.3 and 0.5 s, then the last 200 B after 1 s.
+    # The second starts during the outage with 5.1 s of setup, then sends for 0.4 s.
+    assert result.status == "SUCCESS"
+    assert ends(result) == pytest.approx([1.2, 6.1])
+
+
+def test_route_selection_uses_declared_latency(tmp_path):
+    data = load_hardware("profiles/hardware/two_hosts.yaml").model_dump()
+    fast = next(channel for channel in data["channels"] if channel["id"] == "hbm_01")
+    fast.update(latency_s=0.05, payload_Bps=1000)
+    data["channels"] += ({**fast, "id": "slow", "latency_s": 0.1},)
+    route = next(route for route in data["routes"] if route["id"] == "hbm_01")
+    data["routes"] = (route, {**route, "id": "slow", "channel_ids": ("slow",)})
+    hardware = HardwareSpec.model_validate(data)
+
+    builder = DAGBuilder("latency routing")
+    source = builder.tensor("source", 400, pools=("hbm0",))
+    target = builder.tensor("target", 4)
+    builder.op("consume", [source], [target], "gpu1", duration_s=0)
+    workload, placement = builder.build()
+    latency = LatencyProcess(channel_id="hbm_01", points=((0, 10),))
+    config = SimulationConfig(network_mode="fluid", latency_processes=(latency,))
+    result = run_experiment(hardware, workload, placement, config, tmp_path)
+
+    assert result.status == "SUCCESS"
+    (transfer,) = [row for row in result.timeline if row["kind"] == "transfer"]
+    start = next(
+        row
+        for row in result.trace
+        if row["event_type"] == "ACTIVITY_STARTED" and row["activity_id"] == transfer["activity_id"]
+    )
+    assert "channel:hbm_01" in start["resource_ids"]
+    assert transfer["finish_s"] == pytest.approx(10.45)
 
 
 def test_zero_trace_changes_no_result():
