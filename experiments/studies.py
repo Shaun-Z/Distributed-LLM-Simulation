@@ -2070,11 +2070,12 @@ def index(available, status):
         "Q5": [
             ("q5-disconnect", "within"),
             ("q5-disconnect", "within-interactive"),
+            # Only the interactive limits separate the kinds of swing.
+            ("q5-swings", "within-interactive"),
+            ("q5-swings", "within"),
             ("q5-disconnect", "gap"),
             ("q5-disconnect", "within-by-interval"),
-            ("q5-swings", "within"),
-            ("q5-swings", "gap"),
-            *(("q5-swings", c) for c in ("within-interactive", "token", "first")),
+            *(("q5-swings", c) for c in ("gap", "token", "first")),
             *(("q5-disconnect", c) for c in ("token", "first")),
             *(
                 ("q5-disconnect", f"{c}-by-interval")

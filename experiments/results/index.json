@@ -400,6 +400,16 @@
      "main": false
     },
     {
+     "study": "q5-swings",
+     "chart": "within-interactive",
+     "main": false
+    },
+    {
+     "study": "q5-swings",
+     "chart": "within",
+     "main": false
+    },
+    {
      "study": "q5-disconnect",
      "chart": "gap",
      "main": false
@@ -411,17 +421,7 @@
     },
     {
      "study": "q5-swings",
-     "chart": "within",
-     "main": false
-    },
-    {
-     "study": "q5-swings",
      "chart": "gap",
-     "main": false
-    },
-    {
-     "study": "q5-swings",
-     "chart": "within-interactive",
      "main": false
     },
     {
