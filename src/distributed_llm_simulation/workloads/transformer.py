@@ -10,6 +10,7 @@ where the prompt also starts. It travels there over the declared hardware routes
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
 
@@ -53,6 +54,47 @@ def _costed_op(
     return tid
 
 
+def _fused_stage(
+    b, c, prefix, device, pool, request, layers, seq, element, x, weights, kv, after, token
+):
+    """One operator for a stage's layers, with the summed work and bytes of the split form.
+
+    Its duration is one launch plus max(total work / rate, total bytes / bandwidth).
+    The memory held by activations inside the stage is not modelled. The last stage
+    outputs the token directly: a separate operator would queue behind other requests.
+    """
+    h, f, batch = c.hidden, c.intermediate, c.batch
+    kv_width = c.kv_heads * (h // c.heads)
+    width = batch * seq * element
+    context = c.prompt_length + len(kv)  # every step appends one block
+    block = b.tensor(
+        f"{prefix}/kv_append", 2 * width * kv_width * layers, dtype=c.dtype, persistent=True
+    )
+    out = token or b.tensor(f"{prefix}/output", width * h, dtype=c.dtype)
+    qkv = h + 2 * kv_width
+    flops = batch * seq * (13 * h + 2 * h * (qkv + h) + (6 if c.gated_mlp else 4) * h * f)
+    flops += 4 * batch * seq * context * h
+    cached = 2 * batch * context * kv_width * element
+    b.op(
+        f"{prefix}/forward",
+        [x, weights, *kv, *after],
+        [out, block],
+        device,
+        dtype=c.dtype,
+        flops=layers * flops,
+        read_bytes=(
+            (
+                pool,
+                b.tensors[weights].storage_bytes + layers * (width * (10 * h + qkv + f) + cached),
+            ),
+        ),
+        write_bytes=((pool, layers * width * (7 * h + qkv + 2 * kv_width + f)),),
+        request_id=request,
+    )
+    kv.append(block)
+    return out
+
+
 @dataclass(frozen=True)
 class TransformerConfig:
     layers: int = 2
@@ -69,6 +111,9 @@ class TransformerConfig:
     # Stored bits per weight element; None keeps the dtype width. Fractions cover
     # quantization metadata (for example 4.5). Arithmetic still runs in dtype.
     weight_bits: float | None = None
+    # One operator per request, step and pipeline stage instead of nine per layer, so a
+    # device finishes a request's whole layer range before it serves another request.
+    fuse_stages: bool = False
 
     def validate(self, tp):
         values = (
@@ -107,6 +152,12 @@ class TransformerConfig:
             "INVALID_TRANSFORMER",
             "weight_bits",
             "must be None or a number in (0, 64]",
+        )
+        require(
+            type(self.fuse_stages) is bool and not (self.fuse_stages and tp > 1),
+            "INVALID_TRANSFORMER",
+            "fuse_stages",
+            "must be a boolean, and needs one device per stage",
         )
 
 
@@ -154,27 +205,44 @@ class TransformerWorkloadBuilder:
                 "one positive layer count per stage, summing to layers, required",
             )
             stage_of = [stage for stage, n in enumerate(layers_per_stage) for _ in range(n)]
+        require(
+            not (c.fuse_stages and offload_pool),
+            "INVALID_TRANSFORMER",
+            "fuse_stages",
+            "per-layer weight reloads need separate operators",
+        )
         b = DAGBuilder("transformer_decoder")
         element = 4 if c.dtype == "fp32" else 2
         weight_bits = 8 * element if c.weight_bits is None else c.weight_bits
         h, f, batch = c.hidden, c.intermediate, c.batch
         kv_width = c.kv_heads * (h // c.heads)
         weights, reload = {}, []
+        stage_layers = [stage_of.count(stage) for stage in range(len(stages))]
 
+        counts = {
+            "qkv": h * (h + 2 * kv_width) // tp,
+            "out": h * h // tp,
+            "up": h * f * (2 if c.gated_mlp else 1) // tp,
+            "down": f * h // tp,
+        }
+        weight_bytes = {name: math.ceil(n * weight_bits / 8) for name, n in counts.items()}
         # Non-request weights are shared across microbatches and token steps.
-        for layer in range(c.layers):
+        if c.fuse_stages:
+            for stage, layers in enumerate(stage_layers):
+                weights[stage] = b.tensor(
+                    f"weights/stage{stage}",
+                    layers * sum(weight_bytes.values()),
+                    dtype=c.dtype,
+                    pools=pools[stage],
+                    persistent=True,
+                )
+        for layer in range(0 if c.fuse_stages else c.layers):
             stage = stage_of[layer]
             for rank in range(tp):
-                counts = {
-                    "qkv": h * (h + 2 * kv_width) // tp,
-                    "out": h * h // tp,
-                    "up": h * f * (2 if c.gated_mlp else 1) // tp,
-                    "down": f * h // tp,
-                }
-                for name, elements in counts.items():
+                for name, size in weight_bytes.items():
                     tid = b.tensor(
                         f"weights/{layer}/{rank}/{name}",
-                        math.ceil(elements * weight_bits / 8),
+                        size,
                         dtype=c.dtype,
                         pools=(offload_pool or pools[stage][rank],),
                         persistent=True,
@@ -185,7 +253,7 @@ class TransformerWorkloadBuilder:
         requests = []
         for micro in range(c.microbatches):
             q = f"request{micro}"
-            kv_blocks = {(layer, rank): [] for layer in range(c.layers) for rank in range(tp)}
+            kv_blocks = defaultdict(list)
             token_outputs = []
             for step in range(c.decode_steps + 1):
                 seq = c.prompt_length if step == 0 else 1
@@ -200,7 +268,28 @@ class TransformerWorkloadBuilder:
                     pools=pools[0] if step else pools[0][:1],
                 )
                 current = (x,) * tp
-                for layer in range(c.layers):
+                # One 4-byte id per sequence of the batch.
+                new_token = partial(b.tensor, f"{q}/token{step}", 4 * batch, dtype=c.dtype)
+                for stage in range(len(stages) if c.fuse_stages else 0):
+                    current = (
+                        _fused_stage(
+                            b,
+                            c,
+                            f"{q}/step{step}/stage{stage}",
+                            stages[stage][0],
+                            pools[stage][0],
+                            q,
+                            stage_layers[stage],
+                            seq,
+                            element,
+                            current[0],
+                            weights[stage],
+                            kv_blocks[stage],
+                            token_outputs[-1:] if stage == 0 else (),
+                            new_token() if stage == len(stages) - 1 else None,
+                        ),
+                    )
+                for layer in range(0 if c.fuse_stages else c.layers):
                     stage = stage_of[layer]
                     devices, memory = stages[stage], pools[stage]
                     prefix = f"{q}/step{step}/layer{layer}"
@@ -321,17 +410,20 @@ class TransformerWorkloadBuilder:
                         )
                         current_out.append(tid)
                     current = tuple(current_out)
-                token = b.tensor(f"{q}/token{step}", 4, dtype=c.dtype)
-                b.op(
-                    f"{q}/emit{step}",
-                    [current[0]],
-                    [token],
-                    stages[-1][0],
-                    op_type="sync",
-                    dtype=c.dtype,
-                    duration_s=0,
-                    request_id=q,
-                )
+                if c.fuse_stages:
+                    token = current[0]
+                else:
+                    token = new_token()
+                    b.op(
+                        f"{q}/emit{step}",
+                        [current[0]],
+                        [token],
+                        stages[-1][0],
+                        op_type="sync",
+                        dtype=c.dtype,
+                        duration_s=0,
+                        request_id=q,
+                    )
                 token_outputs.append(token)
             markers = tuple((f"token_{i}", tid) for i, tid in enumerate(token_outputs))
             requests.append(

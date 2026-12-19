@@ -1,6 +1,7 @@
 """Hand-checkable costs of pipeline stages that span several devices."""
 
 import math
+from collections import defaultdict
 
 import pytest
 
@@ -18,12 +19,12 @@ FORWARD_S, BACKWARD_S, LINK_BPS = 0.1, 0.2, 1000
 STAGES, POOLS = (("gpu0",), ("gpu1",)), (("mem0",), ("mem1",))
 
 
-def two_devices(ops_per_s=(FREE, FREE), memory_Bps=FREE):
+def two_devices(ops_per_s=(FREE, FREE), memory_Bps=FREE, launch_s=0, link_Bps=LINK_BPS):
     resources, nodes, channels, kernels = [], [], [], []
     for i, ops in enumerate(ops_per_s):
         resources += [
             dict(id=f"slot{i}", kind="slots", unit="count", capacity=1),
-            dict(id=f"cap{i}", kind="storage", unit="byte", capacity=10**9),
+            dict(id=f"cap{i}", kind="storage", unit="byte", capacity=10**12),
             dict(id=f"bw{i}", kind="rate", unit="byte/s", capacity=memory_Bps),
         ]
         ids = []
@@ -40,6 +41,7 @@ def two_devices(ops_per_s=(FREE, FREE), memory_Bps=FREE):
                     effective_ops_per_s=ops,
                     slot_resource_id=f"slot{i}",
                     memory_rate_resource_ids=[f"bw{i}"],
+                    launch_s=launch_s if op_type != "sync" else 0,
                 )
             )
         nodes += [
@@ -77,7 +79,7 @@ def two_devices(ops_per_s=(FREE, FREE), memory_Bps=FREE):
                 dst=f"mem{dst}",
                 kind="wan",
                 allowed_operations=["copy"],
-                payload_Bps=LINK_BPS,
+                payload_Bps=link_Bps,
                 latency_s=latency,
             )
         )
@@ -207,3 +209,114 @@ def test_weight_bits_change_weight_bytes_and_read_time_only():
 def test_invalid_weight_bits_are_rejected(bits):
     with pytest.raises(SpecError, match="weight_bits"):
         TransformerWorkloadBuilder(TransformerConfig(weight_bits=bits)).build()
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        {},
+        {"batch": 3},
+        {"gated_mlp": False, "kv_heads": 2, "weight_bits": 4.5},
+        {"dtype": "fp32", "prompt_length": 5, "intermediate": 100},
+    ],
+)
+def test_fused_stage_charges_the_same_work_as_its_split_operators(shape):
+    def totals(fuse):
+        config = TransformerConfig(
+            layers=3, decode_steps=2, microbatches=2, fuse_stages=fuse, **shape
+        )
+        workload, plan = TransformerWorkloadBuilder(config).build(
+            stages=STAGES, pools=POOLS, layers_per_stage=(2, 1)
+        )
+        device, work = dict(plan.op_compute), defaultdict(lambda: [0, 0, 0])
+        for op in workload.operators:
+            if "/emit" not in op.id:
+                row = work[op.request_id, op.id.split("/")[1], device[op.id]]
+                row[0] += op.flops
+                row[1] += sum(size for _, size in op.read_bytes)
+                row[2] += sum(size for _, size in op.write_bytes)
+        stored = defaultdict(int)
+        for t in workload.tensors:
+            if t.persistent:
+                stored[t.id.startswith("weights/")] += t.storage_bytes
+        return len(workload.operators), dict(work), dict(stored)
+
+    split, fused = totals(False), totals(True)
+    assert fused[1:] == split[1:]
+    assert fused[0] == 2 * 3 * 2  # requests * steps * stages
+
+
+def test_fused_single_request_matches_split_operators_within_one_percent():
+    # 70B-class shape on two synthetic unified-memory devices.
+    hardware = two_devices((5e12, 5e12), memory_Bps=100e9, launch_s=5e-6, link_Bps=12.5e6)
+    split, fused = (
+        simulate(
+            hardware,
+            TransformerConfig(
+                layers=80,
+                hidden=8192,
+                heads=64,
+                kv_heads=8,
+                intermediate=28672,
+                prompt_length=128,
+                decode_steps=1,
+                weight_bits=4.5,
+                fuse_stages=fuse,
+            ),
+        )[2]
+        for fuse in (False, True)
+    )
+    for metric in ("ttft_s", "tpot_s"):
+        assert 0.99 * split[metric] < fused[metric] <= split[metric]
+
+
+def test_fused_stages_overlap_like_a_textbook_pipeline():
+    # Four equal layers of 0.8 s, two per device: every stage takes 1.6 s.
+    hardware = two_devices(ops_per_s=(848_000, 848_000))
+    config = TransformerConfig(layers=4, decode_steps=0, microbatches=2, fuse_stages=True)
+    _, result, _ = simulate(hardware, config)
+    # Both requests arrive at t=0. The second one waits for one stage, not for two.
+    assert [r["ttft_s"] for r in llm_metrics(result)["requests"]] == pytest.approx(
+        [2 * 1.6 + PREFILL_NETWORK_S, 3 * 1.6 + PREFILL_NETWORK_S]
+    )
+    spans = defaultdict(list)
+    for row in result.timeline:
+        if row["kind"] == "compute" and row["op_id"].endswith("/forward"):
+            spans[row["op_id"].split("/")[2]].append((row["start_s"], row["finish_s"]))
+    for stage in ("stage0", "stage1"):
+        first, second = sorted(spans[stage])
+        assert first[1] <= second[0]
+        assert [b - a for a, b in (first, second)] == pytest.approx([1.6, 1.6])
+
+
+@pytest.mark.parametrize("fuse", [False, True])
+def test_static_batch_reads_weights_once_per_step(fuse):
+    # Two layers hold 163840 B of weights. At a memory bandwidth of 163840 B/s they cost
+    # 1 s per step for any batch; only activations, KV and the token ids scale with it.
+    hardware = two_devices(memory_Bps=163_840)
+    one = {"stages": STAGES[:1], "pools": POOLS[:1]}
+    tpot = {
+        batch: simulate(
+            hardware, TransformerConfig(batch=batch, decode_steps=1, fuse_stages=fuse), **one
+        )[2]["tpot_s"]
+        for batch in (1, 2, 4)
+    }
+    per_sequence = tpot[2] - tpot[1]
+    assert tpot[4] - tpot[1] == pytest.approx(3 * per_sequence)
+    assert tpot[1] - per_sequence == pytest.approx(1)
+
+
+@pytest.mark.parametrize(
+    "config,build",
+    [
+        ({"fuse_stages": 1}, {}),
+        ({"fuse_stages": True}, {"offload_pool": "mem1"}),
+        (
+            {"fuse_stages": True},
+            {"stages": (("gpu0", "gpu1"),), "pools": (("mem0", "mem1"),)},
+        ),
+    ],
+)
+def test_unsupported_fusion_is_rejected(config, build):
+    with pytest.raises(SpecError, match="fuse_stages"):
+        TransformerWorkloadBuilder(TransformerConfig(**config)).build(**build)
