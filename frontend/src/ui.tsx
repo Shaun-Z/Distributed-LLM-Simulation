@@ -1,6 +1,15 @@
-import type { ReactNode } from "react";
-import { AlertCircle, LoaderCircle, ArrowUpRight, Check } from "lucide-react";
+import { Fragment, type ReactNode, type SyntheticEvent } from "react";
+import {
+  AlertCircle,
+  LoaderCircle,
+  ArrowUpRight,
+  Check,
+  CircleHelp,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
+import type { Term, Verdict } from "./study";
+import { simulatorTerms } from "./terms";
 export function Badge({
   children,
   tone = "neutral",
@@ -147,6 +156,87 @@ export function Validated() {
   return (
     <span className="validated">
       <Check size={14} /> Validated
+    </span>
+  );
+}
+
+/** Fixed, so that a scrolling table does not cut it off; kept inside the window. */
+function place(event: SyntheticEvent<HTMLElement>) {
+  const tip = event.currentTarget.querySelector<HTMLElement>("[role=tooltip]");
+  if (!tip) return;
+  const box = event.currentTarget.getBoundingClientRect();
+  const { width, height } = tip.getBoundingClientRect();
+  const below = box.bottom + 6;
+  const fits = below + height < window.innerHeight || box.top < height + 6;
+  tip.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - width - 8))}px`;
+  tip.style.top = `${fits ? below : box.top - height - 6}px`;
+}
+/** A word with its meaning, shown on hover, focus or tap. */
+export function TermTip({
+  term,
+  children,
+}: {
+  term: Term | keyof typeof simulatorTerms;
+  children?: ReactNode;
+}) {
+  const info = typeof term === "string" ? simulatorTerms[term] : term;
+  if (!info) return children;
+  return (
+    <span
+      className="term"
+      tabIndex={0}
+      onMouseEnter={place}
+      onFocus={place}
+      onClick={place}
+    >
+      {children ?? info.term}
+      <span role="tooltip">
+        {info.name && <strong>{info.name}. </strong>}
+        {info.definition}
+      </span>
+    </span>
+  );
+}
+/** Marks every given term in a text and explains it on hover and on focus. */
+export function Explained({ text, terms }: { text: string; terms: Term[] }) {
+  if (!terms.length) return text;
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `\\b(${[...terms]
+      .sort((a, b) => b.term.length - a.term.length)
+      .map((t) => escape(t.term))
+      .join("|")})\\b`,
+    "gi",
+  );
+  return text.split(pattern).map((piece, i) => {
+    const term =
+      i % 2 && terms.find((t) => t.term.toLowerCase() === piece.toLowerCase());
+    return term ? (
+      <TermTip term={term} key={i}>
+        {piece}
+      </TermTip>
+    ) : (
+      <Fragment key={i}>{piece}</Fragment>
+    );
+  });
+}
+
+export function VerdictMark({ verdict }: { verdict: Verdict }) {
+  const words = { meets: "Meets", misses: "Misses", unknown: "Cannot tell" };
+  const icon = {
+    meets: <Check size={13} />,
+    misses: <X size={13} />,
+    unknown: <CircleHelp size={13} />,
+  };
+  return (
+    <span className={"verdict " + verdict.state} title={verdict.reason}>
+      {icon[verdict.state]}
+      {words[verdict.state]}
+      {verdict.share && (
+        <small>
+          {verdict.share.met} of {verdict.share.runs} runs
+        </small>
+      )}
     </span>
   );
 }

@@ -1,81 +1,151 @@
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import { Minus, TriangleAlert, TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "./api";
 import type { Detail, Series } from "./types";
-import { Badge, Card, Empty, ErrorBox, Loading, PageTitle, Status } from "./ui";
-import { bytes, delta, duration, number } from "./format";
+import {
+  Card,
+  Empty,
+  ErrorBox,
+  Loading,
+  PageTitle,
+  Status,
+  TermTip,
+} from "./ui";
+import { bytes, delta, fact, number } from "./format";
+import { quantity, ratioText } from "./study";
+import { loadOf, loadText, runName } from "./runs";
+import type { simulatorTerms } from "./terms";
 import { OverlayChart } from "./Charts";
+
+type Row = {
+  label: string;
+  term?: keyof typeof simulatorTerms;
+  /** Which direction is better; a cost or size that is neither is left without. */
+  better?: "lower" | "higher";
+  unit: string;
+  value: (d: Detail) => number | null | undefined;
+  format: (value: unknown) => string;
+  note?: (d: Detail) => string | null;
+};
+const many =
+  (key: "ttft_s" | "tpot_s") =>
+  (d: Detail): string | null => {
+    const n = d.tokens?.[key].n ?? 0;
+    return n > 1 ? `median of ${n} requests` : null;
+  };
+const rows: Row[] = [
+  {
+    label: "Time to first token (TTFT)",
+    term: "ttft",
+    better: "lower",
+    unit: "s",
+    value: (d) => d.tokens?.ttft_s.p50,
+    format: (v) => quantity(v, "s"),
+    note: many("ttft_s"),
+  },
+  {
+    label: "Time per output token (TPOT)",
+    term: "tpot",
+    better: "lower",
+    unit: "s",
+    value: (d) => d.tokens?.tpot_s.p50,
+    format: (v) => quantity(v, "s"),
+    note: many("tpot_s"),
+  },
+  {
+    label: "Output tokens per second, all requests",
+    better: "higher",
+    unit: "",
+    value: (d) => d.tokens?.output_tokens_per_s,
+    format: number,
+  },
+  {
+    label: "Request latency",
+    better: "lower",
+    unit: "s",
+    value: (d) => d.summary.metrics?.p50_latency_s,
+    format: (v) => quantity(v, "s"),
+    note: (d) =>
+      Number(d.summary.metrics?.latency_samples ?? 0) > 1
+        ? `median of ${d.summary.metrics?.latency_samples} requests`
+        : null,
+  },
+  {
+    label: "Makespan",
+    term: "makespan",
+    better: "lower",
+    unit: "s",
+    value: (d) => d.summary.makespan_s,
+    format: (v) => quantity(v, "s"),
+  },
+  {
+    label: "Data transferred",
+    unit: "",
+    value: (d) => d.summary.metrics?.bytes_transferred,
+    format: bytes,
+  },
+];
+
+function Change({ row, d, base }: { row: Row; d: Detail; base?: Detail }) {
+  if (d.id === base?.id) return <small>Baseline</small>;
+  const [value, from] = [row.value(d), base && row.value(base)];
+  if (value == null || from == null) return <small>Cannot compare</small>;
+  if (!row.better || !value || !from)
+    return <small className="change">{delta(value, from)}</small>;
+  const ratio = row.better === "lower" ? from / value : value / from;
+  const text = ratioText(ratio, row.unit);
+  const state =
+    text === "no different" ? "same" : ratio > 1 ? "better" : "worse";
+  const Icon =
+    state === "same"
+      ? Minus
+      : (state === "better") === (row.better === "higher")
+        ? TrendingUp
+        : TrendingDown;
+  return (
+    <small className={"change " + state}>
+      <Icon size={14} aria-hidden />
+      {state === "same" ? "No change" : `${text} (${state})`}
+    </small>
+  );
+}
 
 export function Compare() {
   const [params] = useSearchParams();
   const ids = [
     ...new Set((params.get("runs") ?? "").split(",").filter(Boolean)),
   ].slice(0, 4);
-  const [baseline, setBaseline] = useState(ids[0]),
-    [pool, setPool] = useState("");
+  const [baseline, setBaseline] = useState(ids[0]);
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: ["run", id],
       queryFn: () => api<Detail>("/runs/" + id),
     })),
   });
-  const series = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ["compare-series", id],
-      queryFn: () => api<Series>("/runs/" + id + "/series"),
-    })),
-  });
   const data = results.map((r) => r.data).filter((d): d is Detail => !!d);
   const base = data.find((d) => d.id === baseline);
-  const pools = [
-    ...new Set(
-      data.flatMap((d) =>
-        Object.keys(d.summary.metrics?.peak_memory_bytes ?? {}),
-      ),
-    ),
-  ];
-  const metrics: {
-    label: string;
-    value: (d: Detail) => unknown;
-    format: (value: unknown) => string;
-  }[] = [
-    { label: "Makespan", value: (d) => d.summary.makespan_s, format: duration },
-    {
-      label: "Throughput · req/s",
-      value: (d) => d.summary.metrics?.throughput_requests_per_s,
-      format: number,
-    },
-    {
-      label: "P95 request latency",
-      value: (d) => d.summary.metrics?.p95_latency_s,
-      format: duration,
-    },
-    {
-      label: "Transferred payload",
-      value: (d) => d.summary.metrics?.bytes_transferred,
-      format: bytes,
-    },
-    ...pools.map((p) => ({
-      label: p + " peak",
-      value: (d: Detail) => d.summary.metrics?.peak_memory_bytes?.[p],
-      format: bytes,
-    })),
-  ];
+  const shown = rows.filter((r) => data.some((d) => r.value(d) != null));
+  const loads = data.map((d) => loadText(loadOf(d)));
+  const unlike = new Set(loads).size > 1;
+  const assumed = data.filter((d) => d.manifest.synthetic_hardware).length;
+  const random = data.filter((d) => d.manifest.model_level === "D").length;
+  const unfinished = data.filter((d) => d.summary.status !== "SUCCESS").length;
   return (
     <>
       <PageTitle
-        eyebrow="Cross-experiment analysis"
-        title="Every trade-off, side by side."
-        description="Compare recorded outcomes. Different model assumptions remain visible."
+        eyebrow="Compare runs"
+        title="Which run is better, and by how much?"
+        description="Every change is measured against one baseline run. What was set up differently is listed below the results."
         actions={
           <Link className="button" to="/runs">
-            Choose experiments
+            Choose other runs
           </Link>
         }
       />
       {ids.length < 2 ? (
-        <Empty title="Select at least two experiments">
+        <Empty title="Select at least two runs">
           Use the checkboxes on the runs page to compare up to four runs.
         </Empty>
       ) : results.some((r) => r.isPending) ? (
@@ -83,67 +153,103 @@ export function Compare() {
       ) : (
         <>
           <ErrorBox error={results.find((r) => r.error)?.error} />
+          <div className="remarks">
+            {assumed > 0 && (
+              <p>
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>
+                    Simulated on{" "}
+                    <TermTip term="synthetic">synthetic hardware</TermTip>
+                    {assumed < data.length &&
+                      ` (${assumed} of ${data.length} runs)`}
+                    .
+                  </strong>{" "}
+                  These are results of a model, not measurements.
+                </span>
+              </p>
+            )}
+            {unlike && (
+              <p role="alert">
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>The runs carry different loads</strong> (
+                  {[...new Set(loads)].join(" against ")}), so a better time may
+                  only mean less work.
+                </span>
+              </p>
+            )}
+            {random > 0 && (
+              <p>
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>
+                    {random === data.length
+                      ? "The network is random in these runs"
+                      : `The network is random in ${random} of these runs`}
+                    .
+                  </strong>{" "}
+                  Each run is one sample, so a difference here can be chance.
+                </span>
+              </p>
+            )}
+            {unfinished > 0 && (
+              <p>
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>
+                    {unfinished} of {data.length} runs did not finish.
+                  </strong>{" "}
+                  Their times cover only what was completed.
+                </span>
+              </p>
+            )}
+          </div>
           <Card
             title="Outcome comparison"
-            subtitle="Percentage changes are relative to the selected baseline; lower is not always better."
+            subtitle="Lower is better for times. The change is relative to the baseline."
             actions={
-              <select
-                aria-label="Comparison baseline"
-                value={baseline}
-                onChange={(e) => setBaseline(e.target.value)}
-              >
-                {data.map((d) => (
-                  <option value={d.id} key={d.id}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
+              <label className="inline-field">
+                Baseline
+                <select
+                  aria-label="Comparison baseline"
+                  value={baseline}
+                  onChange={(e) => setBaseline(e.target.value)}
+                >
+                  {data.map((d) => (
+                    <option value={d.id} key={d.id}>
+                      {runName(d)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             }
           >
             <div className="table-wrap">
               <table className="compare-table">
-                <thead>
+                <RunHeads data={data} first="Result" />
+                <tbody>
                   <tr>
-                    <th>METRIC</th>
-                    {data.map((d) => (
-                      <th key={d.id}>
-                        <Link to={"/runs/" + d.id}>{d.label}</Link>
-                        <div className="comparison-meta">
-                          <Status value={d.summary.status} />
-                          <Badge>
-                            Model {String(d.manifest.model_level ?? "N/A")}
-                          </Badge>
-                          <span>seed {String(d.manifest.seed ?? "N/A")}</span>
-                        </div>
-                        <small>
-                          hardware{" "}
-                          {d.manifest.hashes?.hardware?.slice(0, 10) ?? "N/A"}
-                        </small>
-                        <small>
-                          config{" "}
-                          {d.manifest.hashes?.config?.slice(0, 10) ?? "N/A"}
-                        </small>
-                      </th>
+                    <th scope="row">Load</th>
+                    {data.map((d, i) => (
+                      <td key={d.id}>{loads[i]}</td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {metrics.map((m) => (
-                    <tr key={m.label}>
-                      <td>{m.label}</td>
+                  {shown.map((r) => (
+                    <tr key={r.label}>
+                      <th scope="row">
+                        {r.term ? (
+                          <TermTip term={r.term}>{r.label}</TermTip>
+                        ) : (
+                          r.label
+                        )}
+                        {r.better && <small>{r.better} is better</small>}
+                      </th>
                       {data.map((d) => (
                         <td key={d.id}>
-                          <strong>{m.format(m.value(d))}</strong>
-                          <small
-                            className={d.id === baseline ? "teal-text" : ""}
-                          >
-                            {d.id === baseline
-                              ? "Baseline"
-                              : delta(
-                                  m.value(d),
-                                  base ? m.value(base) : undefined,
-                                )}
-                          </small>
+                          <strong>{r.format(r.value(d))}</strong>
+                          {r.note?.(d) && <small>{r.note(d)}</small>}
+                          <Change row={r} d={d} base={base} />
                         </td>
                       ))}
                     </tr>
@@ -152,48 +258,188 @@ export function Compare() {
               </table>
             </div>
           </Card>
-          <Card
-            title="Memory residency overlay"
-            subtitle="Pools are compared by ID; RAM and VRAM are never added together."
-            actions={
-              <select
-                aria-label="Comparison memory pool"
-                value={pool || pools[0] || ""}
-                onChange={(e) => setPool(e.target.value)}
-              >
-                {pools.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            }
-          >
-            <ErrorBox error={series.find((r) => r.error)?.error} />
-            {series.some((r) => r.isPending) ? (
-              <Loading />
-            ) : (
-              <OverlayChart
-                pool={pool || pools[0]}
-                entries={series.flatMap((r, i) =>
-                  r.data
-                    ? [
-                        {
-                          name:
-                            data.find((d) => d.id === ids[i])?.label ?? ids[i],
-                          data: r.data,
-                        },
-                      ]
-                    : [],
-                )}
-              />
-            )}
-          </Card>
-          <div className="notice">
-            These are empirical outcomes within each run's declared model.
-            Matching pool IDs do not imply equivalent hardware; inspect the
-            configuration and hardware hashes.
-          </div>
+          <Differences data={data} />
+          <MemoryOverlay data={data} />
         </>
       )}
     </>
+  );
+}
+
+function RunHeads({ data, first }: { data: Detail[]; first: string }) {
+  return (
+    <thead>
+      <tr>
+        <th scope="col">{first}</th>
+        {data.map((d) => (
+          <th scope="col" key={d.id}>
+            <Link to={"/runs/" + d.id}>{runName(d)}</Link>
+            {d.summary.status !== "SUCCESS" && (
+              <div className="comparison-meta">
+                <Status value={d.summary.status ?? "INCOMPLETE"} />
+              </div>
+            )}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+function Differences({ data }: { data: Detail[] }) {
+  const labels = [
+    ...new Set(data.flatMap((d) => (d.setup ?? []).map((f) => f.label))),
+  ];
+  const text = (d: Detail, label: string) => {
+    const found = d.setup?.find((f) => f.label === label);
+    return found ? fact(found.value, found.unit) : "Not applicable";
+  };
+  const differs = (label: string) =>
+    new Set(data.map((d) => text(d, label))).size > 1;
+  const unknown = data.filter((d) => !d.setup);
+  const different = labels.filter(differs);
+  const same = labels.filter((l) => !differs(l));
+  const placements = new Set(data.map((d) => d.manifest.hashes?.placement));
+  return (
+    <Card
+      title="What was set up differently"
+      subtitle="A difference in results can only be credited to one of these if it is the only one."
+    >
+      {unknown.length > 0 && (
+        <p className="hint">
+          The configuration of {unknown.map(runName).join(", ")} could not be
+          read.
+        </p>
+      )}
+      <div className="table-wrap">
+        <table className="compare-table">
+          <RunHeads data={data} first="Setting" />
+          <tbody>
+            {different.map((label) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {data.map((d) => (
+                  <td key={d.id}>{text(d, label)}</td>
+                ))}
+              </tr>
+            ))}
+            {!different.length && (
+              <tr>
+                <td colSpan={data.length + 1}>
+                  {placements.size > 1
+                    ? "None of the listed settings differ, but the work is placed on the devices differently."
+                    : "Nothing. All listed settings are the same."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>The same in all runs ({same.length})</summary>
+        <dl className="facts">
+          {same.map((label) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{text(data[0], label)}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <details>
+        <summary>Fingerprints of the exact inputs</summary>
+        <p className="hint">
+          Equal fingerprints mean identical inputs. The execution plan follows
+          from the other inputs.
+        </p>
+        <div className="table-wrap">
+          <table className="compare-table">
+            <RunHeads data={data} first="Input" />
+            <tbody>
+              {["hardware", "workload", "placement", "config", "execution"].map(
+                (key) => (
+                  <tr key={key}>
+                    <th scope="row">{key}</th>
+                    {data.map((d) => (
+                      <td className="mono" key={d.id}>
+                        {d.manifest.hashes?.[key]?.slice(0, 12) ?? "N/A"}
+                      </td>
+                    ))}
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </Card>
+  );
+}
+
+function MemoryOverlay({ data }: { data: Detail[] }) {
+  const [open, setOpen] = useState(false),
+    [pool, setPool] = useState("");
+  const series = useQueries({
+    queries: data.map((d) => ({
+      queryKey: ["compare-series", d.id],
+      queryFn: () => api<Series>("/runs/" + d.id + "/series"),
+      enabled: open,
+    })),
+  });
+  const peaks = (d: Detail) => d.summary.metrics?.peak_memory_bytes ?? {};
+  const pools = [...new Set(data.flatMap((d) => Object.keys(peaks(d))))];
+  if (!pools.length) return null;
+  const chosen = pool || pools[0];
+  return (
+    <Card>
+      <details
+        className="first"
+        onToggle={(e) => setOpen(e.currentTarget.open)}
+      >
+        <summary>Memory use</summary>
+        <div className="table-wrap">
+          <table className="compare-table">
+            <RunHeads data={data} first="Peak in each memory" />
+            <tbody>
+              {pools.map((p) => (
+                <tr key={p}>
+                  <th scope="row">{p}</th>
+                  {data.map((d) => (
+                    <td key={d.id}>{bytes(peaks(d)[p])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <label className="inline-field">
+          Memory over time in
+          <select
+            aria-label="Comparison memory pool"
+            value={chosen}
+            onChange={(e) => setPool(e.target.value)}
+          >
+            {pools.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </label>
+        <p className="hint">
+          Memories are matched by name only. The same name in two runs can be
+          different hardware.
+        </p>
+        <ErrorBox error={series.find((r) => r.error)?.error} />
+        {open && series.some((r) => r.isPending) ? (
+          <Loading />
+        ) : (
+          <OverlayChart
+            pool={chosen}
+            entries={series.flatMap((r, i) =>
+              r.data ? [{ name: runName(data[i]), data: r.data }] : [],
+            )}
+          />
+        )}
+      </details>
+    </Card>
   );
 }

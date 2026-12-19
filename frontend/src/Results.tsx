@@ -1,11 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -20,17 +13,29 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
-import { Card, Empty, ErrorBox, Loading, PageTitle } from "./ui";
 import {
-  againstBaseline,
+  Card,
+  Empty,
+  ErrorBox,
+  Loading,
+  PageTitle,
+  Explained,
+  VerdictMark,
+} from "./ui";
+import {
+  againstBaselines,
   chartPoints,
   colorSlots,
   coordinate,
+  hidden,
   judge,
   overrideKey,
+  percentText,
   predictionGap,
   quantity,
-  ratioText,
+  isAhead,
+  rangeText,
+  required,
   typical,
   withOverrides,
   type ChartInfo,
@@ -70,49 +75,6 @@ function OutcomeTag({ value }: { value: Outcome }) {
     <span className={"outcome " + value}>
       {outcomes[value].icon}
       {outcomes[value].label}
-    </span>
-  );
-}
-
-/** Marks every glossary term in a text and explains it on hover and on focus. */
-export function Explained({ text, terms }: { text: string; terms: Term[] }) {
-  if (!terms.length) return text;
-  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(
-    `\\b(${[...terms]
-      .sort((a, b) => b.term.length - a.term.length)
-      .map((t) => escape(t.term))
-      .join("|")})\\b`,
-    "gi",
-  );
-  return text.split(pattern).map((piece, i) => {
-    const term =
-      i % 2 && terms.find((t) => t.term.toLowerCase() === piece.toLowerCase());
-    return term ? (
-      <span className="term" tabIndex={0} key={i}>
-        {piece}
-        <span role="tooltip">
-          {term.name && <strong>{term.name}. </strong>}
-          {term.definition}
-        </span>
-      </span>
-    ) : (
-      <Fragment key={i}>{piece}</Fragment>
-    );
-  });
-}
-
-export function VerdictMark({ verdict }: { verdict: Verdict }) {
-  const words = { meets: "Meets", misses: "Misses", unknown: "Not shown" };
-  const icon = {
-    meets: <Check size={13} />,
-    misses: <X size={13} />,
-    unknown: <CircleHelp size={13} />,
-  };
-  return (
-    <span className={"verdict " + verdict.state} title={verdict.reason}>
-      {icon[verdict.state]}
-      {words[verdict.state]}
     </span>
   );
 }
@@ -630,17 +592,31 @@ function Figure({
           <>
             Dots are medians.{" "}
             {chart.kind === "line" &&
-              "Bars reach the 95th percentile, which is what the limits are checked against. "}
+              "Bars reach the 95th percentile (p95), to show how far runs vary. "}
             {interval &&
-              "The shaded box is the uncertainty of that percentile. "}
+              "The shaded box is the confidence interval of the p95; where it reaches the edge of the chart, there are too few finished runs to bound it. "}
             {few &&
-              "Hollow dots have too few runs for a 95th percentile; their dashed bars show the fastest and slowest run. "}
+              "Hollow dots have too few runs for a p95; their dashed bars show the fastest and slowest run. "}
+            {thresholds.length > 0 &&
+              `A point meets a set of limits if at least ${percentText(required)} of runs meet all of them at once, with 95% confidence. A run that did not finish counts as a miss. `}
           </>
         ) : (
           "Nothing random is simulated here, so each point is a single run and has no spread. "
         )}
         Select a point to see its runs.
       </p>
+      {chart.kind === "line" &&
+        metric &&
+        hidden(study, points, metric.key).map(([a, b]) => {
+          const name = (key: string) =>
+            study.series.find((s) => s.key === key)?.label;
+          return (
+            <p className="figure-note" key={a + b}>
+              <strong>One line covers another:</strong> {name(a)} and {name(b)}{" "}
+              have the same values here.
+            </p>
+          );
+        })}
       {match && (
         <p className="figure-note">
           <strong>Prediction against simulation:</strong> they differ by{" "}
@@ -666,6 +642,7 @@ function Figure({
         <PointPanel
           study={study}
           point={selected}
+          points={points}
           where={where(selected)}
           thresholds={thresholds}
           onClose={() => setSelected(undefined)}
@@ -740,12 +717,35 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
   const rows = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
   );
-  const ratios = (key: string) =>
-    points
-      .filter((p) => p.series === key)
-      .flatMap((p) => againstBaseline(study, p, chart.metric!) ?? []);
-  const baseline = rows.flatMap((s) => ratios(s.key))[0]?.baseline;
-  if (!thresholds.length && !baseline) return null;
+  const baselines = study.series.filter((s) => s.role === "baseline");
+  if (!thresholds.length && !baselines.length) return null;
+  const [better, worse] =
+    unit === "s" ? ["Faster", "faster"] : ["Better", "better"];
+  const weakest = (ratios: number[]) => Math.min(...ratios, Number.MAX_VALUE);
+  const comparisons = (key: string) =>
+    baselines
+      .map((baseline) => ({
+        baseline,
+        ratios: points
+          .filter((p) => p.series === key)
+          .flatMap((p) =>
+            againstBaselines(study, p, chart.metric!, points)
+              .filter((c) => c.baseline.key === baseline.key)
+              .flatMap((c) => c.ratios),
+          ),
+      }))
+      .sort((a, b) => weakest(a.ratios) - weakest(b.ratios));
+  /** "TPOT", or "TPOT (7) and TTFT (3)" when not every point has all of them. */
+  const causes = (verdicts: Verdict[]) => {
+    const names = verdicts.flatMap((v) => v.because);
+    const counts = [...new Set(names)]
+      .map((name) => ({ name, n: names.filter((v) => v === name).length }))
+      .sort((a, b) => b.n - a.n);
+    const all = counts.every((c) => c.n === verdicts.length);
+    return counts
+      .map((c) => (all ? c.name : `${c.name} (${c.n})`))
+      .join(" and ");
+  };
   return (
     <div className="table-wrap">
       <table className="glance">
@@ -754,17 +754,27 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
             <th scope="col">At how many of the points shown…</th>
             {thresholds.map((t) => (
               <th scope="col" key={t.id}>
-                {t.label} limits hold
+                {t.label}: all limits hold
+                <small>
+                  {limitText(t, study)}
+                  {points.some((p) => p.stochastic) &&
+                    `, in at least ${percentText(required)} of runs`}
+                </small>
               </th>
             ))}
-            {baseline && <th scope="col">Compared with {baseline.label}</th>}
+            {baselines.length > 0 && (
+              <th scope="col">
+                Compared with{" "}
+                {baselines.length === 1
+                  ? baselines[0].label
+                  : "each baseline, strongest first"}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {rows.map((s) => {
             const own = points.filter((p) => p.series === s.key);
-            const found = ratios(s.key).map((r) => r.ratio);
-            const better = found.filter((r) => r > 1).length;
             return (
               <tr key={s.key}>
                 <th scope="row">
@@ -772,43 +782,55 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
                   {s.label}
                 </th>
                 {thresholds.map((t) => {
-                  const states = own.map((p) => judge(p, t, study).state);
-                  const meets = states.filter((v) => v === "meets").length;
-                  const unknown = states.filter((v) => v === "unknown").length;
+                  const found = own.map((p) => judge(p, t, study));
+                  const of = (state: Verdict["state"]) =>
+                    found.filter((v) => v.state === state);
+                  const misses = of("misses"),
+                    unknown = of("unknown");
                   return (
                     <td key={t.id}>
                       <strong>
-                        {meets} of {own.length}
+                        {of("meets").length} of {own.length}
                       </strong>
-                      {unknown > 0 && <small>{unknown} cannot be shown</small>}
+                      {misses.length > 0 && (
+                        <small>
+                          {misses.length} limited by {causes(misses)}
+                        </small>
+                      )}
+                      {unknown.length > 0 && (
+                        <small>
+                          {unknown.length} cannot tell: {causes(unknown)}
+                        </small>
+                      )}
                     </td>
                   );
                 })}
-                {baseline && (
+                {baselines.length > 0 && (
                   <td>
-                    {s.role === "baseline" ? (
-                      "Baseline"
-                    ) : found.length ? (
-                      <>
-                        <strong>
-                          {better
-                            ? `${unit === "s" ? "Faster" : "Better"} at ${better} of ${found.length}`
-                            : `Not ${unit === "s" ? "faster" : "better"} at any of ${found.length}`}
-                        </strong>
-                        <small>
-                          {[
-                            ...new Set([
-                              Math.max(...found),
-                              Math.min(...found),
-                            ]),
-                          ]
-                            .map((r) => ratioText(r, unit))
-                            .join(" to ")}
-                        </small>
-                      </>
-                    ) : (
-                      "No matching baseline point"
-                    )}
+                    {s.role === "baseline"
+                      ? "Baseline"
+                      : comparisons(s.key).map(({ baseline, ratios }) => {
+                          const ahead = ratios.filter(isAhead).length;
+                          return (
+                            <div className="versus" key={baseline.key}>
+                              {baselines.length > 1 && (
+                                <span>{baseline.label}: </span>
+                              )}
+                              {ratios.length ? (
+                                <>
+                                  <strong>
+                                    {ahead
+                                      ? `${better} at ${ahead} of ${ratios.length}`
+                                      : `Not ${worse} at any of ${ratios.length}`}
+                                  </strong>
+                                  <small>{rangeText(ratios, unit)}</small>
+                                </>
+                              ) : (
+                                "no matching point"
+                              )}
+                            </div>
+                          );
+                        })}
                   </td>
                 )}
               </tr>
@@ -819,6 +841,14 @@ function AtAGlance({ study, chart, points, thresholds, color }: FigureProps) {
     </div>
   );
 }
+
+const limitText = (threshold: Threshold, study: Study) =>
+  threshold.limits
+    .map((l) => {
+      const metric = study.metrics.find((m) => m.key === l.metric);
+      return `${metric?.label ?? l.metric} ${l.max != null ? "≤" : "≥"} ${quantity(l.max ?? l.min, metric?.unit)}`;
+    })
+    .join(", ");
 
 function ValueTable({
   study,
@@ -892,7 +922,7 @@ function ValueTable({
                 ))}
                 {study.metrics.map((m) => {
                   const s = p.metrics[m.key];
-                  const ratio = againstBaseline(study, p, m.key);
+                  const [strongest] = againstBaselines(study, p, m.key, points);
                   return (
                     <td key={m.key}>
                       {quantity(typical(p, m.key), m.unit)}
@@ -904,7 +934,12 @@ function ValueTable({
                             : "needs more runs"}
                         </small>
                       )}
-                      {ratio && <small>{ratioText(ratio.ratio, m.unit)}</small>}
+                      {strongest && (
+                        <small>
+                          {rangeText(strongest.ratios, m.unit)} than{" "}
+                          {strongest.baseline.label}
+                        </small>
+                      )}
                     </td>
                   );
                 })}
@@ -918,6 +953,7 @@ function ValueTable({
                 ))}
                 <td>
                   {p.n_success} of {p.n_runs}
+                  {p.n_failed > 0 && <small>{p.n_failed} did not finish</small>}
                 </td>
                 <td>
                   <button onClick={() => onSelect(p)}>Runs</button>
@@ -957,12 +993,14 @@ function Command({ value }: { value: string }) {
 function PointPanel({
   study,
   point,
+  points,
   where,
   thresholds,
   onClose,
 }: {
   study: Study;
   point: Point;
+  points: Point[];
   where: string;
   thresholds: Threshold[];
   onClose: () => void;
@@ -1011,8 +1049,21 @@ function PointPanel({
                 {s?.ci?.map((c) => (
                   <small key={c.statistic}>
                     {c.statistic}: {Math.round(c.level * 100)}% interval{" "}
-                    {quantity(c.low, m.unit)} to {quantity(c.high, m.unit)}
+                    {c.low === null
+                      ? "no lower bound"
+                      : quantity(c.low, m.unit)}{" "}
+                    to{" "}
+                    {c.high === null
+                      ? "no upper bound"
+                      : quantity(c.high, m.unit)}
                     {c.method && ` (${c.method})`}
+                  </small>
+                ))}
+                {againstBaselines(study, point, m.key, points).map((c) => (
+                  <small key={c.baseline.key}>
+                    {rangeText(c.ratios, m.unit)} than {c.baseline.label}
+                    {c.ratios.length > 1 &&
+                      `, over its ${c.ratios.length} points`}
                   </small>
                 ))}
               </dd>

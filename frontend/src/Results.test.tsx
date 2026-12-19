@@ -11,7 +11,8 @@ vi.mock("./Charts", () => ({
     <div role="img" aria-label={label} />
   ),
 }));
-import { Explained, Results } from "./Results";
+import { Results } from "./Results";
+import { Explained } from "./ui";
 
 const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
 const study = (): StudyResponse => ({

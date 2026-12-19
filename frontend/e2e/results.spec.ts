@@ -32,6 +32,9 @@ test("read an answer, follow a point to its run and change a limit", async ({
     ).toBeTruthy();
   }
   await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(
+    page.getByText(/cannot tell: too few runs/).first(),
+  ).toBeVisible();
   const cell = page.getByRole("button", { name: /^10 µs, 1 Gbit\/s/ });
   await expect(cell).toHaveAccessibleName(/Meets Example limit A/);
   await page.getByLabel("Example limit A TPOT limit").fill("0.00005");
@@ -41,7 +44,19 @@ test("read an answer, follow a point to its run and change a limit", async ({
   await expect(page.getByText(/--only studies\/example-map/)).toBeVisible();
   await page.getByRole("link", { name: "Open run" }).click();
   await expect(
-    page.getByRole("heading", { name: /example-map\/pipeline/ }),
+    page.getByRole("heading", { name: "Pipeline over 2 hosts" }),
+  ).toBeVisible();
+  // The run repeats the limits of its study and says where its time went.
+  await expect(page.getByText("Meets", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText("Where does the time of one token go?"),
+  ).toBeVisible();
+  await page.goto("/runs");
+  const group = page.getByRole("button", { name: /^Example: latency sweep/ });
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await group.click();
+  await expect(
+    page.getByText("One-way latency 50 µs, seed 0").first(),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

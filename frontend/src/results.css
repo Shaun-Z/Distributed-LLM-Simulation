@@ -1,5 +1,4 @@
 .results {
-  --ok: #0aac23;
   --level-0: #338ced;
   --level-0-ink: #07121f;
   --level-1: #1757ac;
@@ -7,7 +6,6 @@
   max-width: 1180px;
 }
 :root[data-theme="light"] .results {
-  --ok: #006c10;
   --level-0: #1b64be;
   --level-0-ink: #ffffff;
   --level-1: #9dc8f7;
@@ -84,8 +82,7 @@
   display: inline;
   vertical-align: -2px;
 }
-.outcome,
-.verdict {
+.outcome {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -93,31 +90,22 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--fg);
-}
-.outcome {
   border: 1px solid var(--border-strong);
   border-radius: 99px;
   padding: 3px 10px 3px 8px;
 }
-.outcome svg,
-.verdict svg {
+.outcome svg {
+  flex: none;
   color: var(--muted);
 }
-.outcome.favourable svg,
-.verdict.meets svg {
+.outcome.favourable svg {
   color: var(--ok);
 }
-.outcome.unfavourable svg,
-.verdict.misses svg {
+.outcome.unfavourable svg {
   color: #dc3c3d;
 }
 .outcome.mixed svg {
   color: var(--viz-startup);
-}
-.verdict.misses,
-.verdict.unknown {
-  font-weight: 500;
-  color: var(--fg-secondary);
 }
 .scoreboard {
   display: block;
@@ -181,34 +169,6 @@
   font-size: 13px;
   line-height: 1.5;
   color: var(--fg-secondary);
-}
-.term {
-  position: relative;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-  cursor: help;
-}
-.term > [role="tooltip"] {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  width: max-content;
-  max-width: min(300px, 70vw);
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  background: var(--raised);
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-.term:hover > [role="tooltip"],
-.term:focus > [role="tooltip"] {
-  display: block;
 }
 .limits {
   border: 1px solid var(--border);
@@ -420,6 +380,25 @@
 }
 .results .glance tbody tr:last-child > * {
   border-bottom: 0;
+}
+.results .glance th,
+.results .glance td {
+  white-space: normal;
+  vertical-align: top;
+}
+.results .glance thead th {
+  vertical-align: bottom;
+}
+.versus + .versus {
+  margin-top: 8px;
+}
+.results .glance thead small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.verdict-map button small {
+  display: block;
+  color: inherit;
 }
 .results .verdict-map {
   width: auto;

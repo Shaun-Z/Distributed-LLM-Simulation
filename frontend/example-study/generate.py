@@ -12,6 +12,7 @@ here is loaded unless the server is pointed at it. From the repository root:
 from __future__ import annotations
 
 import argparse
+from math import ceil, comb
 from pathlib import Path
 
 from distributed_llm_simulation import (
@@ -38,11 +39,18 @@ PLACEMENTS = {
     "pipeline": {"stages": (("gpu0",), ("gpu1",)), "pools": (("hbm0",), ("hbm1",))},
     "tensor": {"stages": (("gpu0", "gpu1"),), "pools": (("hbm0", "hbm1"),)},
     "single": {"stages": (("gpu0",),), "pools": (("hbm0",),)},
+    "slow": {"stages": (("gpu0",),), "pools": (("hbm0",),)},
 }
 SERIES = [
     ("pipeline", "Pipeline over 2 hosts", "candidate", "Each host runs half of the layers."),
     ("tensor", "Tensor parallel over 2 hosts", "candidate", "Both hosts share every layer."),
     ("single", "One host alone", "baseline", "The whole toy model on one host."),
+    (
+        "slow",
+        "One slow host alone",
+        "baseline",
+        "The same host, but every operator takes 30 times longer to start.",
+    ),
 ]
 VARIABLES = {
     "latency_us": ("One-way latency", "µs", "Fixed delay added to every transfer between hosts."),
@@ -70,6 +78,9 @@ def simulate(series, x, seed, *, fluctuating=False, max_sim_time=1e30):
     for resource in hardware["resources"]:
         if resource["id"].startswith("wan_"):
             resource["capacity"] = bandwidth
+    if series == "slow":
+        for kernel in hardware["kernel_profiles"]:
+            kernel["launch_s"] *= 30
     hardware = HardwareSpec.model_validate(hardware)
     processes = ()
     if fluctuating:
@@ -121,6 +132,28 @@ def decompose(result):
     return {key: value / steps for key, value in parts.items()}
 
 
+def p95_summary(values, unfinished):
+    """p95 and its 95% order-statistic interval; runs that did not finish rank as slowest."""
+    ranked = sorted(values) + [None] * unfinished
+    n = len(ranked)
+    if n < 60:
+        return None, None
+    # The chance that the true p95 lies below the value of each rank.
+    below = [
+        sum(comb(n, i) * 0.95**i * 0.05 ** (n - i) for i in range(rank)) for rank in range(1, n + 1)
+    ]
+    low = max(rank for rank in range(1, n + 1) if below[rank - 1] <= 0.025)
+    high = next((rank for rank in range(1, n + 1) if below[rank - 1] >= 0.975), None)
+    interval = {
+        "statistic": "p95",
+        "level": 0.95,
+        "low": ranked[low - 1],
+        "high": ranked[high - 1] if high else None,
+        "method": "order statistics",
+    }
+    return ranked[ceil(0.95 * n) - 1], [interval]
+
+
 class Generator:
     def __init__(self, output, only):
         self.output, self.only = output, only
@@ -154,14 +187,15 @@ class Generator:
         metrics = {}
         for key, _, _ in METRICS:
             values = [r[key] for r in good]
+            p95, interval = p95_summary(values, len(runs) - len(good))
             metrics[key] = {
                 "n": len(values),
                 "mean": sum(values) / len(values) if values else None,
                 "p50": nearest_rank(values, 0.5),
-                "p95": nearest_rank(values, 0.95) if len(values) >= 20 else None,
+                "p95": p95,
                 "min": min(values, default=None),
                 "max": max(values, default=None),
-                "ci": None,
+                "ci": interval if stochastic else None,
             }
         return {
             "series": series,
@@ -218,7 +252,7 @@ class Generator:
                             {"metric": "tpot_s", "max": tpot},
                         ],
                     }
-                    for name, ttft, tpot in (("a", 0.5e-3, 0.5e-3), ("b", 2e-3, 2e-3))
+                    for name, ttft, tpot in (("a", 0.5e-3, 0.5e-3), ("b", 4e-3, 2e-3))
                 ],
                 "threshold_statistic": "p95",
                 "fixed": [
@@ -256,7 +290,7 @@ def main():
         g.point("example-latency", s, {"latency_us": value})
         for s in ("pipeline", "tensor")
         for value in latencies
-    ] + [g.point("example-latency", "single", {})]
+    ] + [g.point("example-latency", s, {}) for s in ("single", "slow")]
     grid = [
         g.point("example-map", "pipeline", {"latency_us": value, "bandwidth_gbit": rate})
         for value in latencies
@@ -273,12 +307,13 @@ def main():
             max_sim_time=limit,
         )
         for value, count, limit in (
-            (10, 40, 1e30),
+            (10, 100, 1e30),
             (50, 8, 1e30),
-            (200, 40, 4.5e-3),
+            (100, 100, 5e-3),
+            (200, 200, 9e-3),
             (1000, 4, 4e-3),
         )
-    ] + [g.point("example-unstable", "single", {})]
+    ] + [g.point("example-unstable", s, {}) for s in ("single", "slow")]
     if args.only:
         return
 

@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-  againstBaseline,
+  againstBaselines,
   chartPoints,
   colorSlots,
+  hidden,
   judge,
   order,
   predictionGap,
   quantity,
+  isAhead,
+  rangeText,
   ratioText,
+  shareInterval,
   withOverrides,
   type Point,
   type Study,
@@ -43,39 +47,104 @@ describe("threshold verdicts", () => {
   it("uses the single value of a deterministic point", () => {
     expect(judge(point({}), limit, study).state).toBe("meets");
   });
-  it("judges a stochastic point by its tail, not by its median", () => {
-    const p = point({
+  const both = {
+    ...limit,
+    limits: [...limit.limits, { metric: "ttft_s", max: 10 }],
+  };
+  /** One [TPOT, TTFT] per finished run, then the runs that did not finish. */
+  const random = (values: [number, number][], unfinished = 0) =>
+    point({
       stochastic: true,
-      n_runs: 40,
-      n_success: 40,
-      metrics: { tpot_s: { n: 40, p50: 0.1, p95: 0.3 } },
+      n_runs: values.length + unfinished,
+      n_success: values.length,
+      n_failed: unfinished,
+      runs: [
+        ...values.map(([tpot_s, ttft_s]) => ({
+          status: "SUCCESS",
+          tpot_s,
+          ttft_s,
+        })),
+        ...Array.from({ length: unfinished }, () => ({ status: "TRUNCATED" })),
+      ],
     });
-    expect(judge(p, limit, study)).toEqual({
+  const good = (n: number) =>
+    Array.from({ length: n }, (): [number, number] => [0.1, 5]);
+  it("needs nearly every run to meet all limits before it says so", () => {
+    const all = judge(random(good(100)), both, study);
+    expect(all.state).toBe("meets");
+    expect(all.reason).toContain("100 of 100 runs met both limits");
+    expect(all.share!.low).toBeCloseTo(0.9638, 4);
+    const one = judge(random([...good(99), [0.3, 5]]), both, study);
+    expect(one.state).toBe("unknown");
+    expect(one.share!.low).toBeCloseTo(0.9455, 4);
+    expect(one.reason).toContain("99 of 100 runs met both limits");
+    expect(one.reason).toContain("leaves open whether it reaches 95%");
+    // Too few runs decide nothing even when all of them are fine.
+    expect(judge(random(good(40)), both, study).state).toBe("unknown");
+  });
+  it("counts runs that meet both limits at once, not each limit alone", () => {
+    const runs = [
+      ...good(184),
+      ...Array.from({ length: 8 }, (): [number, number] => [0.3, 5]),
+      ...Array.from({ length: 8 }, (): [number, number] => [0.1, 11]),
+    ];
+    // Each limit alone holds in 96% of runs, so both p95 values would pass.
+    const found = judge(random(runs), both, study);
+    expect(found.share!.met).toBe(184);
+    expect(found.state).toBe("unknown");
+  });
+  it("names what keeps a point from passing", () => {
+    const runs = [
+      ...good(60),
+      ...Array.from({ length: 39 }, (): [number, number] => [0.3, 5]),
+      ...Array.from({ length: 1 }, (): [number, number] => [0.1, 11]),
+    ];
+    expect(judge(random(runs), both, study)).toMatchObject({
+      state: "misses",
+      because: ["TPOT"],
+    });
+  });
+  it("counts a run that did not finish as a miss", () => {
+    const found = judge(random(good(80), 20), both, study);
+    expect(found).toMatchObject({
+      state: "misses",
+      because: ["unfinished runs"],
+    });
+    expect(found.reason).toContain("80 of 100 runs");
+    expect(found.reason).toContain("20 did not finish");
+  });
+  it("does not fall back to a percentile without the single runs", () => {
+    const p = {
+      ...random(good(100)),
+      metrics: { tpot_s: { n: 100, p50: 0.1, p95: 0.1 } },
+    };
+    expect(judge({ ...p, runs: p.runs.slice(1) }, both, study)).toMatchObject({
+      state: "unknown",
+      because: ["missing values of single runs"],
+    });
+    const gap = p.runs.map((r, i) => (i ? r : { status: "SUCCESS" }));
+    expect(judge({ ...p, runs: gap }, both, study).state).toBe("unknown");
+  });
+  it("names every limit a single deterministic run misses", () => {
+    const at = (ttft: number) =>
+      point({
+        metrics: { tpot_s: { n: 1, p50: 0.3 }, ttft_s: { n: 1, p50: ttft } },
+      });
+    expect(judge(at(8), both, study)).toEqual({
       state: "misses",
       reason: "TPOT 300 ms is above 200 ms",
+      because: ["TPOT"],
     });
+    expect(judge(at(11), both, study).because).toEqual(["TPOT", "ttft_s"]);
   });
-  it("does not pass a point whose tail is unavailable", () => {
-    const p = point({
-      stochastic: true,
-      n_runs: 8,
-      n_success: 8,
-      metrics: { tpot_s: { n: 8, p50: 0.1, p95: null } },
-    });
-    expect(judge(p, limit, study).state).toBe("unknown");
-  });
-  it("does not let unfinished runs disappear from a percentile", () => {
-    const p = point({
-      stochastic: true,
-      n_runs: 40,
-      n_success: 37,
-      n_failed: 3,
-      metrics: { tpot_s: { n: 37, p50: 0.1, p95: 0.15 } },
-    });
-    expect(judge(p, limit, study)).toEqual({
-      state: "unknown",
-      reason: "3 of 40 runs did not finish",
-    });
+  it("computes the exact interval, also for many runs", () => {
+    // Reference values from an independent bisection of the exact binomial sums.
+    const [low, high] = shareInterval(97, 100);
+    expect(low).toBeCloseTo(0.9148, 4);
+    expect(high).toBeCloseTo(0.9938, 4);
+    expect(shareInterval(0, 10)[0]).toBe(0);
+    expect(shareInterval(0, 10)[1]).toBeCloseTo(0.3085, 4);
+    expect(shareInterval(1900, 2000)[0]).toBeGreaterThan(0.9);
   });
   it("reports a point where nothing finished as unknown", () => {
     const p = point({ n_success: 0, n_failed: 1, metrics: { tpot_s: null } });
@@ -106,11 +175,44 @@ describe("points on a chart", () => {
         metrics: { tpot_s: { n: 1, p50 } },
       });
     const s = { ...study, points: [base(10, 9), base(20, 0.4)] };
-    expect(againstBaseline(s, point({}), "tpot_s")?.ratio).toBeCloseTo(4);
-    expect(againstBaseline(s, s.points[0], "tpot_s")).toBeNull();
+    expect(againstBaselines(s, point({}), "tpot_s")[0].ratio).toBeCloseTo(4);
+    expect(againstBaselines(s, s.points[0], "tpot_s")).toEqual([]);
     expect(
-      againstBaseline({ ...s, points: [base(10, 9)] }, point({}), "tpot_s"),
-    ).toBeNull();
+      againstBaselines({ ...s, points: [base(10, 9)] }, point({}), "tpot_s"),
+    ).toEqual([]);
+  });
+  it("lists every baseline and starts with the strongest", () => {
+    const base = (series: string, p50: number) =>
+      point({ series, x: {}, metrics: { tpot_s: { n: 1, p50 } } });
+    const s = {
+      ...study,
+      series: [
+        ...study.series,
+        { key: "desktop", label: "Desktop", role: "baseline" },
+      ],
+      points: [base("single", 5), base("desktop", 0.05)],
+    } as Study;
+    const found = againstBaselines(s, point({}), "tpot_s");
+    expect(found.map((c) => c.baseline.label)).toEqual(["Desktop", "Single"]);
+    expect(found[0].ratio).toBeCloseTo(0.5);
+  });
+  it("compares with every value of a variable only the baseline depends on", () => {
+    const base = (memory: number, p50: number) =>
+      point({
+        series: "single",
+        x: { memory },
+        metrics: { tpot_s: { n: 1, p50 } },
+      });
+    const s = { ...study, points: [base(16, 1), base(48, 0.05)] };
+    const [found] = againstBaselines(s, point({ x: {} }), "tpot_s");
+    expect(found.ratios).toEqual([10, 0.5]);
+    expect(found.ratio).toBe(0.5);
+    expect(rangeText(found.ratios, "s")).toBe("2× slower to 10× faster");
+    // Counted as ahead only if the text next to the count says so too.
+    expect([0.9, 1.004, 1.01].map(isAhead)).toEqual([false, false, true]);
+    expect(rangeText([0.9, 1.004], "s")).toBe("1.11× slower to no different");
+    // Each side leaves out a variable of the other: these are not the same conditions.
+    expect(againstBaselines(s, point({}), "tpot_s")).toEqual([]);
   });
   it("reports the worst match between prediction and simulation", () => {
     const s = {
@@ -135,6 +237,16 @@ describe("points on a chart", () => {
     expect(found.gap).toBeCloseTo(0.1);
     expect(predictionGap(s, [], "tpot_s")).toBeNull();
   });
+  it("names lines that lie on top of each other", () => {
+    const at = (series: string, p50: number) =>
+      point({ series, metrics: { tpot_s: { n: 1, p50 } } });
+    expect(
+      hidden(study, [at("pipeline", 0.1), at("single", 0.1001)], "tpot_s"),
+    ).toEqual([["pipeline", "single"]]);
+    expect(
+      hidden(study, [at("pipeline", 0.1), at("single", 0.2)], "tpot_s"),
+    ).toEqual([]);
+  });
   it("sorts numbers but keeps the author's order for names", () => {
     expect(order([100, 20, 100, 3])).toEqual([3, 20, 100]);
     expect(order(["LAN", "city", "ocean", "city"])).toEqual([
@@ -146,6 +258,24 @@ describe("points on a chart", () => {
   it("gives one color to a series across studies", () => {
     const other = { ...study, series: [...study.series].reverse() } as Study;
     expect(colorSlots([study, other])).toEqual({ pipeline: 0, single: 1 });
+  });
+  it("never shares a color inside one chart, even with many series", () => {
+    const groups = [
+      ["a", "b", "c", "d", "e", "f"],
+      ["a", "g", "h", "i", "j"],
+      ["a", "k", "l", "b", "j"],
+    ];
+    const slots = colorSlots(
+      groups.map(
+        (keys) =>
+          ({
+            series: keys.map((key) => ({ key, label: key, role: "candidate" })),
+            charts: [{ id: "c", series: null }],
+          }) as unknown as Study,
+      ),
+    );
+    for (const keys of groups)
+      expect(new Set(keys.map((k) => slots[k])).size).toBe(keys.length);
   });
 });
 
@@ -162,6 +292,6 @@ describe("number wording", () => {
   it("says which way a ratio points", () => {
     expect(ratioText(4, "s")).toBe("4× faster");
     expect(ratioText(0.5, "s")).toBe("2× slower");
-    expect(ratioText(1, "s")).toBe("same");
+    expect(ratioText(1, "s")).toBe("no different");
   });
 });

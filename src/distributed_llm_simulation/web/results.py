@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..spec import HardwareSpec
 from ..spec.schema import parse_spec
+from .describe import setup_facts, time_split, token_summary
 from .drafts import SECTIONS, Draft
 
 FILES = {
@@ -36,6 +37,15 @@ FILES = {
     "workload.graph.json",
     "invalid.json",
 }
+
+
+DESCRIBED = (
+    "hardware.resolved.yaml",
+    "hardware.json",
+    "workload.json",
+    "placement.json",
+    "config.json",
+)
 
 
 def read_json(directory, name, default=None):
@@ -100,6 +110,7 @@ class RunStore:
         self.paths = {}
         self.rows = {}
         self.series_cache = {}
+        self.descriptions = {}
 
     def contained(self, directory):
         return all(
@@ -129,6 +140,8 @@ class RunStore:
                 "model_level": manifest.get("model_level"),
                 "scheduler": config.get("scheduler"),
                 "network_mode": config.get("network_mode"),
+                "synthetic_hardware": manifest.get("synthetic_hardware"),
+                "tokens": token_summary(read_json(resolved, "llm_metrics.json")),
             }
         except (ValueError, OSError):
             return {
@@ -160,7 +173,14 @@ class RunStore:
             resolved_paths[rid] = resolved
             stamp = stamps(
                 resolved,
-                ("summary.json", "manifest.json", "config.json", "workload.json", "invalid.json"),
+                (
+                    "summary.json",
+                    "manifest.json",
+                    "config.json",
+                    "workload.json",
+                    "invalid.json",
+                    "llm_metrics.json",
+                ),
             )
             if rid not in self.rows or self.rows[rid][0] != stamp:
                 self.rows[rid] = (stamp, self.row(rid, directory, resolved))
@@ -214,6 +234,7 @@ class RunStore:
 
     def detail(self, rid):
         d = self.directory(rid)
+        llm = read_json(d, "llm_metrics.json")
         return {
             "id": rid,
             "directory": str(d.relative_to(self.root)),
@@ -221,13 +242,32 @@ class RunStore:
             "manifest": read_json(d, "manifest.json", {}),
             "critical_path": read_json(d, "critical_path.json"),
             "bounds": read_json(d, "bounds.json"),
-            "llm_metrics": read_json(d, "llm_metrics.json"),
+            "llm_metrics": llm,
+            "tokens": token_summary(llm),
             "failure": read_json(d, "failure_snapshot.json"),
             "invalid": read_json(d, "invalid.json"),
             "resources": read_csv(d, "resources.csv"),
             "requests": read_csv(d, "requests.csv"),
             "artifacts": sorted(name for name in FILES if (d / name).is_file()),
+            **self.description(rid, d, llm),
         }
+
+    def description(self, rid, d, llm):
+        """What was simulated and where the time went; None where artifacts do not say."""
+        stamp = stamps(d, (*DESCRIBED, "llm_metrics.json", "timeline.json", "requests.csv"))
+        if rid not in self.descriptions or self.descriptions[rid][0] != stamp:
+            try:
+                hardware = stored_spec(d, "hardware", SECTIONS["hardware"])
+                others = (read_json(d, n + ".json") for n in ("workload", "placement", "config"))
+                setup = setup_facts(hardware, *others)
+            except (ValueError, TypeError, OSError, KeyError):
+                setup = None
+            try:
+                split = time_split(read_json(d, "timeline.json"), read_csv(d, "requests.csv"), llm)
+            except (ValueError, TypeError, KeyError):
+                split = None
+            self.descriptions[rid] = stamp, {"setup": setup, "time_split": split}
+        return self.descriptions[rid][1]
 
     def specs(self, rid):
         d = self.directory(rid)

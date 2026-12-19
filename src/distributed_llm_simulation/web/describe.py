@@ -1,0 +1,190 @@
+"""Readable facts about one stored run, all read from its artifacts."""
+
+from __future__ import annotations
+
+from collections import Counter
+from math import inf
+
+from ..analysis.metrics import interval_union, nearest_rank
+
+
+def token_summary(llm):
+    """Token times over all requests. Medians and maxima, because requests are often few."""
+    requests = (llm or {}).get("requests")
+    if not requests:
+        return None
+    found = {
+        "requests": len(requests),
+        "batch_size": max(r.get("batch_size") or 1 for r in requests),
+        "delivered_tokens": sum(r.get("delivered_tokens") or 0 for r in requests),
+        "output_tokens_per_s": llm.get("output_tokens_per_s"),
+    }
+    for key in ("ttft_s", "tpot_s"):
+        values = [r[key] for r in requests if r.get(key) is not None]
+        found[key] = {
+            "n": len(values),
+            "p50": nearest_rank(values, 0.5),
+            "max": max(values, default=None),
+        }
+    return found
+
+
+def spread(values):
+    """The lowest and highest value, or None when there is nothing to describe."""
+    values = [v for v in values if v is not None]
+    return [min(values), max(values)] if values else None
+
+
+def setup_facts(hardware, workload, placement, config):
+    """What was simulated, as labelled values that can be compared between runs.
+
+    A value is text, a number with a unit, or a range given as [lowest, highest]. Only the
+    hardware is a parsed spec: the others are plain JSON, because validating the workload of
+    a large model takes longer than everything else here.
+    """
+    nodes = {n.id: n for n in hardware.nodes}
+    kernels = {k.id: k for k in hardware.kernel_profiles}
+    rates = {r.id: r.capacity for r in hardware.resources if r.kind == "rate"}
+    sizes = {r.id: r.capacity for r in hardware.resources if r.kind == "storage"}
+    used = sorted({device for _, device in placement["op_compute"]})
+    hosts = {nodes[d].host_id for d in used if d in nodes}
+    kinds = Counter(nodes[d].device_type or "device" for d in used if d in nodes)
+    pools = {n.physical_pool_id or n.id: n for n in hardware.nodes if n.kind == "memory"}
+    near = {p for d in used if d in nodes for p in nodes[d].accessible_pool_ids}
+    bandwidth, memory = [], []
+    for device in used:
+        profiles = [kernels[k] for k in nodes[device].kernel_profile_ids if k in kernels]
+        found = {r for k in profiles for r in k.memory_rate_resource_ids}
+        bandwidth += [rates[r] for r in found if r in rates]
+    for pool in near:
+        node = pools.get(pool) or nodes.get(pool)
+        if node is not None:
+            memory.append(sizes.get(node.capacity_resource_id))
+    # A channel is limited by its own rate and by every shared resource it passes through.
+    links = [
+        (c.latency_s, 8 * min([c.payload_Bps, *(rates.get(r, inf) for r, _ in c.resource_demands)]))
+        for c in hardware.channels
+        if c.kind == "network"
+        and nodes[c.src].host_id != nodes[c.dst].host_id
+        and {nodes[c.src].host_id, nodes[c.dst].host_id} <= hosts
+    ]
+    devices = " + ".join(f"{n} {kind.upper()}" for kind, n in sorted(kinds.items()))
+    facts = [
+        ("Hardware profile", hardware.name, None),
+        ("Devices used", f"{devices} on {len(hosts)} host{'s' * (len(hosts) != 1)}", None),
+        ("Memory next to each device", spread(memory), "byte"),
+        ("Memory bandwidth of each device", spread(bandwidth), "byte/s"),
+    ]
+    if links:
+        changing = [
+            name
+            for name, key in (("bandwidth", "capacity_processes"), ("delay", "latency_processes"))
+            if config.get(key)
+        ]
+        facts += [
+            ("One-way delay between hosts", spread([delay for delay, _ in links]), "s"),
+            ("Bandwidth between hosts", spread([rate for _, rate in links]), "bit/s"),
+            (
+                "Network over time",
+                f"varying {' and '.join(changing)}" if changing else "constant",
+                None,
+            ),
+        ]
+    arrivals = [r["arrival_s"] for r in workload["requests"]]
+    facts += [
+        ("Workload", workload["name"].replace("_", " "), None),
+        ("Requests", len(arrivals), ""),
+    ]
+    if len(arrivals) > 1:
+        facts.append(("Requests arrive over", max(arrivals) - min(arrivals), "s"))
+    tokens = [
+        sum(name.startswith("token_") for name, _ in request.get("markers", ()))
+        for request in workload["requests"]
+    ]
+    # A batch is marked by name only: every step delivers one token for each sequence in it.
+    batches = [
+        next((int(n[6:]) for n, _ in r.get("markers", ()) if n.startswith("batch_")), 1)
+        for r in workload["requests"]
+    ]
+    if any(tokens):
+        facts.append(("Tokens generated per sequence", spread(tokens), ""))
+        facts.append(("Sequences batched in one request", spread(batches), ""))
+    facts += [
+        ("Arithmetic in the workload", sum(o["flops"] for o in workload["operators"]), "FLOP"),
+        (
+            "Links used by several transfers",
+            "share the bandwidth"
+            if config.get("network_mode") == "fluid"
+            else "one transfer at a time",
+            None,
+        ),
+        ("Scheduler", config.get("scheduler"), None),
+        ("Seed", config.get("seed"), ""),
+    ]
+    return [{"label": a, "value": b, "unit": c} for a, b, c in facts if b is not None]
+
+
+SPLIT = (
+    ("computing", "Computing", "At least one device is running an operator."),
+    ("moving", "Moving data", "No device computes; bytes are moving over some link."),
+    (
+        "delay",
+        "Waiting for a fixed delay",
+        "No device computes and no bytes move; data is on its way.",
+    ),
+    ("idle", "Nothing running", "No activity at all, for example before the next arrival."),
+)
+
+
+def time_split(timeline, requests, llm):
+    """Split elapsed time into parts that do not overlap and add up to the whole.
+
+    With one request the interesting interval is the one between its first and last token;
+    otherwise it is the whole run.
+    """
+    rows = [r for r in timeline or [] if r.get("start_s") is not None]
+    if not rows or any(r.get("finish_s") is None for r in rows):
+        return None
+    tokens = (llm or {}).get("requests") or []
+    single = len(tokens) == 1 and len(tokens[0].get("itl_s") or []) > 0
+    arrivals = [float(r["arrival_s"]) for r in requests if r.get("arrival_s") not in (None, "")]
+    if not arrivals:
+        return None
+    low, high, count = min(arrivals), max(r["finish_s"] for r in rows), 1
+    if single:
+        low += tokens[0]["ttft_s"]
+        count = len(tokens[0]["itl_s"])
+        high = low + sum(tokens[0]["itl_s"])
+    groups = {"computing": [], "moving": [], "delay": []}
+    for row in rows:
+        start, finish = row["start_s"], row["finish_s"]
+        if row["kind"] == "transfer":
+            ready = start + (row.get("setup_s") or 0)
+            groups["delay"].append((start, ready))
+            groups["moving"].append((ready, finish))
+        else:
+            groups["computing"].append((start, finish))
+    covered, seen, parts = [], 0.0, []
+    for key, label, definition in SPLIT:
+        if key in groups:
+            covered += [
+                (max(a, low), min(b, high)) for a, b in groups[key] if min(b, high) > max(a, low)
+            ]
+            total = interval_union(covered)
+        else:
+            total = high - low
+        parts.append(
+            {
+                "key": key,
+                "label": label,
+                "definition": definition,
+                "seconds": max(0.0, total - seen) / count,
+            }
+        )
+        seen = total
+    return {
+        "scope": "token" if single else "run",
+        "seconds": (high - low) / count,
+        "intervals": count,
+        "parts": parts,
+    }

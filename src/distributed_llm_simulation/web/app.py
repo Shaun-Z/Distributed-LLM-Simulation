@@ -156,16 +156,24 @@ def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
 
     @app.get("/api/runs", response_model=list[RunSummaryResponse])
     def runs():
-        names = labels()
+        names, places = labels(), studies.places()
         return wire(
-            [{**row, "label": names.get(row["directory"], row["label"])} for row in store.scan()]
+            [
+                {
+                    **row,
+                    "label": names.get(row["directory"], row["label"]),
+                    "study": places.get(row["directory"]),
+                }
+                for row in store.scan()
+            ]
         )
 
     @app.get("/api/runs/{rid}", response_model=RunResponse)
     def run(rid: str):
         detail = store.detail(rid)
         label = labels().get(detail["directory"], detail["directory"])
-        return wire({**detail, "label": label})
+        place = studies.places().get(detail["directory"])
+        return wire({**detail, "label": label, "study": place})
 
     @app.get("/api/runs/{rid}/draft")
     def run_draft(rid: str):

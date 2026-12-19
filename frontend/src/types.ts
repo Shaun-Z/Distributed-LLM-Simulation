@@ -141,6 +141,31 @@ export type Metrics = {
   compute_transfer_overlap_s?: number;
   [key: string]: unknown;
 };
+export type Tokens = {
+  requests: number;
+  batch_size?: number;
+  delivered_tokens: number;
+  output_tokens_per_s?: number | null;
+  ttft_s: { n: number; p50: number | null; max: number | null };
+  tpot_s: { n: number; p50: number | null; max: number | null };
+};
+/** Where a run stands in a study. */
+export type Place = {
+  id: string;
+  title: string;
+  status: string;
+  point: number;
+  series: string;
+  where: { label: string; value: number | string; unit?: string | null }[];
+  seed?: number | null;
+};
+export type Fact = { label: string; value: unknown; unit?: string | null };
+export type TimeSplit = {
+  scope: "token" | "run";
+  seconds: number;
+  intervals: number;
+  parts: { key: string; label: string; definition: string; seconds: number }[];
+};
 export type Run = {
   id: string;
   directory: string;
@@ -153,6 +178,9 @@ export type Run = {
   scheduler?: string;
   network_mode?: string;
   modified_at: number;
+  synthetic_hardware?: boolean | null;
+  tokens?: Tokens | null;
+  study?: Place | null;
 };
 export type Job = {
   id: string;
@@ -203,6 +231,10 @@ export type Detail = {
   };
   failure?: unknown;
   invalid?: unknown;
+  tokens?: Tokens | null;
+  setup?: Fact[] | null;
+  time_split?: TimeSplit | null;
+  study?: Place | null;
   resources: Record<string, string>[];
   requests: Record<string, string>[];
   artifacts: string[];

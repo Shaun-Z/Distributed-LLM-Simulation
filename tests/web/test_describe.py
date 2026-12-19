@@ -1,0 +1,135 @@
+import json
+import math
+
+import pytest
+from fastapi.testclient import TestClient
+
+from distributed_llm_simulation import SimulationConfig, load_hardware
+from distributed_llm_simulation.application import run_experiment
+from distributed_llm_simulation.web.app import create_app
+from distributed_llm_simulation.web.describe import setup_facts, time_split, token_summary
+from distributed_llm_simulation.workloads import TransformerConfig, TransformerWorkloadBuilder
+
+RUN_DIR = "studies/latency/pipeline/seed0"
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    root = tmp_path_factory.mktemp("workbench")
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    workload, placement = TransformerWorkloadBuilder(TransformerConfig(decode_steps=3)).build(
+        stages=(("gpu0",), ("gpu1",)), pools=(("hbm0",), ("hbm1",))
+    )
+    config = SimulationConfig(network_mode="fluid", seed=7)
+    run_experiment(hardware, workload, placement, config, root / "runs" / RUN_DIR)
+    run = {"seed": 7, "run_dir": RUN_DIR, "status": "SUCCESS", "command": "uv run example"}
+    study = {
+        "schema_version": 1,
+        "id": "latency",
+        "title": "Latency",
+        "question": "?",
+        "status": "example",
+        "synthetic_hardware": True,
+        "variables": [{"key": "latency_ms", "label": "Latency", "unit": "ms"}],
+        "metrics": [],
+        "series": [{"key": "pipeline", "label": "Pipeline", "role": "candidate"}],
+        "thresholds": [],
+        "charts": [],
+        "points": [
+            {
+                "series": "pipeline",
+                "x": {"latency_ms": 20},
+                "n_runs": 1,
+                "n_success": 1,
+                "n_failed": 0,
+                "stochastic": False,
+                "metrics": {},
+                "runs": [run],
+            }
+        ],
+    }
+    (root / "results/latency").mkdir(parents=True)
+    (root / "results/latency/study.json").write_text(json.dumps(study))
+    with TestClient(create_app(root / "runs", studies_dir=root / "results")) as found:
+        yield found
+
+
+def test_a_run_knows_its_study_and_token_times(client):
+    (row,) = client.get("/api/runs").json()
+    assert row["study"]["title"] == "Latency" and row["study"]["series"] == "Pipeline"
+    assert row["study"]["where"] == [{"label": "Latency", "value": 20, "unit": "ms"}]
+    assert row["synthetic_hardware"] is True
+    detail = client.get("/api/runs/" + row["id"]).json()
+    request = detail["llm_metrics"]["requests"][0]
+    assert row["tokens"]["tpot_s"] == {"n": 1, "p50": request["tpot_s"], "max": request["tpot_s"]}
+    assert detail["study"] == row["study"]
+
+
+def test_setup_describes_only_what_was_used(client):
+    (row,) = client.get("/api/runs").json()
+    setup = {f["label"]: f["value"] for f in client.get("/api/runs/" + row["id"]).json()["setup"]}
+    # The profile has two CPUs as well, but the placement uses the GPUs only.
+    assert setup["Devices used"] == "2 GPU on 2 hosts"
+    assert setup["Memory bandwidth of each device"] == [600e9, 600e9]
+    assert setup["Requests"] == 1 and setup["Seed"] == 7 and setup["Scheduler"] == "fifo"
+    assert setup["Tokens generated per sequence"] == [4, 4]
+
+
+@pytest.mark.parametrize(
+    "processes, expected",
+    [
+        ({}, "constant"),
+        ({"capacity_processes": [{}]}, "varying bandwidth"),
+        ({"latency_processes": [{}]}, "varying delay"),
+        ({"capacity_processes": [{}], "latency_processes": [{}]}, "varying bandwidth and delay"),
+    ],
+)
+def test_a_changing_delay_is_not_called_constant(processes, expected):
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    markers = [["token_0", "t0"], ["token_1", "t1"], ["batch_8", "t0"]]
+    workload = {
+        "name": "w",
+        "operators": [],
+        "requests": [{"id": "r", "arrival_s": 0, "markers": markers}],
+    }
+    placement = {"op_compute": [["a", "gpu0"], ["b", "gpu1"]]}
+    facts = setup_facts(hardware, workload, placement, processes)
+    found = {f["label"]: f["value"] for f in facts}
+    assert found["Network over time"] == expected
+    assert found["Tokens generated per sequence"] == [2, 2]
+    assert found["Sequences batched in one request"] == [8, 8]
+
+
+def test_time_split_adds_up_to_the_token_time(client):
+    (row,) = client.get("/api/runs").json()
+    detail = client.get("/api/runs/" + row["id"]).json()
+    split = detail["time_split"]
+    assert split["scope"] == "token"
+    assert math.isclose(split["seconds"], row["tokens"]["tpot_s"]["p50"])
+    assert math.isclose(sum(p["seconds"] for p in split["parts"]), split["seconds"])
+
+
+def test_time_split_counts_each_moment_once():
+    timeline = [
+        {"kind": "compute", "start_s": 0, "finish_s": 2, "setup_s": 0},
+        # Its delay overlaps the computation and ends at 3; its bytes move until 5.
+        {"kind": "transfer", "start_s": 1, "finish_s": 5, "setup_s": 2},
+        {"kind": "compute", "start_s": 6, "finish_s": 7, "setup_s": 0},
+    ]
+    split = time_split(timeline, [{"arrival_s": "0.0"}], None)
+    assert split["scope"] == "run" and split["seconds"] == 7
+    assert {p["key"]: p["seconds"] for p in split["parts"]} == {
+        "computing": 3,
+        "moving": 2,
+        "delay": 1,
+        "idle": 1,
+    }
+
+
+def test_missing_data_stays_missing():
+    assert token_summary(None) is None and token_summary({"requests": []}) is None
+    partial = token_summary({"requests": [{"ttft_s": 1.0, "tpot_s": None, "delivered_tokens": 1}]})
+    assert partial["tpot_s"] == {"n": 0, "p50": None, "max": None}
+    assert time_split(None, [], None) is None
+    running = [{"kind": "compute", "start_s": 0, "finish_s": None, "setup_s": 0}]
+    assert time_split(running, [{"arrival_s": "0"}], None) is None

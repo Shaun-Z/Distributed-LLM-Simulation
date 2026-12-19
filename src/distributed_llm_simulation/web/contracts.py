@@ -48,6 +48,9 @@ class RunSummaryResponse(Payload):
     scheduler: str | None = None
     network_mode: str | None = None
     modified_at: float
+    synthetic_hardware: bool | None = None
+    tokens: dict[str, Any] | None = None
+    study: dict[str, Any] | None = None
 
 
 class RunResponse(Payload):
@@ -64,6 +67,10 @@ class RunResponse(Payload):
     resources: list[dict[str, str]]
     requests: list[dict[str, str]]
     artifacts: list[str]
+    tokens: dict[str, Any] | None = None
+    setup: list[dict[str, Any]] | None = None
+    time_split: dict[str, Any] | None = None
+    study: dict[str, Any] | None = None
 
 
 class SeriesResponse(Payload):

@@ -68,8 +68,9 @@ class Fact(Entry):
 class Interval(Entry):
     statistic: str
     level: float
-    low: float
-    high: float
+    # Null when the sample is too small to bound this side.
+    low: float | None
+    high: float | None
     method: str | None = None
 
 
@@ -315,7 +316,7 @@ def check_breakdown(study, point):
     return [f"{describe(point)}: breakdown adds up to {sum(parts):g}, not to TPOT {total:g}"]
 
 
-def check_point(point):
+def check_point(point, better=None):
     """Compare the published summary with the individual runs listed beside it."""
     name, found = describe(point), []
     succeeded = [r for r in point.runs if r.status == "SUCCESS"]
@@ -341,9 +342,15 @@ def check_point(point):
             "p50": nearest_rank(values, 0.5),
             "p95": nearest_rank(values, 0.95),
         }
+        # Percentiles may also rank the unfinished runs, as worse than every finished one.
+        worst = -math.inf if (better or {}).get(key) == "higher" else math.inf
+        ranked = values + [worst] * (point.n_runs - len(values))
         for statistic, value in expected.items():
             published = getattr(summary, statistic)
-            if published is not None and not close(published, value):
+            allowed = [value]
+            if statistic.startswith("p"):
+                allowed.append(nearest_rank(ranked, int(statistic[1:]) / 100))
+            if published is not None and not any(close(published, v) for v in allowed):
                 found.append(
                     f"{name}: {key} {statistic} is {published:g} but its runs give {value:g}"
                 )
@@ -353,6 +360,7 @@ def check_point(point):
 class StudyStore:
     def __init__(self, directory, runs):
         self.root, self.runs = Path(directory).resolve(), runs
+        self.parsed = {}
 
     def paths(self):
         if not self.root.is_dir():
@@ -375,16 +383,58 @@ class StudyStore:
             directory=str(self.root), index=index, studies=list(self.paths()), problems=problems
         )
 
+    def read(self, sid, path):
+        stamp = path.stat().st_mtime_ns, path.stat().st_size
+        if sid not in self.parsed or self.parsed[sid][0] != stamp:
+            self.parsed[sid] = stamp, Study.model_validate(json.loads(path.read_text()))
+        return self.parsed[sid][1]
+
+    def places(self):
+        """Where each run stands in a study, by its directory below the runs directory."""
+        found = {}
+        for sid, path in self.paths().items():
+            try:
+                study = self.read(sid, path)
+            except (ValueError, OSError):
+                continue  # The results page reports unreadable studies.
+            series = {s.key: s.label for s in study.series}
+            variables = {v.key: v for v in study.variables}
+            for index, point in enumerate(study.points):
+                where = [
+                    {
+                        "label": variables[key].label if key in variables else key,
+                        "value": value,
+                        "unit": variables[key].unit if key in variables else None,
+                    }
+                    for key, value in point.x.items()
+                ]
+                for run in point.runs:
+                    if run.run_dir:
+                        found.setdefault(
+                            run.run_dir,
+                            {
+                                "id": sid,
+                                "title": study.title,
+                                "status": study.status,
+                                "point": index,
+                                "series": series.get(point.series, point.series),
+                                "where": where,
+                                "seed": run.seed,
+                            },
+                        )
+        return found
+
     def study(self, sid):
         paths = self.paths()
         if sid not in paths:
             raise KeyError(f"Unknown study: {sid}")
-        study = Study.model_validate(json.loads(paths[sid].read_text()))
+        study = self.read(sid, paths[sid])
         warnings = check_references(study) + check_charts(study)
         if study.id != sid:
             warnings.append(f"The file declares id '{study.id}' but is stored as '{sid}'")
+        better = {m.key: m.better for m in study.metrics}
         for point in study.points:
-            warnings += check_point(point) + check_breakdown(study, point)
+            warnings += check_point(point, better) + check_breakdown(study, point)
             for run in point.runs:
                 # A producer cannot supply this link: it depends on what is stored here.
                 run.run_id = self.runs.locate(run.run_dir)

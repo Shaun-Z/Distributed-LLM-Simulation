@@ -41,7 +41,8 @@ export function NewExperiment() {
     [section, setSection] = useState<Section>("hardware"),
     [filter, setFilter] = useState(""),
     [page, setPage] = useState(0),
-    [bulk, setBulk] = useState("");
+    [bulk, setBulk] = useState(""),
+    [built, setBuilt] = useState("");
   const current = useRef<Draft | null>(null);
   const queue = useRef(Promise.resolve());
   const initialized = useRef(false);
@@ -115,6 +116,13 @@ export function NewExperiment() {
           )
         ) {
           setDraft(saved);
+          setBuilt(
+            JSON.stringify([
+              selected.id,
+              selected.profile,
+              selected.parameters,
+            ]),
+          );
           void validate(saved);
           return;
         }
@@ -146,6 +154,7 @@ export function NewExperiment() {
         parameters: values,
       });
       setDraft(d);
+      setBuilt(JSON.stringify([id, hardware, values]));
       await validate(d);
     } catch (e) {
       setError(e);
@@ -196,6 +205,9 @@ export function NewExperiment() {
       `${o.id} ${o.op_type}`.toLowerCase().includes(filter.toLowerCase()),
     ) ?? [];
   const valid = draft && key(draft) === validated && applying === 0;
+  // The scenario form only takes effect once it is built into the draft.
+  const unbuilt =
+    built !== "" && built !== JSON.stringify([template, profile, parameters]);
   async function importBundle(file: File) {
     try {
       const parsed = JSON.parse(await file.text());
@@ -209,6 +221,7 @@ export function NewExperiment() {
         );
       const d = { ...parsed, label: parsed.label ?? file.name };
       setDraft(d);
+      setBuilt(JSON.stringify([template, profile, parameters]));
       await validate(d);
     } catch (e) {
       setError(e);
@@ -266,7 +279,11 @@ export function NewExperiment() {
         <span className="step-index">03</span>
         <span>Run & explore</span>
         <div className="grow" />
-        {valid ? (
+        {unbuilt ? (
+          <Badge tone="warning">
+            Scenario changes not built: Run would use the previous ones
+          </Badge>
+        ) : valid ? (
           <Validated />
         ) : (
           <Badge tone="warning">Unvalidated changes</Badge>
@@ -747,7 +764,9 @@ export function Parameter({
   if (typeof value === "boolean")
     return (
       <label className="field-label">
-        {label}
+        {name === "fuse_stages"
+          ? "One operator per stage: needed when several requests run at once"
+          : label}
         <select
           value={String(value)}
           onChange={(e) => onChange(e.target.value === "true")}

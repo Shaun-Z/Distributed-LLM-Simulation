@@ -149,7 +149,8 @@ export function SweepChart({
               ? range.tail
                 ? ` median, ${quantity(range.high, metric.unit)} p95,`
                 : ` median (${quantity(range.low, metric.unit)}–${quantity(range.high, metric.unit)}, too few runs for a p95),`
-              : ""),
+              : "") +
+            (p.n_failed ? ` ${p.n_failed} of ${p.n_runs} unfinished,` : ""),
         );
       }
       if (visible.length)
@@ -166,6 +167,13 @@ export function SweepChart({
               value: [at(p.x[chart.x]), typical(p, metric.key)],
               point: p,
               symbolSize: p === selected ? 15 : 10,
+              label: {
+                show: p.n_failed > 0,
+                position: "bottom",
+                color: palette.text,
+                fontSize: 12,
+                formatter: `${p.n_failed} of ${p.n_runs} unfinished`,
+              },
               itemStyle: few
                 ? { color: surface, borderColor: color(key), borderWidth: 2 }
                 : { color: color(key), borderColor: surface, borderWidth: 2 },
@@ -184,18 +192,22 @@ export function SweepChart({
             const ci = p.metrics[metric.key]?.ci?.find(
               (c) => c.statistic === "p95",
             );
-            if (ci) drawn.push(ci.low, ci.high);
+            if (ci)
+              drawn.push(
+                ...[ci.low, ci.high].filter((v): v is number => v !== null),
+              );
             return [
               at(p.x[chart.x]),
               range.low,
               range.high,
               range.tail ? 1 : 0,
+              ci ? 1 : 0,
               ci?.low ?? NaN,
               ci?.high ?? NaN,
             ];
           }),
           encode: { x: 0, y: [1, 2] },
-          renderItem: (_: any, api: any) => {
+          renderItem: (params: any, api: any) => {
             const [x, low] = api.coord([api.value(0), api.value(1)]);
             const high = api.coord([api.value(0), api.value(2)])[1];
             const stroke = color(key);
@@ -214,9 +226,17 @@ export function SweepChart({
               line(c - 6, high, c + 6, high),
             ];
             if (!api.value(3)) children.push(line(c - 6, low, c + 6, low));
-            if (Number.isFinite(api.value(4))) {
-              const bottom = api.coord([api.value(0), api.value(4)])[1];
-              const top = api.coord([api.value(0), api.value(5)])[1];
+            if (api.value(4)) {
+              // A side the sample cannot bound runs to the edge of the plot.
+              const edge = (i: number, open: number) =>
+                Number.isFinite(api.value(i))
+                  ? api.coord([api.value(0), api.value(i)])[1]
+                  : open;
+              const bottom = edge(
+                5,
+                params.coordSys.y + params.coordSys.height,
+              );
+              const top = edge(6, params.coordSys.y);
               children.push({
                 type: "rect",
                 shape: { x: c - 5, y: top, width: 10, height: bottom - top },
@@ -616,7 +636,8 @@ export function VerdictMap({
         ? {
             name: "level-unknown",
             words:
-              "Not shown: " + found.find((v) => v.state === "unknown")!.reason,
+              "Cannot tell: " +
+              found.find((v) => v.state === "unknown")!.reason,
           }
         : { name: "level-none", words: "Meets no limit" };
   };
@@ -633,7 +654,7 @@ export function VerdictMap({
           <i className="swatch level-none" /> Meets no limit
         </span>
         <span>
-          <i className="swatch level-unknown" /> Not enough finished runs to say
+          <i className="swatch level-unknown" /> Cannot tell
         </span>
       </div>
       {groups.map((group) => (
@@ -676,6 +697,9 @@ export function VerdictMap({
                           onClick={() => onSelect(p)}
                         >
                           {quantity(typical(p, metric.key), metric.unit)}
+                          {p.n_failed > 0 && p.n_success > 0 && (
+                            <small>{p.n_failed} unfinished</small>
+                          )}
                         </button>
                       </td>
                     );

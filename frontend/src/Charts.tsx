@@ -305,6 +305,7 @@ export function TimelineChart({
     const lanes: string[] = [];
     const ends: Record<string, number[]> = {};
     const data: any[] = [];
+    const marked = new Set(critical);
     for (const row of rows) {
       if (row.start_s == null) continue;
       const a = acts[row.activity_id];
@@ -335,9 +336,12 @@ export function TimelineChart({
             row.start_s,
             setupEnd,
             row.activity_id,
-            "startup",
+            "Fixed delay",
+            0,
+            1,
           ],
-          itemStyle: { color: palette.startup, opacity: 0.75 },
+          // A paler tone of the same kind: the fixed delay belongs to its activity.
+          itemStyle: { color, opacity: 0.4 },
         });
       data.push({
         value: [
@@ -346,13 +350,10 @@ export function TimelineChart({
           finish,
           row.activity_id,
           row.op_id ?? row.tensor_id ?? row.activity_id,
+          marked.has(row.activity_id) ? 1 : 0,
         ],
         itemStyle: {
           color,
-          borderColor: critical.includes(row.activity_id)
-            ? palette.selected
-            : color,
-          borderWidth: critical.includes(row.activity_id) ? 2 : 0,
           opacity:
             selected &&
             !row.activity_id.includes(selected) &&
@@ -364,8 +365,10 @@ export function TimelineChart({
     }
     const opt: EChartsOption = {
       ...base,
+      // Bars appearing from left to right look like a run that is not over.
+      animation: false,
       legend: { show: false },
-      grid: { left: 155, right: 25, top: 15, bottom: 66 },
+      grid: { left: 155, right: 25, top: 15, bottom: 85 },
       tooltip: {
         trigger: "item",
         backgroundColor: palette.tooltip,
@@ -390,23 +393,46 @@ export function TimelineChart({
             const start = api.coord([api.value(1), api.value(0)]),
               end = api.coord([api.value(2), api.value(0)]);
             const height = Math.min(26, api.size([0, 1])[1] * 0.6);
+            const startup = api.value(6) === 1;
+            const clip = {
+              x: params.coordSys.x,
+              y: params.coordSys.y,
+              width: params.coordSys.width,
+              height: params.coordSys.height,
+            };
             const shape = echarts.graphic.clipRectByRect(
               {
                 x: start[0],
                 y: start[1] - height / 2,
-                width: Math.max(3, end[0] - start[0]),
+                // Widening thousands of microsecond delays would hide the work itself.
+                width: Math.max(startup ? 0 : 2, end[0] - start[0]),
                 height,
               },
-              {
-                x: params.coordSys.x,
-                y: params.coordSys.y,
-                width: params.coordSys.width,
-                height: params.coordSys.height,
-              },
+              clip,
             );
-            return shape
-              ? { type: "rect", shape: { ...shape, r: 4 }, style: api.style() }
-              : undefined;
+            if (!shape || shape.width <= 0) return undefined;
+            const bar = {
+              type: "rect" as const,
+              shape: { ...shape, r: shape.width > 8 ? 3 : 0 },
+              style: api.style(),
+            };
+            if (!api.value(5)) return bar;
+            return {
+              type: "group" as const,
+              children: [
+                bar,
+                {
+                  type: "rect" as const,
+                  shape: {
+                    x: shape.x,
+                    y: shape.y + shape.height + 2,
+                    width: shape.width,
+                    height: 3,
+                  },
+                  style: { fill: palette.selected },
+                },
+              ],
+            };
           },
           encode: { x: [1, 2], y: 0 },
           data,
@@ -428,7 +454,7 @@ export function TimelineChart({
   return rows.length ? (
     <Chart
       option={option.opt}
-      height={Math.min(900, Math.max(310, option.lanes.length * 46 + 90))}
+      height={Math.min(900, Math.max(310, option.lanes.length * 46 + 110))}
       onClick={(value) => {
         const row = value as { value: unknown[] };
         if (row?.value) onSelect(String(row.value[3]));

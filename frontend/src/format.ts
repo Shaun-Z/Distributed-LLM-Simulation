@@ -35,6 +35,33 @@ export function percent(value: unknown): string {
     ? "N/A"
     : `${(Number(value) * 100).toFixed(1)}%`;
 }
+const decimal = (value: number, unit: string) => {
+  const prefixes = ["", "k", "M", "G", "T", "P"];
+  let i = 0;
+  while (Math.abs(value) >= 999.5 && i < prefixes.length - 1) {
+    value /= 1000;
+    i++;
+  }
+  return `${Number(value.toPrecision(3)).toLocaleString("en")} ${prefixes[i]}${unit}`;
+};
+const units: Record<string, string> = {
+  byte: "B",
+  "byte/s": "B/s",
+  "bit/s": "bit/s",
+  FLOP: "FLOP",
+};
+/** A value that describes the setup: text, a number, or a [lowest, highest] range. */
+export function fact(value: unknown, unit?: string | null): string {
+  if (Array.isArray(value)) {
+    const [low, high] = value.map((v) => fact(v, unit));
+    return low === high ? low : `${low} to ${high}`;
+  }
+  if (typeof value !== "number") return value == null ? "N/A" : String(value);
+  if (unit === "s") return duration(Number(value.toPrecision(4)));
+  return unit && units[unit]
+    ? decimal(value, units[unit])
+    : number(value) + (unit ? " " + unit : "");
+}
 export function delta(value: unknown, baseline: unknown): string {
   if (
     value === null ||
@@ -44,8 +71,14 @@ export function delta(value: unknown, baseline: unknown): string {
     Number(baseline) === 0
   )
     return "N/A";
-  const p = (Number(value) / Number(baseline) - 1) * 100;
-  return `${p > 0 ? "+" : ""}${p.toFixed(1)}%`;
+  const ratio = Number(value) / Number(baseline);
+  if (ratio >= 10)
+    return `${Number(ratio.toPrecision(3)).toLocaleString("en")}× as much`;
+  const p = (ratio - 1) * 100;
+  // A difference that rounds away is not a direction.
+  return Math.abs(p) < 0.05
+    ? "no change"
+    : `${p > 0 ? "+" : ""}${p.toFixed(1)}%`;
 }
 export const colors = [
   "#32d5c7",

@@ -26,8 +26,9 @@ export type Threshold = { id: string; label: string; limits: Limit[] };
 export type Interval = {
   statistic: string;
   level: number;
-  low: number;
-  high: number;
+  /** Null when the sample is too small to bound this side. */
+  low: number | null;
+  high: number | null;
   method?: string | null;
 };
 export type Summary = { n: number; ci?: Interval[] | null } & {
@@ -161,68 +162,166 @@ export function typical(point: Point, metric: string): number | null {
   return s ? (s.p50 ?? s.mean ?? null) : null;
 }
 
-/** The value a limit is checked against, or why there is none. */
-export function judged(
-  point: Point,
-  metric: string,
-  limit: Limit,
-  statistic: string,
-): { value: number | null; statistic: string; reason?: string } {
-  if (!point.n_success)
-    return { value: null, statistic, reason: "no run finished" };
-  if (!point.stochastic)
-    return { value: typical(point, metric), statistic: "single value" };
-  // For a lower limit the bad tail is the low one.
-  const tail =
-    limit.min != null && statistic === "p95" ? "p05" : (statistic as Statistic);
-  const value = point.metrics[metric]?.[tail as Statistic] ?? null;
-  return {
-    value,
-    statistic: tail,
-    reason:
-      value === null
-        ? `${point.n_success} runs are too few for a ${tail}`
-        : undefined,
-  };
-}
+export type Verdict = {
+  state: "meets" | "misses" | "unknown";
+  reason: string;
+  /** What decides a result other than "meets": labels of metrics, or a lack of data. */
+  because: string[];
+  /** Random points only: runs that met every limit at once, of all that were planned. */
+  share?: { met: number; runs: number; low: number; high: number };
+};
 
-export type Verdict = { state: "meets" | "misses" | "unknown"; reason: string };
+/** P(X <= k) for X binomial(n, p), summed in logarithms so that large n do not underflow. */
+function binomialCdf(k: number, n: number, p: number): number {
+  if (k >= n || p <= 0) return 1;
+  if (k < 0 || p >= 1) return 0;
+  let term = n * Math.log1p(-p),
+    total = Math.exp(term);
+  for (let i = 1; i <= k; i++) {
+    term += Math.log((n - i + 1) / i) + Math.log(p) - Math.log1p(-p);
+    total += Math.exp(term);
+  }
+  return Math.min(1, total);
+}
+/** Exact (Clopper-Pearson) 95% interval for a share of k out of n. */
+export function shareInterval(k: number, n: number): [number, number] {
+  const solve = (below: (p: number) => boolean) => {
+    let low = 0,
+      high = 1;
+    for (let i = 0; i < 60; i++) {
+      const middle = (low + high) / 2;
+      if (below(middle)) low = middle;
+      else high = middle;
+    }
+    return (low + high) / 2;
+  };
+  return [
+    k === 0 ? 0 : solve((p) => 1 - binomialCdf(k - 1, n, p) < 0.025),
+    k === n ? 1 : solve((p) => binomialCdf(k, n, p) > 0.025),
+  ];
+}
+/** The share of runs that has to meet every limit at once. */
+export const required = 0.95;
+export const percentText = (share: number) =>
+  `${Number((100 * share).toFixed(1))}%`;
+
+const holds = (value: number, limit: Limit) =>
+  (limit.max == null || value <= limit.max) &&
+  (limit.min == null || value >= limit.min);
 /**
- * A point meets a threshold only if every limit holds. Runs that did not finish have no
- * value, so they count against what a percentile of the finished runs can show.
+ * A deterministic point is its one run. At a random point each run either meets every limit
+ * at once or fails, also when it did not finish; the point is decided only if the interval
+ * of that share lies on one side of the required share. Percentiles do not decide it: two
+ * of them can hold separately while fewer runs meet both.
  */
 export function judge(
   point: Point,
   threshold: Threshold,
-  study: Pick<Study, "metrics" | "threshold_statistic">,
+  study: Pick<Study, "metrics">,
 ): Verdict {
-  const open: string[] = [];
-  for (const limit of threshold.limits) {
-    const info = study.metrics.find((m) => m.key === limit.metric);
-    const name = info?.label ?? limit.metric;
-    const found = judged(point, limit.metric, limit, study.threshold_statistic);
-    if (found.value === null) {
-      open.push(`${name}: ${found.reason ?? "not recorded"}`);
-      continue;
-    }
-    const bound = limit.max ?? limit.min;
-    if (
-      (limit.max != null && found.value > limit.max) ||
-      (limit.min != null && found.value < limit.min)
-    )
+  const info = (limit: Limit) =>
+    study.metrics.find((m) => m.key === limit.metric);
+  const name = (limit: Limit) => info(limit)?.label ?? limit.metric;
+  if (!point.stochastic) {
+    if (!point.n_success)
+      return {
+        state: "unknown",
+        reason: "no run finished",
+        because: ["unfinished runs"],
+      };
+    const values = threshold.limits.map((limit) => ({
+      limit,
+      value: typical(point, limit.metric),
+    }));
+    const missed = values.filter(
+      (v) => v.value !== null && !holds(v.value, v.limit),
+    );
+    if (missed.length)
       return {
         state: "misses",
-        reason: `${name} ${quantity(found.value, info?.unit)} is ${limit.max != null ? "above" : "below"} ${quantity(bound, info?.unit)}`,
+        reason: missed
+          .map(({ limit, value }) => {
+            const upper = limit.max != null;
+            const unit = info(limit)?.unit;
+            return `${name(limit)} ${quantity(value, unit)} is ${upper ? "above" : "below"} ${quantity(limit.max ?? limit.min, unit)}`;
+          })
+          .join("; "),
+        because: missed.map((v) => name(v.limit)),
       };
+    const absent = values.filter((v) => v.value === null);
+    return absent.length
+      ? {
+          state: "unknown",
+          reason: absent
+            .map((v) => `${name(v.limit)}: not recorded`)
+            .join("; "),
+          because: absent.map((v) => name(v.limit)),
+        }
+      : { state: "meets", reason: "all limits hold", because: [] };
   }
-  const share = /^p\d+$/.test(study.threshold_statistic)
-    ? Number(study.threshold_statistic.slice(1)) / 100
-    : 1;
-  if (point.n_failed && point.n_success / point.n_runs < share)
-    open.push(`${point.n_failed} of ${point.n_runs} runs did not finish`);
-  return open.length
-    ? { state: "unknown", reason: open.join("; ") }
-    : { state: "meets", reason: "all limits hold" };
+
+  const finished = point.runs.filter((r) => r.status === "SUCCESS");
+  const complete =
+    point.n_runs > 0 &&
+    point.runs.length === point.n_runs &&
+    finished.every((r) =>
+      threshold.limits.every((l) => typeof r[l.metric] === "number"),
+    );
+  if (!complete)
+    return {
+      state: "unknown",
+      reason: "the values of the single runs are not recorded",
+      because: ["missing values of single runs"],
+    };
+  const failing = threshold.limits
+    .map((limit) => ({
+      name: name(limit),
+      n: finished.filter((r) => !holds(r[limit.metric] as number, limit))
+        .length,
+    }))
+    .filter((f) => f.n > 0)
+    .sort((a, b) => b.n - a.n);
+  const met = finished.filter((r) =>
+    threshold.limits.every((l) => holds(r[l.metric] as number, l)),
+  ).length;
+  const runs = point.n_runs;
+  const unfinished = runs - finished.length;
+  const [low, high] = shareInterval(met, runs);
+  const limits =
+    threshold.limits.length === 1
+      ? "the limit"
+      : threshold.limits.length === 2
+        ? "both limits"
+        : "all limits";
+  const detail = [
+    ...failing.map((f) => `${f.name} missed in ${f.n}`),
+    unfinished > 0 && `${unfinished} did not finish`,
+  ].filter(Boolean);
+  const state =
+    low >= required ? "meets" : high < required ? "misses" : "unknown";
+  return {
+    state,
+    reason:
+      `${met} of ${runs} runs met ${limits}` +
+      (detail.length ? ` (${detail.join(", ")})` : "") +
+      `. The true share lies between ${percentText(low)} and ${percentText(high)} with 95% confidence` +
+      (state === "unknown"
+        ? `, which leaves open whether it reaches ${percentText(required)}`
+        : `; ${percentText(required)} is required`),
+    because:
+      state === "unknown"
+        ? ["too few runs to be sure"]
+        : state === "misses"
+          ? [
+              // A limit missed now and then is not what keeps the point from passing.
+              ...failing
+                .filter((f) => f.n / runs > 1 - required)
+                .map((f) => f.name),
+              ...(unfinished / runs > 1 - required ? ["unfinished runs"] : []),
+            ]
+          : [],
+    share: { met, runs, low, high },
+  };
 }
 
 export type Overrides = Record<string, number>;
@@ -260,33 +359,69 @@ export function order(values: (number | string)[]): (number | string)[] {
     : unique;
 }
 
-/** How many times better the median is than the baseline at the same conditions. */
-export function againstBaseline(
+/** How many times better the median is than a baseline: at its best point, and at each. */
+export type Comparison = {
+  ratio: number;
+  ratios: number[];
+  baseline: SeriesInfo;
+};
+/**
+ * Compares with each baseline at the same conditions, strongest baseline first: the gain
+ * over a weak one alone would flatter the candidate. If only the baseline depends on a
+ * variable, the point is compared with all of its values among the given points.
+ */
+export function againstBaselines(
   study: Study,
   point: Point,
   metric: string,
-): { ratio: number; baseline: SeriesInfo } | null {
+  among: Point[] = study.points,
+): Comparison[] {
   const own = study.series.find((s) => s.key === point.series);
   const info = study.metrics.find((m) => m.key === metric);
-  if (!info || own?.role === "baseline") return null;
-  for (const baseline of study.series.filter((s) => s.role === "baseline")) {
-    const base = study.points.find(
-      (p) => p.series === baseline.key && fits(p.x, point.x),
-    );
-    const a = typical(point, metric),
-      b = base ? typical(base, metric) : null;
-    if (a && b)
-      return { ratio: info.better === "lower" ? b / a : a / b, baseline };
-  }
-  return null;
+  const value = typical(point, metric);
+  if (!info || !value || own?.role === "baseline") return [];
+  return study.series
+    .filter((s) => s.role === "baseline")
+    .flatMap((baseline) => {
+      const ratios = among
+        .filter(
+          (p) =>
+            p.series === baseline.key &&
+            // One side may leave variables open, not both, or nothing ties them together.
+            fits(p.x, point.x) &&
+            (covers(p.x, point.x) || covers(point.x, p.x)),
+        )
+        .flatMap((p) => {
+          const base = typical(p, metric);
+          return base
+            ? [info.better === "lower" ? base / value : value / base]
+            : [];
+        });
+      return ratios.length
+        ? [{ ratio: Math.min(...ratios), ratios, baseline }]
+        : [];
+    })
+    .sort((a, b) => a.ratio - b.ratio);
 }
+const covers = (x: Coordinate, other: Coordinate) =>
+  Object.keys(other).every((key) => x[key] !== undefined);
+/** Ahead by at least what a ratio is shown with, so counts and ratios agree. */
+export const isAhead = (ratio: number) => Number(ratio.toPrecision(3)) > 1;
 export function ratioText(ratio: number, unit: string): string {
   const words = unit === "s" ? ["faster", "slower"] : ["higher", "lower"];
   const value = ratio >= 1 ? ratio : 1 / ratio;
   return Number(value.toPrecision(3)) === 1
-    ? "same"
+    ? "no different"
     : `${digits(value)}× ${words[ratio >= 1 ? 0 : 1]}`;
 }
+
+/** "1.8× faster", or the range when the baseline has several points to compare with. */
+export const rangeText = (ratios: number[], unit: string) =>
+  [
+    ...new Set(
+      [Math.min(...ratios), Math.max(...ratios)].map((r) => ratioText(r, unit)),
+    ),
+  ].join(" to ");
 
 /** Validated with the palette checker against both card surfaces, in this order. */
 export const seriesColors = {
@@ -328,13 +463,71 @@ export function partColor(
       : "#8b9cad"
     : seriesColors[theme][partOrder[i]];
 }
-/** One color per series key over the whole page, whatever a chart or filter shows. */
+/**
+ * One color per series key over the whole page, whatever a chart or filter shows. With more
+ * series than colors some share one, but never two that appear in the same chart.
+ */
 export function colorSlots(studies: Study[]): Record<string, number> {
-  const slots: Record<string, number> = {};
-  for (const study of studies)
+  const together = new Map<string, Set<string>>();
+  for (const study of studies) {
+    const groups = study.charts?.length
+      ? study.charts.map((c) => c.series ?? study.series.map((s) => s.key))
+      : [study.series.map((s) => s.key)];
     for (const { key } of study.series)
-      slots[key] ??= Object.keys(slots).length;
+      if (!together.has(key)) together.set(key, new Set());
+    for (const group of groups)
+      for (const key of group)
+        for (const other of group)
+          if (other !== key) together.get(key)?.add(other);
+  }
+  const count = seriesColors.dark.length;
+  const slots: Record<string, number> = {};
+  const uses = Array<number>(count).fill(0);
+  const keys = [...together.keys()];
+  // With enough colors the order of the files decides; otherwise the most constrained first.
+  if (keys.length > count)
+    keys.sort((a, b) => together.get(b)!.size - together.get(a)!.size);
+  for (const key of keys) {
+    const near = [...together.get(key)!].map((k) => slots[k]);
+    const clashes = (slot: number) => near.filter((s) => s === slot).length;
+    let best = 0;
+    for (let slot = 1; slot < count; slot++)
+      if (
+        clashes(slot) < clashes(best) ||
+        (clashes(slot) === clashes(best) && uses[slot] < uses[best])
+      )
+        best = slot;
+    slots[key] = best;
+    uses[best]++;
+  }
   return slots;
+}
+
+/** Series whose values agree everywhere both have one, so that one line hides the other. */
+export function hidden(
+  study: Study,
+  points: Point[],
+  metric: string,
+): [string, string][] {
+  const keys = study.series
+    .map((s) => s.key)
+    .filter((k) => points.some((p) => p.series === k));
+  return keys.flatMap((a, i) =>
+    keys.slice(i + 1).flatMap((b): [string, string][] => {
+      const pairs = points
+        .filter((p) => p.series === a)
+        .flatMap((p) =>
+          points
+            .filter((q) => q.series === b && fits(q.x, p.x))
+            .map((q) => [typical(p, metric), typical(q, metric)]),
+        )
+        .filter((v): v is [number, number] => v[0] !== null && v[1] !== null);
+      const same = pairs.every(
+        ([x, y]) => Math.abs(x - y) <= 0.005 * Math.abs(x),
+      );
+      return pairs.length && same ? [[a, b]] : [];
+    }),
+  );
 }
 
 /** Largest relative gap between predictions and the median of the simulated points. */

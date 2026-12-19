@@ -1,0 +1,571 @@
+import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { TriangleAlert } from "lucide-react";
+import { api } from "./api";
+import type { Detail } from "./types";
+import {
+  judge,
+  partColor,
+  quantity,
+  type Metric as StudyMetric,
+  type Point,
+  type Study,
+  type StudyResponse,
+  type Threshold,
+} from "./study";
+import { Card, ErrorBox, JsonView, TermTip, VerdictMark } from "./ui";
+import { bytes, fact, number } from "./format";
+import { loadOf, loadText } from "./runs";
+import { useTheme } from "./theme";
+
+/** Below this many requests a percentile is one of the slowest requests, not a tail. */
+const enough = 20;
+
+type Part = {
+  key: string;
+  label: string;
+  definition?: string | null;
+  seconds: number;
+  color: string;
+};
+/** The colors of the matching parts on the results page, so both read the same. */
+const studyParts = [
+  "memory",
+  "arithmetic",
+  "launch",
+  "loading",
+  "moving",
+  "delay",
+].map((key) => ({ key }));
+const sameAs: Record<string, string> = {
+  computing: "memory",
+  moving: "moving",
+  delay: "delay",
+  idle: "other",
+};
+
+/** This run alone, in the shape the limits are checked in. */
+function ownPoint(
+  study: Study,
+  place: NonNullable<Detail["study"]>,
+  d: Detail,
+) {
+  const shared = study.points[place.point];
+  const run = shared?.runs.find((r) => r.run_id === d.id);
+  if (!shared || !run) return null;
+  const metrics = Object.fromEntries(
+    study.metrics.map((m) => {
+      const value = (run as Record<string, unknown>)[m.key];
+      return [m.key, typeof value === "number" ? { n: 1, p50: value } : null];
+    }),
+  );
+  const ok = run.status === "SUCCESS";
+  const point: Point = {
+    ...shared,
+    n_runs: 1,
+    n_success: ok ? 1 : 0,
+    n_failed: ok ? 0 : 1,
+    stochastic: false,
+    metrics,
+    runs: [run],
+  };
+  return { point, shared };
+}
+
+export function RunOverview({
+  detail: d,
+  onTrace,
+}: {
+  detail: Detail;
+  onTrace: () => void;
+}) {
+  const { theme } = useTheme();
+  const place = d.study;
+  const studyQuery = useQuery({
+    queryKey: ["study", place?.id],
+    queryFn: () =>
+      api<StudyResponse>("/studies/" + encodeURIComponent(place!.id)),
+    enabled: !!place,
+  });
+  const study = studyQuery.data?.study;
+  const own = study && place ? ownPoint(study, place, d) : null;
+  const m = d.summary.metrics ?? {};
+  const ok = d.summary.status === "SUCCESS";
+  const samples = Number(m.latency_samples ?? 0);
+  const slowest = d.requests
+    .map((r) => r.latency_s)
+    .filter((v) => v !== "" && v !== undefined)
+    .map(Number)
+    .sort((a, b) => b - a)[0];
+  const color = (key: string) => partColor(studyParts, sameAs[key], theme);
+  const detailed =
+    own && own.shared.n_runs === 1 && own.shared.breakdown
+      ? study!.breakdown_components.flatMap((c): Part[] => {
+          const seconds = own.shared.breakdown![c.key];
+          return typeof seconds === "number"
+            ? [
+                {
+                  ...c,
+                  seconds,
+                  color: partColor(study!.breakdown_components, c.key, theme),
+                },
+              ]
+            : [];
+        })
+      : null;
+  const split = d.time_split;
+  const parts: Part[] | null = detailed?.length
+    ? detailed
+    : (split?.parts.map((p) => ({ ...p, color: color(p.key) })) ?? null);
+  const perToken = !!detailed?.length || split?.scope === "token";
+  return (
+    <>
+      {!ok && <FailureCard d={d} onTrace={onTrace} />}
+      <Card
+        title={d.tokens ? "How fast are the tokens?" : "How long did it take?"}
+        subtitle={`Load: ${loadText(loadOf(d))}.`}
+        className="answer-card"
+      >
+        <div className="figures">
+          {d.tokens ? (
+            <>
+              <TokenFigure d={d} metric="ttft_s" />
+              <TokenFigure d={d} metric="tpot_s" />
+              {d.tokens.requests > 1 && (
+                <Figure
+                  label="All requests together"
+                  value={
+                    d.tokens.output_tokens_per_s == null
+                      ? "N/A"
+                      : `${number(d.tokens.output_tokens_per_s)} tokens/s`
+                  }
+                  foot="Output tokens over the makespan"
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <Figure
+                label={<TermTip term="makespan" />}
+                value={quantity(d.summary.makespan_s, "s")}
+              />
+              <Figure
+                label="Request latency"
+                value={quantity(m.p50_latency_s, "s")}
+                foot={
+                  samples > 1
+                    ? `Median of ${samples} requests; slowest ${quantity(slowest, "s")}`
+                    : samples === 1
+                      ? "The only request"
+                      : "No request finished"
+                }
+              />
+            </>
+          )}
+        </div>
+        {place && <ErrorBox error={studyQuery.error} />}
+        {own ? (
+          <Limits
+            study={study!}
+            point={own.point}
+            thresholds={study!.thresholds}
+            runs={own.shared.n_runs}
+            random={own.shared.stochastic}
+          />
+        ) : (
+          d.tokens &&
+          !studyQuery.isLoading && (
+            <p className="hint">
+              No limits to check: this run is not part of a study that defines
+              what counts as usable.
+            </p>
+          )
+        )}
+      </Card>
+      {parts && (
+        <Card
+          title={
+            perToken
+              ? "Where does the time of one token go?"
+              : "Where did the time go?"
+          }
+          subtitle={
+            perToken
+              ? "Average over the tokens after the first. Each moment is counted once, under the first part that applies."
+              : "From the first arrival to the end of the run. Each moment is counted once, under the first part that applies."
+          }
+        >
+          <SplitBar parts={parts} unit={perToken ? "per token" : "in total"} />
+        </Card>
+      )}
+      <div className="builder-grid">
+        <Card title="What was simulated">
+          {d.setup ? (
+            <dl className="facts">
+              {d.setup.map((f) => (
+                <div key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd>{fact(f.value, f.unit)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="hint">
+              The stored configuration is missing or cannot be read.
+            </p>
+          )}
+        </Card>
+        <Card
+          title="What this result assumes"
+          subtitle="It holds within this model and for these assumed speeds."
+        >
+          <ul className="assumptions">
+            {d.manifest.synthetic_hardware && (
+              <li>
+                The hardware is synthetic: its speeds and delays are assumed,
+                not measured.
+              </li>
+            )}
+            {(d.summary.assumptions ?? []).map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+      {d.llm_metrics && (
+        <Card
+          title="Decoder performance"
+          subtitle="One row per request. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out."
+        >
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>
+                    <TermTip term="ttft" />
+                  </th>
+                  <th>
+                    <TermTip term="tpot" />
+                  </th>
+                  <th>Tokens</th>
+                  <th>Gaps between tokens</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.llm_metrics.requests.map((r) => (
+                  <tr key={r.request_id}>
+                    <td>{r.request_id}</td>
+                    <td>{quantity(r.ttft_s, "s")}</td>
+                    <td>{quantity(r.tpot_s, "s")}</td>
+                    <td>{r.delivered_tokens}</td>
+                    <td>{gaps(r.itl_s)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      <Card>
+        <details className="first">
+          <summary>More measurements</summary>
+          <dl className="facts">
+            {[
+              ["Makespan", quantity(d.summary.makespan_s, "s")],
+              ["Requests finished", number(m.completed_requests)],
+              ["Requests unfinished", number(m.unfinished_requests)],
+              ["Requests per second", number(m.throughput_requests_per_s)],
+              ["Request latency, median", quantity(m.p50_latency_s, "s")],
+              ...(samples >= enough
+                ? [["Request latency, p95", quantity(m.p95_latency_s, "s")]]
+                : [
+                    [
+                      "Request latency, p95",
+                      `Not shown: ${samples} finished, at least ${enough} needed`,
+                    ],
+                  ]),
+              ["Data transferred", bytes(m.bytes_transferred)],
+              [
+                "Computing and transferring at once",
+                quantity(m.compute_transfer_overlap_s, "s"),
+              ],
+              ...Object.entries(m.peak_memory_bytes ?? {}).map(([k, v]) => [
+                `Peak memory in ${k}`,
+                bytes(v),
+              ]),
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+        {d.critical_path && (
+          <details>
+            <summary>Critical path: one possible explanation</summary>
+            <p className="hint">
+              <TermTip term="criticalPath">The critical path</TermTip> is one
+              possible explanation of this schedule. When several steps tie,
+              another chain of another length would fit the same run, so use the
+              time split above to see where the time went.{" "}
+              {d.critical_path.limitations}
+            </p>
+            <details>
+              <summary>
+                Raw data, {d.critical_path.activity_ids.length} steps
+              </summary>
+              <JsonView value={d.critical_path} />
+            </details>
+          </details>
+        )}
+        {d.bounds != null && (
+          <details>
+            <summary>Lower bounds and gaps, raw data</summary>
+            <JsonView value={d.bounds} />
+          </details>
+        )}
+      </Card>
+    </>
+  );
+}
+
+/** What each stop reason of the engine means. */
+const failures: Record<string, string> = {
+  INITIAL_CAPACITY_BLOCKED:
+    "The data that has to be in memory before the start does not fit, so nothing ran.",
+  CAPACITY_BLOCKED:
+    "The run got stuck: a step needed more free memory than would ever become available.",
+  PERMANENT_ZERO_CAPACITY:
+    "The run got stuck: work was left on a link or device whose capacity stayed at zero.",
+  NO_PROGRESS:
+    "The run got stuck: steps were left waiting and nothing could start any more.",
+  MAX_SIM_TIME:
+    "The run was cut off at its limit of simulated time. It might have finished later.",
+  MAX_EVENTS:
+    "The run was cut off at its limit of simulation events. It might have finished later.",
+  MAX_SAME_TIME_TRANSITIONS:
+    "The run was cut off because too many steps followed each other without time passing.",
+};
+type Shortage = { free_bytes?: number; required_bytes?: number };
+/** Memory that was too small, from the snapshot; steps waiting for the same pool count once. */
+function shortages(failure: unknown): [string, Shortage][] {
+  const snapshot = (failure ?? {}) as {
+    initial_allocations?: Record<string, Shortage>;
+    waiting?: Record<string, { pools?: Record<string, Shortage> }>;
+  };
+  const found = new Map<string, Shortage>();
+  for (const pools of [
+    snapshot.initial_allocations,
+    ...Object.values(snapshot.waiting ?? {}).map((w) => w.pools),
+  ])
+    for (const [pool, need] of Object.entries(pools ?? {}))
+      if (!found.has(pool)) found.set(pool, need);
+  return [...found];
+}
+
+function FailureCard({ d, onTrace }: { d: Detail; onTrace: () => void }) {
+  const reason = d.summary.failure_reason;
+  const raw = d.failure ?? d.invalid;
+  return (
+    <Card title="This run did not finish" className="failure-card">
+      <p className="failure-reason">
+        {(reason && failures[reason]) ??
+          (d.invalid
+            ? "The input was rejected before the simulation started."
+            : "No reason was recorded.")}
+      </p>
+      {reason?.includes("CAPACITY_BLOCKED") &&
+        shortages(d.failure)
+          .slice(0, 3)
+          .map(([pool, need]) => (
+            <p className="hint" key={pool}>
+              Memory <code>{pool}</code>: {bytes(need.required_bytes)} needed,{" "}
+              {bytes(need.free_bytes)} free.
+            </p>
+          ))}
+      <p className="hint">
+        Any time below covers only what was completed before it stopped.
+        {reason && (
+          <>
+            {" "}
+            Code: <code>{reason}</code>.
+          </>
+        )}
+      </p>
+      {raw != null && (
+        <details>
+          <summary>State when it stopped, raw data</summary>
+          <JsonView value={raw} />
+        </details>
+      )}
+      <p className="hint">
+        <button onClick={onTrace}>Inspect trace and waiting reasons →</button>
+      </p>
+    </Card>
+  );
+}
+
+function gaps(values: number[]) {
+  if (!values.length) return "N/A";
+  const [low, high] = [Math.min(...values), Math.max(...values)].map((v) =>
+    quantity(v, "s"),
+  );
+  return low === high ? low : `${low} to ${high}`;
+}
+
+function Figure({
+  label,
+  value,
+  foot,
+}: {
+  label: ReactNode;
+  value: string;
+  foot?: string;
+}) {
+  return (
+    <div className="figure-number">
+      <span>{label}</span>
+      <strong>{value}</strong>
+      {foot && <small>{foot}</small>}
+    </div>
+  );
+}
+
+function TokenFigure({
+  d,
+  metric,
+}: {
+  d: Detail;
+  metric: "ttft_s" | "tpot_s";
+}) {
+  const { n, p50, max } = d.tokens![metric];
+  const foot = [
+    metric === "ttft_s"
+      ? "From the arrival of the request"
+      : p50
+        ? `After the first token, ${number(1 / p50)} tokens/s${(d.tokens!.batch_size ?? 1) > 1 ? ` for each of ${d.tokens!.batch_size} batched sequences` : ""}`
+        : "Needs at least two tokens",
+    n > 1 && `median of ${n} requests, slowest ${quantity(max, "s")}`,
+  ];
+  return (
+    <Figure
+      label={
+        <TermTip term={metric === "ttft_s" ? "ttft" : "tpot"}>
+          {metric === "ttft_s"
+            ? "Time to first token (TTFT)"
+            : "Time per output token (TPOT)"}
+        </TermTip>
+      }
+      value={quantity(p50, "s")}
+      foot={foot.filter(Boolean).join("; ")}
+    />
+  );
+}
+
+function Limits({
+  study,
+  point,
+  thresholds,
+  runs,
+  random,
+}: {
+  study: Study;
+  point: Point;
+  thresholds: Threshold[];
+  runs: number;
+  random: boolean;
+}) {
+  if (!thresholds.length) return null;
+  const metric = (key: string): StudyMetric | undefined =>
+    study.metrics.find((m) => m.key === key);
+  return (
+    <div className="run-limits">
+      {thresholds.map((t) => {
+        const verdict = judge(point, t, study);
+        return (
+          <div key={t.id}>
+            <VerdictMark verdict={verdict} />
+            <span>
+              <strong>{t.label}</strong>:{" "}
+              {t.limits
+                .map((l) => {
+                  const info = metric(l.metric);
+                  return `${info?.label ?? l.metric} ${l.max != null ? "at most" : "at least"} ${quantity(l.max ?? l.min, info?.unit)}`;
+                })
+                .join(" and ")}
+              {verdict.state !== "meets" && (
+                <small>
+                  {point.n_success ? verdict.reason : "this run did not finish"}
+                </small>
+              )}
+            </span>
+          </div>
+        );
+      })}
+      {random && (
+        <p className="limits-note">
+          <TriangleAlert size={15} />
+          <span>
+            This is one of {runs} random runs at this point. Whether the limits
+            hold in general is judged over all of them, under{" "}
+            <Link to={"/#" + (study.question_ids?.[0] ?? "")}>Results</Link>.
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SplitBar({ parts, unit }: { parts: Part[]; unit: string }) {
+  const total = parts.reduce((sum, p) => sum + p.seconds, 0);
+  if (!total) return <p className="hint">No time passed in this run.</p>;
+  const share = (p: Part) => {
+    const value = (100 * p.seconds) / total;
+    return p.seconds === 0
+      ? "0%"
+      : value < 0.1
+        ? "under 0.1%"
+        : `${number(Number(value.toPrecision(3)))}%`;
+  };
+  return (
+    <div className="split">
+      <div
+        className="split-bar"
+        role="img"
+        aria-label={parts.map((p) => `${p.label} ${share(p)}`).join(", ")}
+      >
+        {parts
+          .filter((p) => p.seconds > 0)
+          .map((p) => (
+            <i
+              key={p.key}
+              title={`${p.label}: ${quantity(p.seconds, "s")}, ${share(p)}`}
+              style={{ flexGrow: p.seconds / total, background: p.color }}
+            />
+          ))}
+      </div>
+      <dl>
+        {parts.map((p) => (
+          <div key={p.key}>
+            <dt>
+              <i className="swatch" style={{ background: p.color }} />
+              {p.label}
+              {p.definition && <small>{p.definition}</small>}
+            </dt>
+            <dd>
+              {quantity(p.seconds, "s")}
+              <small>{share(p)}</small>
+            </dd>
+          </div>
+        ))}
+        <div className="total">
+          <dt>Total {unit}</dt>
+          <dd>{quantity(total, "s")}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}

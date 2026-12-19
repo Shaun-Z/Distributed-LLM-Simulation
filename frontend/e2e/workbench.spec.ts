@@ -15,9 +15,7 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/runs");
   await expect(
-    page.getByRole("heading", {
-      name: "A clearer view of distributed compute.",
-    }),
+    page.getByRole("heading", { name: "Simulation runs" }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "New experiment", exact: true })
@@ -120,6 +118,11 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
   await expect(
     page.getByText("Baseline", { exact: true }).first(),
   ).toBeVisible();
+  await expect(page.getByText("These are results of a model")).toBeVisible();
+  await expect(page.getByText("No change").first()).toBeVisible();
+  await expect(
+    page.getByText("Nothing. All listed settings are the same."),
+  ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("compare-desktop.png"),
     fullPage: true,
@@ -127,9 +130,7 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
   await page.goto("/runs");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("heading", {
-      name: "A clearer view of distributed compute.",
-    }),
+    page.getByRole("heading", { name: "Simulation runs" }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -165,7 +166,19 @@ test("run transformer and inspect a real capacity failure", async ({
   await expect(
     page.getByRole("heading", { name: "Decoder performance", exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("Time to first token (TTFT)")).toBeVisible();
+  await expect(page.getByText(/^No limits to check/)).toBeVisible();
   await page.goto("/new?template=pipeline");
+  await expect(page.getByText("Validated", { exact: true })).toBeVisible();
+  // The form describes nothing until it is built, so the old check must not vouch for it.
+  await page
+    .getByRole("combobox", { name: /^Scenario/ })
+    .selectOption("fork_join");
+  await expect(page.getByText("Validated", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^Scenario changes not built/)).toBeVisible();
+  await page
+    .getByRole("combobox", { name: /^Scenario/ })
+    .selectOption("pipeline");
   await expect(page.getByText("Validated", { exact: true })).toBeVisible();
   await page.getByLabel("Experiment name").fill(labels.oom);
   await page.getByLabel("Capacity ram_capacity", { exact: true }).fill("0");
@@ -180,7 +193,7 @@ test("run transformer and inspect a real capacity failure", async ({
   await expect(failed).toContainText("NO_PROGRESS");
   await failed.getByRole("link", { name: "Explore" }).click();
   await expect(
-    page.getByRole("heading", { name: "Execution diagnostics", exact: true }),
+    page.getByRole("heading", { name: "This run did not finish" }),
   ).toBeVisible();
   await expect(
     page.getByText("INITIAL_CAPACITY_BLOCKED", { exact: true }),

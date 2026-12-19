@@ -34,13 +34,16 @@ The first page answers the research questions from many runs at once. It reads t
 
 How to read the page:
 
-- A dot is the median. A solid bar reaches the 95th percentile (p95), which is what a limit is checked against; a shaded box is its confidence interval. A hollow dot has too few runs for a p95, and its dashed bar spans the fastest and slowest run. A point without randomness is one run and has no bar.
-- A point meets a limit only if every part of it holds. If p95 is unavailable, or more than 5% of the runs did not finish, the result is "Not shown", never "Meets".
+- A dot is the median. A solid bar reaches the 95th percentile (p95); a shaded box is its confidence interval, which runs to the edge of the plot when it has no upper end. A hollow dot has too few runs for a p95, and its dashed bar spans the fastest and slowest run. A point without randomness is one run and has no bar. The bars describe the spread; they do not decide whether a limit is met.
+- A random point is judged by the share of its runs that meet every part of the limit at once, for example "97 of 100 runs met both limits". A run that did not finish counts as a miss. The exact binomial 95% interval of that share decides: **Meets** if its lower end is at least 95%, **Misses** if its upper end is below 95%, otherwise **Cannot tell**. 100 of 100 runs meet a limit (lower end 96.4%); 99 of 100 cannot tell (94.6%).
+- The share is recomputed from the listed runs when a limit is edited. If the value of any finished run is missing, the result is "Cannot tell"; p95 is never used instead. A point without randomness compares its single value and shows no share.
+- The overview names the metric that limits a series, and compares it with every baseline of the study, strongest first.
+- Percentiles may rank runs that did not finish as the slowest. The number of such runs is shown at the point.
 - A series that does not depend on the horizontal variable is a flat line. Dotted lines are predictions.
 - The limits can be edited on the page. Charts and tables follow; the written answers keep referring to the original limits, and the page says so.
 - Studies marked `example` or `pilot` carry a banner; example charts also have a watermark.
 
-To develop without research data, generate the example study. It simulates a toy model and is never loaded by default:
+To develop without research data, generate the example study. It simulates a toy model, takes a few minutes, and is never loaded by default:
 
 ```sh
 uv run python frontend/example-study/generate.py --output /tmp/heterosim-example
@@ -54,14 +57,19 @@ Use the **Light theme / Dark theme** button in the header. Dark is the default; 
 
 DAGs use brighter, thicker edges and matching arrowheads, opaque high-contrast edge labels, distinct tensor/memory/transfer nodes, and a visible selection outline. Node labels wrap to two lines, and initial fitting avoids shrinking large graphs below a readable scale. Use **Readable view** to focus on the start of a large graph, **Fit all** for an overview, or pan and navigate with the minimap and zoom controls.
 
+## Terms and run list
+
+Underlined terms explain themselves on hover or keyboard focus; the texts are in `frontend/src/terms.ts`. **Runs** groups the runs of one study or sweep, collapsed, and shows time to first token and time per output token for each run.
+
 ## Workflow
 
-1. **New experiment**: choose a workload and compatible hardware profile. Scenario fields regenerate specs only when you click **Build scenario**. Rebuilding asks before replacing manual edits. The default templates use the same known-compatible device IDs as the CLI demos.
+1. **New experiment**: choose a workload and compatible hardware profile. Scenario fields regenerate specs only when you click **Build scenario**. Rebuilding asks before replacing manual edits. Until then a badge says that a run would still use the previous ones. The default templates use the same known-compatible device IDs as the CLI demos.
 2. **Configure**: change resource capacities, channel bandwidth/setup/latency, scheduler, transfer model, seed, and run limits. Exact byte counts and supported unit strings are parsed by Python. The placement table supports operator filters, bulk device assignments, and explicit kernel selection.
 3. **Advanced sources**: edit any of the four source documents as YAML or JSON. Import/export an experiment bundle, or load a file into the selected document. The bundle stores source text, retaining integers beyond JavaScript's exact range. Validate advanced edits before trusting the form or graph preview.
 4. **Run**: a validated snapshot is submitted to one isolated worker. Additional jobs queue. The task list shows live job states; it does not claim to stream simulator progress. Completed artifacts unlock result charts.
-5. **Explore**: inspect physical topology, logical/execution DAGs, startup/body timelines, resource curves, trace events, scoped bounds, model assumptions, and LLM metrics. Graphs show up to 400 matching nodes; filter large graphs. Timeline filtering and zoom are independent of the replay cursor. Playback replays recorded simulation time.
-6. **Compare**: select two to four runs. Choose a baseline for percentage differences and a physical pool for memory overlays. Hardware/config hashes, model levels and seeds remain visible. A pool with the same name in two different profiles is not necessarily equivalent hardware.
+5. **Read the result**: a run opens with time to first token, time per output token, the limits of its study if it belongs to one, and where the time went. The time breakdown is the main explanation; each instant counts once, as computing, moving data, waiting for a fixed delay, or idle. The critical path is one possible explanation of the schedule, collapsed by default and an optional underline in the timeline. A run that did not finish opens with one sentence saying why; the raw state is collapsed below it.
+6. **Explore**: inspect physical topology, logical/execution DAGs, startup/body timelines, resource curves, trace events, scoped bounds, model assumptions, and LLM metrics. Graphs show up to 400 matching nodes; filter large graphs. Timeline filtering and zoom are independent of the replay cursor. Playback replays recorded simulation time.
+7. **Compare**: select two to four runs and a baseline. Every result says whether it is better or worse and by how much. What was set up differently is listed in words; exact input hashes are collapsed. Runs with different loads are marked as not directly comparable. A pool with the same name in two different profiles is not necessarily equivalent hardware.
 
 Transformer template fields include TP stage/rank devices, pool mappings, model dimensions, prefill/decode sizes, microbatches, and an optional offload pool. For two-host TP use the `two_hosts` profile with stages `[["gpu0", "gpu1"]]` and pools `[["hbm0", "hbm1"]]`. For two-stage PP use `[["gpu0"], ["gpu1"]]` and `[["hbm0"], ["hbm1"]]`. The core validates divisibility, kernel support and routes.
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Search,
   ArrowRight,
+  ChevronRight,
   GitCompareArrows,
   Clock3,
   X,
@@ -16,17 +17,53 @@ import {
 import { api } from "./api";
 import type { Catalog, Job, Run } from "./types";
 import {
-  Badge,
   Card,
   Empty,
   ErrorBox,
   Loading,
-  Metric,
   OpenRun,
   PageTitle,
   Status,
+  TermTip,
 } from "./ui";
-import { bytes, duration } from "./format";
+import { quantity } from "./study";
+import { loadOf, loadText, placeText } from "./runs";
+
+type Group = { key: string; title: string; study: boolean; runs: Run[] };
+/** Runs of one study belong together; runs started here stay in view on their own. */
+export function groupRuns(runs: Run[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const run of runs) {
+    const parts = run.directory.split("/");
+    const key = run.study
+      ? "studies/" + run.study.id
+      : parts.length === 1
+        ? ""
+        : parts.slice(0, parts[0] === "studies" ? 2 : 1).join("/");
+    const group = groups.get(key) ?? {
+      key,
+      title: run.study?.title ?? (key || "Single experiments"),
+      study: !!run.study,
+      runs: [],
+    };
+    if (run.study)
+      Object.assign(group, { title: run.study.title, study: true });
+    group.runs.push(run);
+    groups.set(key, group);
+  }
+  for (const group of groups.values())
+    if (group.study)
+      group.runs.sort((a, b) =>
+        a.directory.localeCompare(b.directory, "en", { numeric: true }),
+      );
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(!!a.key) - Number(!!b.key) ||
+      a.key.localeCompare(b.key, "en", { numeric: true }),
+  );
+}
+const plural = (n: number, word: string) =>
+  `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
 
 export function Experiments() {
   const client = useQueryClient(),
@@ -35,15 +72,25 @@ export function Experiments() {
     [status, setStatus] = useState("all"),
     [selected, setSelected] = useState<string[]>([]),
     [error, setError] = useState<unknown>(null);
-  const runs = useQuery({
-    queryKey: ["runs"],
-    queryFn: () => api<Run[]>("/runs"),
-    refetchInterval: 3000,
-  });
   const jobs = useQuery({
     queryKey: ["jobs"],
     queryFn: () => api<Job[]>("/jobs"),
     refetchInterval: 1000,
+  });
+  // Runs can also be made outside this page, but reading them all is slow: look often only
+  // while a job is running or has just finished without its run being listed.
+  const awaited = (listed: Run[] = []) =>
+    (jobs.data ?? []).some(
+      (j) =>
+        ["queued", "running"].includes(j.state) ||
+        (j.state === "finished" &&
+          Date.now() - Date.parse(j.finished_at ?? "") < 60_000 &&
+          !listed.some((r) => r.directory === j.run_directory)),
+    );
+  const runs = useQuery({
+    queryKey: ["runs"],
+    queryFn: () => api<Run[]>("/runs"),
+    refetchInterval: (query) => (awaited(query.state.data) ? 2000 : 15_000),
   });
   const catalog = useQuery({
     queryKey: ["catalog"],
@@ -52,15 +99,24 @@ export function Experiments() {
   const active = (jobs.data ?? []).filter((j) =>
     ["queued", "running"].includes(j.state),
   );
-  const visible = (runs.data ?? []).filter(
-    (r) =>
-      (status === "all" || r.status === status) &&
-      `${r.label} ${r.workload} ${r.id}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+  const filtered = search !== "" || status !== "all";
+  const groups = useMemo(
+    () =>
+      groupRuns(
+        (runs.data ?? []).filter(
+          (r) =>
+            (status === "all" || r.status === status) &&
+            `${r.label} ${r.workload} ${r.id} ${r.study ? `${r.study.title} ${r.study.series} ${placeText(r.study)}` : ""}`
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+        ),
+      ),
+    [runs.data, status, search],
   );
-  const latest = (runs.data ?? [])[0];
-  const poolCount = Object.keys(latest?.metrics.peak_memory_bytes ?? {}).length;
+  const assumed = (runs.data ?? []).filter((r) => r.synthetic_hardware).length;
+  function select(id: string, on: boolean) {
+    setSelected(on ? [...selected, id] : selected.filter((s) => s !== id));
+  }
   async function cancel(id: string) {
     try {
       await api("/jobs/" + id + "/cancel", {});
@@ -72,38 +128,15 @@ export function Experiments() {
   return (
     <>
       <PageTitle
-        eyebrow="Experiment workspace"
-        title="A clearer view of distributed compute."
-        description="Configure your system. Follow every dependency. Understand the trade-offs."
+        eyebrow="Runs"
+        title="Simulation runs"
+        description="Every stored run with its outcome. Answers to the research questions, drawn from many runs, are under Results."
         actions={
           <Link className="button primary" to="/new">
             <Plus size={16} /> New experiment
           </Link>
         }
       />
-      <div className="metrics four">
-        <Metric
-          label="EXPERIMENTS"
-          value={runs.data?.length ?? "—"}
-          foot="Persistent, reproducible artifacts"
-        />
-        <Metric
-          label="ACTIVE JOBS"
-          value={active.length.toString().padStart(2, "0")}
-          foot="One isolated worker · queued execution"
-          tone="teal"
-        />
-        <Metric
-          label="LATEST MAKESPAN"
-          value={duration(latest?.makespan_s)}
-          foot={latest?.workload ?? "Run an experiment to get started"}
-        />
-        <Metric
-          label="MEMORY POOLS · LATEST RUN"
-          value={latest ? poolCount : "—"}
-          foot="Physical budgets, counted once"
-        />
-      </div>
       <ErrorBox error={error ?? runs.error ?? jobs.error} />
       {active.length > 0 && (
         <Card
@@ -136,8 +169,8 @@ export function Experiments() {
         </Card>
       )}
       <Card
-        title="Experiments"
-        subtitle="Inspect execution, compare outcomes, and build on previous runs."
+        title="All runs"
+        subtitle="Select two to four runs to compare them. Times are only comparable between runs with the same load."
         actions={
           <button
             className="icon-button"
@@ -156,7 +189,7 @@ export function Experiments() {
             <Search size={16} />
             <input
               aria-label="Search experiments"
-              placeholder="Search experiments or workloads…"
+              placeholder="Search by name, study or setting…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -185,92 +218,40 @@ export function Experiments() {
             {selected.length ? `(${selected.length}/4)` : ""}
           </button>
         </div>
+        {assumed > 0 && (
+          <p className="hint">
+            {assumed === runs.data?.length
+              ? "All runs use"
+              : `${plural(assumed, "run")} of ${runs.data?.length} use`}{" "}
+            <TermTip term="synthetic">synthetic hardware</TermTip>: assumed
+            speeds, not measured devices.
+          </p>
+        )}
         {runs.isPending ? (
           <Loading />
-        ) : visible.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th aria-label="Select" />
-                  <th>EXPERIMENT / WORKLOAD</th>
-                  <th>OUTCOME</th>
-                  <th>MODEL / POLICY</th>
-                  <th>MAKESPAN</th>
-                  <th>MEMORY PEAKS</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={"Compare " + r.label}
-                        checked={selected.includes(r.id)}
-                        disabled={
-                          !selected.includes(r.id) && selected.length === 4
-                        }
-                        onChange={(e) =>
-                          setSelected(
-                            e.target.checked
-                              ? [...selected, r.id]
-                              : selected.filter((id) => id !== r.id),
-                          )
-                        }
-                      />
-                    </td>
-                    <td>
-                      <Link className="run-name" to={"/runs/" + r.id}>
-                        {r.label}
-                      </Link>
-                      <small>{r.workload}</small>
-                    </td>
-                    <td>
-                      <Status value={r.status} />
-                    </td>
-                    <td>
-                      <Badge>{r.model_level ?? "—"}</Badge>{" "}
-                      <span className="muted">{r.scheduler ?? "N/A"}</span>
-                    </td>
-                    <td className="mono">{duration(r.makespan_s)}</td>
-                    <td>
-                      {Object.entries(r.metrics.peak_memory_bytes ?? {}).map(
-                        ([pool, n]) => (
-                          <small key={pool}>
-                            {pool} <span className="mono">{bytes(n)}</span>
-                          </small>
-                        ),
-                      )}
-                    </td>
-                    <td>
-                      <OpenRun id={r.id} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        ) : groups.length ? (
+          groups.map((g) => (
+            <RunGroup
+              key={g.key}
+              group={g}
+              mixed={assumed > 0 && assumed < runs.data!.length}
+              expanded={filtered || groups.length === 1 || !g.key}
+              selected={selected}
+              onSelect={select}
+            />
+          ))
         ) : (
-          <Empty
-            title={
-              search
-                ? "No matching experiments"
-                : "Your next experiment starts here"
-            }
-          >
-            Choose a template below or create an experiment. Results will appear
-            here after execution.
+          <Empty title={filtered ? "No matching runs" : "No runs yet"}>
+            {filtered
+              ? "Change the search or the outcome filter."
+              : "Choose a scenario below. The run appears here when it has finished."}
           </Empty>
         )}
       </Card>
       <div className="section-heading">
         <div>
-          <div className="eyebrow">Start with a question</div>
-          <h2>From simple pipelines to parallel decoders.</h2>
+          <h2>Start from a built-in scenario</h2>
         </div>
-        <Badge>5 built-in scenarios</Badge>
       </div>
       <div className="template-grid">
         {catalog.data?.templates.map((t, i) => (
@@ -338,5 +319,172 @@ export function Experiments() {
         </Card>
       )}
     </>
+  );
+}
+
+const pageSize = 100;
+function RunGroup({
+  group,
+  mixed,
+  expanded,
+  selected,
+  onSelect,
+}: {
+  group: Group;
+  mixed: boolean;
+  expanded: boolean;
+  selected: string[];
+  onSelect: (id: string, on: boolean) => void;
+}) {
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const [limit, setLimit] = useState(pageSize);
+  const open = toggled ?? expanded;
+  const loads = new Set(group.runs.map((r) => loadText(loadOf(r))));
+  const unfinished = group.runs.filter((r) => r.status !== "SUCCESS").length;
+  const tokens = group.runs.some((r) => r.tokens);
+  return (
+    <div className="run-group">
+      <button
+        className="run-group-head"
+        aria-expanded={open}
+        onClick={() => setToggled(!open)}
+      >
+        <ChevronRight size={16} className={open ? "open" : ""} />
+        <strong>{group.title}</strong>
+        <span>
+          {plural(group.runs.length, "run")}
+          {unfinished > 0 && `, ${unfinished} did not finish`}
+        </span>
+      </button>
+      {open && (
+        <>
+          {(group.study || loads.size > 1) && (
+            <p className="hint">
+              {group.study && (
+                <>
+                  <Link to="/">See what this study found</Link>.{" "}
+                </>
+              )}
+              {loads.size > 1 &&
+                "These runs carry different loads, so do not compare their times directly."}
+            </p>
+          )}
+          <div className="table-wrap">
+            <table className="runs-table">
+              <thead>
+                <tr>
+                  <th aria-label="Select" />
+                  <th>Run</th>
+                  <th>Outcome</th>
+                  <th>Load</th>
+                  {tokens && (
+                    <>
+                      <th>
+                        <TermTip term="ttft" />
+                      </th>
+                      <th>
+                        <TermTip term="tpot" />
+                      </th>
+                    </>
+                  )}
+                  <th>
+                    <TermTip term="makespan" />
+                  </th>
+                  <th aria-label="Open" />
+                </tr>
+              </thead>
+              <tbody>
+                {group.runs.slice(0, limit).map((r) => (
+                  <RunRow
+                    key={r.id}
+                    run={r}
+                    mixed={mixed}
+                    tokens={tokens}
+                    checked={selected.includes(r.id)}
+                    full={selected.length === 4}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {group.runs.length > limit && (
+            <p className="hint">
+              Showing {limit} of {group.runs.length}.{" "}
+              <button onClick={() => setLimit(group.runs.length)}>
+                Show all
+              </button>
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function RunRow({
+  run: r,
+  mixed,
+  tokens,
+  checked,
+  full,
+  onSelect,
+}: {
+  run: Run;
+  mixed: boolean;
+  tokens: boolean;
+  checked: boolean;
+  full: boolean;
+  onSelect: (id: string, on: boolean) => void;
+}) {
+  const named = r.study && r.label === r.directory;
+  const time = (key: "ttft_s" | "tpot_s") => {
+    const found = r.tokens?.[key];
+    return (
+      <td className="mono">
+        {r.tokens ? quantity(found?.p50, "s") : "—"}
+        {(found?.n ?? 0) > 1 && (
+          <small>
+            median of {found!.n}, slowest {quantity(found!.max, "s")}
+          </small>
+        )}
+      </td>
+    );
+  };
+  return (
+    <tr>
+      <td>
+        <input
+          type="checkbox"
+          aria-label={"Compare " + r.label}
+          checked={checked}
+          disabled={!checked && full}
+          onChange={(e) => onSelect(r.id, e.target.checked)}
+        />
+      </td>
+      <td>
+        <Link className="run-name" to={"/runs/" + r.id}>
+          {named ? r.study!.series : r.label}
+        </Link>
+        <small>
+          {named ? placeText(r.study!) : r.workload.replaceAll("_", " ")}
+          {mixed && r.synthetic_hardware && " · synthetic hardware"}
+        </small>
+      </td>
+      <td>
+        <Status value={r.status} />
+      </td>
+      <td>{loadText(loadOf(r))}</td>
+      {tokens && (
+        <>
+          {time("ttft_s")}
+          {time("tpot_s")}
+        </>
+      )}
+      <td className="mono">{quantity(r.makespan_s, "s")}</td>
+      <td>
+        <OpenRun id={r.id} />
+      </td>
+    </tr>
   );
 }

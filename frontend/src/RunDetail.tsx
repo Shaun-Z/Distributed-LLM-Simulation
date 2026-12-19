@@ -26,14 +26,18 @@ import {
   ErrorBox,
   JsonView,
   Loading,
-  Metric,
   PageTitle,
   Status,
+  TermTip,
 } from "./ui";
 import { bytes, duration, number, percent } from "./format";
 import { Graphs } from "./Graphs";
+import { RunOverview } from "./RunOverview";
+import { placeText } from "./runs";
+import { simulatorTerms } from "./terms";
 import { ResourceChart, TimelineChart } from "./Charts";
 
+const none: string[] = [];
 export function RunDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -47,6 +51,7 @@ export function RunDetail() {
     [playing, setPlaying] = useState(false),
     [pool, setPool] = useState(""),
     [resource, setResource] = useState(""),
+    [path, setPath] = useState(false),
     [error, setError] = useState<unknown>(null);
   const detail = useQuery({
     queryKey: ["run", id],
@@ -55,6 +60,8 @@ export function RunDetail() {
   const specs = useQuery({
     queryKey: ["specs", id],
     queryFn: () => api<Specs>("/runs/" + id + "/specs"),
+    // Large for a real model, and only these tabs need it.
+    enabled: ["graphs", "timeline", "configuration"].includes(tab),
   });
   const query = new URLSearchParams();
   if (search) query.set("search", search);
@@ -131,21 +138,24 @@ export function RunDetail() {
   if (detail.isPending) return <Loading />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data!;
-  const metrics = d.summary.metrics ?? {};
+  const level = String(d.manifest.model_level ?? "");
+  const model = simulatorTerms[level];
+  const policy = d.setup?.find((f) => f.label === "Scheduler")?.value;
   return (
     <>
       <button className="back-button" onClick={() => navigate("/runs")}>
         <ArrowLeft size={14} /> Runs
       </button>
       <PageTitle
-        eyebrow={"Run / " + id.slice(0, 10)}
-        title={d.label}
-        description={[
-          specs.data?.workload.name.replaceAll("_", " "),
-          d.directory !== d.label && d.directory,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        eyebrow={d.study ? "Run in the study " + d.study.title : "Run"}
+        title={d.study && d.label === d.directory ? d.study.series : d.label}
+        description={
+          d.study
+            ? `${placeText(d.study)} · ${d.directory}`
+            : d.directory !== d.label
+              ? d.directory
+              : `Run ${id.slice(0, 10)}`
+        }
         actions={
           <>
             <Status value={d.summary.status ?? "INCOMPLETE"} />
@@ -156,21 +166,25 @@ export function RunDetail() {
         }
       />
       <div className="run-meta">
-        <Badge tone="active">
-          Model {String(d.manifest.model_level ?? "N/A")}
-        </Badge>
-        <Badge>
-          {specs.data?.config.scheduler ?? (specs.isPending ? "…" : "N/A")}
-        </Badge>
-        <Badge>
-          {specs.data?.config.network_mode ?? (specs.isPending ? "…" : "N/A")}{" "}
-          network
-        </Badge>
-        <Badge tone={d.manifest.synthetic_hardware ? "warning" : "neutral"}>
-          {d.manifest.synthetic_hardware
-            ? "Synthetic hardware"
-            : "Hardware profile"}
-        </Badge>
+        {d.manifest.synthetic_hardware && (
+          <Badge tone="warning">
+            <TermTip term="synthetic">Synthetic hardware</TermTip>
+          </Badge>
+        )}
+        {model && (
+          <Badge>
+            <TermTip term={level as "A"}>
+              {model.term}: {model.name}
+            </TermTip>
+          </Badge>
+        )}
+        {policy != null && (
+          <Badge>
+            <TermTip term={String(policy) as "fifo"}>
+              {String(policy)} scheduling
+            </TermTip>
+          </Badge>
+        )}
         <span>
           Seed <code>{String(d.manifest.seed ?? "N/A")}</code>
         </span>
@@ -197,144 +211,7 @@ export function RunDetail() {
         ))}
       </div>
       {tab === "overview" && (
-        <>
-          <div className="metrics four">
-            <Metric
-              label="MAKESPAN"
-              value={duration(d.summary.makespan_s)}
-              foot={"Finish from t=0: " + duration(d.summary.finish_time_s)}
-              tone="teal"
-            />
-            <Metric
-              label="THROUGHPUT"
-              value={number(metrics.throughput_requests_per_s)}
-              foot="requests / second"
-            />
-            <Metric
-              label="P95 REQUEST LATENCY"
-              value={duration(metrics.p95_latency_s)}
-              foot="Nearest-rank · inspect sample count"
-            />
-            <Metric
-              label="DATA TRANSFERRED"
-              value={bytes(metrics.bytes_transferred)}
-              foot="Modeled wire payload across all copies"
-            />
-          </div>
-          {(d.summary.failure_reason || d.failure || d.invalid) && (
-            <Card
-              title="Execution diagnostics"
-              subtitle={
-                d.summary.failure_reason ?? "Input or execution failed."
-              }
-            >
-              <JsonView value={d.failure ?? d.invalid} />
-              <button onClick={() => setTab("trace")}>
-                Inspect trace and waiting reasons →
-              </button>
-            </Card>
-          )}
-          <div className="builder-grid">
-            <Card
-              title="Memory footprint"
-              subtitle="One budget for each physical pool."
-            >
-              {Object.entries(metrics.peak_memory_bytes ?? {}).map(
-                ([key, value]) => (
-                  <div className="stat-line" key={key}>
-                    <span className="mono">{key}</span>
-                    <strong>{bytes(value)}</strong>
-                  </div>
-                ),
-              )}
-              {!Object.keys(metrics.peak_memory_bytes ?? {}).length && (
-                <Empty title="No memory metrics" />
-              )}
-            </Card>
-            <Card
-              title="Request performance"
-              subtitle="Finite-batch metrics; sample counts and unfinished requests matter."
-            >
-              {[
-                ["Completed", number(metrics.completed_requests)],
-                ["Unfinished", number(metrics.unfinished_requests)],
-                ["Latency samples", number(metrics.latency_samples)],
-                ["P50 latency", duration(metrics.p50_latency_s)],
-                ["P99 latency", duration(metrics.p99_latency_s)],
-                [
-                  "Compute / transfer overlap",
-                  duration(metrics.compute_transfer_overlap_s),
-                ],
-              ].map(([key, value]) => (
-                <div className="stat-line" key={key}>
-                  <span>{key}</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </Card>
-          </div>
-          {d.llm_metrics && (
-            <Card
-              title="Decoder performance"
-              subtitle="TTFT: wait for the first token. TPOT: average gap between later tokens. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out."
-            >
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>REQUEST</th>
-                      <th>TTFT</th>
-                      <th>TPOT</th>
-                      <th>TOKENS DELIVERED</th>
-                      <th>INTER-TOKEN LATENCIES</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.llm_metrics.requests.map((r) => (
-                      <tr key={r.request_id}>
-                        <td>{r.request_id}</td>
-                        <td>{duration(r.ttft_s)}</td>
-                        <td>{duration(r.tpot_s)}</td>
-                        <td>{r.delivered_tokens}</td>
-                        <td>{r.itl_s.map(duration).join(" · ") || "N/A"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="hint">
-                Output token throughput:{" "}
-                {number(d.llm_metrics.output_tokens_per_s)} tokens / s
-              </p>
-            </Card>
-          )}
-          <Card
-            title="Model assumptions"
-            subtitle="A simulation result is evidence within its declared model."
-          >
-            <ul className="assumptions">
-              {(d.summary.assumptions ?? []).map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-            {d.critical_path && (
-              <details>
-                <summary>
-                  Critical path explanation ·{" "}
-                  {duration(d.critical_path.accounted_path_s)}
-                </summary>
-                <p className="hint">{d.critical_path.limitations}</p>
-                <JsonView value={d.critical_path} />
-              </details>
-            )}
-            {d.bounds != null && (
-              <details>
-                <summary>Scoped lower bounds and gaps</summary>
-                <JsonView value={d.bounds} />
-              </details>
-            )}
-          </Card>
-        </>
+        <RunOverview detail={d} onTrace={() => setTab("trace")} />
       )}
       {tab === "graphs" &&
         (specs.isPending ? (
@@ -357,7 +234,18 @@ export function RunDetail() {
             <div className="legend-inline">
               <span className="dot teal" /> Compute{" "}
               <span className="dot purple" /> Transfer{" "}
-              <span className="dot amber" /> Startup / critical path
+              <span className="dot pale" /> Paler: fixed delay before it
+              {d.critical_path && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={path}
+                    onChange={(e) => setPath(e.target.checked)}
+                  />
+                  Underline one possible{" "}
+                  <TermTip term="criticalPath">critical path</TermTip>
+                </label>
+              )}
             </div>
           }
         >
@@ -443,7 +331,7 @@ export function RunDetail() {
                 specs={specs.data}
                 selected={selected}
                 onSelect={setSelected}
-                critical={d.critical_path?.activity_ids ?? []}
+                critical={path ? d.critical_path!.activity_ids : none}
                 cursor={cursor}
               />
             )
@@ -545,17 +433,23 @@ export function RunDetail() {
           </Card>
           <Card
             title="Integrated utilization"
-            subtitle="Unchanged values from resources.csv; zero-capacity denominators remain N/A."
+            subtitle="Over the whole run. N/A means the measure does not apply to that resource."
           >
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>RESOURCE</th>
-                    <th>DECLARED SERVICE</th>
-                    <th>SERVICE UTILIZATION</th>
-                    <th>SLOT RESERVATION</th>
-                    <th>EXCLUSIVE GATE</th>
+                    <th>Resource</th>
+                    <th>Work served</th>
+                    <th>
+                      <TermTip term="serviceUtilization" />
+                    </th>
+                    <th>
+                      <TermTip term="slotReservation" />
+                    </th>
+                    <th>
+                      <TermTip term="exclusiveGate" />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

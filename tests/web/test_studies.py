@@ -110,6 +110,19 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+def test_unfinished_runs_may_rank_as_slowest_and_leave_an_interval_open(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    # Of 0.1, 0.3 and one unfinished run, the middle one is 0.3.
+    study["points"][0]["metrics"]["tpot_s"].update(
+        p50=0.3, ci=[{"statistic": "p95", "level": 0.95, "low": 0.1, "high": None}]
+    )
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    assert body["study"]["points"][0]["metrics"]["tpot_s"]["ci"][0]["high"] is None
+
+
 def test_unreadable_files_name_the_field(studies):
     client, root, write = studies
     broken = copy.deepcopy(STUDY)
