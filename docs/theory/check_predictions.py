@@ -873,6 +873,31 @@ def part_b():
                 check(f"{name} level, {spec['kind']}: token times equal the replay "
                       "(max relative error)", worst, 0.0, abs_tol=1e-9)  # fmt: skip
 
+    print(
+        "\nB10. Engine, desktop with the prompt on its GPU and 35 layers on its CPU (70b, batch 3)"
+    )
+    from experiments.scenarios import MBIT, make_devices
+    from experiments.workloads import single_gpu_cpu
+
+    desktop = make_devices(("gpu_desktop",), Link("wan", 0.03, 100 * MBIT, 300 * MBIT))[0]
+    kind = desktop.device_class
+    hardware = build_hardware("desktop", (desktop,))
+    workload, plan = single_gpu_cpu(
+        desktop, model="70b", prompt_length=256, decode_steps=5, prompt_on_gpu=True, batch=3
+    )
+    sim = SimulationConfig(network_mode="fluid", trace_level="summary", check_invariants=False)
+    result = Simulator(hardware, config=sim).run(Lowerer(hardware).compile(workload, plan))
+    row = llm_metrics(result)["requests"][0]
+    gpu_dev = P.Dev(kind.flops, kind.memory_Bps, kind.launch_s, kind.usable_memory_bytes)
+    cpu_dev = P.Dev(kind.cpu_flops, kind.host_memory_Bps, kind.launch_s)
+    want = P.hybrid_round(M70, gpu_dev, cpu_dev, ((5e-6, kind.pcie_Bps),), 45, prompt_length=256,
+                          output_tokens=6, batch=3)  # fmt: skip
+    check("time to first token (hand-over left out)", row["ttft_s"], want["ttft_s"], rel=3e-4)
+    total = row["ttft_s"] + sum(row["itl_s"])
+    check("speed of the round", 3 * 6 / total, want["run_tokens_per_s"], rel=3e-4)
+    check("GPU peak memory, bytes", result.metrics["peak_memory_bytes"][pool_ids(0, desktop)[0]],
+          want["need_bytes"])  # fmt: skip
+
     print("\nB9. Engine, peak memory against working_bytes (toy)")
     close = Link("toy_close", 0.004, 2e5, 5e5)
     single, several = 0.0, 0.0

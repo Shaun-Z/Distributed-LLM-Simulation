@@ -2,6 +2,8 @@ prompt 256 tokens, 32 decode steps, stage-level operators (fuse_stages),
 FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one
 request of b sequences; N batches are in flight (microbatches=N, batch=b).
 TTFT = slowest batch, from the replay. TPOT and token/s = steady state.
+Revision 4. Added since revision 3: the desktop whose GPU processes the prompt and
+whose CPU runs the other layers, in the section with the prompts included.
 Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory
 and the section on speed with the prompts included. No other number changed.
 Revision 2. Changed since the first version (commit b0ca05a): the rows for one
@@ -82,6 +84,10 @@ the full context; every entry picks its own load for that output length
     70b one gpu_desktop re-reading, free space re-chosen: 32 out: 12.8 (b=24); 65 out: 16.8 (b=24); 256 out: 16.7 (b=18)
     70b two gpu_desktops on their own, 2 GB kept free: 32 out: 20.2 (b=15); 65 out: 25.0 (b=15); 256 out: 20.5 (b=10)
     70b two gpu_desktops on their own, free space re-chosen: 32 out: 25.6 (b=24); 65 out: 33.6 (b=24); 256 out: 33.3 (b=18)
+    70b one gpu_desktop, prompt on the GPU, CPU runs the other layers (tolerable):
+      one batch at a time, 45 layers on the GPU: 32 out: 9.8 (b=15, 45 layers); 65 out: 12.1 (b=15, 45 layers); 256 out: 14.3 (b=15, 45 layers)
+      one batch at a time, layers re-chosen: 32 out: 10.0 (b=14, 46 layers); 65 out: 12.2 (b=14, 46 layers); 256 out: 14.5 (b=13, 46 layers)
+      two batches in flight, layers re-chosen, approximate: 32 out: 10.2 (b=8, 46 layers); 65 out: 12.8 (b=8, 46 layers); 256 out: 15.5 (b=7, 46 layers)
   two gpu_desktops sharing (b=9 N=4) over two on their own, loads kept fixed while
   the output grows (sharing_advantage; tolerable limits, memory not re-checked):
     against b=15, 2 GB kept free: 1: 0.75, 8: 0.97, 16: 1.20, 32: 1.59, 65: 2.22, 128: 3.00, 256: 3.83, 1024: 5.01, inf: 5.64; sharing ahead from 9 output tokens

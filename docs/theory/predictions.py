@@ -1008,6 +1008,49 @@ def spill_best_total(
     return best
 
 
+def hybrid_round(
+    m, gpu, cpu, bus_hop, on_gpu, *, prompt_length, output_tokens, batch, groups=1
+):  # fmt: skip
+    """One round on a desktop whose GPU processes the prompt (streaming the weights of the
+    layers kept in host memory) and whose CPU runs those layers for every later token.
+
+    ``groups`` = 1: PROVED up to the hand-over of the first token (0.2 ms per sequence):
+    the engine's gaps are equal and its TTFT is at most 4 ms later at 70b, batch 1 to 18.
+    More groups: APPROX replay (prompts queue on the GPU while the CPU decodes earlier
+    batches), not checked against the engine.
+    ``need`` is the GPU memory: resident weights, the tensor being streamed, the prompt's
+    KV of ALL layers (it is written on the GPU), the prompt's activations, and one
+    activation per decode step. Exact for one batch against the engine's peak; with more
+    groups the KV of all batches is counted, the activations of one.
+    """
+    pre, _ = spill_step(
+        m, gpu, bus_hop, on_gpu * m.layer_weight_bytes(), seq=prompt_length,
+        context=prompt_length, batch=batch,
+    )  # fmt: skip
+    prefill = StepTime(0.0, pre.total_s, 0.0, 0.0, 0.0, (pre.total_s, 0.0), (0.0, 0.0))
+
+    def decode(k):
+        return pipeline_step(
+            m, [gpu, cpu], [bus_hop, bus_hop], seq=1, context=prompt_length + k,
+            split=(on_gpu, m.layers - on_gpu), batch=batch,
+        )  # fmt: skip
+
+    times = burst_pipeline(prefill, decode, groups, output_tokens - 1)
+    sequences, a = batch * groups, m.activation_bytes(prompt_length)
+    need = on_gpu * m.layer_weight_bytes() + max(m.weight_tensor_bytes().values())
+    need += sequences * prompt_length * m.kv_bytes_per_token()
+    need += batch * (3 * a + prompt_length * m.intermediate * m.act_bytes)
+    need += sequences * (output_tokens - 1) * m.activation_bytes(1)
+    mid = decode(max(1, (output_tokens - 1) // 2))
+    return {
+        "ttft_s": max(row[0] for row in times),
+        "tpot_s": closed_pipeline(mid.stage_s, mid.hop_s, groups)["tpot_s"],
+        "run_tokens_per_s": sequences * output_tokens / max(row[-1] for row in times),
+        "need_bytes": need,
+        "fits": need <= gpu.mem_bytes,
+    }
+
+
 def replicas_point(m, dev, *, prompt_length, decode_steps, batch, groups, devices, fused=True):
     """``devices`` equal devices that each hold the whole model and serve their own
     batches (batches dealt round-robin). PROVED: a single device is a one-stage pipeline.
@@ -2264,6 +2307,8 @@ def batch_table(prompt=256, steps=32):
     print("FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one")
     print("request of b sequences; N batches are in flight (microbatches=N, batch=b).")
     print("TTFT = slowest batch, from the replay. TPOT and token/s = steady state.")
+    print("Revision 4. Added since revision 3: the desktop whose GPU processes the prompt and")
+    print("whose CPU runs the other layers, in the section with the prompts included.")
     print("Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory")
     print("and the section on speed with the prompts included. No other number changed.")
     print("Revision 2. Changed since the first version (commit b0ca05a): the rows for one")
@@ -2469,6 +2514,26 @@ def batch_table(prompt=256, steps=32):
                     else f"{out} out: {copies * best[0]:.1f} (b={best[1]})"
                 )
             print(f"    {label}: " + "; ".join(cells))
+    print("    70b one gpu_desktop, prompt on the GPU, CPU runs the other layers (tolerable):")
+    for groups, layouts, note in (
+        (1, (on_gpu,), "one batch at a time, 45 layers on the GPU"),
+        (1, range(on_gpu, on_gpu + 4), "one batch at a time, layers re-chosen"),
+        (2, range(on_gpu, on_gpu + 4), "two batches in flight, layers re-chosen, approximate"),
+    ):
+        cells = []
+        for out in outputs:
+            found = []
+            for layers in layouts:
+                for batch in range(1, 21):
+                    r = hybrid_round(
+                        m70, offload[0][0], cpu, pcie, layers, prompt_length=prompt,
+                        output_tokens=out, batch=batch, groups=groups,
+                    )  # fmt: skip
+                    if r["fits"] and r["ttft_s"] <= 30.0 and r["tpot_s"] <= 1.0:
+                        found.append((r["run_tokens_per_s"], batch, layers))
+            rate, batch, layers = max(found)
+            cells.append(f"{out} out: {rate:.1f} (b={batch}, {layers} layers)")
+        print(f"      {note}: " + "; ".join(cells))
     devs, hops = cluster("gpu_desktop", 2)
     pair = point(m70, devs, hops, 9, 4)
     shared = (9, 4, pair["ttft_last_s"], pair["tpot_s"])
