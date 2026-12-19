@@ -3,7 +3,12 @@ import {
   againstBaselines,
   chartPoints,
   coordinate,
+  crossing,
   hidden,
+  layout,
+  overtaking,
+  reach,
+  studyTarget,
   loadBehind,
   judge,
   order,
@@ -22,6 +27,7 @@ import {
   swapped,
   shareInterval,
   withOverrides,
+  type ChartInfo,
   type Point,
   type Question,
   type Study,
@@ -52,6 +58,142 @@ const study = {
   threshold_statistic: "p95",
   points: [] as Point[],
 } as unknown as Study;
+
+const chart = {
+  id: "time",
+  title: "Time",
+  kind: "line",
+  x: "latency_ms",
+  where: {},
+  x_scale: "linear",
+  y_scale: "linear",
+} as ChartInfo;
+
+describe("what lies between tested points", () => {
+  const delay = { key: "latency_ms", label: "Delay", unit: "ms" };
+  const line = (values: [number, number][], extra: Partial<Point> = {}) =>
+    values.map(([latency_ms, p50]) =>
+      point({
+        x: { latency_ms },
+        metrics: { tpot_s: { n: 1, p50 } },
+        ...extra,
+      }),
+    );
+  it("estimates a boundary between neighbours, and says so", () => {
+    expect(
+      reach(study, line([[0, 0.05], [100, 0.15], [200, 0.25]]), delay, limit), // prettier-ignore
+    ).toEqual({
+      headline: "Up to about 150 ms",
+      detail: "estimated between the tested 100 ms and 200 ms; limited by TPOT",
+    });
+    expect(
+      reach(study, line([[10, 0.3], [20, 0.25], [30, 0.15]]), delay, limit) // prettier-ignore
+      ?.headline,
+    ).toBe("From about 25 ms");
+  });
+  it("does not estimate across points that are too far apart", () => {
+    expect(crossing([5, 0.1], [30, 0.25], 0.2)).toBeNull();
+    expect(
+      reach(study, line([[5, 0.1], [30, 0.25]]), delay, limit)?.headline, // prettier-ignore
+    ).toBe("Up to 5 ms, not at 30 ms");
+    // Nor between two numbers of requests.
+    const count = { ...delay, unit: "" };
+    expect(
+      reach(study, line([[100, 0.15], [200, 0.25]]), count, limit)?.headline, // prettier-ignore
+    ).toBe("Up to 100, not at 200");
+  });
+  it("names the ends when every or no point meets the limits", () => {
+    expect(
+      reach(
+        study,
+        line([
+          [1, 0.1],
+          [9, 0.1],
+        ]),
+        delay,
+        limit,
+      ),
+    ).toEqual({
+      // prettier-ignore
+      headline: "At every tested point",
+      detail: "tested from 1 ms to 9 ms",
+    });
+    expect(
+      reach(study, line([[1, 0.3], [9, 0.3]]), delay, limit)?.headline, // prettier-ignore
+    ).toBe("At no tested point");
+  });
+  it("gives up when the limits hold in no single range, or there is no axis", () => {
+    expect(
+      reach(study, line([[1, 0.1], [5, 0.3], [9, 0.1]]), delay, limit), // prettier-ignore
+    ).toBeNull();
+    expect(reach(study, line([[1, 0.1]]), delay, limit)).toBeNull();
+    expect(
+      reach(
+        study,
+        [...line([[1, 0.1]]), point({ x: { latency_ms: "far" } })],
+        delay,
+        limit,
+      ),
+    ).toBeNull();
+  });
+  it("keeps a point that cannot be judged apart from a miss", () => {
+    const [near, far] = line([[1, 0.1], [9, 0.1]]); // prettier-ignore
+    const found = reach(
+      study,
+      [near, { ...far, n_success: 0, n_failed: 1, metrics: {} }],
+      delay,
+      limit,
+    );
+    expect(found).toEqual({
+      headline: "Up to 1 ms, unclear at 9 ms",
+      detail: "unfinished runs at 9 ms",
+    });
+  });
+  it("says where a series falls behind a baseline", () => {
+    const own = line([[100, 0.1], [200, 0.2]]); // prettier-ignore
+    const base = (p50: number) =>
+      point({ series: "single", x: {}, metrics: { tpot_s: { n: 1, p50 } } });
+    const at = (p50: number) =>
+      overtaking(study, own, study.metrics[0], delay, "single", [
+        ...own,
+        base(p50),
+      ]);
+    expect(at(0.15)).toBe("faster up to about 150 ms, then slower");
+    // Never behind, and behind by too little to say.
+    expect(at(0.5)).toBeNull();
+    expect(at(0.195)).toBeNull();
+  });
+});
+
+describe("where a chart is shown", () => {
+  const questions = [
+    { id: "Q1", evidence: [{ study: "s", chart: "a", main: true }, { study: "s", chart: "b" }] }, // prettier-ignore
+    { id: "Q2", evidence: [{ study: "s", chart: "a", main: true }, { study: "s", chart: "b", main: true }, { study: "gone" }] }, // prettier-ignore
+  ] as Question[];
+  const studies = [
+    { id: "s", charts: [{ id: "a" }, { id: "b" }] },
+    { id: "alone", charts: [{ id: "c" }] },
+  ] as Study[];
+  const found = layout(questions, studies);
+  it("draws each chart once, where it matters most", () => {
+    const names = (id: string, part: "main" | "more" | "elsewhere") =>
+      found[id][part].map((f) => f.chart);
+    expect([names("Q1", "main"), names("Q1", "more")]).toEqual([["a"], []]);
+    expect(found.Q1.elsewhere).toEqual([
+      { study: "s", chart: "b", main: false, question: "Q2" },
+    ]);
+    expect([names("Q2", "main"), names("Q2", "elsewhere")]).toEqual([
+      ["b"],
+      ["a"],
+    ]);
+    expect(found.Q2.missing).toEqual(["gone"]);
+  });
+  it("leads from a study to its most important chart", () => {
+    expect(studyTarget("s", found, studies)).toBe("figure-s-a");
+    expect(studyTarget("alone", found, studies)).toBe("figure-alone-c");
+    expect(studyTarget("other", found, studies)).toBeNull();
+  });
+});
 
 describe("threshold verdicts", () => {
   it("uses the single value of a deterministic point", () => {
@@ -248,10 +390,46 @@ describe("points on a chart", () => {
     const at = (series: string, p50: number) =>
       point({ series, metrics: { tpot_s: { n: 1, p50 } } });
     expect(
-      hidden(study, [at("pipeline", 0.1), at("single", 0.1001)], "tpot_s"),
+      hidden(
+        study,
+        chart,
+        [at("pipeline", 0.1), at("single", 0.1001)],
+        "tpot_s",
+      ),
     ).toEqual([["pipeline", "single"]]);
     expect(
-      hidden(study, [at("pipeline", 0.1), at("single", 0.2)], "tpot_s"),
+      hidden(study, chart, [at("pipeline", 0.1), at("single", 0.2)], "tpot_s"),
+    ).toEqual([]);
+    // 1% apart is nothing on an axis that also has to show a value 100 times as large.
+    const far = point({ x: { latency_ms: 90 } });
+    const wide = (y_scale: "log" | "linear") =>
+      hidden(
+        study,
+        { ...chart, y_scale },
+        [
+          at("pipeline", 0.1),
+          at("single", 0.101),
+          { ...far, metrics: { tpot_s: { n: 1, p50: 10 } } },
+        ],
+        "tpot_s",
+      );
+    expect(wide("linear")).toEqual([["pipeline", "single"]]);
+    expect(wide("log")).toEqual([["pipeline", "single"]]);
+    // A control that stands beside the axis hides no line on it.
+    const control = {
+      ...study,
+      series: [
+        study.series[0],
+        { key: "single", label: "On one LAN", role: "control" },
+      ],
+    } as Study;
+    expect(
+      hidden(
+        control,
+        chart,
+        [at("pipeline", 0.1), { ...at("single", 0.1), x: {} }],
+        "tpot_s",
+      ),
     ).toEqual([]);
   });
   it("sorts numbers but keeps the author's order for names", () => {
@@ -451,7 +629,7 @@ describe("number wording", () => {
     expect(first("weak")).toBe("weak");
   });
   it("shows a setting as it was set", () => {
-    expect(coordinate(1024, "token")).toBe("1,024 token");
+    expect(coordinate(1024, "token")).toBe("1,024 tokens");
     expect(coordinate(0.2, "ms")).toBe("0.2 ms");
   });
   it("gives each part of the time one color, with or without the others", () => {
@@ -506,14 +684,14 @@ describe("number wording", () => {
     expect(rangeText([0.25, 0.5], "s")).toBe("2× to 4× slower");
     expect(standingText([1.01], "s").headline).toBe("about the same");
     expect(standingText([0.5, 1.01], "s").headline).toBe(
-      "about the same at 1 of 2, otherwise slower",
+      "about the same at 1 of 2 tested points, otherwise slower",
     );
     expect(standingText([0.5, 2], "s")).toEqual({
-      headline: "faster at 1 of 2",
+      headline: "faster at 1 of 2 tested points",
       range: "2× slower to 2× faster",
     });
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
-      "lower at all 2",
+      "lower at all 2 tested points",
     );
   });
   it("never turns a missing value into zero", () => {

@@ -1,3 +1,4 @@
+import { plainAssumptions } from "./terms";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -14,7 +15,14 @@ import {
   type StudyResponse,
   type Threshold,
 } from "./study";
-import { Card, ErrorBox, JsonView, TermTip, VerdictMark } from "./ui";
+import {
+  Card,
+  ErrorBox,
+  JsonView,
+  TermTip,
+  VerdictMark,
+  TableWrap,
+} from "./ui";
 import { bytes, fact, number } from "./format";
 import { loadOf } from "./runs";
 import { useTheme } from "./theme";
@@ -83,6 +91,7 @@ export function RunOverview({
   const study = studyQuery.data?.study;
   const own = study && place ? ownPoint(study, place, d) : null;
   const m = d.summary.metrics ?? {};
+  const assumed = d.summary.assumptions ?? [];
   const ok = d.summary.status === "SUCCESS";
   const samples = Number(m.latency_samples ?? 0);
   const slowest = d.requests
@@ -219,10 +228,20 @@ export function RunOverview({
                 not measured.
               </li>
             )}
-            {(d.summary.assumptions ?? []).map((a) => (
-              <li key={a}>{a}</li>
+            {assumed.map((a) => (
+              <li key={a}>{plainAssumptions[a] ?? a}</li>
             ))}
           </ul>
+          {assumed.some((a) => plainAssumptions[a]) && (
+            <details>
+              <summary>Exact wording stored with the run</summary>
+              <ul className="assumptions">
+                {assumed.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </Card>
       </div>
       {d.llm_metrics && (
@@ -230,7 +249,7 @@ export function RunOverview({
           title="Decoder performance"
           subtitle="One row per request. A token counts once it is back at the first stage; runs made before that return trip was modeled leave it out."
         >
-          <div className="table-wrap">
+          <TableWrap>
             <table>
               <thead>
                 <tr>
@@ -257,7 +276,7 @@ export function RunOverview({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </Card>
       )}
       <Card>
@@ -278,7 +297,19 @@ export function RunOverview({
                       `Not shown: ${samples} finished, at least ${enough} needed`,
                     ],
                   ]),
-              ["Data transferred", bytes(m.bytes_transferred)],
+              ...(d.data_moved
+                ? [
+                    [
+                      "Data sent between hosts, over the network",
+                      bytes(d.data_moved.between_hosts),
+                    ],
+                    [
+                      "Data copied inside a host, between memories or from disk",
+                      bytes(d.data_moved.inside_hosts),
+                    ],
+                  ]
+                : []),
+              ["All data moved", bytes(m.bytes_transferred)],
               [
                 "Computing and transferring at once",
                 quantity(m.compute_transfer_overlap_s, "s"),
@@ -503,7 +534,7 @@ function Limits({
           <span>
             This is one of {runs} random runs at this point. Whether the limits
             hold in general is judged over all of them, under{" "}
-            <Link to={"/#" + (study.question_ids?.[0] ?? "")}>Results</Link>.
+            <Link to={"/#study-" + study.id}>Results</Link>.
           </span>
         </p>
       )}

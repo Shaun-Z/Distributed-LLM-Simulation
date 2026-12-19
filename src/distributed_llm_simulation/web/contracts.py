@@ -70,6 +70,7 @@ class RunResponse(Payload):
     tokens: dict[str, Any] | None = None
     setup: list[dict[str, Any]] | None = None
     time_split: dict[str, Any] | None = None
+    data_moved: dict[str, float] | None = None
     study: dict[str, Any] | None = None
 
 

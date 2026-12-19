@@ -726,13 +726,9 @@ details.warning-box {
   font-weight: 400;
   color: var(--fg-secondary);
 }
-/* The line that opens a chart already carries its title. */
 .more .figure {
   margin: 0 0 18px;
   border: 0;
-}
-.more .figure-head h3 {
-  display: none;
 }
 .versus strong {
   display: inline;
@@ -758,4 +754,100 @@ details.warning-box {
 }
 .glance td > details > .versus {
   margin-top: 8px;
+}
+
+.results .scroll-hint {
+  margin-top: 12px;
+}
+.figure,
+.more > details {
+  scroll-margin-top: 80px;
+}
+.figure.target {
+  outline: 2px solid var(--viz-selected);
+}
+.more > details.target > summary {
+  color: var(--fg);
+  font-weight: 600;
+}
+.elsewhere {
+  display: flex;
+  gap: 9px;
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-secondary);
+}
+.elsewhere svg {
+  flex: none;
+  margin-top: 3px;
+}
+.elsewhere a {
+  display: block;
+  font-weight: 600;
+}
+.more > .elsewhere {
+  border-top: 1px solid var(--line);
+}
+/* Headings and notes may break, so that more columns fit; numbers may not. */
+.results .values thead th,
+.results .values td small {
+  white-space: normal;
+  min-width: 84px;
+}
+.results .values th:first-child,
+.results .values td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+.results .point-panel .values th:first-child,
+.results .point-panel .values td:first-child {
+  background: var(--inset);
+}
+.results .values tbody tr:hover td:first-child {
+  background: var(--hover);
+}
+.results .values tr.selected td:first-child {
+  background: var(--accent-panel);
+}
+@media (max-width: 700px) {
+  .results .values td:first-child {
+    white-space: normal;
+    min-width: 108px;
+  }
+  .results .glance,
+  .results .glance tbody,
+  .results .glance tr,
+  .results .glance tbody th,
+  .results .glance td {
+    display: block;
+    width: auto;
+  }
+  .results .glance thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .results .glance tbody tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .results .glance tbody th,
+  .results .glance td {
+    padding: 4px 0;
+    border: 0;
+  }
+  .results .glance tbody th {
+    font-weight: 600;
+  }
+  .results .glance td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
 }

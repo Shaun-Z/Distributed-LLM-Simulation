@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
   type SyntheticEvent,
@@ -11,6 +12,7 @@ import {
   ArrowUpRight,
   Check,
   CircleHelp,
+  MoveHorizontal,
   X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -101,7 +103,9 @@ export function Card({
   actions,
   children,
   className = "",
+  id,
 }: {
+  id?: string;
   title?: string;
   subtitle?: string;
   actions?: ReactNode;
@@ -109,7 +113,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={"card " + className}>
+    <section className={"card " + className} id={id}>
       {title && (
         <div className="card-head">
           <div>
@@ -193,6 +197,39 @@ function place(event: SyntheticEvent<HTMLElement>) {
   tip.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - width - 8))}px`;
   tip.style.top = `${fits ? below : box.top - height - 6}px`;
 }
+/** Scrolls a wide table inside its box, and says so when part of it is out of view. */
+export function TableWrap({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const check = () => setWide(element.scrollWidth > element.clientWidth + 1);
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    check();
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      {wide && (
+        <p className="scroll-hint">
+          <MoveHorizontal size={14} aria-hidden /> This table is wider than the
+          page. Scroll it sideways to see all columns.
+        </p>
+      )}
+      <div
+        className={"table-wrap" + (wide ? " wide" : "")}
+        ref={box}
+        tabIndex={wide ? 0 : undefined}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
+
 /** A word with its meaning, shown on hover, focus or tap. */
 export function TermTip({
   term,
@@ -219,21 +256,30 @@ export function TermTip({
     </span>
   );
 }
-/** Marks every given term in a text and explains it on hover and on focus. */
+/** Explains each given term where a text first uses it, also in the plural. */
 export function Explained({ text, terms }: { text: string; terms: Term[] }) {
   if (!terms.length) return text;
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(
-    `\\b(${[...terms]
+    `\\b((?:${[...terms]
       .sort((a, b) => b.term.length - a.term.length)
       .map((t) => escape(t.term))
-      .join("|")})\\b`,
+      .join("|")})(?:e?s)?)\\b`,
     "gi",
   );
+  const seen = new Set<Term>();
   return text.split(pattern).map((piece, i) => {
+    const word = piece.toLowerCase();
     const term =
-      i % 2 && terms.find((t) => t.term.toLowerCase() === piece.toLowerCase());
-    return term ? (
+      i % 2
+        ? (terms.find((t) => t.term.toLowerCase() === word) ??
+          terms.find((t) =>
+            ["s", "es"].some((end) => t.term.toLowerCase() + end === word),
+          ))
+        : undefined;
+    const first = term && !seen.has(term);
+    if (term) seen.add(term);
+    return first ? (
       <TermTip term={term} key={i}>
         {piece}
       </TermTip>

@@ -9,6 +9,7 @@ from distributed_llm_simulation import SimulationConfig, load_hardware
 from distributed_llm_simulation.application import run_experiment
 from distributed_llm_simulation.web.app import create_app
 from distributed_llm_simulation.web.describe import (
+    data_moved,
     sequence_load,
     setup_facts,
     time_split,
@@ -154,3 +155,28 @@ def test_missing_data_stays_missing():
     assert time_split(None, [], None) is None
     running = [{"kind": "compute", "start_s": 0, "finish_s": None, "setup_s": 0}]
     assert time_split(running, [{"arrival_s": "0"}], None) is None
+
+
+def test_moved_data_is_split_by_host_only_if_it_adds_up():
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    hosts = {n.id: n.host_id for n in hardware.nodes}
+    inside = next(c.id for c in hardware.channels if hosts[c.src] == hosts[c.dst])
+    between = next(c.id for c in hardware.channels if hosts[c.src] != hosts[c.dst])
+    rows = [
+        {"resource_id": "channel:" + inside, "service_integral": "30.0"},
+        {"resource_id": "channel:" + between, "service_integral": "12.0"},
+        # The same bytes again, counted at a shared resource.
+        {"resource_id": "gpu0/mem", "service_integral": "42.0"},
+    ]
+    assert data_moved(hardware, rows, 42) == {"between_hosts": 12.0, "inside_hosts": 30.0}
+    assert data_moved(hardware, rows, 36) is None
+    assert data_moved(hardware, rows, None) is None
+
+
+def test_a_run_tells_network_data_from_local_copies(client):
+    (row,) = client.get("/api/runs").json()
+    detail = client.get("/api/runs/" + row["id"]).json()
+    moved = detail["data_moved"]
+    assert moved["between_hosts"] > 0
+    total = detail["summary"]["metrics"]["bytes_transferred"]
+    assert sum(moved.values()) == pytest.approx(total)

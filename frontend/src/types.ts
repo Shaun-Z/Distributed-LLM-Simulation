@@ -234,6 +234,8 @@ export type Detail = {
   tokens?: Tokens | null;
   setup?: Fact[] | null;
   time_split?: TimeSplit | null;
+  /** Bytes; null if the parts do not add up to the stored total. */
+  data_moved?: { between_hosts: number; inside_hosts: number } | null;
   study?: Place | null;
   resources: Record<string, string>[];
   requests: Record<string, string>[];

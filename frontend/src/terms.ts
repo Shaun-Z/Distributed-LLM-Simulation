@@ -94,3 +94,15 @@ export const simulatorTerms: Record<string, Term> = {
       "The speeds and delays of this hardware are assumed values. They were not measured on real devices.",
   },
 };
+
+/** What the assumptions that the simulator stores with each run mean, in plain words. */
+export const plainAssumptions: Record<string, string> = {
+  "Nonpreemptive fixed-duration kernels; exclusive kernel memory groups.":
+    "A computing step is never interrupted, and how long it takes is fixed before it starts. While it runs, it has the memory bandwidth it needs to itself.",
+  "Whole-tensor validity; explicit legal routes; aligned integer physical storage.":
+    "A step can use data only after all of it has arrived, and data moves only over the links that were set up for it. Memory is counted in whole blocks.",
+  "Conservative exclusive reservations include startup; transfer fluid sharing uses byte-rate weighted max-min.":
+    "What is reserved for one activity stays reserved during its fixed start-up delay too, which makes the model conservative. Transfers that share a link split its bandwidth fairly; packets and TCP are not simulated.",
+  "Kernel timings and hardware profiles require independent empirical calibration.":
+    "Computing times and device speeds have not been checked against real devices. So the result is not a prediction for real hardware.",
+};

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from ..spec import HardwareSpec
 from ..spec.schema import parse_spec
-from .describe import setup_facts, time_split, token_summary
+from .describe import data_moved, setup_facts, time_split, token_summary
 from .drafts import SECTIONS, Draft
 
 FILES = {
@@ -271,9 +271,18 @@ class RunStore:
     def description(self, rid, d, llm):
         """What was simulated and where the time went; None where artifacts do not say."""
         stamp = stamps(
-            d / name for name in (*DESCRIBED, "llm_metrics.json", "timeline.json", "requests.csv")
+            d / name
+            for name in (
+                *DESCRIBED,
+                "llm_metrics.json",
+                "timeline.json",
+                "requests.csv",
+                "resources.csv",
+                "summary.json",
+            )
         )
         if rid not in self.descriptions or self.descriptions[rid][0] != stamp:
+            hardware = moved = None
             try:
                 hardware = stored_spec(d, "hardware", SECTIONS["hardware"])
                 others = (read_json(d, n + ".json") for n in ("workload", "placement", "config"))
@@ -284,7 +293,16 @@ class RunStore:
                 split = time_split(read_json(d, "timeline.json"), read_csv(d, "requests.csv"), llm)
             except (ValueError, TypeError, KeyError):
                 split = None
-            self.descriptions[rid] = stamp, {"setup": setup, "time_split": split}
+            try:
+                total = read_json(d, "summary.json", {})["metrics"]["bytes_transferred"]
+                if hardware is not None:
+                    moved = data_moved(hardware, read_csv(d, "resources.csv"), total)
+            except (ValueError, TypeError, KeyError):
+                pass
+            self.descriptions[rid] = (
+                stamp,
+                {"setup": setup, "time_split": split, "data_moved": moved},
+            )
         return self.descriptions[rid][1]
 
     def specs(self, rid):

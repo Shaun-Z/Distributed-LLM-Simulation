@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Parameter } from "./NewExperiment";
-import { Status, ErrorBox, Loading, Metric } from "./ui";
+import { Explained, Status, ErrorBox, Loading, Metric } from "./ui";
 describe("observable result states", () => {
   it("distinguishes model failure from worker state", () => {
     render(
@@ -26,6 +26,16 @@ describe("observable result states", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(state).toHaveTextContent("Still working. The first visit");
     vi.useRealTimers();
+  });
+  it("explains a term once, also in the plural", () => {
+    const { container } = render(
+      <Explained
+        text="Desktops and a desktop, but no Desktopping."
+        terms={[{ term: "Desktop", definition: "A computer with a GPU." }]}
+      />,
+    );
+    const marked = [...container.querySelectorAll(".term")];
+    expect(marked.map((m) => m.firstChild?.textContent)).toEqual(["Desktops"]);
   });
   it("does not hide unavailable metrics", () => {
     render(<Metric label="LATENCY" value="N/A" />);

@@ -215,6 +215,32 @@ describe("run overview", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/^No limits to check/)).toBeVisible();
   });
+  it("says assumptions in plain words and keeps the stored wording", () => {
+    const stored =
+      "Nonpreemptive fixed-duration kernels; exclusive kernel memory groups.";
+    const base = detail("a");
+    show(
+      <RunOverview
+        detail={{
+          ...base,
+          summary: { ...base.summary, assumptions: [stored, "Other."] },
+          data_moved: { between_hosts: 1000, inside_hosts: 2000 },
+        }}
+        onTrace={() => {}}
+      />,
+      [],
+    );
+    expect(
+      screen.getByText(/A computing step is never interrupted/),
+    ).toBeVisible();
+    // Wording without a translation is shown as it is.
+    expect(screen.getAllByText("Other.")[0]).toBeVisible();
+    expect(screen.getByText(stored)).not.toBeVisible();
+    expect(
+      screen.getByText("Data sent between hosts, over the network")
+        .nextElementSibling,
+    ).toHaveTextContent("1,000 B");
+  });
   it("puts the failure before any number", () => {
     const failed = detail("failed", {
       tokens: null,

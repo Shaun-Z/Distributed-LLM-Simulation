@@ -12,6 +12,7 @@ import {
   PageTitle,
   Status,
   TermTip,
+  TableWrap,
 } from "./ui";
 import { bytes, delta, fact, number } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
@@ -81,7 +82,19 @@ const rows: Row[] = [
     format: (v) => quantity(v, "s"),
   },
   {
-    label: "Data transferred",
+    label: "Data sent between hosts, over the network",
+    unit: "",
+    value: (d) => d.data_moved?.between_hosts,
+    format: bytes,
+  },
+  {
+    label: "Data copied inside a host, between memories or from disk",
+    unit: "",
+    value: (d) => d.data_moved?.inside_hosts,
+    format: bytes,
+  },
+  {
+    label: "All data moved",
     unit: "",
     value: (d) => d.summary.metrics?.bytes_transferred,
     format: bytes,
@@ -263,7 +276,7 @@ export function Compare() {
               </label>
             }
           >
-            <div className="table-wrap">
+            <TableWrap>
               <table className="compare-table">
                 <RunHeads data={data} first="Result" />
                 <tbody>
@@ -299,7 +312,7 @@ export function Compare() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           </Card>
           <Differences data={data} />
           <MemoryOverlay data={data} />
@@ -354,7 +367,7 @@ function Differences({ data }: { data: Detail[] }) {
           read.
         </p>
       )}
-      <div className="table-wrap">
+      <TableWrap>
         <table className="compare-table">
           <RunHeads data={data} first="Setting" />
           <tbody>
@@ -377,7 +390,7 @@ function Differences({ data }: { data: Detail[] }) {
             )}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
       <details>
         <summary>The same in all runs ({same.length})</summary>
         <dl className="facts">
@@ -395,7 +408,7 @@ function Differences({ data }: { data: Detail[] }) {
           Equal fingerprints mean identical inputs. The execution plan follows
           from the other inputs.
         </p>
-        <div className="table-wrap">
+        <TableWrap>
           <table className="compare-table">
             <RunHeads data={data} first="Input" />
             <tbody>
@@ -413,7 +426,7 @@ function Differences({ data }: { data: Detail[] }) {
               )}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </details>
     </Card>
   );
@@ -440,7 +453,7 @@ function MemoryOverlay({ data }: { data: Detail[] }) {
         onToggle={(e) => setOpen(e.currentTarget.open)}
       >
         <summary>Memory use</summary>
-        <div className="table-wrap">
+        <TableWrap>
           <table className="compare-table">
             <RunHeads data={data} first="Peak in each memory" />
             <tbody>
@@ -454,7 +467,7 @@ function MemoryOverlay({ data }: { data: Detail[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
         <label className="inline-field">
           Memory over time in
           <select

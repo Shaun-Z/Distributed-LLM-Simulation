@@ -504,6 +504,38 @@ textarea {
 .table-wrap {
   overflow: auto;
 }
+.table-wrap.wide {
+  /* The shade shows that the table goes on past this edge. */
+  box-shadow: inset -14px 0 12px -12px var(--border-strong);
+}
+.scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--fg-secondary);
+}
+.tabs > span {
+  margin-left: 18px;
+  padding-left: 18px;
+  border-left: 1px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tab-intro {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--fg-secondary);
+}
+.tab-intro button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--teal);
+  text-decoration: underline;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -2135,4 +2167,8 @@ a:focus-visible {
 }
 .channel-label {
   white-space: pre-line;
+}
+.card > .scroll-hint,
+.run-group > .scroll-hint {
+  margin: 0 22px 10px;
 }

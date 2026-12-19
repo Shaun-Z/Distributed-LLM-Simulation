@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from math import inf
+from math import inf, isclose
 
 from ..analysis.metrics import interval_union, nearest_rank
 
@@ -143,6 +143,23 @@ def setup_facts(hardware, workload, placement, config):
         ("Seed", config.get("seed"), ""),
     ]
     return [{"label": a, "value": b, "unit": c} for a, b, c in facts if b is not None]
+
+
+def data_moved(hardware, resources, total):
+    """Split the bytes a run moved into those between hosts and those inside one.
+
+    The bytes of each channel are in the resource table. None unless they add up to the
+    stored total, which they do not if some data passed through several channels.
+    """
+    hosts = {n.id: n.host_id for n in hardware.nodes}
+    inside = {f"channel:{c.id}": hosts[c.src] == hosts[c.dst] for c in hardware.channels}
+    moved = {True: 0.0, False: 0.0}
+    for row in resources:
+        if row["resource_id"] in inside:
+            moved[inside[row["resource_id"]]] += float(row["service_integral"])
+    if total is None or not isclose(sum(moved.values()), total, rel_tol=1e-6, abs_tol=0.5):
+        return None
+    return {"between_hosts": moved[False], "inside_hosts": moved[True]}
 
 
 SPLIT = (

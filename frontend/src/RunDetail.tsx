@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -29,6 +29,7 @@ import {
   PageTitle,
   Status,
   TermTip,
+  TableWrap,
 } from "./ui";
 import { bytes, duration, number, percent } from "./format";
 import { Graphs } from "./Graphs";
@@ -38,6 +39,15 @@ import { simulatorTerms } from "./terms";
 import { ResourceChart, ResourceStrips, TimelineChart } from "./Charts";
 
 const none: string[] = [];
+/** Tabs that a reader of the result does not need, and who does. */
+const details: Record<string, string> = {
+  graphs:
+    "For checking how the run was set up: the devices and links, and which step waits for which.",
+  trace:
+    "For checking the simulator itself: every event it recorded, in order, and the state at a failure.",
+  configuration:
+    "For repeating or changing this run: the exact inputs, versions and stored files.",
+};
 export function RunDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -199,23 +209,34 @@ export function RunDetail() {
       <div className="tabs">
         {[
           "overview",
-          "graphs",
           "timeline",
           "resources",
+          "graphs",
           "trace",
           "configuration",
         ].map((t) => (
-          <button
-            key={t}
-            className={tab === t ? "active" : ""}
-            onClick={() => setTab(t)}
-          >
-            {t === "trace"
-              ? "Trace & diagnostics"
-              : t[0].toUpperCase() + t.slice(1)}
-          </button>
+          <Fragment key={t}>
+            {t === "graphs" && <span>For checking details:</span>}
+            <button
+              className={tab === t ? "active" : ""}
+              onClick={() => setTab(t)}
+            >
+              {t === "trace"
+                ? "Trace & diagnostics"
+                : t[0].toUpperCase() + t.slice(1)}
+            </button>
+          </Fragment>
         ))}
       </div>
+      {details[tab] && (
+        <p className="tab-intro">
+          {details[tab]} What the run showed is under{" "}
+          <button className="text-link" onClick={() => setTab("overview")}>
+            Overview
+          </button>
+          .
+        </p>
+      )}
       {tab === "overview" && (
         <RunOverview detail={d} onTrace={() => setTab("trace")} />
       )}
@@ -455,7 +476,7 @@ export function RunDetail() {
               )
             }
           >
-            <div className="table-wrap">
+            <TableWrap>
               <table>
                 <thead>
                   <tr>
@@ -488,7 +509,7 @@ export function RunDetail() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           </Card>
         </>
       )}
@@ -677,7 +698,7 @@ function TracePanel({
           <Loading />
         ) : (
           <>
-            <div className="table-wrap">
+            <TableWrap>
               <table>
                 <thead>
                   <tr>
@@ -721,7 +742,7 @@ function TracePanel({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
             <div className="pagination">
               <button
                 disabled={offset === 0}

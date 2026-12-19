@@ -6,6 +6,7 @@ import {
   Check,
   CircleHelp,
   Copy,
+  CornerDownRight,
   FlaskConical,
   Minus,
   RotateCcw,
@@ -20,12 +21,19 @@ import {
   Loading,
   PageTitle,
   Explained,
+  TableWrap,
   VerdictMark,
 } from "./ui";
 import {
   againstBaselines,
   chartPoints,
+  figureId,
+  layout,
   limitSentence,
+  offAxis,
+  overtaking,
+  reach,
+  studyTarget,
   readingWithoutLimits,
   seriesLooks,
   swapped,
@@ -46,6 +54,8 @@ import {
   typical,
   withOverrides,
   type ChartInfo,
+  type Layout,
+  type Placed,
   type Look,
   type Outcome,
   type Overrides,
@@ -60,6 +70,7 @@ import {
 } from "./study";
 import {
   BreakdownChart,
+  PointMark,
   SweepChart,
   SeriesMark,
   VerdictMap,
@@ -120,12 +131,28 @@ export function Results() {
     [signature, catalog.data],
   );
   const [overrides, setOverrides] = useState<Overrides>({});
+  const questions = catalog.data?.index?.questions;
+  const places = useMemo(
+    () =>
+      layout(
+        questions ?? [],
+        loaded.map((r) => r.study),
+      ),
+    [signature, questions],
+  );
+  const hash = decodeURIComponent(location.hash.slice(1));
+  // "#study-…" comes from a run, which knows its study but not where that is shown.
+  const target = hash.startsWith("study-")
+    ? studyTarget(
+        hash.slice("study-".length),
+        places,
+        loaded.map((r) => r.study),
+      )
+    : hash;
   useEffect(() => {
-    if (ready && location.hash)
-      document
-        .getElementById(decodeURIComponent(location.hash.slice(1)))
-        ?.scrollIntoView();
-  }, [ready, location.hash]);
+    if (ready && target) document.getElementById(target)?.scrollIntoView();
+    // The same link can be followed twice.
+  }, [ready, target, location.key]);
 
   if (catalog.error) return <ErrorBox error={catalog.error} />;
   if (!ready) return <Loading what="the study results" />;
@@ -148,7 +175,12 @@ export function Results() {
     .filter(
       ({ t }, i, all) => all.findIndex((other) => other.t.id === t.id) === i,
     );
-  const shared = { slots, overrides, terms };
+  const shared = {
+    slots,
+    overrides,
+    terms,
+    target: { id: target, visit: location.key },
+  };
   const problemList = failures.length > 0 && (
     <div className="warning-box" role="alert">
       <TriangleAlert size={18} />
@@ -271,7 +303,14 @@ export function Results() {
         />
       )}
       {index?.questions.map((q) => (
-        <QuestionSection key={q.id} question={q} loaded={loaded} {...shared} />
+        <QuestionSection
+          key={q.id}
+          question={q}
+          questions={index.questions}
+          place={places[q.id]}
+          loaded={loaded}
+          {...shared}
+        />
       ))}
       {uncited.length > 0 && (
         <section className="question">
@@ -411,30 +450,48 @@ type Shared = {
   slots: Record<string, Look>;
   overrides: Overrides;
   terms: Term[];
+  /** The element that the address points to, and which visit to it this is. */
+  target: { id: string | null; visit: string };
 };
 
 function QuestionSection({
   question: q,
+  questions,
+  place,
   loaded,
   ...shared
-}: { question: Question; loaded: StudyResponse[] } & Shared) {
-  const found: { response: StudyResponse; chart: ChartInfo; main: boolean }[] =
-    [];
-  const missing: string[] = [];
-  for (const e of q.evidence) {
-    const response = loaded.find((r) => r.study.id === e.study);
-    const charts = response?.study.charts.filter(
-      (c) => !e.chart || c.id === e.chart,
-    );
-    if (response && charts?.length)
-      for (const chart of charts)
-        found.push({ response, chart, main: e.main ?? false });
-    else missing.push(e.study + (e.chart ? " / " + e.chart : ""));
-  }
-  // The author marks what carries the answer. Two open charts are the most that fit.
-  const marked = found.filter((f) => f.main);
-  const main = (marked.length ? marked : found).slice(0, 2);
-  const more = found.filter((f) => !main.includes(f));
+}: {
+  question: Question;
+  questions: Question[];
+  place: Layout;
+  loaded: StudyResponse[];
+} & Shared) {
+  const find = (f: Placed) => {
+    const response = loaded.find((r) => r.study.id === f.study)!;
+    return {
+      response,
+      chart: response.study.charts.find((c) => c.id === f.chart)!,
+    };
+  };
+  const main = place.main.map(find);
+  const more = place.more.map(find);
+  const links = (wanted: boolean) =>
+    place.elsewhere
+      .filter((f) => f.main === wanted)
+      .map((f) => {
+        const { chart } = find(f);
+        const other = questions.find((o) => o.id === f.question);
+        return (
+          <p className="elsewhere" key={f.study + f.chart}>
+            <CornerDownRight size={15} aria-hidden />
+            <span>
+              <Link to={"#" + figureId(f.study, f.chart)}>{chart.title}</Link>{" "}
+              This chart answers both questions and is shown under {f.question}
+              {other && `, ${other.label}`}.
+            </span>
+          </p>
+        );
+      });
   const studies = new Set(more.map((f) => f.response.study.id)).size;
   return (
     <section className="question" id={q.id}>
@@ -460,12 +517,13 @@ function QuestionSection({
           </p>
         )}
       </div>
-      {missing.map((name) => (
+      {place.missing.map((name) => (
         <div className="warning-box" key={name}>
           <TriangleAlert size={18} />
           <span>The evidence {name} could not be found.</span>
         </div>
       ))}
+      {links(true)}
       {main.map((f) => (
         <Figure
           key={f.response.study.id + f.chart.id}
@@ -489,13 +547,14 @@ function QuestionSection({
           )}
         </details>
       )}
-      {more.length > 0 && (
+      {(more.length > 0 || links(false).length > 0) && (
         <div className="more">
           <h3>
-            More evidence ({more.length}{" "}
-            {more.length === 1 ? "chart" : "charts"} from {studies}{" "}
-            {studies === 1 ? "study" : "studies"})
+            More evidence
+            {more.length > 0 &&
+              ` (${more.length} ${more.length === 1 ? "chart" : "charts"} from ${studies} ${studies === 1 ? "study" : "studies"})`}
           </h3>
+          {links(false)}
           {more.map((f) => (
             <FoldedFigure
               key={f.response.study.id + f.chart.id}
@@ -506,7 +565,7 @@ function QuestionSection({
           ))}
         </div>
       )}
-      {!found.length && !missing.length && (
+      {!q.evidence.length && (
         <p className="hint">No data has been linked to this question.</p>
       )}
       <Caveats assumptions={q.assumptions} limitations={q.limitations} />
@@ -518,11 +577,21 @@ function QuestionSection({
 function FoldedFigure(
   props: { response: StudyResponse; chart: ChartInfo } & Shared,
 ) {
-  const [open, setOpen] = useState(false);
+  const { target, response, chart } = props;
+  const id = figureId(response.study.id, chart.id);
+  const [open, setOpen] = useState(target.id === id);
+  useEffect(() => {
+    if (target.id === id) setOpen(true);
+  }, [target.id, target.visit, id]);
   return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{props.chart.title}</summary>
-      {open && <Figure {...props} />}
+    <details
+      id={id}
+      className={target.id === id ? "target" : ""}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>{chart.title}</summary>
+      {open && <Figure {...props} folded />}
     </details>
   );
 }
@@ -563,7 +632,15 @@ function Figure({
   slots,
   overrides,
   terms,
-}: { response: StudyResponse; chart: ChartInfo } & Shared) {
+  target,
+  folded = false,
+}: {
+  response: StudyResponse;
+  chart: ChartInfo;
+  /** Inside an element that already has the title and the address of this chart. */
+  folded?: boolean;
+} & Shared) {
+  const id = figureId(study.id, chart.id);
   const [selected, setSelected] = useState<Point>();
   const points = useMemo(() => chartPoints(study, chart), [study, chart]);
   const thresholds = useMemo(
@@ -578,6 +655,9 @@ function Figure({
       study.variables.some((v) => v.key === chart.y));
   const series = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
+  );
+  const beside = series.filter((s) =>
+    points.some((p) => p.series === s.key && offAxis(study, chart, p)),
   );
   const limits = metric && limitSentence(study.thresholds, overrides, metric);
   const reading = [
@@ -634,11 +714,16 @@ function Figure({
       .map((v) => `${v.label} ${coordinate(p.x[v.key], v.unit)}`)
       .join(", ");
   return (
-    <Card className={"figure " + study.status}>
+    <Card
+      id={folded ? undefined : id}
+      className={`figure ${study.status}${!folded && target.id === id ? " target" : ""}`}
+    >
       <div className="figure-head">
-        <h3>
-          <Explained text={chart.title} terms={terms} />
-        </h3>
+        {!folded && (
+          <h3>
+            <Explained text={chart.title} terms={terms} />
+          </h3>
+        )}
         {reading && (
           <p>
             <Explained text={reading} terms={terms} />
@@ -683,7 +768,11 @@ function Figure({
             <div className="chart-key">
               {series.map((s) => (
                 <span key={s.key} title={s.definition ?? undefined}>
-                  <SeriesMark series={s.key} slots={slots} line />
+                  {beside.includes(s) ? (
+                    <PointMark series={s.key} slots={slots} />
+                  ) : (
+                    <SeriesMark series={s.key} slots={slots} line />
+                  )}
                   {s.label}
                   {s.role === "baseline" && <em>baseline</em>}
                   {s.role === "control" && <em>control</em>}
@@ -742,18 +831,30 @@ function Figure({
       </p>
       {chart.kind === "line" &&
         metric &&
-        hidden(study, points, metric.key).map((group) => {
+        hidden(study, chart, points, metric.key).map((group) => {
           const names = group.map(
             (key) => study.series.find((s) => s.key === key)?.label,
           );
           return (
             <p className="figure-note" key={group.join()}>
               <strong>One line covers another:</strong>{" "}
-              {names.slice(0, -1).join(", ")} and {names.at(-1)} have the same
-              values here.
+              {names.slice(0, -1).join(", ")} and {names.at(-1)} have nearly the
+              same values here, so their lines lie on top of each other.
             </p>
           );
         })}
+      {chart.kind === "line" && beside.length > 0 && (
+        <p className="figure-note">
+          <strong>Fixed:</strong> {listed(beside.map((s) => s.label))}{" "}
+          {beside.length === 1 ? "is a control" : "are controls"} with a setup
+          of {beside.length === 1 ? "its" : "their"} own that does not change
+          along the horizontal axis, so{" "}
+          {beside.length === 1
+            ? "it stands beside it as a single point"
+            : "they stand beside it as single points"}
+          .
+        </p>
+      )}
       {match && (
         <p className="figure-note">
           <strong>Prediction against simulation:</strong> they differ by{" "}
@@ -883,6 +984,19 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
             Number(a.baseline.key === study.primary_baseline) ||
           weakest(a.ratios) - weakest(b.ratios),
       );
+  const variable = study.variables.find((v) => v.key === chart.x);
+  // Only a line runs through the tested points, so only there is something between them.
+  const line = chart.kind === "line" && variable;
+  const reaches = (key: string, threshold: Threshold) =>
+    line
+      ? reach(
+          study,
+          points.filter((p) => p.series === key),
+          line,
+          threshold,
+        )
+      : null;
+  const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
   const versus = (
     key: string,
     {
@@ -891,10 +1005,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     }: { baseline: Study["series"][number]; ratios: number[] },
   ) => {
     const { headline, range } = standingText(ratios, metric.unit);
+    const own = points.filter((p) => p.series === key);
+    const turn =
+      line && overtaking(study, own, metric, line, baseline.key, points);
     return (
       <div className="versus" key={baseline.key}>
         <span>{baseline.label}: </span>
-        <strong>{headline}</strong>
+        <strong>{turn || headline}</strong>
         {range && <small>{range}</small>}
         {others.map((m) => {
           const own = ratiosOf(key, baseline.key, m.key);
@@ -924,12 +1041,16 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       .join(" and ");
   };
   return (
-    <div className="table-wrap">
+    <TableWrap>
       <table className="glance">
         <thead>
           <tr>
             <th scope="col">
-              {checked.length ? "At how many of the points shown…" : "Option"}
+              {ranged && line
+                ? `For which ${lower(line.label)}…`
+                : checked.length
+                  ? "At how many of the tested points…"
+                  : "Option"}
             </th>
             {checked.map((t) => (
               <th scope="col" key={t.id}>
@@ -968,31 +1089,49 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                   {s.label}
                 </th>
                 {checked.map((t) => {
+                  const part = reaches(s.key, t);
+                  if (part)
+                    return (
+                      <td key={t.id} data-label={t.label}>
+                        <strong>{part.headline}</strong>
+                        <small>{part.detail}</small>
+                      </td>
+                    );
                   const found = own.map((p) => judge(p, t, study));
                   const of = (state: Verdict["state"]) =>
                     found.filter((v) => v.state === state);
                   const misses = of("misses"),
                     unknown = of("unknown");
+                  const single = own.length === 1;
+                  const answer = {
+                    meets: "Yes",
+                    misses: "No",
+                    unknown: "Cannot tell",
+                  };
                   return (
-                    <td key={t.id}>
+                    <td key={t.id} data-label={t.label}>
                       <strong>
-                        {of("meets").length} of {own.length}
+                        {single
+                          ? answer[found[0].state]
+                          : `${of("meets").length} of ${own.length} tested points`}
                       </strong>
                       {misses.length > 0 && (
                         <small>
-                          {misses.length} limited by {causes(misses)}
+                          {!single && `${misses.length} `}limited by{" "}
+                          {causes(misses)}
                         </small>
                       )}
                       {unknown.length > 0 && (
                         <small>
-                          {unknown.length} cannot tell: {causes(unknown)}
+                          {!single && `${unknown.length} cannot tell: `}
+                          {causes(unknown)}
                         </small>
                       )}
                     </td>
                   );
                 })}
                 {baselines.length > 0 && (
-                  <td>
+                  <td data-label={`${metric.label} against a baseline`}>
                     {s.role === "baseline" ? (
                       "Baseline"
                     ) : compared.length ? (
@@ -1020,9 +1159,17 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           })}
         </tbody>
       </table>
-    </div>
+    </TableWrap>
   );
 }
+
+/** In the middle of a sentence, but "SSD" and "TPOT" stay as they are. */
+const lower = (label: string) =>
+  /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+const listed = (names: string[]) =>
+  names.length > 1
+    ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+    : names[0];
 
 /** True where every point was chosen by a limit, so checking it again tells nothing new. */
 const chosenByLimit = (points: Point[], thresholds: Threshold[]) =>
@@ -1065,7 +1212,7 @@ function ValueTable({
     return 0;
   });
   return (
-    <div className="table-wrap">
+    <TableWrap>
       <table className="values">
         <thead>
           <tr>
@@ -1107,7 +1254,11 @@ function ValueTable({
                   {info?.label ?? p.series}
                 </td>
                 {variables.map((v) => (
-                  <td key={v.key}>{coordinate(p.x[v.key], v.unit)}</td>
+                  <td key={v.key}>
+                    {p.x[v.key] === undefined && info?.role === "control"
+                      ? "fixed"
+                      : coordinate(p.x[v.key], v.unit)}
+                  </td>
                 ))}
                 {loads && <td>{loadBehind(p) ?? "N/A"}</td>}
                 {study.metrics.map((m) => {
@@ -1153,7 +1304,7 @@ function ValueTable({
           })}
         </tbody>
       </table>
-    </div>
+    </TableWrap>
   );
 }
 
@@ -1278,7 +1429,7 @@ function PointPanel({
           );
         })}
       </dl>
-      <div className="table-wrap">
+      <TableWrap>
         <table className="values">
           <thead>
             <tr>
@@ -1320,7 +1471,7 @@ function PointPanel({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
       {point.runs.length > shown && (
         <button onClick={() => setShown(point.runs.length)}>
           Show all {point.runs.length} runs

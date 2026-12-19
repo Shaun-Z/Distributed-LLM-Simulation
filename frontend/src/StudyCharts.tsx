@@ -5,14 +5,17 @@ import { MarkLineComponent } from "echarts/components";
 import type { EChartsOption } from "echarts";
 import { Chart } from "./Charts";
 import { palettes, useTheme } from "./theme";
+import { TableWrap } from "./ui";
 import {
   coordinate,
   fits,
   judge,
   loadBehind,
   logTicks,
+  offAxis,
   order,
   partColor,
+  plural,
   quantity,
   seriesColors,
   shareOfRuns,
@@ -71,6 +74,26 @@ export function SeriesMark({
               }
       }
     />
+  );
+}
+/** The symbol of a series that stands in a chart as a single point. */
+export function PointMark({
+  series,
+  slots,
+}: {
+  series: string;
+  slots: Record<string, Look>;
+}) {
+  const color = useSeriesColor(slots)(series);
+  const shapes = [
+    <circle cx="7" cy="7" r="5" />,
+    <path d="M7 1 13 7 7 13 1 7Z" />,
+    <path d="M7 1 13 12H1Z" />,
+  ];
+  return (
+    <svg width="14" height="14" fill={color} aria-hidden>
+      {shapes[slots[series]?.variant ?? 0]}
+    </svg>
   );
 }
 function useNarrow() {
@@ -132,12 +155,33 @@ export function SweepChart({
     const bars =
       category && chart.y_scale !== "log" && points.every((p) => !p.stochastic);
     const separate = xs.some((x) => typeof x === "string");
-    const at = (x: number | string) => (category ? xs.indexOf(x) : Number(x));
+    const aside = points.some((p) => offAxis(study, chart, p));
+    const [left, right] = [
+      Math.min(...(xs as number[])),
+      Math.max(...(xs as number[])),
+    ];
+    // Controls with their own fixed setup stand in a strip of their own, left of the axis.
+    const room = narrow ? [0.14, 0.24] : [0.07, 0.125];
+    const [place, edge] = room.map((share) =>
+      category
+        ? 0
+        : chart.x_scale === "log"
+          ? left / (xs.length > 1 ? right / left : 4) ** share
+          : Math.min(0, left) - share * (right - Math.min(0, left) || 1),
+    );
+    const at = (x: number | string) =>
+      category ? xs.indexOf(x) + Number(aside) : Number(x);
     const keys = study.series
       .map((s) => s.key)
       .filter((key) => points.some((p) => p.series === key));
     const name = (key: string) =>
       study.series.find((s) => s.key === key)?.label ?? key;
+    // Points beside the axis have no horizontal position, so they can stand side by side.
+    const fixed = keys.filter((key) =>
+      points.some((p) => p.series === key && offAxis(study, chart, p)),
+    );
+    const step = (key: string) =>
+      (fixed.indexOf(key) - (fixed.length - 1) / 2) * (narrow ? 9 : 18);
     const spreading = keys.filter((key) =>
       points.some((p) => p.series === key && spread(p, metric.key)),
     );
@@ -146,12 +190,12 @@ export function SweepChart({
     // Values listed in the tooltip at each x, including the lines that span all of them.
     const rows: Record<string, string[]> = {};
     const note = (
-      x: number | string,
+      x: number | string | null,
       key: string,
       value: string,
       load?: string | null,
     ) =>
-      (rows[String(at(x))] ??= []).push(
+      (rows[String(x === null ? place : at(x))] ??= []).push(
         `<span style="display:inline-block;width:22px;height:3px;vertical-align:middle;background:${pattern(color(key), variant(key))}"></span> <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
       );
     for (const key of keys) {
@@ -164,9 +208,36 @@ export function SweepChart({
         spreading.length > 1 && spreading.includes(key)
           ? (spreading.indexOf(key) - (spreading.length - 1) / 2) * 12
           : 0;
+      const beside = !!flat && offAxis(study, chart, flat);
       if (flat) {
         const value = typical(flat, metric.key);
-        if (value !== null) {
+        if (value !== null && beside) {
+          drawn.push(value);
+          note(null, key, quantity(value, metric.unit), loadBehind(flat));
+          lines.push({
+            name: name(key),
+            z: 4,
+            ...(bars
+              ? { type: "bar", barMaxWidth: 44 }
+              : {
+                  type: "line",
+                  symbol: symbols[variant(key)],
+                  symbolOffset: [step(key), 0],
+                }),
+            data: [
+              {
+                value: [place, value],
+                point: flat,
+                symbolSize: flat === selected ? 15 : 12,
+                itemStyle: {
+                  color: color(key),
+                  borderColor: flat === selected ? palette.text : color(key),
+                  borderWidth: flat === selected ? 2 : 0,
+                },
+              },
+            ],
+          });
+        } else if (value !== null) {
           drawn.push(value);
           xs.forEach((x) => note(x, key, quantity(value, metric.unit)));
           lines.push({
@@ -352,10 +423,12 @@ export function SweepChart({
         )
         .flatMap((p) =>
           p.x[chart.x] === undefined
-            ? xs.map((x) => [at(x), p.value!])
+            ? beside
+              ? [[place, p.value!]]
+              : xs.map((x) => [at(x), p.value!])
             : [[at(p.x[chart.x]), p.value!]],
         )
-        .filter(([x]) => x !== -1)
+        .filter(([x]) => !category || x >= Number(aside && !beside))
         .sort((a, b) => a[0] - b[0]);
       if (predicted.length) {
         drawn.push(...predicted.map((p) => p[1]));
@@ -367,12 +440,19 @@ export function SweepChart({
         lines.push({
           name: name(key) + " predicted",
           type: "line",
-          symbol: predicted.length === 1 ? "emptyDiamond" : "none",
-          symbolSize: 12,
+          // A ring around the simulated point, where there is no line to draw.
+          symbol: predicted.length === 1 ? "circle" : "none",
+          symbolSize: 19,
+          symbolOffset: [beside ? step(key) : 0, 0],
           silent: true,
           z: 5,
           lineStyle: { width: 2, type: [2, 5], color: palette.text },
-          itemStyle: { color: palette.text },
+          itemStyle: {
+            color: "transparent",
+            borderColor: palette.text,
+            borderWidth: 1.5,
+            borderType: "dotted",
+          },
           data: predicted,
         });
       }
@@ -398,10 +478,32 @@ export function SweepChart({
         ? ([Math.min(...all) / 1.6, Math.max(...all) * 1.6] as const)
         : null;
     const ticks = range && { customValues: logTicks(...range) };
-    const left = Math.min(...(xs as number[])),
-      right = Math.max(...(xs as number[]));
     const pad = xs.length > 1 && !category ? (right / left) ** 0.06 : 1.5;
     const axisText = { color: palette.text, fontSize: 12 };
+    // Values close together keep their tick, but only as many labels as can be read.
+    const ends = aside ? [place, ...(xs as number[])] : (xs as number[]);
+    const scale = (v: number) => (chart.x_scale === "log" ? Math.log(v) : v);
+    const [low, high] = [
+      scale(aside ? edge : chart.x_scale === "log" ? left / pad : 0),
+      scale(chart.x_scale === "log" ? right * pad : right),
+    ];
+    // Roughly: the real width is not known here.
+    const pixel = (v: number) =>
+      ((scale(v) - low) / (high - low)) * (narrow ? 215 : 780);
+    const axisLabel = (v: number) =>
+      aside && v < left ? "Fixed" : coordinate(v);
+    const clear = (a: number, b: number) =>
+      pixel(b) - pixel(a) >
+      3.5 * (axisLabel(a).length + axisLabel(b).length) + 4;
+    const labelled = category
+      ? []
+      : ends.reduce<number[]>((kept, v, i) => {
+          const last = ends[ends.length - 1];
+          return (!kept.length || clear(kept[kept.length - 1], v)) &&
+            (i === ends.length - 1 || clear(v, last))
+            ? [...kept, v]
+            : kept;
+        }, []);
     const option: EChartsOption = {
       animation: false,
       backgroundColor: "transparent",
@@ -422,18 +524,29 @@ export function SweepChart({
         textStyle: { color: palette.text },
         formatter: (found: any) => {
           const x = found[0]?.value?.[0] ?? found[0]?.data?.value?.[0];
-          const where = category ? xs[x] : x;
-          return `${text(variable.label)}: ${text(coordinate(where, variable.unit))}<br/>${(rows[String(x)] ?? []).join("<br/>")}`;
+          const where =
+            aside && x === place
+              ? "Fixed setup, not on this axis"
+              : `${variable.label}: ${coordinate(category ? xs[x - Number(aside)] : x, variable.unit)}`;
+          return `${text(where)}<br/>${(rows[String(x)] ?? []).join("<br/>")}`;
         },
       },
       xAxis: {
         type: category ? "category" : chart.x_scale === "log" ? "log" : "value",
         ...(category
-          ? { data: xs.map((x) => coordinate(x, variable.unit)) }
+          ? {
+              data: [
+                ...(aside ? ["Fixed"] : []),
+                ...xs.map((x) => coordinate(x, variable.unit)),
+              ],
+            }
           : chart.x_scale === "log"
-            ? { min: left / pad, max: right * pad }
-            : {}),
-        name: variable.label + (variable.unit ? ` (${variable.unit})` : ""),
+            ? { min: aside ? edge : left / pad, max: right * pad }
+            : aside
+              ? { min: edge }
+              : {}),
+        name:
+          variable.label + (variable.unit ? ` (${plural(variable.unit)})` : ""),
         nameLocation: "middle",
         nameGap: 30,
         nameTextStyle: axisText,
@@ -443,11 +556,11 @@ export function SweepChart({
             ? {}
             : {
                 // Label the values that were simulated, not round numbers between them.
-                customValues: xs,
-                formatter: (v: number) => coordinate(v),
+                customValues: labelled,
+                formatter: axisLabel,
               }),
         },
-        axisTick: category ? {} : { customValues: xs },
+        axisTick: category ? {} : { customValues: ends },
         axisLine: { lineStyle: { color: palette.border } },
         splitLine: { show: false },
       } as any,
@@ -460,6 +573,8 @@ export function SweepChart({
         nameLocation: "end",
         nameTextStyle: { ...axisText, align: "left", padding: [0, 0, 0, -58] },
         axisTick: { ...ticks },
+        // Zero is not the left edge when there is a strip beside the axis.
+        axisLine: { onZero: false },
         splitLine: { lineStyle: { color: palette.grid } },
         axisLabel: {
           ...axisText,
@@ -491,6 +606,8 @@ export function SweepChart({
               position: narrow ? "insideStartTop" : "end",
               color: palette.text,
               fontSize: 12,
+              // Inside the plot it starts right of the points beside the axis.
+              ...(narrow && aside ? { distance: [56, 2] } : {}),
               formatter: () =>
                 `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
             },
@@ -772,7 +889,7 @@ export function VerdictMap({
         </span>
       </div>
       {groups.map((group) => (
-        <div className="table-wrap" key={group.key}>
+        <TableWrap key={group.key}>
           <table className="verdict-map">
             <caption>
               {group.label}: {metric.label} in each cell
@@ -823,7 +940,7 @@ export function VerdictMap({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       ))}
     </>
   );

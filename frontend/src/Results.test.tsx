@@ -134,7 +134,7 @@ const catalog = (): StudyCatalog => ({
     ],
   },
 });
-function show(index: StudyCatalog, response?: StudyResponse) {
+function show(index: StudyCatalog, response?: StudyResponse, address = "/") {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -149,7 +149,7 @@ function show(index: StudyCatalog, response?: StudyResponse) {
   });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[address]}>
         <Results />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -222,6 +222,44 @@ describe("results page", () => {
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
     ).toEqual(["One", "Two", "More evidence (1 chart from 1 study)"]);
     expect(screen.getByText("Three")).toBeVisible();
+  });
+  it("shows a chart once and links to it from the other question", async () => {
+    const index = catalog();
+    const evidence = [{ study: "latency", chart: "map", main: true }];
+    for (const q of index.index!.questions) q.evidence = evidence;
+    show(index, study());
+    const link = await screen.findByRole("link", { name: "Latency decides" });
+    expect(link).toHaveAttribute("href", "/#figure-latency-map");
+    expect(link.closest("section")).toHaveAttribute("id", "Q2");
+    expect(link.parentElement).toHaveTextContent("shown under Q1, Usability");
+    expect(
+      screen.getAllByRole("heading", { name: "Latency decides" }),
+    ).toHaveLength(1);
+  });
+  it("opens the chart that the address points to", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const index = catalog();
+    const response = study();
+    const [chart] = response.study.charts;
+    response.study.charts = ["One", "Two", "Three"].map((title) => ({
+      ...chart,
+      id: title,
+      title,
+    }));
+    index.index!.questions[0].evidence = [{ study: "latency", chart: null }];
+    show(index, response, "/#figure-latency-Three");
+    const folded = (await screen.findByText("Three")).closest("details")!;
+    expect(folded).toHaveAttribute("open");
+    expect(scroll.mock.contexts[0]).toBe(folded);
+    cleanup();
+    // A run knows its study only; that leads to the first main chart.
+    show(index, response, "/#study-latency");
+    await screen.findByText("Three");
+    expect(scroll.mock.contexts.at(-1)).toHaveAttribute(
+      "id",
+      "figure-latency-One",
+    );
   });
   it("does not call a partial answer unanswered", async () => {
     const partial = catalog();

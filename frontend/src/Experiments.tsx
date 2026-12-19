@@ -25,11 +25,12 @@ import {
   PageTitle,
   Status,
   TermTip,
+  TableWrap,
 } from "./ui";
 import { quantity } from "./study";
 import { placeText, shortLoad } from "./runs";
 
-type Group = { key: string; title: string; study: boolean; runs: Run[] };
+type Group = { key: string; title: string; study?: string; runs: Run[] };
 /** Runs of one study belong together; runs started here stay in view on their own. */
 export function groupRuns(runs: Run[]): Group[] {
   const groups = new Map<string, Group>();
@@ -43,11 +44,11 @@ export function groupRuns(runs: Run[]): Group[] {
     const group = groups.get(key) ?? {
       key,
       title: run.study?.title ?? (key || "Single experiments"),
-      study: !!run.study,
+      study: run.study?.id,
       runs: [],
     };
     if (run.study)
-      Object.assign(group, { title: run.study.title, study: true });
+      Object.assign(group, { title: run.study.title, study: run.study.id });
     group.runs.push(run);
     groups.set(key, group);
   }
@@ -362,14 +363,17 @@ function RunGroup({
             <p className="hint">
               {group.study && (
                 <>
-                  <Link to="/">See what this study found</Link>.{" "}
+                  <Link to={"/#study-" + group.study}>
+                    See what this study found
+                  </Link>
+                  .{" "}
                 </>
               )}
               {loads.size > 1 &&
                 "These runs carry different loads, so do not compare their times directly."}
             </p>
           )}
-          <div className="table-wrap">
+          <TableWrap>
             <table className="runs-table">
               <thead>
                 <tr>
@@ -407,7 +411,7 @@ function RunGroup({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {group.runs.length > limit && (
             <p className="hint">
               Showing {limit} of {group.runs.length}.{" "}

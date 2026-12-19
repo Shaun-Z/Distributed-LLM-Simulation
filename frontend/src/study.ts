@@ -154,6 +154,7 @@ export function quantity(value: unknown, unit = ""): string {
     return digits(value * 1e3) + " ms";
   return digits(value * 1e6) + " µs";
 }
+export const plural = (unit: string) => (unit === "token" ? "tokens" : unit);
 export const coordinate = (value: number | string | undefined, unit = "") =>
   value === undefined
     ? "any"
@@ -163,7 +164,7 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
         ? quantity(value, unit)
         : // What was set is shown as it was set, not rounded like a result.
           value.toLocaleString("en", { maximumSignificantDigits: 6 }) +
-          (unit ? " " + unit : "");
+          (unit ? " " + (value === 1 ? unit : plural(unit)) : "");
 
 /** The middle of the runs; a deterministic point has one value, stored as p50 or mean. */
 export function typical(point: Point, metric: string): number | null {
@@ -510,7 +511,7 @@ export function rangeText(ratios: number[], unit: string): string {
   const [near, far] = worst > 0 ? ends : [...ends].reverse();
   return `${times(near)} to ${ratioText(far, unit)}`;
 }
-/** How a series stands against a baseline over several points, count first. */
+/** How a series stands against a baseline over several tested points, count first. */
 export function standingText(ratios: number[], unit: string) {
   const n = ratios.length;
   const count = (side: number) =>
@@ -518,13 +519,175 @@ export function standingText(ratios: number[], unit: string) {
   const [worse, same, better] = [count(-1), count(0), count(1)];
   if (n === 1 || same === n)
     return { headline: rangeText(ratios, unit), range: "" };
-  const at = (k: number) => (k === n ? `at all ${n}` : `at ${k} of ${n}`);
+  const at = (k: number) =>
+    `at ${k === n ? `all ${n}` : `${k} of ${n}`} tested points`;
   const headline = better
     ? `${words(unit)[1]} ${at(better)}`
     : same
       ? `about the same ${at(same)}, otherwise ${words(unit)[0]}`
       : `${words(unit)[0]} ${at(worse)}`;
   return { headline, range: rangeText(ratios, unit) };
+}
+
+/**
+ * Where a straight line between two tested points reaches a value. It is only given if a
+ * straight line on logarithmic axes leads to nearly the same place: otherwise the points
+ * are too far apart to say more than that the crossing lies between them.
+ */
+export function crossing(
+  [x0, y0]: [number, number],
+  [x1, y1]: [number, number],
+  level: number,
+): number | null {
+  const between = (a: number, b: number, c: number, d: number, l: number) =>
+    a + ((l - b) / (d - b)) * (c - a);
+  if (y0 === y1 || (level - y0) * (level - y1) > 0) return null;
+  const plain = between(x0, y0, x1, y1, level);
+  if (x0 > 0 && x1 > 0 && y0 > 0 && y1 > 0 && level > 0) {
+    const bent = Math.exp(
+      between(
+        Math.log(x0),
+        Math.log(y0),
+        Math.log(x1),
+        Math.log(y1),
+        Math.log(level),
+      ),
+    );
+    if (Math.abs(bent - plain) > 0.1 * plain) return null;
+  }
+  return Number(plain.toPrecision(2));
+}
+/** The points of one series along a numeric axis, if every one of them has its own place. */
+function along(points: Point[], variable: Variable) {
+  const placed = points
+    .map((p) => ({ p, x: p.x[variable.key] }))
+    .filter((v): v is { p: Point; x: number } => typeof v.x === "number")
+    .sort((a, b) => a.x - b.x);
+  const distinct = new Set(placed.map((v) => v.x)).size;
+  return placed.length > 1 &&
+    placed.length === points.length &&
+    distinct === placed.length
+    ? placed
+    : null;
+}
+export type Reach = { headline: string; detail: string };
+/**
+ * In which part of a tested range a series meets a set of limits, if the limits hold up to
+ * or from one place only. Null if the points follow no such order.
+ */
+export function reach(
+  study: Pick<Study, "metrics">,
+  points: Point[],
+  variable: Variable,
+  threshold: Threshold,
+): Reach | null {
+  const placed = along(points, variable);
+  if (!placed) return null;
+  const at = (x: number) => coordinate(x, variable.unit);
+  const found = placed.map((v) => ({
+    ...v,
+    verdict: judge(v.p, threshold, study),
+  }));
+  const states = found.map((f) => f.verdict.state);
+  const range = `tested from ${at(found[0].x)} to ${at(found.at(-1)!.x)}`;
+  if (states.every((s) => s === "meets"))
+    return { headline: "At every tested point", detail: range };
+  if (states.every((s) => s === "misses"))
+    return {
+      headline: "At no tested point",
+      detail: `${range}; limited by ${listed(found.flatMap((f) => f.verdict.because))}`,
+    };
+  // Read from the side on which the limits hold: meets, then cannot tell, then misses.
+  const rising = states[0] === "meets";
+  const path = rising ? found : [...found].reverse();
+  const stage = { meets: 0, unknown: 1, misses: 2 };
+  if (
+    path[0].verdict.state !== "meets" ||
+    path.some(
+      (f, i) =>
+        i > 0 && stage[f.verdict.state] < stage[path[i - 1].verdict.state],
+    )
+  )
+    return null;
+  const last = path.filter((f) => f.verdict.state === "meets").at(-1)!;
+  const next = path[path.indexOf(last) + 1];
+  const miss = path.find((f) => f.verdict.state === "misses");
+  const why = miss ? `limited by ${listed(miss.verdict.because)}` : "";
+  // There is nothing between two numbers of requests, and more of them queue in steps.
+  const smooth = !!variable.unit;
+  if (smooth && next === miss && !last.p.stochastic && !next!.p.stochastic) {
+    const places = threshold.limits.flatMap((limit) => {
+      const ends = [last, next!].map(
+        (f) => [f.x, typical(f.p, limit.metric)] as [number, number | null],
+      );
+      if (ends.some(([, y]) => y === null)) return [];
+      const [a, b] = ends as [number, number][];
+      const level = (limit.max ?? limit.min)!;
+      return holds(b[1], limit) ? [] : [crossing(a, b, level)];
+    });
+    if (places.length && places.every((x) => x !== null)) {
+      const x = (rising ? Math.min : Math.max)(...(places as number[]));
+      return {
+        headline: `${rising ? "Up to" : "From"} about ${at(x)}`,
+        detail: `estimated between the tested ${at(Math.min(last.x, next!.x))} and ${at(Math.max(last.x, next!.x))}; ${why}`,
+      };
+    }
+  }
+  return {
+    headline:
+      `${rising ? "Up to" : "From"} ${at(last.x)}, ` +
+      `${next === miss ? "not" : "unclear"} at ${at(next.x)}`,
+    detail: [
+      next !== miss && `${listed(next.verdict.because)} at ${at(next.x)}`,
+      next !== miss && miss && `not at ${at(miss.x)}`,
+      why,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  };
+}
+/** "TPOT", or "TPOT and TTFT" if both occur. */
+const listed = (names: string[]) => [...new Set(names)].join(" and ");
+/** Up to or from where a series beats a baseline that it passes once. */
+export function overtaking(
+  study: Study,
+  points: Point[],
+  metric: Metric,
+  variable: Variable,
+  baseline: string,
+  among: Point[],
+): string | null {
+  const placed = along(points, variable);
+  const compared = placed?.map((v) => ({
+    ...v,
+    ratios:
+      againstBaselines(study, v.p, metric.key, among).find(
+        (c) => c.baseline.key === baseline,
+      )?.ratios ?? [],
+  }));
+  if (!compared?.every((c) => c.ratios.length === 1 && c.ratios[0] > 0))
+    return null;
+  const sides = compared.map((c) => c.ratios[0] >= 1);
+  const turns = sides.flatMap((s, i) => (i > 0 && s !== sides[i - 1] ? i : []));
+  const ends = [compared[0], compared.at(-1)!].map((c) =>
+    standing(c.ratios[0]),
+  );
+  if (turns.length !== 1 || ends[0] * ends[1] !== -1) return null;
+  const [a, b] = [compared[turns[0] - 1], compared[turns[0]]];
+  const [first, then] = ends.map(
+    (side) => words(metric.unit)[side > 0 ? 1 : 0],
+  );
+  // In proportion to the own value, so that the line between two points is the drawn one.
+  const level = (ratio: number) =>
+    metric.better === "lower" ? 1 / ratio : ratio;
+  const x =
+    a.p.stochastic || b.p.stochastic
+      ? null
+      : crossing([a.x, level(a.ratios[0])], [b.x, level(b.ratios[0])], 1);
+  const at = (value: number) => coordinate(value, variable.unit);
+  return x === null
+    ? `${first} up to ${at(a.x)}, ${then} from ${at(b.x)}`
+    : `${first} up to about ${at(x)}, then ${then}`;
 }
 
 /** Labels for a logarithmic axis: powers of ten alone leave a short range almost bare. */
@@ -725,29 +888,46 @@ export function seriesLooks(
   );
 }
 
-/** Groups of series whose values agree everywhere, so that one line hides the others. */
+/** A control with its own fixed setup has no place on the axis of the chart. */
+export const offAxis = (study: Study, chart: ChartInfo, point: Point) =>
+  point.x[chart.x] === undefined &&
+  study.series.find((s) => s.key === point.series)?.role === "control";
+/**
+ * Groups of series that lie so close together everywhere that one line hides the others.
+ * Two lines need about two pixels between them, on a plot about 270 pixels high. Points
+ * beside the axis hide nothing.
+ */
 export function hidden(
   study: Study,
+  chart: ChartInfo,
   points: Point[],
   metric: string,
 ): string[][] {
+  const onAxis = points.filter((p) => !offAxis(study, chart, p));
   const keys = study.series
     .map((s) => s.key)
-    .filter((k) => points.some((p) => p.series === k));
+    .filter((k) => onAxis.some((p) => p.series === k));
+  const values = points.flatMap((p) => typical(p, metric) ?? []);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const log = chart.y_scale === "log" && low > 0;
+  const gap = 2 / 270;
+  const close = (x: number, y: number) =>
+    log
+      ? Math.abs(Math.log(x / y)) <= Math.max(0.005, gap * Math.log(high / low))
+      : Math.abs(x - y) <= Math.max(0.005 * Math.abs(x), gap * high);
   const pairs = keys.flatMap((a, i) =>
     keys.slice(i + 1).flatMap((b): [string, string][] => {
-      const pairs = points
+      const pairs = onAxis
         .filter((p) => p.series === a)
         .flatMap((p) =>
-          points
+          onAxis
             .filter((q) => q.series === b && fits(q.x, p.x))
             .map((q) => [typical(p, metric), typical(q, metric)]),
         )
         .filter((v): v is [number, number] => v[0] !== null && v[1] !== null);
-      const same = pairs.every(
-        ([x, y]) => Math.abs(x - y) <= 0.005 * Math.abs(x),
-      );
-      return pairs.length && same ? [[a, b]] : [];
+      return pairs.length && pairs.every(([x, y]) => close(x, y))
+        ? [[a, b]]
+        : [];
     }),
   );
   const groups: string[][] = [];
@@ -757,6 +937,92 @@ export function hidden(
     else groups.push([a, b]);
   }
   return groups;
+}
+
+export const figureId = (study: string, chart: string) =>
+  `figure-${study}-${chart}`;
+export type Placed = { study: string; chart: string; main: boolean };
+export type Layout = {
+  main: Placed[];
+  more: Placed[];
+  /** Evidence that is shown under another question. */
+  elsewhere: (Placed & { question: string })[];
+  missing: string[];
+};
+/**
+ * Which charts each question shows. A chart that serves several questions is drawn once:
+ * where it first is a main chart, or else where it first appears. The others link to it.
+ */
+export function layout(
+  questions: Question[],
+  studies: Study[],
+): Record<string, Layout> {
+  const cited = questions.map((q) => {
+    const missing: string[] = [];
+    const found = q.evidence.flatMap((e): Placed[] => {
+      const charts = studies
+        .find((s) => s.id === e.study)
+        ?.charts.filter((c) => !e.chart || c.id === e.chart);
+      if (!charts?.length)
+        missing.push(e.study + (e.chart ? " / " + e.chart : ""));
+      return (charts ?? []).map((c) => ({
+        study: e.study,
+        chart: c.id,
+        main: e.main ?? false,
+      }));
+    });
+    const unique = found.filter(
+      (f, i) =>
+        found.findIndex((o) => o.study === f.study && o.chart === f.chart) ===
+        i,
+    );
+    // The author marks what carries the answer. Two open charts are the most that fit.
+    const marked = unique.filter((f) => f.main);
+    const main = (marked.length ? marked : unique).slice(0, 2);
+    return {
+      id: q.id,
+      missing,
+      found: unique.map((f) => ({ ...f, main: main.includes(f) })),
+    };
+  });
+  const homes = new Map<string, string>();
+  for (const main of [true, false])
+    for (const q of cited)
+      for (const f of q.found) {
+        const id = figureId(f.study, f.chart);
+        if (f.main === main && !homes.has(id)) homes.set(id, q.id);
+      }
+  return Object.fromEntries(
+    cited.map(({ id, found, missing }) => {
+      const home = (f: Placed) => homes.get(figureId(f.study, f.chart))!;
+      const own = found.filter((f) => home(f) === id);
+      return [
+        id,
+        {
+          missing,
+          main: own.filter((f) => f.main),
+          more: own.filter((f) => !f.main),
+          elsewhere: found
+            .filter((f) => home(f) !== id)
+            .map((f) => ({ ...f, question: home(f) })),
+        },
+      ];
+    }),
+  );
+}
+/** The element a link to a study leads to: its most important chart on the page. */
+export function studyTarget(
+  study: string,
+  placed: Record<string, Layout>,
+  studies: Study[],
+): string | null {
+  const all = Object.values(placed);
+  const best =
+    all.flatMap((l) => l.main).find((f) => f.study === study) ??
+    all.flatMap((l) => l.more).find((f) => f.study === study);
+  const chart =
+    best?.chart ?? studies.find((s) => s.id === study)?.charts[0]?.id;
+  return chart ? figureId(study, chart) : null;
 }
 
 /** Largest relative gap between predictions and the median of the simulated points. */
