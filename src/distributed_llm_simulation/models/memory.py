@@ -86,9 +86,9 @@ class MemoryManager:
         del self.allocations[aid]
 
     def assert_invariants(self):
-        for pool, capacity in self.capacity.items():
-            assert 0 <= self.used[pool] <= capacity
-            assert self.used[pool] == sum(
-                a.bytes for a in self.allocations.values() if a.pool_id == pool
-            )
+        held = dict.fromkeys(self.capacity, 0)
+        for a in self.allocations.values():
+            held[a.pool_id] += a.bytes
+        assert held == self.used
+        assert all(0 <= self.used[pool] <= size for pool, size in self.capacity.items())
         assert all(a.readers >= 0 for a in self.allocations.values())

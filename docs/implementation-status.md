@@ -22,7 +22,7 @@
 - `workloads/`：所有领域特定内容，仅生成通用对象。
 - `analysis/` 与 `io/`：指标、解释、bounds/search、完整实验产物。
 
-ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、完成、到达与容量事件触发候选检查，不使用墙钟轮询。当前在事件边界重检 ready 候选并重算活跃流，保留显式 blocker 现场；尚未做全量 resource→waiter 增量调度优化。trace 目前驻留内存，适用于研究原型规模；大 trace 可通过级别裁剪。
+ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、完成、到达与容量事件触发候选检查，不使用墙钟轮询。当前在事件边界重检 ready 候选并重算活跃流，保留显式 blocker 现场；尚未做全量 resource→waiter 增量调度优化。引擎只遍历正在执行的活动，完成时只检查该活动自己的输入输出能否释放。`tests/invariants/test_engine_reference.py` 用固定场景的哈希锁定编译计划、结果与关键路径；性能改动不得改变这些哈希，语义改动需经审查后重新记录。trace 目前驻留内存，适用于研究原型规模；大 trace 可通过级别裁剪。
 
 ## 明确的模型边界
 

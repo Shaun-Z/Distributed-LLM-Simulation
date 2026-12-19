@@ -1,0 +1,212 @@
+{
+ "pipeline-exclusive-fifo": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "626b0dd421d33e6007cdd1ec78bb5ac3f8e30c0e799d5208596fa41c32bfa0f6",
+  "critical_path": "ffc1dc8fe008c27c5499f34e6240485b2ac9761c64ae3b3c7544693933a54742"
+ },
+ "tensor-exclusive-fifo": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "926634ff774b7c6257f58b4328150f2da4f09cf5317781f98e448b51b876bf68",
+  "critical_path": "2da5f2e29d1b6a814f18d3ce990b964cbcd49801d886b4cd5aff56e47793e698"
+ },
+ "pipeline-exclusive-critical_rank": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "626b0dd421d33e6007cdd1ec78bb5ac3f8e30c0e799d5208596fa41c32bfa0f6",
+  "critical_path": "ffc1dc8fe008c27c5499f34e6240485b2ac9761c64ae3b3c7544693933a54742"
+ },
+ "tensor-exclusive-critical_rank": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "c06e93f97f04b523789a4402cd98acd8022aba5d1fe1eb5a99c17546615d015a",
+  "critical_path": "4e6d0c788db52e4634f9430c70f232d8c183a6384588e0ca21dc749a4abdc137"
+ },
+ "pipeline-exclusive-memory_aware": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "ddf35c29cf5c6e1163c3d114dd634ad65ebda53db89e30fa0b0f06be8345a6b8",
+  "critical_path": "94d85cad50f46152d49cace3d8f2b2af77a1bbb0cc1b5b2e713473944f52c502"
+ },
+ "tensor-exclusive-memory_aware": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "a89d57b610403fd3964107d73abf4aea7eb66e2d0ed0d193cf8f83eb6c4e6ad7",
+  "critical_path": "05a7e4bc59a21b2beeab1429b14b292ff07491ee9b6b3df6d8de547d374ef7da"
+ },
+ "pipeline-fluid-fifo": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "3b7ccb3ebc032cfadf9dba7a0920f4859a5bea81ef1505d3b025a476d17d8c67",
+  "critical_path": "cce3be21b47a51b4c950f0b29146d3b96dc68cd1b5653c81e7ab16e2c23de316"
+ },
+ "tensor-fluid-fifo": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "798dbb42eb094267da9c92952fe963d19a0360ee5ff3fdda7db008957e626242",
+  "critical_path": "f106e6a5febf2b2e56874f1ca42657e493ccde61b177f030750cfb8ae8191edc"
+ },
+ "pipeline-fluid-critical_rank": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "3b7ccb3ebc032cfadf9dba7a0920f4859a5bea81ef1505d3b025a476d17d8c67",
+  "critical_path": "cce3be21b47a51b4c950f0b29146d3b96dc68cd1b5653c81e7ab16e2c23de316"
+ },
+ "tensor-fluid-critical_rank": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "fdf71362b64460641e27c6def7070523bcaff4b6815888747435365a8c0a9947",
+  "critical_path": "2265a5f2b913c333baf669a4d288e540a9bc5f632cb159edcd16a0eac26797d3"
+ },
+ "pipeline-fluid-memory_aware": {
+  "status": "SUCCESS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "b31d914c11c3c4c87ead37d978fdef67d94851bb649be39038b12b22ec34e723",
+  "critical_path": "9bb9d5e099f1b5d1e116d313292c5066cb20959945b655102f8854aed761e787"
+ },
+ "tensor-fluid-memory_aware": {
+  "status": "SUCCESS",
+  "execution": "eca7b111df0ac02a527cda83562cc535fa5fee37f363dea5808b7752fd3637da",
+  "result": "af713b6a970adf5d4e815a00e17620fb23d155b20bf9b339e0dc48a1a7ce4551",
+  "critical_path": "3803c8fbf87e640a9f15bb1b5a4e3ff94e31b32c6aadfa3644461075cd930e6f"
+ },
+ "pipeline-staggered": {
+  "status": "SUCCESS",
+  "execution": "34d4cc002d64eaa28a8ef13fc4bce860cd55015bb74e70e5c379104d63114dfe",
+  "result": "179242b6f98089a32dd236c7e46058380da80520d484d462970c97c0bb930e49",
+  "critical_path": "a6aea2746acb91df9bb7fd4221e3add38cea798545db1d049c4a1ecc36b33e5d"
+ },
+ "pipeline-degraded-link": {
+  "status": "SUCCESS",
+  "execution": "34d4cc002d64eaa28a8ef13fc4bce860cd55015bb74e70e5c379104d63114dfe",
+  "result": "cf067e995dc0eb9bed6bce616db013710b53b596990fae5f89b27be542d1d481",
+  "critical_path": "d8439655f67f3b20725727b777ed538d8ac0960ebb75c5a1198746909b83c14a"
+ },
+ "pipeline-outage-recovers": {
+  "status": "SUCCESS",
+  "execution": "34d4cc002d64eaa28a8ef13fc4bce860cd55015bb74e70e5c379104d63114dfe",
+  "result": "983fd16c9d0f18aec0fc0ca258c21b28ae59ba75ee1949346de3ab7d36fdfbe7",
+  "critical_path": "3d4ab502414b139d291eb1e1562e8f44e9d0d5d4b4a000c7065ce87f19f02cde"
+ },
+ "pipeline-outage-recovers-exclusive": {
+  "status": "SUCCESS",
+  "execution": "34d4cc002d64eaa28a8ef13fc4bce860cd55015bb74e70e5c379104d63114dfe",
+  "result": "d310716011d6c2d904e1da944da2c03415a906e2350e4f52ca94a439b29e6939",
+  "critical_path": "41b14f60df59c940ebb095a82facd3b7e556212b8b8a9d3f7e064ded69ca4a3a"
+ },
+ "pipeline-outage-permanent": {
+  "status": "PERMANENT_ZERO_CAPACITY",
+  "execution": "34d4cc002d64eaa28a8ef13fc4bce860cd55015bb74e70e5c379104d63114dfe",
+  "result": "797bb6c8fb6856b672a6e9c28bda5c65074afe1a630ad13304998f43ac792c34",
+  "critical_path": "57ef8cb3ab79f1af620bd13437ad8bef3fb9973f0020755a2371c999c77c951f"
+ },
+ "tensor-staggered": {
+  "status": "SUCCESS",
+  "execution": "073e294193a752abb1c7965d704749b164ac821db0b1fe9938a6508d793d725d",
+  "result": "f6050f91ab62bdf79ba1e523733c34d7e86b90ad82b3657d1d37f744cff9efb3",
+  "critical_path": "37b73ce3ce3e390ff529d8963b3269befe7d3dd8d6da719ca0fc1fd350546e0a"
+ },
+ "tensor-degraded-link": {
+  "status": "SUCCESS",
+  "execution": "073e294193a752abb1c7965d704749b164ac821db0b1fe9938a6508d793d725d",
+  "result": "5def819c1c12b17d96ff57fb56d52d0dfded03c64aefad08cada85b16b721207",
+  "critical_path": "ea6f75e4bd0d4f46eb8fd824da0568f25118509cf742f3c525a4c3a81cd21a1d"
+ },
+ "tensor-outage-recovers": {
+  "status": "SUCCESS",
+  "execution": "073e294193a752abb1c7965d704749b164ac821db0b1fe9938a6508d793d725d",
+  "result": "595ed07ca9836d7e9194022ff6e5c2415192216c39567afeadfcf3618a72e88d",
+  "critical_path": "efe03721268b0444b922828b29e8f6cfa5ef61ee9ff27d5a9b87fb78add499f6"
+ },
+ "tensor-outage-recovers-exclusive": {
+  "status": "SUCCESS",
+  "execution": "073e294193a752abb1c7965d704749b164ac821db0b1fe9938a6508d793d725d",
+  "result": "9e76e6ae9ab717c680006d31db087f53668779f22f17f3ea066da07caa0489c8",
+  "critical_path": "d7e8aae4029c973b114eddbccd5a4e2a611d38a47896cdce4b35d0ce6199ddad"
+ },
+ "tensor-outage-permanent": {
+  "status": "PERMANENT_ZERO_CAPACITY",
+  "execution": "073e294193a752abb1c7965d704749b164ac821db0b1fe9938a6508d793d725d",
+  "result": "c11939e309bc85ded1c0a138c58d3b82c22c477ccfe651529187b07fc10a2044",
+  "critical_path": "a83ee591ca37516bf20ad614b9d1989d2f30bb33c8b13c38339f6af3bbcfa7c9"
+ },
+ "fused-degraded-link": {
+  "status": "SUCCESS",
+  "execution": "60849523727198cfd09e65038aca8b59ed29fb8466f3ac64f4c805eaa253cfca",
+  "result": "b7cb6e235639769e4341b0dd5d39e88787b4a9e87c7e68b8bf5067ccbc15a744",
+  "critical_path": "f3f536f0e0b1a9f709ab39d69035fb4f00a0de50f20e252aa29f005bf2268963"
+ },
+ "fused-outage-recovers": {
+  "status": "SUCCESS",
+  "execution": "60849523727198cfd09e65038aca8b59ed29fb8466f3ac64f4c805eaa253cfca",
+  "result": "8d8e813f71be8819bf35a9def96c3ab2636394159f3f5a37f8b05df7cfe725f6",
+  "critical_path": "c8fa04164e4bcd036f620a3bff7668a61926d3a4bd6c529247d3fd515f254971"
+ },
+ "fused-no-invariants": {
+  "status": "SUCCESS",
+  "execution": "60849523727198cfd09e65038aca8b59ed29fb8466f3ac64f4c805eaa253cfca",
+  "result": "e7327916639e52c42d6203fe141a14421a97c8da9700c992b594670ac22a4f49",
+  "critical_path": "2f2b89b1aaa3a5c14f4833bc14fa592b111b68a2f0b1096ddd84615fa46d7e4a"
+ },
+ "offload-reload": {
+  "status": "SUCCESS",
+  "execution": "c7c52410a4120063c4b3bb6d2b92b0d545ad57af6cb493b3180445d6b1cd5a05",
+  "result": "f3740e9f46d3503af0bfa63706abc9969091488d88e195a6e7352e3480faeb04",
+  "critical_path": "cd659e63f5832f3b56d2ca13624fb1d4fa497c03d6845904dc252364265b0751"
+ },
+ "memory-blocked-initially": {
+  "status": "INITIAL_CAPACITY_BLOCKED",
+  "execution": "8b5d3e02ceb3055eb8b6e23bfb2430a4f6d8d0a2f5582f639c9e0ea34cfcd108",
+  "result": "345d2c0d0dcac462a2e838618e40de4ba52fdf3a3742ccf6ed50945422fc858f",
+  "critical_path": "57813b18d669b0235a99ba732d1061a189593e814e5005c5e15f7b025a917d5b"
+ },
+ "memory-blocked-later": {
+  "status": "CAPACITY_BLOCKED",
+  "execution": "bde6a8e3a88691e92657e85da5bec3bc40b19273922fbb5004b9091bb6ce3f4f",
+  "result": "ef5aa83acaf8557d225b52d318426a7fb6f565445b98588fe78fd74f473c001d",
+  "critical_path": "e8ebe957dc3944ee543e5cc31bbcbf951a5d370a7166e6b7ab2bfd9964972ad0"
+ },
+ "activation-pool-4000000": {
+  "status": "CAPACITY_BLOCKED",
+  "execution": "2fe948c5283f37259e768c7bb7cfc75390dbb4e405b3b75ca54fb49173a15a82",
+  "result": "8eb2c7feea094e3e9fdff5edc5904b5452b2493efee69e58f5844d5f73d43c3e",
+  "critical_path": "d0e8cde3106a1e65e934baf203efeb64dce13a2c274a2e3c57db64b2edf246b4"
+ },
+ "activation-pool-9000000": {
+  "status": "SUCCESS",
+  "execution": "3e02654784f89b6c2f9ef6f92b133717ada15f68832c70f6c7c4600e83d225f8",
+  "result": "be6c635c661b90708d05d622020f0837b6641663d0e09a8b5418197076dc8f30",
+  "critical_path": "12ae41245841a13595a57bcc4c7e959d8548fa679d01f643abddd4ecae835237"
+ },
+ "activation-pool-17000000": {
+  "status": "SUCCESS",
+  "execution": "b969ffe87257a5abf14dff0c54d0f3293e06f2d0b5940dd91bc63fc365d7a241",
+  "result": "12b70563a75fb264e69fa370ee791e129e7efea7683d71c61d9de19fdc2829d0",
+  "critical_path": "12ae41245841a13595a57bcc4c7e959d8548fa679d01f643abddd4ecae835237"
+ },
+ "instantaneous": {
+  "status": "SUCCESS",
+  "execution": "dd6dac45cd7156204607ce519841f20a4003c5d234809fe6be01bf0efa30db57",
+  "result": "a1a3011110c9e9366b216ba2c5e0ba7348f07a363819f216615f5866d91387fa",
+  "critical_path": "1de633b6a010b757d8c3b71e9bd7dc1f42e6fceb7f4c8b1cfc9f9331593cafb2"
+ },
+ "truncated": {
+  "status": "MAX_EVENTS",
+  "execution": "98aa16337400b4b6c921736f2546ae567134cd0a0213eb8c4613101502e15667",
+  "result": "ed2bdf8e155d89a68bc729b7dcab96541b6583ca432f72a65a93bf694a400dfd",
+  "critical_path": "174b01b7bad32f5f91f65142afc95508dd743b622b598ef8d8a0a2fe9853bae1"
+ },
+ "image": {
+  "status": "SUCCESS",
+  "execution": "a88f84b206763a8ed53bb17eb4db2273b5d04a728adbcb847d29b42b5e6076e9",
+  "result": "5bc6bac3d6949378eb2454c0de1d3885cd44d77e78cb1136c665523c5c37d14b",
+  "critical_path": "c159a7f25b5a30a6d28c7e83350843d48f1db199ab20882811a6a09e51d147ab"
+ },
+ "matmul": {
+  "status": "SUCCESS",
+  "execution": "9e3067acf9e18e922652dfda812fac29ecd5853074144da4bffbdcdf3b7523ff",
+  "result": "b69db5c8a72d4df56057777db1976bd1940e71e1553793beb20058c5d6e887c4",
+  "critical_path": "59942db4df54ce162bb2f58b5e228733e7aababb6b9c06ec62d4979e142eff3f"
+ }
+}

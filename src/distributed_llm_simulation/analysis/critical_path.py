@@ -16,23 +16,31 @@ def explain_critical_path(execution, result):
         if a.id in rows:
             for rid in set(a.exclusive_resources) | {r for r, count in a.slot_demands}:
                 uses[rid].append(a.id)
-    for rid, activities in uses.items():
+    # Sorted, because set order would make the reported reason vary between processes.
+    for rid, activities in sorted(uses.items()):
         ordered = sorted(
             activities, key=lambda aid: (rows[aid]["start_s"], rows[aid]["finish_s"], aid)
         )
         for a, b in zip(ordered, ordered[1:], strict=False):
-            if rows[a]["finish_s"] <= rows[b]["start_s"] and a != b and not nx.has_path(g, b, a):
+            # Edges never go back in time, so b can precede a only when both are instantaneous.
+            if rows[a]["finish_s"] <= rows[b]["start_s"] and not (
+                rows[a]["start_s"] == rows[b]["finish_s"] and nx.has_path(g, b, a)
+            ):
                 g.add_edge(a, b)
                 reasons[a, b] = f"observed resource order:{rid}"
-    lengths, paths = {}, {}
+    lengths, previous = {}, {}
     for aid in nx.topological_sort(g):
         parents = list(g.predecessors(aid))
         parent = max(parents, key=lambda p: lengths[p], default=None)
         duration = rows[aid]["finish_s"] - rows[aid]["start_s"]
         lengths[aid] = duration + (lengths[parent] if parent else 0)
-        paths[aid] = (paths[parent] if parent else []) + [aid]
+        previous[aid] = parent
     last = max(lengths, key=lengths.get, default=None)
-    path = paths[last] if last else []
+    path, step = [], last
+    while step:
+        path.append(step)
+        step = previous[step]
+    path.reverse()
     return {
         "scope": "realized schedule explanation; not a lower bound",
         "accounted_path_s": lengths[last] if last else 0,

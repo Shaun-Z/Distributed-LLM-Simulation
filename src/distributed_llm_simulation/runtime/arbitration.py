@@ -20,11 +20,16 @@ def weighted_max_min(demands, capacities, weights=None, ceilings=None):
             raise ValueError(f"invalid constraint: {f}")
     if any(not math.isfinite(c) or c < 0 for c in capacity.values()):
         raise ValueError("capacity must be finite and nonnegative")
-    residual, rates, pending = dict(capacity), dict.fromkeys(matrix, 0.0), set(matrix)
+    used = {r for row in matrix.values() for r in row}
+    residual, rates, pending = (
+        {r: c for r, c in capacity.items() if r in used},
+        dict.fromkeys(matrix, 0.0),
+        set(matrix),
+    )
     while pending:
         slopes = {
             r: sum(matrix[f].get(r, 0) * weights.get(f, 1) for f in sorted(pending))
-            for r in capacity
+            for r in residual
         }
         ratios = {r: max(0.0, residual[r]) / slope for r, slope in slopes.items() if slope > 0}
         delta = min(ratios.values())

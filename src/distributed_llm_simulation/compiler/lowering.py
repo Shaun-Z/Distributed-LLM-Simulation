@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from functools import cache
+
 from ..models.compute import compatible, compute_cost
 from ..spec import HardwareSpec, PlacementPlan, ResourceSpec, WorkloadSpec
 from ..spec.base import SpecError, indexed, require
@@ -13,6 +16,7 @@ class Lowerer:
 
     def compile(self, workload: WorkloadSpec, plan: PlacementPlan) -> ExecutionPlan:
         h = self.hardware
+        pool_of = cache(h.pool)
         ns, ks, ts, ops = (
             {x.id: x for x in seq}
             for seq in (h.nodes, h.kernel_profiles, workload.tensors, workload.operators)
@@ -52,7 +56,7 @@ class Lowerer:
                 tid,
                 f"{dst}/{route}",
             )
-        forced = {(tid, h.pool(dst)): rid for tid, dst, rid in plan.transfer_routes}
+        forced = {(tid, pool_of(dst)): rid for tid, dst, rid in plan.transfer_routes}
         require(
             len(forced) == len(plan.transfer_routes),
             "DUPLICATE_MAPPING",
@@ -60,6 +64,7 @@ class Lowerer:
             "duplicate tensor/destination",
         )
         activities, replicas, resident, available = [], {}, {}, {}
+        pools_of = defaultdict(dict)
         reqs = {r.id: r for r in workload.requests}
         releases = {r.id: r.arrival_s for r in workload.requests}
         op_handles = {}
@@ -71,7 +76,7 @@ class Lowerer:
         )
 
         def create(tid, pool, initial=False, retain=False):
-            pool = h.pool(pool)
+            pool = pool_of(pool)
             key = (tid, pool)
             if key in resident:
                 return resident[key]
@@ -88,6 +93,7 @@ class Lowerer:
                 retain=retain,
             )
             resident[key] = rid
+            pools_of[tid][pool] = rid
             available[rid] = None
             return rid
 
@@ -97,12 +103,10 @@ class Lowerer:
                 create(t.id, pid, initial=True, retain=t.persistent)
 
         def ensure(tid, target, request=None, gates=()):
-            target = h.pool(target)
+            target = pool_of(target)
             if (tid, target) in resident:
                 return resident[tid, target]
-            sources = sorted(
-                (pool, rid) for (tensor, pool), rid in resident.items() if tensor == tid
-            )
+            sources = sorted(pools_of[tid].items())
             require(bool(sources), "MISSING_REPLICA", tid, "producer not lowered")
             selected = None
             for source, rid in sources:
@@ -168,10 +172,10 @@ class Lowerer:
                 candidates = [k for k in candidates if k.id == kernels[oid]]
             require(bool(candidates), "UNSUPPORTED_KERNEL", oid, f"{op.op_type} on {compute.id}")
             kernel = sorted(candidates, key=lambda k: k.id)[0]
-            accessible = sorted({h.pool(p) for p in compute.accessible_pool_ids})
+            accessible = sorted({pool_of(p) for p in compute.accessible_pool_ids})
             require(bool(accessible), "NO_ACCESSIBLE_POOL", oid, compute.id)
             # Explicit output pool must be directly accessible to the producing kernel.
-            output_pools = {tid: h.pool(targets.get(tid, accessible[0])) for tid in op.outputs}
+            output_pools = {tid: pool_of(targets.get(tid, accessible[0])) for tid in op.outputs}
             require(
                 all(p in accessible for p in output_pools.values()),
                 "ILLEGAL_ACCESS",
@@ -183,8 +187,8 @@ class Lowerer:
                 dict.fromkeys(op.inputs), key=lambda t: t in plan.reload_tensor_ids
             )
             for tid in input_order:
-                existing = sorted(p for t, p in resident if t == tid and p in accessible)
-                preferred = h.pool(targets[tid]) if tid in targets else None
+                existing = sorted(p for p in pools_of[tid] if p in accessible)
+                preferred = pool_of(targets[tid]) if tid in targets else None
                 target = (
                     preferred
                     if preferred in accessible
@@ -209,7 +213,7 @@ class Lowerer:
             for rid in inputs:
                 producer = ts[replicas[rid].tensor_id].producer_id
                 producer_pool = (
-                    h.pool(
+                    pool_of(
                         targets.get(
                             replicas[rid].tensor_id,
                             sorted(ns[placements[producer]].accessible_pool_ids)[0],
@@ -226,7 +230,7 @@ class Lowerer:
                     rules = [
                         v
                         for v in h.visibility
-                        if h.pool(v.pool_id) == replicas[rid].pool_id
+                        if pool_of(v.pool_id) == replicas[rid].pool_id
                         and {placements[producer], compute.id} <= set(v.device_ids)
                         and v.shared_addressable
                     ]
@@ -239,7 +243,7 @@ class Lowerer:
                                 for n in h.nodes
                                 if n.kind == "compute"
                                 and replicas[rid].pool_id
-                                in {h.pool(p) for p in n.accessible_pool_ids}
+                                in {pool_of(p) for p in n.accessible_pool_ids}
                             ]
                         )
                         > 1
@@ -280,6 +284,7 @@ class Lowerer:
                 replica = replicas[rid]
                 if replica.tensor_id in plan.reload_tensor_ids and not replica.initial:
                     resident.pop((replica.tensor_id, replica.pool_id), None)
+                    pools_of[replica.tensor_id].pop(replica.pool_id, None)
         final = dict(plan.final_output_pools)
         require(set(final) <= set(ts), "UNKNOWN_TENSOR", "final_output_pools", "unknown output")
         output_ids = {tid for r in workload.requests for tid in r.output_tensor_ids}

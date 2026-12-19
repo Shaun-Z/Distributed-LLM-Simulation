@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import math
 from collections import Counter, defaultdict
 from dataclasses import asdict
@@ -79,6 +80,9 @@ class _Run:
         self.ready_ids = {aid for aid, count in self.predecessors_left.items() if count == 0}
         self.completed = set()
         self.started = set()
+        self.running = set()  # started and not completed
+        self.started_sorted = []
+        self.position = {aid: i for i, aid in enumerate(self.activities)}
         self.replica_ready = {}
         self.slot_used = defaultdict(int)
         self.exclusive_owner = {}
@@ -264,6 +268,10 @@ class _Run:
             if self.config.check_invariants:
                 self.assert_invariants()
 
+    def running_in_plan_order(self):
+        """Fixed order for floating-point sums, independent of when activities started."""
+        return sorted(self.running, key=self.position.get)
+
     def integrate(self, time):
         assert time >= self.now
         delta = time - self.now
@@ -275,7 +283,8 @@ class _Run:
         for rid in self.exclusive_owner:
             self.reserved_integral[rid] += delta
         active_any = False
-        for aid, s in self.states.items():
+        for aid in self.running_in_plan_order():
+            s = self.states[aid]
             if s.state != "ACTIVE":
                 continue
             a = self.activities[aid]
@@ -328,7 +337,7 @@ class _Run:
             elif rid in self.gates(a):
                 users = [
                     bid
-                    for bid in sorted(self.started - self.completed)
+                    for bid in sorted(self.running)
                     if rid in dict(self.activities[bid].rate_demands)
                 ]
                 if users:
@@ -350,7 +359,7 @@ class _Run:
         while True:
             changed = False
             # All zero-work phases finish before another scheduling snapshot.
-            for aid in sorted(self.started - self.completed):
+            for aid in sorted(self.running):
                 s = self.states[aid]
                 if s.state == "ACTIVE" and s.remaining_work == 0:
                     self.complete(aid)
@@ -383,7 +392,7 @@ class _Run:
                     if r.kind == "slots"
                 ),
                 tuple((p, self.memory.capacity[p] - used) for p, used in self.memory.used.items()),
-                tuple(sorted(self.started)),
+                tuple(self.started_sorted),
             )
             proposed = self.scheduler.propose(snapshot)
             require(
@@ -418,6 +427,8 @@ class _Run:
                 s.state = "STARTUP" if a.setup_s else "ACTIVE"
                 self.ready_ids.remove(aid)
                 self.started.add(aid)
+                self.running.add(aid)
+                bisect.insort(self.started_sorted, aid)
                 self.emit(
                     "ACTIVITY_STARTED",
                     aid,
@@ -443,6 +454,7 @@ class _Run:
         s.served = a.total_work
         s.generation += 1
         self.completed.add(aid)
+        self.running.remove(aid)
         for successor in self.successors[aid]:
             self.predecessors_left[successor] -= 1
             if self.predecessors_left[successor] == 0:
@@ -463,10 +475,12 @@ class _Run:
         for rid in self.gates(a):
             assert self.exclusive_owner.pop(rid) == aid
         self.emit("ACTIVITY_FINISHED", aid, served_work=s.served)
-        self.garbage_collect()
+        self.garbage_collect(a.input_replica_ids + a.output_replica_ids)
 
-    def garbage_collect(self):
-        for rid in sorted(list(self.memory.allocations)):
+    def garbage_collect(self, candidates=None):
+        # Only a completion can make its own inputs or outputs releasable.
+        candidates = self.memory.allocations if candidates is None else candidates
+        for rid in sorted(set(candidates)):
             if (
                 rid in self.replicas
                 and not self.replicas[rid].retain
@@ -480,10 +494,10 @@ class _Run:
     def recompute_rates(self):
         flows = {
             aid: dict(self.activities[aid].rate_demands)
-            for aid, s in self.states.items()
-            if s.state == "ACTIVE"
+            for aid in self.running_in_plan_order()
+            if self.states[aid].state == "ACTIVE"
             and self.activities[aid].work_unit == "byte"
-            and s.remaining_work > 0
+            and self.states[aid].remaining_work > 0
         }
         rates = (
             weighted_max_min(
@@ -499,7 +513,7 @@ class _Run:
             if flows
             else {}
         )
-        for aid in sorted(self.started - self.completed):
+        for aid in sorted(self.running):
             s, a = self.states[aid], self.activities[aid]
             if s.state != "ACTIVE":
                 continue
@@ -554,7 +568,8 @@ class _Run:
         for rid, used in self.slot_used.items():
             assert 0 <= used <= self.capacities[rid]
         demand = defaultdict(float)
-        for aid, s in self.states.items():
+        for aid in self.running_in_plan_order():
+            s = self.states[aid]
             a = self.activities[aid]
             assert math.isclose(
                 s.served + s.remaining_work, a.total_work, abs_tol=1e-9, rel_tol=1e-9
