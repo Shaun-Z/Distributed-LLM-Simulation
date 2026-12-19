@@ -35,11 +35,14 @@ def predict(point):
             batch=load["batch"],
             groups=load["requests"],
         )
-        return {
+        found = {
             "ttft_s": at["ttft_last_s"],
             "tpot_s": at["tpot_s"],
             "tokens_per_s": load["copies"] * at["tokens_per_s"],
         }
+        if "run_tokens_per_s" in at:  # replayed request by request, not a steady-state formula
+            found["run_tokens_per_s"] = load["copies"] * at["run_tokens_per_s"]
+        return found
     if point["mode"] == "pipeline":
         request = theory.pipeline_request(
             model,
@@ -66,7 +69,22 @@ def predict(point):
         )
         return {"ttft_s": request["ttft_s"], "tpot_s": request["tpot_s"]}
     if point["mode"] == "cpu_hybrid":
-        return {}  # no closed form was written for the mixed GPU and CPU placement
+        device = point["devices"][0].device_class
+        cpu = theory.Dev(device.cpu_flops, device.host_memory_Bps, device.launch_s)
+        budget = devices[0].mem_bytes - SPILL_RESERVE_BYTES
+        on_gpu = min(int(budget // model.layer_weight_bytes()), model.layers - 1)
+        # Approximate: the theorist leaves out the hand-over of the first token.
+        request = theory.gpu_cpu_offload(
+            model,
+            devices[0],
+            cpu,
+            device.pcie_Bps,
+            on_gpu,
+            prompt_length=prompt,
+            decode_steps=steps,
+            hybrid=True,
+        )
+        return {"ttft_s": request["ttft_s"], "tpot_s": request["tpot_s"]}
     if point["mode"] == "tp":
 
         def ring(seq, context):

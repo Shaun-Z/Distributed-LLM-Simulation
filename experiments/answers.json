@@ -1,0 +1,110 @@
+{
+  "answer": "Partly answered: sharing lets members run a model that none of them can hold alone, and with many requests at once two shared desktops deliver about 1.6 times the total speed of two working alone. Groups with desktop GPUs can beat the strongest single desktop; small devices in different places reach a tolerable speed at best. If a smaller model is good enough, one device running it alone is faster; this study did not assess answer quality, so it cannot say whether an 8B model can replace a 70B one. Unstable networks are still being studied.",
+  "outcome": "mixed",
+  "questions": {
+    "Q1": {
+      "answer": "Small devices in different places can be usable, but not interactive: with a 256-token prompt, two of them (the fewest that hold the model) stay within the tolerable limits up to about 300 ms one-way delay, and four up to about 150 ms. At 1024 tokens both groups, 30 ms apart, miss the 30 s first-token limit (two only just). Two desktop GPUs are interactive up to about 49 ms.",
+      "outcome": "mixed",
+      "confidence": "medium",
+      "confidence_note": "Simulation and closed-form estimates agree to rounding for layer pipelines, but all hardware speeds are assumed, not measured.",
+      "assumptions": [
+        "Tolerable: first token within 30 s and at most 1 s per token. Interactive: first token within 10 s and at most 0.2 s per token.",
+        "70B-class model with 38.5 GB of weights, one request at a time, 100 / 300 Mbit/s links.",
+        "The prompt length decides the first-token limit: two and four small devices need 15 and 16 s at 512 tokens and 30 and 33 s at 1024.",
+        "Each device already stores its share of the weights; download time is not part of the time to first token.",
+        "Delays such as 49, 150 and 300 ms are not tested points: they are read by straight-line interpolation between the tested delays. In these pipelines time per token grows linearly with delay, so the formula gives the same values."
+      ],
+      "limitations": [
+        "The ceiling of about 2.6 token/s for one answer applies to splitting layers, one request generated token by token, with dense 4.5-bit weights. Speculative decoding, lower precision or tensor parallelism on one local network can exceed it."
+      ],
+      "explanations": [
+        {
+          "text": "Each new token has to visit every device in turn and then come back to the first one. Its time is the sum of three parts: reading the model weights on each device, one network delay per hop, and sending a small 16 KB message per hop. More devices do not make a single answer faster: they only add hops. Network speed (bandwidth) hardly matters while tokens are being generated; network delay does. Bandwidth matters for the wait before the first token, because the whole prompt is sent across each hop once.",
+          "basis": "simulation"
+        },
+        {
+          "text": "To produce one token the devices must read through all of the model's weights once, one device after another. A device that can read 100 GB per second needs about 0.39 s to get through 38.5 GB, so when each device holds a block of layers, a single answer produced one token at a time cannot go faster than about 2.6 tokens per second, even with a perfect network and however many devices join. This holds for a model whose weights are all used for every token and are stored at 4.5 bits each. Splitting every layer across devices can go past this limit, but only on a fast local network: two small devices reached 0.285 s per token in the simulation. A block-by-block split lets a group run a model none of them could hold alone; it does not make one answer faster than a single such device with enough memory would be.",
+          "basis": "simulation"
+        }
+      ]
+    },
+    "Q2": {
+      "answer": "Two desktop GPUs beat the strongest single desktop, on the first token and every later one, up to about 150 ms one-way delay. At 30 ms a desktop plus one small device waits longer for the first token but finishes answers of more than about 20 tokens sooner (computed from first-token time and time per token). Four small devices do not beat that desktop; one small device with 48 GB of memory (0.39 s per token), or a smaller 8B model (0.04 s, different answer quality), would be faster than the four.",
+      "outcome": "mixed",
+      "confidence": "medium",
+      "confidence_note": "Because the ranking rests on assumed hardware rates, above all the 50 GB/s host memory that limits the single desktop, and on one request at a time. Simulation and formulas agree closely where formulas exist.",
+      "assumptions": [
+        "Strongest single desktop: prompt on its GPU, overflow weights on its CPU (24 GB of GPU memory, 56 GB of host memory at 50 GB/s). First token in 2.0 s, then 0.40 s per token.",
+        "Each device already stores its share of the weights; download time is not part of the time to first token.",
+        "Delays such as 150 ms, 84 ms and 1.4 s are not tested points: they are read by straight-line interpolation between the tested delays, and the formulas give the same values. The count of about 20 tokens is computed, not simulated."
+      ],
+      "limitations": [
+        "One request at a time. Cost, energy and the time to join a group are not counted."
+      ],
+      "explanations": [
+        {
+          "text": "Against one small device, which re-reads weights from SSD at 5.9 s per token, four stay faster per token up to about 1.4 s one-way delay; their first token comes later beyond about 1.1 s. Two desktops take 0.11, 0.16 and 0.22 s per token at 5, 30 and 60 ms. A desktop plus a small device is faster per token than the strongest desktop up to about 84 ms, but waits 4.1-4.3 s for the first token. At 30 ms the pair needs 4.16 s plus 0.288 s per token and the single desktop 2.03 s plus 0.396 s per token, so the pair finishes first from about 20 tokens on. A single small device with enough memory for the whole model answers one request faster than four small devices sharing it.",
+          "basis": "simulation"
+        },
+        {
+          "text": "A single small device can still run a model that does not fit in its memory, by re-reading the part that does not fit from disk for every token. That costs seconds per token. Passing the work to other devices over the internet costs tens to hundreds of milliseconds per hop, so for small unified-memory devices the group produces each token much faster at any realistic network delay (its first token is later only beyond about 1.1 s one way). A desktop with a graphics card and plenty of ordinary memory is a much stronger loner, and the group only clearly wins when the network delay is modest.",
+          "basis": "simulation"
+        },
+        {
+          "text": "A desktop with a graphics card can also run the layers that do not fit in graphics memory on its processor, using ordinary memory. Token by token this is as fast as four small devices on a local network and faster than four small devices over the internet, because it is limited by ordinary memory speed, not by processor speed. Its weak point is the wait for the first token, which is set by processor speed and by prompt length; processing the prompt on the graphics card instead removes that weakness. Against this stronger single machine, only a pair of desktops with graphics cards is clearly faster on both counts, and only when the network delay between them is below roughly 150 milliseconds one way. Four desktops wait longer for the first token at any delay.",
+          "basis": "simulation"
+        }
+      ]
+    },
+    "Q3": {
+      "answer": "At 30 ms one-way delay most of each token is spent reading the weights from memory; from about 100 ms the network delay is the largest part. Splitting inside each layer helps only on a gigabit local network.",
+      "outcome": "mixed",
+      "confidence": "medium",
+      "confidence_note": "Layer pipelines match the closed-form estimate to rounding, and hardware speeds are assumed. Tensor parallelism is simulated pessimistically (the two link directions take turns); the verdicts also hold for the ideal case.",
+      "assumptions": [
+        "One request at a time, fixed link speeds, 100 / 300 Mbit/s links unless a chart says otherwise.",
+        "Each device already stores its share of the weights; download time is not part of the time to first token."
+      ],
+      "limitations": [
+        "No packet loss or protocol behaviour; no prefetching by devices that stream weights."
+      ],
+      "explanations": [
+        {
+          "text": "Reading the weights takes about three quarters of each token at 30 ms one-way delay, and the network delay about half at 100 ms. Uplink speed barely changes the time per token (0.55 s at 10 Mbit/s, 0.51 s at 1000), but it does change the wait for the first token (17 s against 7.5 s). On a gigabit local network two devices that split every layer take 0.29 s per token instead of 0.39 s, but wait 12.4 s for the first token instead of 7.1 s. Across regions that split already needs 2 s per token at 5 ms delay.",
+          "basis": "simulation"
+        },
+        {
+          "text": "There are two ways to split a model across devices. A pipeline gives each device a block of layers, so a token crosses the network once per device. Tensor parallelism splits every layer across all devices, so they must exchange data twice per layer: hundreds of network round trips per token instead of a handful. It is faster only when devices sit on the same local network (delay well under a millisecond). Over the internet it is much slower than a pipeline: with four small devices, about 13 times slower per token at 5 ms one-way delay, about 57 times at 30 ms and about 120 times at 100 ms; with two devices, about 5, 22 and 55 times.",
+          "basis": "simulation"
+        }
+      ]
+    },
+    "Q4": {
+      "answer": "When no member can hold the model alone and members have desktop GPUs, sharing raises total speed: two of them deliver about 1.6 times what the two deliver working alone with 65-token answers, and about 3.4 times with 256-token answers (tolerable limits). Only the shared desktops meet the interactive limits, and four small devices deliver less than one desktop alone. When every device can hold the model, separate copies are faster than splitting it.",
+      "outcome": "mixed",
+      "confidence": "medium",
+      "confidence_note": "Token times of the shared pipelines match an independent calculation, but hardware speeds are assumed and the best loads come from a tested grid of batch sizes and requests in flight.",
+      "assumptions": [
+        "All requests arrive together, 256-token prompts, 65 output tokens, first come, first served.",
+        "Lone desktops process the prompt on the GPU and run the overflow on a 1 TFLOP/s CPU, or stream it to the GPU with more memory kept free for large batches, whichever does better.",
+        "Each device already stores its share of the weights; download time is not part of the time to first token."
+      ],
+      "limitations": [
+        "Total speed counts all output tokens over the whole time, prompts included.",
+        "Fixed batches only: no dynamic batching and no stream of new arrivals, which would change the figures for both sides.",
+        "At the best loads a request stalls while other prompts are processed: up to 3.6 s (interactive limits, 4 batches of 3) and 10.6 s (tolerable limits, 4 batches of 9).",
+        "A device working alone was only given one batch at a time."
+      ],
+      "explanations": [
+        {
+          "text": "While one request is being worked on by one device, the other devices are idle and can serve other requests. So the total number of tokens the group produces per second grows in proportion to the number of devices, and network delay does not reduce it: delay only means more requests must be in progress at once to keep every device busy. Each individual request is no slower until the pipeline is full; beyond that point every extra request makes all of them slower without raising the total. This is the sense in which sharing compute resembles sharing bandwidth in a torrent: it adds capacity, not speed.",
+          "basis": "calculation"
+        },
+        {
+          "text": "Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share are about 1.6 times as fast as two on their own at 65 output tokens and about 3.4 times as fast at 256. For a model that already fits on a single device, splitting it across devices never gives more output per second than giving each device its own full copy.",
+          "basis": "simulation"
+        }
+      ]
+    }
+  }
+}

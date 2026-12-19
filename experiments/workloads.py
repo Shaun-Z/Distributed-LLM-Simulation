@@ -138,7 +138,15 @@ def layer_weight_bytes(model):
     return weight_bytes(workload)
 
 
-def single_device_spill(device, *, model, prompt_length, decode_steps, batch=1):
+def single_device_spill(
+    device,
+    *,
+    model,
+    prompt_length,
+    decode_steps,
+    batch=1,
+    reserve_bytes=SPILL_RESERVE_BYTES,
+):
     """Baseline B1: one device, keeping what fits and re-reading the rest every token.
 
     Weights stay resident in layer order until the memory budget is used. The overflow
@@ -154,7 +162,7 @@ def single_device_spill(device, *, model, prompt_length, decode_steps, batch=1):
     )
     work, net, ssd = pool_ids(0, device)
     home = net if device.device_class.host_memory_bytes else ssd
-    budget = device.device_class.usable_memory_bytes - SPILL_RESERVE_BYTES
+    budget = device.device_class.usable_memory_bytes - reserve_bytes
     used, spilled = 0, []
     tensors = []
     for tensor in workload.tensors:

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -45,7 +46,8 @@ LOAD_METRICS = ("tokens_per_s", "run_tokens_per_s", "ttft_s", "tpot_s", "longest
 # Random-network points: one request per run, plus whether it stayed within each level.
 SHARES = tuple(f"within_{level['id']}" for level in studies.THRESHOLDS)
 NET_METRICS = ("ttft_s", "tpot_s", "longest_gap_s", *SHARES)
-# Random traces reach this far; a run that lasted longer would see a frozen network.
+# Random traces reach this far. A run still going then would see a network that no longer
+# changes, so it counts as unfinished.
 HORIZON_S = 3600
 # Files that are usually identical across seeds and are stored once.
 SHARED_FILES = (
@@ -141,7 +143,7 @@ def concurrent_metrics(requests, batch, copies):
     inside = [[x for x in t if begin - 1e-9 <= x <= end + 1e-9] for t in times]
     if end <= begin or min(len(t) for t in inside) < 2:
         raise ValueError("no window in which every request is producing tokens")
-    delivered = sum(batch * sum(1 for x in t if x > begin + 1e-9) for t in times)
+    delivered = sum(batch * sum(1 for x in t if x > begin + 1e-9) for t in inside)
     total = sum(batch * len(t) for t in times)
     last = max(t[-1] for t in times)
     return {
@@ -174,6 +176,13 @@ def share_files(output, store):
             os.link(kept, path)
 
 
+def cost(task):
+    """Rough relative run time: decode steps, far more when simulated operator by operator."""
+    point = task[1]
+    fused = point["workload"].get("fuse_stages") or (point.get("load") or {}).get("fused")
+    return point["workload"]["decode_steps"] * (1 if fused else 100)
+
+
 def execute(task):
     """One deterministic run of one point; returns what study.json records about it."""
     study_id, point, seed, runs_dir = task
@@ -186,6 +195,8 @@ def execute(task):
     spec = dict(point["workload"])
     if load:
         spec["batch"] = load["batch"]
+        if "reserve_bytes" in load:
+            spec["reserve_bytes"] = load["reserve_bytes"]
         if point["mode"] == "pipeline":
             spec.update(microbatches=load["requests"], fuse_stages=load["fused"])
     if point["mode"] == "spill":
@@ -213,30 +224,37 @@ def execute(task):
     if output.exists():
         shutil.rmtree(output)
     result = run_experiment(hardware, workload, plan, config, output)
-    if network and result.makespan_s >= HORIZON_S:
-        raise RuntimeError(f"run outlived the {HORIZON_S} s of random trace")
+    status, reason = result.status, result.failure_reason
+    if network and result.finish_time_s >= HORIZON_S:
+        status = "OUTLASTED_TRACE" if status == "SUCCESS" else status
+        reason = f"still running when the {HORIZON_S} s of random trace ended"
     record = {
         "seed": seed,
         "run_dir": output.relative_to(runs_dir).as_posix(),
-        "status": result.status,
+        "status": status,
         "command": f"uv run python experiments/run_study.py {study_id} --only {name}",
         "weight_bytes": weight_bytes(workload),
         **dict.fromkeys(LOAD_METRICS if load else METRICS),
     }
-    if result.status != "SUCCESS":
-        record["failure_reason"] = result.failure_reason
+    if status != "SUCCESS":
+        record["failure_reason"] = reason
     tokens = token_times(result.requests[0])
     if load:
         # Fullest working memory of any device, as a share of what it can hold.
-        record.update(requests_in_flight=load["requests"], batch_size=load["batch"])
+        record.update(
+            requests_in_flight=load["requests"],
+            batch_size=load["batch"],
+            devices_apart=load["copies"],
+            output_tokens=spec["decode_steps"] + 1,
+        )
         record["peak_memory_share"] = max(
             result.metrics["peak_memory_bytes"][pool_ids(i, d)[0]]
             / d.device_class.usable_memory_bytes
             for i, d in enumerate(devices)
         )
-        if result.status == "SUCCESS":
+        if status == "SUCCESS":
             record.update(concurrent_metrics(result.requests, load["batch"], load["copies"]))
-    elif result.status == "SUCCESS":
+    elif status == "SUCCESS":
         record["makespan_s"] = result.makespan_s
         record["ttft_s"] = tokens[0] - result.requests[0]["arrival_s"]
         record["tpot_s"] = (tokens[-1] - tokens[0]) / (len(tokens) - 1)
@@ -394,28 +412,56 @@ def point_summary(point, runs):
     }
 
 
+# What a "best" point ranks the loads by.
+MEASURES = (("with prompts", "run_tokens_per_s"), ("prompts excluded", "tokens_per_s"))
+
+
 def best_points(derived, summaries):
-    """For each scheme and limit level, the fastest scanned load whose run is inside both
-    limits. A speed of zero means that none of the scanned loads is."""
+    """For each scheme, output length, limit level and speed measure: the fastest tested
+    load whose run is inside both limits. Zero means that none of the tested loads is."""
     out = []
-    for level in studies.THRESHOLDS:
-        for series, sources in derived:
-            runs = [
+    every = [run for summary in summaries for run in summary["runs"]]
+    lengths = sorted({run["output_tokens"] for run in every if "output_tokens" in run})
+    for length, level, (measure, ranked_by) in itertools.product(
+        lengths if derived else (), studies.THRESHOLDS, MEASURES
+    ):
+        for series, sources, *per_device in derived:
+            tested = [
                 run
                 for summary in summaries
                 if summary["series"] in sources
                 for run in summary["runs"]
+                if run.get("output_tokens") == length
+            ]
+            if not tested:
+                continue
+            runs = [
+                run
+                for run in tested
                 if run["status"] == "SUCCESS"
                 and all(run[limit["metric"]] <= limit["max"] for limit in level["limits"])
             ]
-            best = [max(runs, key=lambda r: r["tokens_per_s"])] if runs else []
+            if per_device:  # one of the unconnected devices, not all of them together
+                runs = [
+                    r
+                    | {
+                        key: r[key] / r["devices_apart"]
+                        for key in ("tokens_per_s", "run_tokens_per_s")
+                    }
+                    for r in runs
+                ]
+            best = [max(runs, key=lambda r: r[ranked_by])] if runs else []
             metrics = {m: summarize([r[m] for r in best]) for m in LOAD_METRICS}
             if not best:
-                metrics["tokens_per_s"] = {**summarize([]), "mean": 0.0}
+                metrics[ranked_by] = {**summarize([]), "mean": 0.0}
             out.append(
                 {
                     "series": series,
-                    "x": {"limit_level": level["label"]},
+                    "x": {
+                        "limit_level": level["label"],
+                        "output_tokens": length,
+                        "measure": measure,
+                    },
                     "n_runs": len(best),
                     "n_success": len(best),
                     "n_failed": 0,
@@ -471,6 +517,15 @@ def build_study(study_id, meta, points, tasks, records):
         print(f"warning: {study_id}: source files changed while the study was running")
     summaries = [point_summary(p, by_point[p["point_id"]]) for p in points]
     meta = dict(meta)
+    random_runs = [s for s in summaries if s["stochastic"]]
+    if random_runs:
+        unfinished = sum(s["n_failed"] for s in random_runs)
+        planned = sum(s["n_runs"] for s in random_runs)
+        print(f"{study_id}: {unfinished} of {planned} random runs did not finish")
+        meta["fixed"] = [
+            *meta["fixed"],
+            {"label": "Random runs that did not finish", "value": f"{unfinished} of {planned}"},
+        ]
     derived = best_points(meta.pop("derived", ()), summaries)
     return {
         "schema_version": 1,
@@ -519,11 +574,10 @@ def main():
     records, crashed = {}, set()
     started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        futures = {
-            pool.submit(execute, task): (name, i)
-            for name, group in tasks.items()
-            for i, task in enumerate(group)
-        }
+        order = [(name, i, task) for name, group in tasks.items() for i, task in enumerate(group)]
+        # Longest first, so that no long run is left to start when the others are done.
+        order.sort(key=lambda entry: -cost(entry[2]))
+        futures = {pool.submit(execute, task): (name, i) for name, i, task in order}
         for done, future in enumerate(as_completed(futures), 1):
             name, i = futures[future]
             try:
