@@ -2,10 +2,14 @@
 
 This is a synthetic, unfused ordinary/GQA attention model, not a real model loader.
 KV is append-only, and all decode steps depend on the previous output token.
+
+A token counts as delivered once it reaches the entry pool (first stage, rank 0),
+where the prompt also starts. It travels there over the declared hardware routes.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from functools import partial
 
@@ -28,14 +32,15 @@ def _costed_op(
     flops,
     family="gemm",
     extra_outputs=(),
-    controls=(),
+    triggers=(),
 ):
     tid = builder.tensor(f"{prefix}/{name}", size, dtype=dtype)
     read = sum(builder.tensors[t].storage_bytes for t in dict.fromkeys(inputs))
     written = size + sum(builder.tensors[t].storage_bytes for t in extra_outputs)
+    # Triggers are data dependencies (and may need a transfer) with no modelled read cost.
     builder.op(
         f"{prefix}/{name}",
-        inputs,
+        [*inputs, *triggers],
         [tid, *extra_outputs],
         device,
         op_type=family,
@@ -43,7 +48,6 @@ def _costed_op(
         flops=flops,
         read_bytes=((pool, read),),
         write_bytes=((pool, written),),
-        control_predecessors=controls,
         request_id=request,
     )
     return tid
@@ -62,6 +66,9 @@ class TransformerConfig:
     microbatches: int = 1
     dtype: str = "bf16"
     gated_mlp: bool = True
+    # Stored bits per weight element; None keeps the dtype width. Fractions cover
+    # quantization metadata (for example 4.5). Arithmetic still runs in dtype.
+    weight_bits: float | None = None
 
     def validate(self, tp):
         values = (
@@ -93,13 +100,30 @@ class TransformerConfig:
             "head/hidden/intermediate dimensions must divide rank counts",
         )
         require(self.dtype in ("fp32", "bf16", "fp16"), "INVALID_DTYPE", "transformer", self.dtype)
+        require(
+            self.weight_bits is None
+            or type(self.weight_bits) in (int, float)
+            and 0 < self.weight_bits <= 64,
+            "INVALID_TRANSFORMER",
+            "weight_bits",
+            "must be None or a number in (0, 64]",
+        )
 
 
 class TransformerWorkloadBuilder:
     def __init__(self, config=None):
         self.config = config or TransformerConfig()
 
-    def build(self, *, stages=(("gpu0",),), pools=(("hbm0",),), offload_pool=None, arrival_s=0):
+    def build(
+        self,
+        *,
+        stages=(("gpu0",),),
+        pools=(("hbm0",),),
+        offload_pool=None,
+        arrival_s=0,
+        layers_per_stage=None,
+    ):
+        """Expand the model; layers_per_stage gives each stage's contiguous layer count."""
         c = self.config
         require(
             bool(stages) and len(stages) == len(pools) and bool(stages[0]),
@@ -118,18 +142,28 @@ class TransformerWorkloadBuilder:
         require(
             len(stages) <= c.layers, "INVALID_PLACEMENT", "stages", "more PP stages than layers"
         )
+        if layers_per_stage is None:
+            stage_of = [layer * len(stages) // c.layers for layer in range(c.layers)]
+        else:
+            require(
+                len(layers_per_stage) == len(stages)
+                and all(type(n) is int and n > 0 for n in layers_per_stage)
+                and sum(layers_per_stage) == c.layers,
+                "INVALID_PLACEMENT",
+                "layers_per_stage",
+                "one positive layer count per stage, summing to layers, required",
+            )
+            stage_of = [stage for stage, n in enumerate(layers_per_stage) for _ in range(n)]
         b = DAGBuilder("transformer_decoder")
         element = 4 if c.dtype == "fp32" else 2
+        weight_bits = 8 * element if c.weight_bits is None else c.weight_bits
         h, f, batch = c.hidden, c.intermediate, c.batch
         kv_width = c.kv_heads * (h // c.heads)
         weights, reload = {}, []
 
-        def stage_of(layer):
-            return min(layer * len(stages) // c.layers, len(stages) - 1)
-
         # Non-request weights are shared across microbatches and token steps.
         for layer in range(c.layers):
-            stage = stage_of(layer)
+            stage = stage_of[layer]
             for rank in range(tp):
                 counts = {
                     "qkv": h * (h + 2 * kv_width) // tp,
@@ -140,7 +174,7 @@ class TransformerWorkloadBuilder:
                 for name, elements in counts.items():
                     tid = b.tensor(
                         f"weights/{layer}/{rank}/{name}",
-                        elements * element,
+                        math.ceil(elements * weight_bits / 8),
                         dtype=c.dtype,
                         pools=(offload_pool or pools[stage][rank],),
                         persistent=True,
@@ -152,18 +186,22 @@ class TransformerWorkloadBuilder:
         for micro in range(c.microbatches):
             q = f"request{micro}"
             kv_blocks = {(layer, rank): [] for layer in range(c.layers) for rank in range(tp)}
-            previous_token_op = None
             token_outputs = []
             for step in range(c.decode_steps + 1):
                 seq = c.prompt_length if step == 0 else 1
                 context = c.prompt_length + step
                 input_size = batch * seq * h * element
+                # Prompt activations start at the entry rank. A decode step instead
+                # receives the previous token id and embeds it locally at zero cost.
                 x = b.tensor(
-                    f"{q}/step{step}/input", input_size, dtype=c.dtype, pools=(pools[0][0],)
+                    f"{q}/step{step}/input",
+                    input_size,
+                    dtype=c.dtype,
+                    pools=pools[0] if step else pools[0][:1],
                 )
                 current = (x,) * tp
                 for layer in range(c.layers):
-                    stage = stage_of(layer)
+                    stage = stage_of[layer]
                     devices, memory = stages[stage], pools[stage]
                     prefix = f"{q}/step{step}/layer{layer}"
                     partials = []
@@ -178,14 +216,13 @@ class TransformerWorkloadBuilder:
                             q,
                         )
 
-                        controls = (previous_token_op,) if previous_token_op else ()
                         norm = op(
                             "norm1",
                             [current[rank]],
                             input_size,
                             5 * batch * seq * h,
                             "norm",
-                            controls=controls,
+                            triggers=token_outputs[-1:] if layer == 0 else (),
                         )
                         block_size = 2 * batch * seq * kv_width // tp * element
                         block = b.tensor(
@@ -285,9 +322,8 @@ class TransformerWorkloadBuilder:
                         current_out.append(tid)
                     current = tuple(current_out)
                 token = b.tensor(f"{q}/token{step}", 4, dtype=c.dtype)
-                previous_token_op = f"{q}/emit{step}"
                 b.op(
-                    previous_token_op,
+                    f"{q}/emit{step}",
                     [current[0]],
                     [token],
                     stages[-1][0],
@@ -306,7 +342,10 @@ class TransformerWorkloadBuilder:
                     markers=markers,
                 )
             )
-        workload, plan = b.build(requests)
+        workload, plan = b.build(
+            requests,
+            final_output_pools=[(t, pools[0][0]) for r in requests for t in r.output_tensor_ids],
+        )
         if reload:
             plan = plan.model_copy(update={"reload_tensor_ids": tuple(reload)})
         return workload, plan

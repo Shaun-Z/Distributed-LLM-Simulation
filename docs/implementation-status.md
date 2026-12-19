@@ -31,6 +31,9 @@ ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、�
 3. Replica 只表达不可变版本，禁止同活动输入/输出 allocation 重叠。当前没有一般 view/alias byte range；UMA 地址视图共享物理 pool，不能当成另一份容量。
 4. 显式 reload/offload 采用每次消费者读取后释放临时副本；不是自动 eviction、重计算或双缓冲最优策略。没有承诺任意 scheduler 的时间随内存预算单调。
 5. Transformer 是普通/GQA、合成成本、未融合 decoder 模型。KV 是初次 prefill 后逐 token 增量 block，保留至 run 结束。没有 embedding/vocabulary sampling 的精确计算、动态 batch fusion、分页/共享前缀/COW 或真实模型权重加载。
+   - Token 交付以到达入口内存池（第一个 stage 的 rank 0）为准。4 字节的 token 经声明的硬件路由回传，下一步 decode 等它到达后才开始，所以 TTFT/ITL/TPOT 都含回传。张量并行时，每个 rank 收到 token 后各自在本地做 embedding，代价为零。
+   - `layers_per_stage` 指定每个 stage 的连续层数，省略时近似均分。`weight_bits` 只改变权重的存储与读取字节；激活、KV 与算力仍按 `dtype`，反量化开销未建模。
+   - 算子逐个排队。多个请求在同一设备上会逐算子交错执行，流水并行的并发吞吐因此可能被明显低估；尚无按 stage 整体执行的算子粒度。
 6. Collective 支持显式 ring 消息和 reduction/local pack IO；relay sync 是收到 whole chunk 后的元数据交接。没有 NIC 内核、in-place alias 或网络内 reduction；缓冲区保守分开分配。理论 ring 测试显式关闭局部计算/pack 成本，并固定合法直达路由。
 7. Oracle 只证明固定 A 层 execution 的 schedule 最优；枚举全体拓扑 start order，按顺序最早启动，允许等待未 ready 的 head 来主动空闲。常量、无抢占、独占服务保证给定 start order 的最早启动不劣于延迟启动；这个论证不适用于 fluid sharing/时变资源/动态 eviction。达到枚举或仿真上限时不报告证明完成。
 8. 全局 compute 依赖下界只在固定 workload/算法变换集合与乐观 profile 前提下成立。执行图负载界固定 placement/routes。没有泛化 Hong–Kung 定理、通用异构 cut LP 或完整多目标最优 frontier。
