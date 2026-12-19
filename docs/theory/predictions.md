@@ -582,3 +582,20 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 **没有覆盖**：设备离开后不再回来（第 6b 节）、重连开销、多台设备同时受同一原因影响、多请求在途时的波动、台式机由 CPU 计算的单机基线。事件的频率和时长都是假设值，没有实测依据。
 
 **界面说明（英文）**：*How much a disconnection hurts depends on how much time the request can spare. A request absorbs waiting until its spare time is used up; after that it misses its limit. Four small devices are never fast enough for the interactive limits, but under the tolerable limits they can lose about half a minute in total while generating 64 tokens. Two desktops meet the interactive limits on a steady network, but with less than three seconds to spare over the same 64 tokens, so one disconnection of five seconds is enough to miss them if it stops the request. Short delays and a slow uplink matter much less than disconnections, because each token sends only a small message. The average network speed is a poor guide: a steady network with the same average looks fine in cases where many individual requests fail. The rates of disconnection used here are assumptions, not measurements.*
+
+### 13.7 与正式结果的比较（2026-12-19，看到结果之后写）
+
+数据：`experiments/results/q5-disconnect/study.json` 和 `q5-swings/study.json`，由提交 1a24705 的干净代码生成。预测数值在更早的提交 c321822 里写定，之后没有改过。以下是我自己读 `study.json` 核对的。
+
+| 预测 | 结果 |
+|---|---|
+| 1. 达标次数与重放一致 | **符合**。16 个随机点、两档限制共 32 个数全部相等；4800 次运行逐个 seed 的达标判断也全部相同。TTFT、TPOT 和最长间隔的相对误差都不超过 $5\times10^{-12}$，所以抽象模型在 70B 配置上也与引擎一致 |
+| 2. +200 ms 时 TPOT 均值低于稳定对照 | **符合**。mini 0.566 对 0.583 s，台式机 0.177 对 0.194 s |
+| 3. 5 s 断连组，台式机可交互比例近似按 $e^{-\text{常数}/u}$ 下降 | **没有矛盾，但检验很弱**。间隔 30 / 120 / 600 s 时比例为 0.623 / 0.880 / 0.970，折算的常数为 14 / 15 / 18 s，最后一个只由 9 次未达标决定 |
+| 4. 稳定对照看不出断连，最长间隔与断连时长同量级 | **前半符合，后半要加条件**。稳定对照的 TPOT 最多只升 0.0015 s。最长间隔的均值在 mini 上与断连时长同量级，在台式机上只有它的 7% 到 74%，因为多数短请求根本没遇到断连 |
+
+稳定对照（16 个点）的 TTFT 和 TPOT 与数值表在显示精度内相等。
+
+**哪些是盲测**：本节所有 Q5 的数值和四条预测都是在看到任何 Q5 结果之前写定的。当时 experimenter 的试跑结果已经在磁盘上，我没有打开。有两点不算独立检验：重放用的是研究自己的轨迹生成函数和同样的 seed；第 1 条的措辞在正式结果出来前由「恰好等于」改为「一致」。Q4 的最优负载不在本节：两台台式机协作对各自独立，输出 65 个 token 时约 2 倍是负责人事先告诉我的，不是盲测；256 个 token 时的数是盲测，也与正式结果相等（114.46 对 33.30 token/s）。
+
+**一致说明什么**：说明公式和重放正确描述了仿真器，**不说明仿真器描述了真实网络**。300 个 seed 本身也有抽样误差：台式机可交互「断连 1 s，每 120 s」是 300 次全部达标，而 Monte Carlo 的长期比例是 0.987，所以「300 次都达标」不等于不会失败。
