@@ -27,14 +27,15 @@ ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、�
 ## 明确的模型边界
 
 1. Compute 是不可抢占、固定时长，并独占所需内存服务组；共享算法仅处理 byte-rate transfer。时变 kernel 内部 IO 需要未来的 phased/normalized-progress 模型，当前拒绝混用。
-2. Startup/传播为固定 phase，保守持有 slot/exclusive gate；传输端到端流体服务，不模拟包、TCP、store-and-forward 协议或无线 MAC。多个 memory endpoint 的 staging 是多个独立 whole-tensor hop。
+2. Startup/传播为固定 phase，保守持有 slot/exclusive gate；传输在时延阶段也会挡住需要同一资源的独占计算：网络信道若声明了设备的内存带宽，该设备的计算要等传输结束才能开始，因此网络信道不应声明内存带宽。传输端到端流体服务，不模拟包、TCP、store-and-forward 协议或无线 MAC。多个 memory endpoint 的 staging 是多个独立 whole-tensor hop。
 3. Replica 只表达不可变版本，禁止同活动输入/输出 allocation 重叠。当前没有一般 view/alias byte range；UMA 地址视图共享物理 pool，不能当成另一份容量。
 4. 显式 reload/offload 采用每次消费者读取后释放临时副本；不是自动 eviction、重计算或双缓冲最优策略。没有承诺任意 scheduler 的时间随内存预算单调。
 5. Transformer 是普通/GQA、合成成本、未融合 decoder 模型。KV 是初次 prefill 后逐 token 增量 block，保留至 run 结束。没有 embedding/vocabulary sampling 的精确计算、动态 batch fusion、分页/共享前缀/COW 或真实模型权重加载。
    - Token 交付以到达入口内存池（第一个 stage 的 rank 0）为准。4 字节的 token 经声明的硬件路由回传，下一步 decode 等它到达后才开始，所以 TTFT/ITL/TPOT 都含回传。张量并行时，每个 rank 收到 token 后各自在本地做 embedding，代价为零。
    - `layers_per_stage` 指定每个 stage 的连续层数，省略时近似均分。`weight_bits` 只改变权重的存储与读取字节；激活、KV 与算力仍按 `dtype`，反量化开销未建模。
    - 算子粒度有两种。默认每层 9 个算子逐个排队：多个请求在同一设备上会逐算子交错，流水并行的并发吞吐被明显低估，因此只适合单个请求在途的场景。`fuse_stages=True` 把每个请求、每一步在一个 stage 上的全部层合成一个不可中断的算子，计算量与读写字节之和不变；只计一次启动开销，耗时取总计算与总内存时间的较大者，不含层内临时激活的峰值内存。它要求每个 stage 一台设备，且不支持 `offload_pool`。
-   - `batch` 是静态批：整批同时开始和结束，每步只读一次权重，token 回传为每条序列 4 字节。`llm_metrics` 的 token 数按批计，不乘 `batch`。
+   - `batch` 是静态批：整批同时开始和结束，每步只读一次权重，token 回传为每条序列 4 字节。`llm_metrics` 的 `delivered_tokens` 和 `output_tokens_per_s` 计入批内全部序列，`batch_size` 给出批大小；TTFT、ITL、TPOT 按步计。
+   - 支持范围：TTFT 和 TPOT 以 token 到达入口 rank 为准，其正确性以「每个计算设备只访问一个内存池，且不混合流水并行与张量并行」为前提。混合并行时，各 rank 收到 token 就开始下一步，不等入口 rank；入口设备若能直接访问末 stage 的内存池，也会在 token 交付到入口之前开始下一步。两种情况都会使下一步提前，尚未修正。
 6. Collective 支持显式 ring 消息和 reduction/local pack IO；relay sync 是收到 whole chunk 后的元数据交接。没有 NIC 内核、in-place alias 或网络内 reduction；缓冲区保守分开分配。理论 ring 测试显式关闭局部计算/pack 成本，并固定合法直达路由。
 7. Oracle 只证明固定 A 层 execution 的 schedule 最优；枚举全体拓扑 start order，按顺序最早启动，允许等待未 ready 的 head 来主动空闲。常量、无抢占、独占服务保证给定 start order 的最早启动不劣于延迟启动；这个论证不适用于 fluid sharing/时变资源/动态 eviction。达到枚举或仿真上限时不报告证明完成。
 8. 全局 compute 依赖下界只在固定 workload/算法变换集合与乐观 profile 前提下成立。执行图负载界固定 placement/routes。没有泛化 Hong–Kung 定理、通用异构 cut LP 或完整多目标最优 frontier。

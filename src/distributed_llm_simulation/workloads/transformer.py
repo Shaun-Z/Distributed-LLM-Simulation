@@ -426,6 +426,9 @@ class TransformerWorkloadBuilder:
                     )
                 token_outputs.append(token)
             markers = tuple((f"token_{i}", tid) for i, tid in enumerate(token_outputs))
+            if batch > 1:
+                # Every step delivers one token per sequence; results must say how many.
+                markers += ((f"batch_{batch}", token_outputs[0]),)
             requests.append(
                 RequestSpec(
                     id=q,
@@ -444,6 +447,7 @@ class TransformerWorkloadBuilder:
 
 
 def llm_metrics(result):
+    """Times are per decode step; token counts and throughput cover the whole batch."""
     requests = []
     for req in result.requests:
         markers = sorted(
@@ -455,13 +459,15 @@ def llm_metrics(result):
             key=lambda x: x[0],
         )
         times = [t for _, t in markers if t is not None]
+        batch = next((int(k[6:]) for k in req["markers"] if k.startswith("batch_")), 1)
         requests.append(
             {
                 "request_id": req["request_id"],
                 "ttft_s": times[0] - req["arrival_s"] if times else None,
                 "itl_s": [b - a for a, b in zip(times, times[1:], strict=False)],
                 "tpot_s": (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else None,
-                "delivered_tokens": len(times),
+                "batch_size": batch,
+                "delivered_tokens": batch * len(times),
             }
         )
     tokens = sum(r["delivered_tokens"] for r in requests)

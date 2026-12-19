@@ -1,11 +1,13 @@
 """Hand-checkable costs of pipeline stages that span several devices."""
 
+import json
 import math
 from collections import defaultdict
 
 import pytest
 
 from distributed_llm_simulation import Lowerer, SimulationConfig, Simulator
+from distributed_llm_simulation.application import run_experiment
 from distributed_llm_simulation.spec import HardwareSpec
 from distributed_llm_simulation.spec.base import SpecError
 from distributed_llm_simulation.workloads import (
@@ -304,6 +306,24 @@ def test_static_batch_reads_weights_once_per_step(fuse):
     per_sequence = tpot[2] - tpot[1]
     assert tpot[4] - tpot[1] == pytest.approx(3 * per_sequence)
     assert tpot[1] - per_sequence == pytest.approx(1)
+
+
+@pytest.mark.parametrize("fuse", [False, True])
+def test_token_counts_cover_the_whole_batch(fuse, tmp_path):
+    # 7 steps of 4 sequences each: 28 tokens, while times stay per step.
+    hardware = two_devices()
+    config = TransformerConfig(batch=4, decode_steps=6, fuse_stages=fuse)
+    workload, plan = TransformerWorkloadBuilder(config).build(stages=STAGES, pools=POOLS)
+    result = run_experiment(
+        hardware, workload, plan, SimulationConfig(network_mode="fluid"), tmp_path
+    )
+    metrics = json.loads((tmp_path / "llm_metrics.json").read_text())
+    (row,) = metrics["requests"]
+    assert (row["batch_size"], row["delivered_tokens"], len(row["itl_s"])) == (4, 28, 6)
+    assert metrics["output_tokens_per_s"] == pytest.approx(28 / result.makespan_s)
+    # Activations and token ids are four times larger: 4096 B, 512 B and 16 B.
+    assert row["ttft_s"] == pytest.approx(0.3 + 4.096 + 0.016)
+    assert row["tpot_s"] == pytest.approx(0.3 + 0.512 + 0.016)
 
 
 @pytest.mark.parametrize(
