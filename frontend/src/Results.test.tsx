@@ -259,6 +259,69 @@ describe("results page", () => {
       "Single",
     );
   });
+  it("puts the first sentence of an answer ahead of the others", async () => {
+    const index = catalog();
+    index.index!.questions[0].answer = "Below 50 ms. Above 0.2 s it is not.";
+    show(index, study());
+    expect(
+      await screen.findByRole("heading", { name: "Below 50 ms." }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Above 0.2 s it is not.", { selector: "li" }),
+    ).toBeVisible();
+  });
+  it("shows shares as they are, what is needed and what is held fixed", async () => {
+    const response = study();
+    const s = response.study;
+    const share = (mean: number) => ({
+      within: {
+        n: 4,
+        mean,
+        ci: [{ statistic: "mean", level: 0.95, low: 0, high: 1 }],
+      },
+    });
+    s.metrics.push({
+      key: "within",
+      label: "Passing",
+      unit: "share",
+      better: "higher",
+    });
+    s.charts[0] = {
+      ...s.charts[0],
+      kind: "line",
+      metric: "within",
+      y: null,
+      where: { rate: 100 },
+    };
+    const runs = Array.from({ length: 4 }, () => ({ ...run, tpot_s: 0.1 }));
+    const base = {
+      n_runs: 4,
+      n_success: 4,
+      n_failed: 0,
+      stochastic: true,
+      runs,
+    };
+    s.points = [
+      {
+        ...base,
+        series: "pipeline",
+        x: { latency_ms: 20, rate: 100 },
+        metrics: share(0.5),
+      },
+      {
+        ...base,
+        series: "single",
+        x: { latency_ms: 20, rate: 100 },
+        metrics: share(1),
+      },
+    ];
+    show(catalog(), response);
+    expect(await screen.findByText("50% against 100%")).toBeVisible();
+    expect(screen.getByText("lower")).toBeVisible();
+    expect(screen.getByText("Needed: 95% of runs")).toBeVisible();
+    expect(screen.getByText("Rate: 100 Mbit/s.")).toBeVisible();
+    expect(screen.getByText(/the share of 4 random runs/)).toBeVisible();
+  });
   it("says what each level of confidence requires", async () => {
     show(catalog(), study());
     const list = await screen.findByLabelText("How sure an answer is");

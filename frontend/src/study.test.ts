@@ -19,6 +19,7 @@ import {
   logTicks,
   rangeText,
   readingWithoutLimits,
+  sentences,
   seriesLooks,
   shareOfRuns,
   ratioText,
@@ -146,7 +147,7 @@ describe("what lies between tested points", () => {
       limit,
     );
     expect(found).toEqual({
-      headline: "Up to 1 ms, unclear at 9 ms",
+      headline: "Up to 1 ms, cannot tell at 9 ms",
       detail: "unfinished runs at 9 ms",
     });
   });
@@ -168,6 +169,13 @@ describe("what lies between tested points", () => {
       // prettier-ignore
       headline: "At no tested point for certain",
       detail: "too few runs to be sure at 600 ms; otherwise limited by TPOT",
+    });
+    expect(
+      reach(study, [random(1, 300), random(5, 279), random(20, 152)], delay, limit), // prettier-ignore
+    ).toEqual({
+      headline: "Up to 1 ms, cannot tell at 5 ms",
+      detail:
+        "279 of 300 runs pass at 5 ms, too few runs to be sure, 152 of 300 runs pass at 20 ms, limited by TPOT",
     });
   });
   it("says where a series falls behind a baseline", () => {
@@ -733,6 +741,31 @@ describe("number wording", () => {
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
       "lower at both tested points",
     );
+  });
+  it("splits an answer into sentences, not at decimals or abbreviated units", () => {
+    expect(
+      sentences("Only here. It takes 0.16 s per token. Why? Delay."),
+    ).toEqual(["Only here.", ["It takes 0.16 s per token.", "Why?", "Delay."]]);
+    expect(sentences("One")).toEqual(["One", []]);
+  });
+  it("compares a series with its own baseline first", () => {
+    const at = (series: string, p50: number) =>
+      point({ series, x: {}, metrics: { tpot_s: { n: 1, p50 } } });
+    const study = {
+      primary_baseline: "one",
+      metrics: [{ key: "tpot_s", label: "TPOT", unit: "s", better: "lower" }],
+      series: [
+        { key: "two", label: "Two", role: "candidate" },
+        { key: "one", label: "One", role: "baseline" },
+        { key: "pair", label: "Pair", role: "baseline" },
+      ],
+      points: [at("two", 0.1), at("one", 0.4), at("pair", 0.2)],
+    } as unknown as Study;
+    const first = () =>
+      againstBaselines(study, study.points[0], "tpot_s")[0].baseline.key;
+    expect(first()).toBe("one");
+    study.series[0].compare_with = "pair";
+    expect(first()).toBe("pair");
   });
   it("never turns a missing value into zero", () => {
     expect(quantity(null, "s")).toBe("N/A");

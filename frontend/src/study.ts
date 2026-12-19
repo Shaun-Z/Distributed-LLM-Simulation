@@ -17,6 +17,7 @@ export type SeriesInfo = {
   baseline_id?: string | null;
   definition?: string | null;
   like?: string | null;
+  compare_with?: string | null;
 };
 export type Limit = {
   metric: string;
@@ -440,6 +441,11 @@ export function order(values: (number | string)[]): (number | string)[] {
     : unique;
 }
 
+/** The baseline that a series is compared with first. */
+export const mainBaseline = (study: Study, key: string) =>
+  study.series.find((s) => s.key === key)?.compare_with ??
+  study.primary_baseline;
+
 /** How many times better the median is than a baseline: at its best point, and at each. */
 export type Comparison = {
   ratio: number;
@@ -461,6 +467,7 @@ export function againstBaselines(
   const info = study.metrics.find((m) => m.key === metric);
   const value = typical(point, metric);
   if (!info || value === null || own?.role === "baseline") return [];
+  const main = mainBaseline(study, point.series);
   return study.series
     .filter((s) => s.role === "baseline")
     .flatMap((baseline) => {
@@ -488,8 +495,7 @@ export function againstBaselines(
     })
     .sort(
       (a, b) =>
-        Number(b.baseline.key === study.primary_baseline) -
-          Number(a.baseline.key === study.primary_baseline) ||
+        Number(b.baseline.key === main) - Number(a.baseline.key === main) ||
         a.ratio - b.ratio,
     );
 }
@@ -518,10 +524,14 @@ export function ratioText(ratio: number, unit: string): string {
 }
 
 /** "1.8× faster", or the range when the baseline has several points to compare with. */
-export function rangeText(ratios: number[], unit: string): string {
+export function rangeText(
+  ratios: number[],
+  unit: string,
+  zero = "one of them is zero",
+): string {
   const finite = ratios.filter((r) => r > 0 && r < Infinity);
   if (finite.length && finite.length < ratios.length)
-    return rangeText(finite, unit) + "; elsewhere one of them is zero";
+    return `${rangeText(finite, unit)}; elsewhere ${zero}`;
   const ends = [Math.min(...ratios), Math.max(...ratios)];
   const [low, high] = ends.map((r) => ratioText(r, unit));
   if (low === high) return low;
@@ -531,13 +541,13 @@ export function rangeText(ratios: number[], unit: string): string {
   return `${times(near)} to ${ratioText(far, unit)}`;
 }
 /** How a series stands against a baseline over several tested points, count first. */
-export function standingText(ratios: number[], unit: string) {
+export function standingText(ratios: number[], unit: string, zero?: string) {
   const n = ratios.length;
   const count = (side: number) =>
     ratios.filter((r) => standing(r) === side).length;
   const [worse, same, better] = [count(-1), count(0), count(1)];
   if (n === 1 || same === n)
-    return { headline: rangeText(ratios, unit), range: "" };
+    return { headline: rangeText(ratios, unit, zero), range: "" };
   const at = (k: number) =>
     `at ${k < n ? `${k} of ${n}` : n === 2 ? "both" : `all ${n}`} tested points`;
   const headline = better
@@ -545,7 +555,7 @@ export function standingText(ratios: number[], unit: string) {
     : same
       ? `about the same ${at(same)}, otherwise ${words(unit)[0]}`
       : `${words(unit)[0]} ${at(worse)}`;
-  return { headline, range: rangeText(ratios, unit) };
+  return { headline, range: rangeText(ratios, unit, zero) };
 }
 
 /**
@@ -644,6 +654,9 @@ export function reach(
   const last = path.filter((f) => f.verdict.state === "meets").at(-1)!;
   const next = path[path.indexOf(last) + 1];
   const miss = path.find((f) => f.verdict.state === "misses");
+  /** How many random runs passed there, so that the verdict can be found in the chart. */
+  const tally = ({ x, verdict: { share } }: (typeof found)[number]) =>
+    share && `${share.met} of ${share.runs} runs pass at ${at(x)}`;
   const why = miss ? `limited by ${listed(miss.verdict.because)}` : "";
   if (
     smooth(variable) &&
@@ -671,15 +684,23 @@ export function reach(
   return {
     headline:
       `${rising ? "Up to" : "From"} ${at(last.x)}, ` +
-      `${next === miss ? "not" : "unclear"} at ${at(next.x)}`,
+      `${next === miss ? "not" : "cannot tell"} at ${at(next.x)}`,
     detail: [
-      next !== miss && `${listed(next.verdict.because)} at ${at(next.x)}`,
-      next !== miss && miss && `not at ${at(miss.x)}`,
+      tally(next),
+      next !== miss &&
+        listed(next.verdict.because) +
+          (next.verdict.share ? "" : ` at ${at(next.x)}`),
+      next !== miss && miss && (tally(miss) ?? `not at ${at(miss.x)}`),
       why,
     ]
       .filter(Boolean)
       .join(", "),
   };
+}
+/** The first sentence of a written answer, which carries the conclusion, and the others. */
+export function sentences(text: string): [string, string[]] {
+  const [first, ...rest] = text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  return [first, rest];
 }
 /** "TPOT", or "TPOT and TTFT" if both occur. */
 const listed = (names: string[]) => [...new Set(names)].join(" and ");

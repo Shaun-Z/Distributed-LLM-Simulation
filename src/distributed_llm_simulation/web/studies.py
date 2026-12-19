@@ -47,6 +47,8 @@ class SeriesInfo(Entry):
     # Key of a series in any study that stands for the same devices and gets the same color;
     # inside one chart the two differ by the pattern of their lines.
     like: str | None = None
+    # The baseline this series is compared with first, instead of the primary one of the study.
+    compare_with: str | None = None
     definition: str | None = None
 
 
@@ -284,9 +286,12 @@ def check_references(study):
             need("variable", key, variables, where)
         for key in chart.series or ():
             need("series", key, series, where)
+    baselines = {s.key for s in study.series if s.role == "baseline"}
     if study.primary_baseline is not None:
-        baselines = {s.key for s in study.series if s.role == "baseline"}
         need("baseline", study.primary_baseline, baselines, "The primary baseline")
+    for s in study.series:
+        if s.compare_with is not None:
+            need("baseline", s.compare_with, baselines, f"Series '{s.key}'")
     for threshold in study.thresholds:
         for limit in threshold.limits:
             need("metric", limit.metric, metrics, f"Threshold '{threshold.id}'")

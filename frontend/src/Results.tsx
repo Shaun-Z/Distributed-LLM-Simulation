@@ -44,12 +44,14 @@ import {
   hidden,
   judge,
   loadBehind,
+  mainBaseline,
   overrideKey,
   percentText,
   predictionGap,
   quantity,
   rangeText,
   sameWithin,
+  sentences,
   shareOfRuns,
   standing,
   standingText,
@@ -119,6 +121,35 @@ function Outdated() {
       <TriangleAlert size={14} /> Written for the original limits. Charts and
       tables use yours.
     </p>
+  );
+}
+/** The conclusion first and large; the sentences that qualify it follow in text size. */
+function Answer({
+  text,
+  terms,
+  heading,
+}: {
+  text: string;
+  terms: Term[];
+  heading?: boolean;
+}) {
+  const [first, rest] = sentences(text);
+  const Lead = heading ? "h2" : "p";
+  return (
+    <>
+      <Lead className={answerClass(first)}>
+        <Explained text={first} terms={terms} />
+      </Lead>
+      {rest.length > 0 && (
+        <ul className="answer-rest">
+          {rest.map((sentence) => (
+            <li key={sentence}>
+              <Explained text={sentence} terms={terms} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 /** Headline size suits one short sentence, not a paragraph. */
@@ -262,13 +293,13 @@ export function Results() {
         {index && (
           <div className="headline-answer">
             <OutcomeTag of={index} />
-            <p className={answerClass(index.answer)}>
-              {index.answer ? (
-                <Explained text={index.answer} terms={terms} />
-              ) : (
-                "No answer has been written yet. The data so far is below."
-              )}
-            </p>
+            {index.answer ? (
+              <Answer text={index.answer} terms={terms} />
+            ) : (
+              <p className="answer">
+                No answer has been written yet. The data so far is below.
+              </p>
+            )}
             {index.answer && Object.keys(overrides).length > 0 && <Outdated />}
           </div>
         )}
@@ -292,7 +323,12 @@ export function Results() {
                 <strong>
                   {q.label}. {q.question}
                 </strong>
-                {q.answer}
+                {q.answer && (
+                  <>
+                    <b>{sentences(q.answer)[0]}</b>{" "}
+                    {sentences(q.answer)[1].join(" ")}
+                  </>
+                )}
               </span>
               <span className="q-tags">
                 <OutcomeTag of={q} />
@@ -538,13 +574,11 @@ function QuestionSection({
       <p className="question-text">
         <Explained text={q.question} terms={shared.terms} />
       </p>
-      <h2 className={answerClass(q.answer)}>
-        {q.answer ? (
-          <Explained text={q.answer} terms={shared.terms} />
-        ) : (
-          "No answer yet."
-        )}
-      </h2>
+      {q.answer ? (
+        <Answer text={q.answer} terms={shared.terms} heading />
+      ) : (
+        <h2 className="answer">No answer yet.</h2>
+      )}
       {q.answer &&
         answeredOtherwise(
           q,
@@ -731,6 +765,19 @@ function Figure({
         points.some((p) => Object.values(p.x).includes(t.label))),
   );
   const stochastic = points.some((p) => p.stochastic);
+  const samples = points.filter((p) => p.stochastic).map((p) => p.n_runs);
+  const each = Math.min(...samples),
+    most = Math.max(...samples);
+  const perPoint = each === most ? `${each}` : `${each} to ${most}`;
+  // What the chart holds fixed, unless its title already says so.
+  const held = Object.entries(chart.where).flatMap(([key, value]) => {
+    const v = study.variables.find((v) => v.key === key);
+    return v &&
+      typeof value === "number" &&
+      !new RegExp(`\\b${value}\\b`).test(`${chart.title} ${reading}`)
+      ? [`${v.label}: ${coordinate(value, v.unit)}.`]
+      : [];
+  });
   const shares =
     !!metric && points.some((p) => shareOfRuns(p, metric.key) !== null);
   const few =
@@ -797,6 +844,7 @@ function Figure({
             <Explained text={reading} terms={terms} />
           </p>
         )}
+        {held.length > 0 && <p>{held.join(" ")}</p>}
         {outdated.length > 0 && (
           <p className="outdated">
             <TriangleAlert size={14} /> This chart does not follow your limits:
@@ -856,11 +904,15 @@ function Figure({
                   Predicted{predicted[0].label ? `: ${predicted[0].label}` : ""}
                 </span>
               )}
-              {thresholds.some((t) =>
-                t.limits.some((l) => l.metric === metric?.key),
-              ) && (
+              {(shares ||
+                thresholds.some((t) =>
+                  t.limits.some((l) => l.metric === metric?.key),
+                )) && (
                 <span>
-                  <i className="line dashed" /> Limit
+                  <i className="line dashed" />{" "}
+                  {shares
+                    ? `Needed: ${percentText(required)} of runs`
+                    : "Limit"}
                 </span>
               )}
             </div>
@@ -882,8 +934,8 @@ function Figure({
         {stochastic ? (
           <>
             {shares
-              ? "Dots are shares of all runs at a point; the shaded box is the confidence interval of the share. "
-              : "Dots are medians. "}
+              ? `Each dot is the share of ${perPoint} random runs; the shaded box is its 95% confidence interval. `
+              : `Dots are medians of ${perPoint} random runs. `}
             {chart.kind === "line" &&
               !shares &&
               "Bars reach the 95th percentile (p95), to show how far runs vary. "}
@@ -1077,8 +1129,8 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       .filter((c) => c.ratios.length > 0)
       .sort(
         (a, b) =>
-          Number(b.baseline.key === study.primary_baseline) -
-            Number(a.baseline.key === study.primary_baseline) ||
+          Number(b.baseline.key === mainBaseline(study, key)) -
+            Number(a.baseline.key === mainBaseline(study, key)) ||
           weakest(a.ratios) - weakest(b.ratios),
       );
   const variable = study.variables.find((v) => v.key === chart.x);
@@ -1094,6 +1146,25 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
         )
       : null;
   const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
+  /** Shares are read as they are: "2× lower" would hide that it is 51% against 100%. */
+  const shareStanding = (ratios: number[], own: Point[], baseline: string) => {
+    const span = (of: Point[]) => {
+      const values = of.flatMap((p) => typical(p, metric.key) ?? []);
+      const ends = [Math.min(...values), Math.max(...values)].map((v) =>
+        quantity(v, metric.unit),
+      );
+      return ends[0] === ends[1] ? ends[0] : ends.join(" to ");
+    };
+    const single = ratios.length === 1 && standing(ratios[0]);
+    return {
+      headline: single
+        ? single > 0
+          ? "higher"
+          : "lower"
+        : standingText(ratios, metric.unit).headline,
+      range: `${span(own)} against ${span(points.filter((p) => p.series === baseline))}`,
+    };
+  };
   const versus = (
     key: string,
     {
@@ -1101,8 +1172,17 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       ratios,
     }: { baseline: Study["series"][number]; ratios: number[] },
   ) => {
-    const { headline, range } = standingText(ratios, metric.unit);
     const own = points.filter((p) => p.series === key);
+    const { headline, range } =
+      metric.unit === "share"
+        ? shareStanding(ratios, own, baseline.key)
+        : standingText(
+            ratios,
+            metric.unit,
+            chosenByLimit(points, thresholds)
+              ? "only one of them has a load within the limits"
+              : undefined,
+          );
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
     return (
@@ -1165,8 +1245,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 {metric.label} against{" "}
                 {baselines.length === 1
                   ? "the baseline"
-                  : baselines.some((b) => b.key === study.primary_baseline) &&
-                      points.some((p) => p.series === study.primary_baseline)
+                  : baselines.some((b) =>
+                        rows.some((s) => mainBaseline(study, s.key) === b.key),
+                      )
                     ? "the main baseline"
                     : "the strongest baseline"}
                 <small>
@@ -1358,7 +1439,12 @@ function ValueTable({
                       : coordinate(p.x[v.key], v.unit)}
                   </td>
                 ))}
-                {loads && <td>{loadBehind(p) ?? "N/A"}</td>}
+                {loads && (
+                  <td>
+                    {loadBehind(p) ??
+                      (p.n_runs ? "N/A" : "None within the limits")}
+                  </td>
+                )}
                 {study.metrics.map((m) => {
                   const s = p.metrics[m.key];
                   const share = shareOfRuns(p, m.key);

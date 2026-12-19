@@ -18,6 +18,7 @@ import {
   partColor,
   plural,
   quantity,
+  required,
   seriesColors,
   separateCases,
   shareOfRuns,
@@ -45,6 +46,13 @@ export function useSeriesColor(slots: Record<string, Look>) {
   return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
 }
 const dashes = ["solid", [16, 5], [5, 4]];
+const needed = "Needed";
+/** Breaks a name into lines of at most so many characters. */
+const wrapped = (name: string, width: number) =>
+  name.split(" ").reduce((text, word) => {
+    const line = text.slice(text.lastIndexOf("\n") + 1);
+    return text + (line.length + word.length < width ? " " : "\n") + word;
+  });
 const symbols = ["circle", "diamond", "triangle"];
 /** The CSS background of a line or box in the pattern of its series. */
 export const pattern = (color: string, variant = 0) =>
@@ -265,7 +273,9 @@ export function SweepChart({
         note(
           p.x[chart.x],
           key,
-          quantity(value, metric.unit) +
+          (bars && !p.n_runs
+            ? "none within the limits"
+            : quantity(value, metric.unit)) +
             (range
               ? range.tail
                 ? ` median, ${quantity(range.high, metric.unit)} p95,`
@@ -308,7 +318,19 @@ export function SweepChart({
                     position: "top",
                     color: palette.text,
                     fontSize: narrow ? 10 : 12,
-                    formatter: quantity(typical(p, metric.key)),
+                    // On a narrow screen the word would run into its neighbors. Both cases
+                    // are spelled out, or a resized chart keeps the old one.
+                    ...(narrow && !p.n_runs
+                      ? { rotate: 90, align: "left", verticalAlign: "middle" }
+                      : {
+                          rotate: 0,
+                          align: "center",
+                          verticalAlign: "bottom",
+                        }),
+                    // Without a run behind it, zero stands for a search that found nothing.
+                    formatter: p.n_runs
+                      ? quantity(typical(p, metric.key))
+                      : "none",
                   }
                 : {
                     show: p.n_failed > 0,
@@ -463,6 +485,8 @@ export function SweepChart({
           upper: l.max != null,
         })),
     );
+    if (points.some((p) => shareOfRuns(p, metric.key)))
+      limits.push({ label: needed, value: required, upper: false });
     const log = chart.y_scale === "log" && drawn.every((v) => v > 0);
     const top = Math.max(...drawn, 0);
     // On a linear axis a distant limit would flatten the data, so it is named instead.
@@ -509,7 +533,7 @@ export function SweepChart({
         left: 70,
         right: narrow || !inside.length ? 20 : 150,
         top: 34,
-        bottom: 52,
+        bottom: narrow ? 70 : 52,
       },
       tooltip: {
         trigger: "axis",
@@ -542,16 +566,24 @@ export function SweepChart({
             : aside
               ? { min: edge }
               : {}),
-        name:
+        name: wrapped(
           variable.label +
-          (variable.unit && !category ? ` (${plural(variable.unit)})` : ""),
+            (variable.unit && !category ? ` (${plural(variable.unit)})` : ""),
+          narrow ? 36 : 99,
+        ),
         nameLocation: "middle",
-        nameGap: 30,
+        nameGap: narrow && separate ? 46 : 30,
         nameTextStyle: axisText,
         axisLabel: {
           ...axisText,
           ...(category
-            ? {}
+            ? {
+                // A name left out would leave its values without a meaning.
+                interval: 0,
+                ...(narrow
+                  ? { width: 220 / xs.length, overflow: "break" as const }
+                  : {}),
+              }
             : {
                 // Label the values that were simulated, not round numbers between them.
                 customValues: labelled,
@@ -601,11 +633,17 @@ export function SweepChart({
             data: [{ yAxis: l.value }],
             lineStyle: { color: palette.text, width: 1.5, type: [6, 4] },
             label: {
+              // On a narrow screen a share leaves no free place; the legend names it.
+              show: !narrow || l.label !== needed,
               position: narrow ? "insideStartTop" : "end",
               color: palette.text,
               fontSize: 12,
               // Inside the plot it starts right of the points beside the axis.
-              ...(narrow && aside ? { distance: [56, 2] } : {}),
+              ...(narrow
+                ? aside
+                  ? { distance: [56, 2] }
+                  : {}
+                : { distance: 10 }),
               formatter: () =>
                 `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
             },

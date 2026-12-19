@@ -100,6 +100,7 @@ def test_points_lead_to_stored_runs_only(studies):
         ),
         (lambda s: s.update(id="renamed"), "declares id 'renamed'"),
         (lambda s: s.update(primary_baseline="pipeline"), "undeclared baseline 'pipeline'"),
+        (lambda s: s["series"][0].update(compare_with="other"), "undeclared baseline 'other'"),
     ],
 )
 def test_disagreements_are_reported_not_repaired(studies, change, message):
