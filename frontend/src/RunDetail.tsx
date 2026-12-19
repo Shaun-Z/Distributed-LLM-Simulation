@@ -649,7 +649,7 @@ function TracePanel({
     <>
       <Card
         title="Event trace"
-        subtitle="Stable simulation ordering. Select an event to inspect its complete payload."
+        subtitle="Events in the order they were simulated. The first ones usually only reserve memory, all at time 0. To see more, choose an event type such as ACTIVITY_STARTED or enter an activity ID; a single request can be picked under Timeline. Select an event for its full record."
       >
         <div className="toolbar">
           <select

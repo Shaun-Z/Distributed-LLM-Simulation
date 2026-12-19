@@ -14,7 +14,7 @@ import {
   TermTip,
   TableWrap,
 } from "./ui";
-import { bytes, delta, fact, number } from "./format";
+import { bytes, delta, fact } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
 import { loadOf, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
@@ -25,6 +25,8 @@ type Row = {
   term?: keyof typeof simulatorTerms;
   /** Which direction is better; a cost or size that is neither is left without. */
   better?: "lower" | "higher";
+  /** What sets it apart from a row that looks the same. */
+  about?: string;
   unit: string;
   value: (d: Detail) => number | null | undefined;
   format: (value: unknown) => string;
@@ -60,10 +62,11 @@ const rows: Row[] = [
     better: "higher",
     unit: "",
     value: (d) => d.tokens?.output_tokens_per_s,
-    format: number,
+    format: (v) => quantity(v, "tokens/s"),
   },
   {
     label: "Request latency",
+    about: "How long one request takes, from its arrival to its last token.",
     better: "lower",
     unit: "s",
     value: (d) => d.summary.metrics?.p50_latency_s,
@@ -75,6 +78,8 @@ const rows: Row[] = [
   },
   {
     label: "Makespan",
+    about:
+      "How long all requests take together. With a single request it equals the request latency.",
     term: "makespan",
     better: "lower",
     unit: "s",
@@ -294,6 +299,7 @@ export function Compare() {
                         ) : (
                           r.label
                         )}
+                        {r.about && <small>{r.about}</small>}
                         {r.better && <small>{r.better} is better</small>}
                       </th>
                       {data.map((d) => (

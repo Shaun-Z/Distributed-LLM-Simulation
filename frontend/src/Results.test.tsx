@@ -223,6 +223,26 @@ describe("results page", () => {
     ).toEqual(["One", "Two", "More evidence (1 chart from 1 study)"]);
     expect(screen.getByText("Three")).toBeVisible();
   });
+  it("marks every written answer that rests on a changed limit", async () => {
+    const index = catalog();
+    index.index!.questions[1].answer = "Unrelated.";
+    show(index, study());
+    const input = await screen.findByLabelText("Interactive TPOT limit");
+    const note = /^Written for the original limits/;
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.change(input, { target: { value: "0.05" } });
+    // The overall answer and the first question; the second cites another study.
+    const places = screen
+      .getAllByText(note)
+      .map((n) => n.closest("section")?.id ?? "overall");
+    expect(places).toEqual(["overall", "Q1"]);
+  });
+  it("says what each level of confidence requires", async () => {
+    show(catalog(), study());
+    const list = await screen.findByLabelText("How sure an answer is");
+    expect(list).toHaveTextContent("No answer here reaches this yet.");
+    expect(within(list).getByText(/too few runs to decide/)).toBeVisible();
+  });
   it("shows a chart once and links to it from the other question", async () => {
     const index = catalog();
     const evidence = [{ study: "latency", chart: "map", main: true }];

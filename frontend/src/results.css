@@ -235,10 +235,10 @@
   font-weight: 500;
   color: var(--fg);
 }
-.figure-head .outdated {
+.results .outdated {
   color: var(--fg);
 }
-.figure-head .outdated svg {
+.outdated svg {
   display: inline;
   vertical-align: -2px;
   color: var(--viz-startup);
@@ -850,4 +850,10 @@ details.warning-box {
     font-size: 12px;
     color: var(--muted);
   }
+}
+
+.headline .outdated,
+.question > .outdated {
+  margin-top: 10px;
+  font-size: 14px;
 }

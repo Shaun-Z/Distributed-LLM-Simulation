@@ -22,10 +22,12 @@ import {
   PageTitle,
   Explained,
   TableWrap,
+  TermTip,
   VerdictMark,
 } from "./ui";
 import {
   againstBaselines,
+  answeredOtherwise,
   chartPoints,
   figureId,
   layout,
@@ -83,6 +85,13 @@ const outcomes: Record<Outcome, { label: string; icon: ReactNode }> = {
   mixed: { label: "Depends on conditions", icon: <Minus size={14} /> },
   open: { label: "Not answered yet", icon: <CircleHelp size={14} /> },
 };
+/** What has to be true before an answer may claim this much. */
+const standards = {
+  high: "Simulation and independent estimates agree, and the speeds that matter were measured on real devices.",
+  medium:
+    "Simulation and independent estimates agree, or their difference is explained. The hardware speeds are assumed.",
+  low: "There are too few runs to decide, or simulation and estimates differ without an explanation, or there is only a calculation and no simulation.",
+};
 const confidences = {
   high: "High confidence",
   medium: "Medium confidence",
@@ -100,6 +109,15 @@ function OutcomeTag({
       {outcomes[value].icon}
       {answer && value === "open" ? "Not settled yet" : outcomes[value].label}
     </span>
+  );
+}
+/** The answers are written text, so they cannot follow limits that the reader enters. */
+function Outdated() {
+  return (
+    <p className="outdated">
+      <TriangleAlert size={14} /> Written for the original limits. Charts and
+      tables use yours.
+    </p>
   );
 }
 /** Headline size suits one short sentence, not a paragraph. */
@@ -250,6 +268,7 @@ export function Results() {
                 "No answer has been written yet. The data so far is below."
               )}
             </p>
+            {index.answer && Object.keys(overrides).length > 0 && <Outdated />}
           </div>
         )}
         {synthetic && (
@@ -291,6 +310,23 @@ export function Results() {
                 {t.name && <span> {t.name}</span>}
               </dt>
               <dd>{t.definition}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {index?.questions.some((q) => q.answer) && (
+        <dl className="glossary" aria-label="How sure an answer is">
+          {(["high", "medium", "low"] as const).map((level) => (
+            <div key={level}>
+              <dt>{confidences[level]}</dt>
+              <dd>
+                {standards[level]}
+                {level === "high" &&
+                  !index.questions.some(
+                    (q) => q.answer && q.confidence === "high",
+                  ) &&
+                  " No answer here reaches this yet."}
+              </dd>
             </div>
           ))}
         </dl>
@@ -508,11 +544,29 @@ function QuestionSection({
           "No answer yet."
         )}
       </h2>
+      {q.answer &&
+        answeredOtherwise(
+          q,
+          loaded.map((r) => r.study),
+          shared.overrides,
+        ) && <Outdated />}
       <div className="certainty">
         <OutcomeTag of={q} />
         {q.answer && (
           <p>
-            <strong>{confidences[q.confidence]}.</strong>{" "}
+            <strong>
+              {q.confidence === "none" ? (
+                confidences.none
+              ) : (
+                <TermTip
+                  term={{
+                    term: confidences[q.confidence],
+                    definition: standards[q.confidence],
+                  }}
+                />
+              )}
+              .
+            </strong>{" "}
             {q.confidence_note ?? "No reason was recorded."}
           </p>
         )}
@@ -1011,7 +1065,8 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     return (
       <div className="versus" key={baseline.key}>
         <span>{baseline.label}: </span>
-        <strong>{turn || headline}</strong>
+        <strong>{turn ? turn.headline : headline}</strong>
+        {turn && turn.detail && <small>{turn.detail}</small>}
         {range && <small>{range}</small>}
         {others.map((m) => {
           const own = ratiosOf(key, baseline.key, m.key);

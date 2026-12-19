@@ -383,6 +383,21 @@ export const readingWithoutLimits = (
     .split(/(?<=\.)\s+/)
     .filter((sentence) => !thresholds.some((t) => sentence.includes(t.label)))
     .join(" ");
+/** Whether a question rests on limits that the reader has changed. */
+export const answeredOtherwise = (
+  question: Question,
+  studies: Study[],
+  overrides: Overrides,
+) =>
+  studies
+    .filter((s) => question.evidence.some((e) => e.study === s.id))
+    .some((s) =>
+      s.thresholds.some((t) =>
+        t.limits.some(
+          (l) => overrides[overrideKey(t.id, l.metric)] !== undefined,
+        ),
+      ),
+    );
 /** Metrics for which a later, laxer set of limits has become stricter than an earlier one. */
 export function swapped(original: Threshold[], overrides: Overrides) {
   const now = withOverrides(original, overrides);
@@ -629,7 +644,7 @@ export function reach(
       const x = (rising ? Math.min : Math.max)(...(places as number[]));
       return {
         headline: `${rising ? "Up to" : "From"} about ${at(x)}`,
-        detail: `estimated between the tested ${at(Math.min(last.x, next!.x))} and ${at(Math.max(last.x, next!.x))}; ${why}`,
+        detail: `interpolated between the tested ${at(Math.min(last.x, next!.x))} and ${at(Math.max(last.x, next!.x))}; ${why}`,
       };
     }
   }
@@ -648,7 +663,7 @@ export function reach(
 }
 /** "TPOT", or "TPOT and TTFT" if both occur. */
 const listed = (names: string[]) => [...new Set(names)].join(" and ");
-/** Up to or from where a series beats a baseline that it passes once. */
+/** Up to or from where a series beats a baseline, if it passes it once. */
 export function overtaking(
   study: Study,
   points: Point[],
@@ -656,7 +671,7 @@ export function overtaking(
   variable: Variable,
   baseline: string,
   among: Point[],
-): string | null {
+): Reach | null {
   const placed = along(points, variable);
   const compared = placed?.map((v) => ({
     ...v,
@@ -686,8 +701,14 @@ export function overtaking(
       : crossing([a.x, level(a.ratios[0])], [b.x, level(b.ratios[0])], 1);
   const at = (value: number) => coordinate(value, variable.unit);
   return x === null
-    ? `${first} up to ${at(a.x)}, ${then} from ${at(b.x)}`
-    : `${first} up to about ${at(x)}, then ${then}`;
+    ? {
+        headline: `${first} up to ${at(a.x)}, ${then} from ${at(b.x)}`,
+        detail: "",
+      }
+    : {
+        headline: `${first} up to about ${at(x)}, then ${then}`,
+        detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}`,
+      };
 }
 
 /** Labels for a logarithmic axis: powers of ten alone leave a short range almost bare. */

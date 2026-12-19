@@ -84,7 +84,8 @@ describe("what lies between tested points", () => {
       reach(study, line([[0, 0.05], [100, 0.15], [200, 0.25]]), delay, limit), // prettier-ignore
     ).toEqual({
       headline: "Up to about 150 ms",
-      detail: "estimated between the tested 100 ms and 200 ms; limited by TPOT",
+      detail:
+        "interpolated between the tested 100 ms and 200 ms; limited by TPOT",
     });
     expect(
       reach(study, line([[10, 0.3], [20, 0.25], [30, 0.15]]), delay, limit) // prettier-ignore
@@ -158,7 +159,10 @@ describe("what lies between tested points", () => {
         ...own,
         base(p50),
       ]);
-    expect(at(0.15)).toBe("faster up to about 150 ms, then slower");
+    expect(at(0.15)).toEqual({
+      headline: "faster up to about 150 ms, then slower",
+      detail: "interpolated between the tested 100 ms and 200 ms",
+    });
     // Never behind, and behind by too little to say.
     expect(at(0.5)).toBeNull();
     expect(at(0.195)).toBeNull();
