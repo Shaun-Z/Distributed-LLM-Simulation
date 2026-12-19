@@ -1,0 +1,42 @@
+prompt 256 tokens, 8 decode steps, one request, per-operator granularity,
+100 / 300 Mbit/s up / down, model 70b
+
+A. one gpu_desktop, 45 layers on the GPU, 35 on the CPU in host memory
+  TTFT = 0.701 s + 15.41 s / (CPU TFLOP/s); TPOT does not depend on it
+  CPU 0.5 TFLOP/s: TTFT 31.518 s (formula 31.519), TPOT 0.3959 s
+  CPU 1 TFLOP/s: TTFT 16.110 s (formula 16.110), TPOT 0.3959 s
+  CPU 2 TFLOP/s: TTFT 8.406 s (formula 8.405), TPOT 0.3959 s
+  CPU 4 TFLOP/s: TTFT 4.554 s (formula 4.553), TPOT 0.3959 s
+  CPU 8 TFLOP/s: TTFT 2.628 s (formula 2.627), TPOT 0.3959 s
+  prompt on the GPU with streamed weights: TTFT 2.030 s, same TPOT
+  CPU speed for TTFT <= 10 s: 1.66 TFLOP/s
+  CPU speed for TTFT <= 30 s: 0.53 TFLOP/s
+  CPU speed for TTFT <= 4 minis at 30 ms: 2.05 TFLOP/s
+  prompt 64 at 1 TFLOP/s: TTFT 4.02 s
+  prompt 256 at 1 TFLOP/s: TTFT 16.11 s
+  prompt 512 at 1 TFLOP/s: TTFT 32.37 s
+  prompt 1024 at 1 TFLOP/s: TTFT 65.37 s
+  largest one-way latency at which a group is faster than this desktop (CPU 1 TFLOP/s)
+    mini x2: per token 2.4 ms; first token 4345 ms (against the GPU-prompt variant -2695 ms); negative = never
+    mini x4: per token 0.5 ms; first token 2005 ms (against the GPU-prompt variant -1515 ms); negative = never
+    gpu_desktop x2: per token 147.2 ms; first token 7294 ms (against the GPU-prompt variant 253 ms); negative = never
+    gpu_desktop x4: per token 72.9 ms; first token 3479 ms (against the GPU-prompt variant -41 ms); negative = never
+
+R1. break-even one-way latency against one device re-reading its overflow
+  exact (S - 1 activations, the token, PCIe staging) | earlier approximation
+  mini x2: per token 2756.98 ms | 2756.33 ms; first token 2590 ms (negative: the lone device answers first at any latency)
+  mini x4: per token 1377.84 ms | 1377.51 ms; first token 1127 ms (negative: the lone device answers first at any latency)
+  mini x8: per token 688.26 ms | 688.10 ms; first token 396 ms (negative: the lone device answers first at any latency)
+  gpu_desktop x2: per token 412.31 ms | 411.67 ms; first token 245 ms (negative: the lone device answers first at any latency)
+  gpu_desktop x4: per token 205.49 ms | 205.18 ms; first token -45 ms (negative: the lone device answers first at any latency)
+  gpu_desktop x8: per token 102.09 ms | 101.93 ms; first token -191 ms (negative: the lone device answers first at any latency)
+
+R2. two gpu_desktops, largest one-way latency for 5 token/s
+  compute only: 49.92 ms; with transfers over 100 / 300 Mbit/s and PCIe staging: 49.25 ms
+
+R4. device departure, 4 minis at 30 ms, 256 tokens out, scenario estimate
+  goodput ratio as a range: [whole chain rebuilt, context growth counted] to
+  [one stage rebuilt, growth ignored]; replacement ready after 10 s or 60 s
+  mean session 10 min: P(no interruption) 0.394; spare in 10 s: 0.863 to 0.921, pause 12 to 27 s; spare in 60 s: 0.618 to 0.660, pause 62 to 77 s
+  mean session 60 min: P(no interruption) 0.856; spare in 10 s: 0.976 to 0.986, pause 12 to 27 s; spare in 60 s: 0.923 to 0.933, pause 62 to 77 s
+  mean session 600 min: P(no interruption) 0.985; spare in 10 s: 0.998 to 0.999, pause 12 to 27 s; spare in 60 s: 0.992 to 0.993, pause 62 to 77 s

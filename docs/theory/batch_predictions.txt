@@ -1,0 +1,135 @@
+prompt 256 tokens, 32 decode steps, stage-level operators (fuse_stages),
+FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one
+request of b sequences; N batches are in flight (microbatches=N, batch=b).
+TTFT = slowest batch, from the replay. TPOT and token/s = steady state.
+
+batch size b_x at which a decode stage turns from weight reading to arithmetic,
+and the arithmetic limit on token/s that each device adds to a pipeline
+  mini: 70b b_x = 14.6, limit 36.3 token/s per device; 8b b_x = 16.4, limit 354.5 token/s per device
+  gpu_desktop: 70b b_x = 22.5, limit 218.0 token/s per device; 8b b_x = 27.0, limit 2127.2 token/s per device
+  laptop: 70b b_x = 9.6, limit 14.5 token/s per device; 8b b_x = 10.3, limit 141.8 token/s per device
+  desktop CPU (host memory): 70b b_x = 5.7, limit 16.6 token/s for the 35 layers it runs
+
+70b on mini x4, 30 ms one way: TTFT_s / TPOT_s / token/s  (fill point N* at b=1: 5.3; KV fits for 609 sequences per device)
+  b=1  N=1: 8.2 / 0.510 / 2.0   N=2: 9.9 / 0.510 / 3.9   N=4: 13.7 / 0.510 / 7.8   N=8: 21.4 / 0.773 / 10.4   N=16: 35.5 / 1.545 / 10.4
+  b=2  N=1: 16.2 / 0.515 / 3.9   N=2: 19.7 / 0.515 / 7.8   N=4: 27.1 / 0.515 / 15.5   N=8: 42.3 / 0.775 / 20.6   N=16: 71.1 / 1.550 / 20.6
+  b=4  N=1: 32.3 / 0.526 / 7.6   N=2: 39.4 / 0.526 / 15.2   N=4: 53.7 / 0.526 / 30.4   N=8: 83.1 / 0.780 / 41.0   N=16: 141.8 / 1.560 / 41.0
+  b=8  N=1: 64.5 / 0.546 / 14.6   N=2: 78.6 / 0.546 / 29.3   N=4: 107.1 / 0.546 / 58.6   N=8: 164.6 / 0.790 / 81.0   N=16: 279.7 / 1.580 / 81.0
+  b=16 N=1: 128.9 / 0.623 / 25.7   N=2: 157.1 / 0.623 / 51.3   N=4: 213.8 / 0.623 / 102.7   N=8: 327.8 / 0.881 / 145.3   N=16: 555.9 / 1.762 / 145.3
+  b=32 N=1: 257.7 / 1.127 / 28.4   N=2: 314.1 / 1.127 / 56.8   N=4: 427.5 / 1.127 / 113.6   N=8: 655.5 / 1.762 / 145.3   N=16: 1111.6 / 3.523 / 145.3
+
+70b on gpu_desktop x2, 30 ms one way: TTFT_s / TPOT_s / token/s  (fill point N* at b=1: 3.3; KV fits for 100 sequences per device)
+  b=1  N=1: 1.6 / 0.158 / 6.3   N=2: 2.2 / 0.158 / 12.7   N=4: 3.4 / 0.193 / 20.7   N=8: 6.0 / 0.386 / 20.7   N=16: 10.7 / 0.773 / 20.7
+  b=2  N=1: 3.1 / 0.160 / 12.5   N=2: 4.3 / 0.160 / 25.1   N=4: 6.7 / 0.194 / 41.3   N=8: 11.6 / 0.388 / 41.3   N=16: 21.4 / 0.775 / 41.3
+  b=4  N=1: 6.1 / 0.163 / 24.6   N=2: 8.4 / 0.163 / 49.1   N=4: 13.2 / 0.195 / 82.0   N=8: 22.8 / 0.390 / 82.0   N=16: 42.0 / 0.780 / 82.0
+  b=8  N=1: 12.1 / 0.169 / 47.3   N=2: 16.8 / 0.169 / 94.5   N=4: 26.3 / 0.198 / 162.0   N=8: 45.3 / 0.395 / 162.0   N=16: 83.3 / 0.790 / 162.0
+  b=16 N=1: 24.2 / 0.182 / 87.8   N=2: 33.6 / 0.182 / 175.6   N=4: 52.5 / 0.202 / 316.1   N=8: 90.3 / 0.405 / 316.1   N=16: 166.1 / 0.810 / 316.1
+  b=32 N=1: 48.4 / 0.249 / 128.6   N=2: 67.2 / 0.249 / 257.2   N=4: 104.9 / 0.294 / 435.9   N=8: 180.5 / 0.587 / 435.9   N=16: 332.1 / 1.174 / 435.9
+
+largest steady token/s with TTFT (slowest batch) and steady TPOT both in limits
+  cluster, one-way latency: interactive (10 s, 0.2 s) | tolerable (30 s, 1 s)
+  70b mini x4, 5 ms: none | b=2 N=4: 19.3 token/s (TTFT 27.0, TPOT 0.415)
+  70b mini x4, 30 ms: none | b=2 N=4: 15.5 token/s (TTFT 27.1, TPOT 0.515)
+  70b mini x4, 100 ms: none | b=1 N=9: 10.4 token/s (TTFT 23.4, TPOT 0.869)
+  70b mini x2, 30 ms: none | b=2 N=3: 10.3 token/s (TTFT 29.1, TPOT 0.581)
+  70b mini x8, 30 ms: none | b=1 N=14: 20.7 token/s (TTFT 22.7, TPOT 0.676)
+  70b gpu_desktop x2, 30 ms: b=3 N=4: 61.7 token/s (TTFT 10.0, TPOT 0.194) | b=11 N=3: 189.5 token/s (TTFT 29.6, TPOT 0.174)
+  70b gpu_desktop x4, 30 ms: none | b=5 N=10: 204.4 token/s (TTFT 28.6, TPOT 0.245)
+  70b one gpu_desktop, CPU runs 35 layers: none | b=1 N=1: 2.5 token/s (TTFT 16.1, TPOT 0.392)
+  8b split over mini x4, 30 ms: b=3 N=12: 216.3 token/s (TTFT 9.9, TPOT 0.166) | b=7 N=17: 662.3 token/s (TTFT 29.3, TPOT 0.180)
+  8b one mini (x4 for four replicas): b=13 N=1: 289.9 token/s (TTFT 9.4, TPOT 0.045) | b=41 N=1: 354.5 token/s (TTFT 29.6, TPOT 0.116)
+  70b mini alone re-reading from SSD (x4 for four of them), one batch at a time, per operator: none | none
+  70b one gpu_desktop re-reading over PCIe, one batch at a time, per operator: none | b=24 N=1: 25.4 token/s (TTFT 29.2, TPOT 0.945)
+
+70b, same batch size everywhere: TTFT_s / TPOT_s / token/s
+  per-operator granularity for the two re-reading baselines (fuse_stages cannot
+  re-read weights); their KV reserve of 2 GB holds about 21 sequences
+  b=1
+    pipeline x4 N=1: 8.2 / 0.510 / 2.0
+    pipeline x4 N=6: 17.7 / 0.579 / 10.4
+    4 minis alone, SSD: 12.6 / 5.905 / 0.7
+    1 desktop, PCIe re-read: 2.0 / 0.926 / 1.1
+    1 desktop, CPU layers N=1: 16.1 / 0.392 / 2.5
+    1 desktop, CPU layers N=2: 31.5 / 0.676 / 3.0
+  b=2
+    pipeline x4 N=1: 16.2 / 0.515 / 3.9
+    pipeline x4 N=6: 34.7 / 0.581 / 20.6
+    4 minis alone, SSD: 19.7 / 5.906 / 1.4
+    1 desktop, PCIe re-read: 3.2 / 0.926 / 2.2
+    1 desktop, CPU layers N=1: 32.1 / 0.394 / 5.1
+    1 desktop, CPU layers N=2: 63.0 / 0.678 / 5.9
+  b=4
+    pipeline x4 N=1: 32.3 / 0.526 / 7.6
+    pipeline x4 N=6: 68.4 / 0.585 / 41.0
+    4 minis alone, SSD: 33.8 / 5.909 / 2.7
+    1 desktop, PCIe re-read: 5.6 / 0.927 / 4.3
+    1 desktop, CPU layers N=1: 64.3 / 0.396 / 10.1
+    1 desktop, CPU layers N=2: 125.9 / 0.683 / 11.7
+  b=8
+    pipeline x4 N=1: 64.5 / 0.546 / 14.6
+    pipeline x4 N=6: 135.9 / 0.592 / 81.0
+    4 minis alone, SSD: 62.2 / 5.914 / 5.4
+    1 desktop, PCIe re-read: 10.3 / 0.928 / 8.6
+    1 desktop, CPU layers N=1: 128.6 / 0.537 / 14.9
+    1 desktop, CPU layers N=2: 251.8 / 0.963 / 16.6
+  b=16
+    pipeline x4 N=1: 128.9 / 0.623 / 25.7
+    pipeline x4 N=6: 270.8 / 0.661 / 145.3
+    4 minis alone, SSD: 118.8 / 5.974 / 10.7
+    1 desktop, PCIe re-read: 19.8 / 0.931 / 17.2
+    1 desktop, CPU layers N=1: 257.1 / 1.020 / 15.7
+    1 desktop, CPU layers N=2: 503.7 / 1.927 / 16.6
+  b=32
+    pipeline x4 N=1: 257.7 / 1.127 / 28.4
+    pipeline x4 N=6: 541.5 / 1.321 / 145.3
+    4 minis alone, SSD: 232.1 / 6.429 / 19.9
+    1 desktop, PCIe re-read: 38.7 / 0.984 / 32.5
+    1 desktop, CPU layers N=1: 514.2 / 2.009 / 15.9
+    1 desktop, CPU layers N=2: 1007.3 / 3.853 / 16.6
+
+8b (fits on one mini): split over 4 minis at 30 ms vs 4 replicas vs 1 mini
+  same batch size and same total number of batches N: token/s, TPOT_s, TTFT_s
+  b=1  N=4  split:    24.7 0.162    1.9 | replicas:   100.8 0.040    0.7 | one mini:   25.2 0.159    2.9
+  b=1  N=8  split:    49.5 0.162    2.7 | replicas:   100.8 0.079    1.4 | one mini:   25.2 0.318    5.8
+  b=1  N=16 split:    99.0 0.162    4.3 | replicas:   100.8 0.159    2.9 | one mini:   25.2 0.635   11.5
+  b=4  N=4  split:    94.8 0.169    7.2 | replicas:   390.5 0.041    2.9 | one mini:   97.6 0.164   11.5
+  b=4  N=8  split:   189.5 0.169   10.2 | replicas:   390.5 0.082    5.8 | one mini:   97.6 0.328   23.1
+  b=4  N=16 split:   379.0 0.169   16.1 | replicas:   390.5 0.164   11.5 | one mini:   97.6 0.656   46.2
+  b=8  N=4  split:   179.3 0.178   14.3 | replicas:   749.5 0.043    5.8 | one mini:  187.4 0.171   23.1
+  b=8  N=8  split:   358.7 0.178   20.1 | replicas:   749.5 0.085   11.5 | one mini:  187.4 0.342   46.2
+  b=8  N=16 split:   717.3 0.178   32.0 | replicas:   749.5 0.171   23.1 | one mini:  187.4 0.683   92.4
+  b=16 N=4  split:   323.9 0.198   28.4 | replicas:  1387.6 0.046   11.5 | one mini:  346.9 0.184   46.2
+  b=16 N=8  split:   647.8 0.198   40.1 | replicas:  1387.6 0.092   23.1 | one mini:  346.9 0.369   92.4
+  b=16 N=16 split:  1295.6 0.198   63.5 | replicas:  1387.6 0.184   46.2 | one mini:  346.9 0.738  184.7
+  b=32 N=4  split:   468.5 0.273   56.7 | replicas:  1418.1 0.090   23.1 | one mini:  354.5 0.361   92.4
+  b=32 N=8  split:   937.0 0.273   80.0 | replicas:  1418.1 0.181   46.2 | one mini:  354.5 0.722  184.7
+  b=32 N=16 split:  1417.8 0.361  127.0 | replicas:  1418.1 0.361   92.4 | one mini:  354.5 1.444  369.5
+
+start-up and tail of a run (70b): inter-token gaps to drop per batch before and
+after the steady window, and gaps left inside it with 32 decode steps
+  mini x4, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 3+3, 27 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 4+4, 26 left; b=8 N=16: 4+4, 26 left
+  mini x4, 100 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 3+3, 27 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 4+4, 26 left; b=8 N=16: 4+4, 26 left
+  mini x8, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 3+3, 28 left; b=1 N=8: 5+5, 26 left; b=1 N=16: 5+5, 25 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 3+3, 28 left; b=8 N=8: 5+5, 25 left; b=8 N=16: 6+6, 24 left
+  gpu_desktop x2, 30 ms: b=1 N=2: 1+1, 30 left; b=1 N=4: 2+2, 29 left; b=1 N=8: 2+2, 28 left; b=1 N=16: 2+2, 28 left; b=8 N=2: 1+1, 30 left; b=8 N=4: 2+2, 29 left; b=8 N=8: 2+2, 28 left; b=8 N=16: 2+2, 28 left
+
+what a short run reports (70b, mini x4, 30 ms, b=2, N=4): mean TPOT over the run
+  8 steps: slowest batch 1.716 s, mean 1.121 s, steady 0.515 s
+  32 steps: slowest batch 0.815 s, mean 0.667 s, steady 0.515 s
+  128 steps: slowest batch 0.591 s, mean 0.554 s, steady 0.516 s
+  512 steps: slowest batch 0.536 s, mean 0.526 s, steady 0.517 s
+
+long-run limit when every request also needs its prompt processed (70b, token/s)
+  mini x4 b=1: decode only 10.4; 64 tokens out: 8.1, 256 tokens out: 9.7, 1024 tokens out: 10.2; every new prompt holds a stage for 1.76 s
+  mini x4 b=4: decode only 41.0; 64 tokens out: 19.3, 256 tokens out: 32.0, 1024 tokens out: 38.3; every new prompt holds a stage for 7.04 s
+  mini x4 b=16: decode only 145.3; 64 tokens out: 29.1, 256 tokens out: 72.7, 1024 tokens out: 116.3; every new prompt holds a stage for 28.18 s
+  gpu_desktop x2 b=1: decode only 20.7; 64 tokens out: 17.4, 256 tokens out: 19.8, 1024 tokens out: 20.5; every new prompt holds a stage for 0.59 s
+  gpu_desktop x2 b=4: decode only 82.0; 64 tokens out: 46.8, 256 tokens out: 69.1, 1024 tokens out: 78.4; every new prompt holds a stage for 2.35 s
+  gpu_desktop x2 b=16: decode only 316.1; 64 tokens out: 81.1, 256 tokens out: 183.3, 1024 tokens out: 267.6; every new prompt holds a stage for 9.39 s
+
+one request: token-by-token time against the number of equal devices (70b)
+  mini, 30 ms, TTFT_s / TPOT_s: x2: 7.48 / 0.4512, x3: 7.85 / 0.4825, x4: 8.21 / 0.5138, x8: 9.67 / 0.6390
+  gpu_desktop, 30 ms, TTFT_s / TPOT_s: x2: 1.58 / 0.1615, x3: 1.95 / 0.1928, x4: 2.31 / 0.2241, x8: 3.78 / 0.3494
+  gpu_desktop x2: TPOT = 0.1015 s + 2 x one-way latency; 5 token/s up to 49.25 ms; faster than one desktop with CPU layers (0.3959 s per operator, 0.3923 s stage-level) up to 147.2 ms
+  best of 2 gpu_desktop + 4 mini at 5 ms: ['gpu_desktop', 'gpu_desktop'] layers (45, 35), 0.1128 s
+  best of 2 gpu_desktop + 4 mini at 30 ms: ['gpu_desktop', 'gpu_desktop'] layers (45, 35), 0.1628 s
+  best of 2 gpu_desktop + 4 mini at 100 ms: ['gpu_desktop', 'gpu_desktop'] layers (45, 35), 0.3028 s

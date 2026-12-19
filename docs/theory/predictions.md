@@ -90,7 +90,7 @@ $$\text{TPOT}_{\text{TP}} \approx \frac{C}{p} + 4L(p-1)\Big(d + \frac{a}{pB}\Big
 
 **张量并行仍有利的条件（近似）**：每轮代价 $d + a/(pB)$ 小于约 $C/(4Lp)$。mini 上 $p=2$ 约 0.60 ms，$p=4$ 约 0.30 ms。即只有同一交换机下、千兆以上的局域网才有利：千兆网的盈亏平衡时延是 0.54 ms（$p=2$）与 0.27 ms（$p=4$），百兆网上任何时延都不利。试点各档的预测 TPOT（mini，$p=2$）：局域网 0.285 s（优于流水并行的 0.391 s），同城 2.0 s，跨国 10 s，跨洲 33 s。
 
-**近似之处**：传输项是下估计。各 rank 错开运行时同一 rank 的两条消息会共享上行带宽，在传输占主导的小例子里引擎比公式慢 5% 到 40%（prefill 最明显）。时延项和计算项是准确的。
+**传输项是理想值，不是预测值**：公式假设各 rank 同时发送，每条链路的两个方向并行传输、互不共享。引擎里各 rank 相位错开（prompt 先到 rank 0，之后没有任何全局同步），同一条上行链路上常有两条消息平分带宽，链路的两个方向轮流空闲，所以传输占主导时 prefill 最多约慢一倍。Q3 试跑（100/300 Mbit/s）的 TTFT 比公式高 29% 到 88%，2 台时差额在各时延下恒为 50.26 s；sim-engineer 去掉带宽共享后仿真回到公式值，剩余的 0.17 s（2 台）和 0.25 s（4 台）是公式没有计入的初始 prompt 分发（$(1-1/p)$ 份 prompt 激活的一次传输）。时延 $\ge 5$ ms 时 TPOT 相差不到 0.5%。我在玩具例子上只见过 5% 到 40% 的偏差，低估了它，是 experimenter 的运行纠正的。时延项和计算项是准确的。真实实现会落在理想值与仿真值之间（推测）。结论「跨地区张量并行不可用」两种算法下都成立。
 
 **可检验预测**：张量并行的 TPOT 对 $d$ 的斜率是 $4L(p-1)$（$p=2$ 时为 320），是流水并行斜率 $S$ 的 160 倍；两条线在 $d \approx 0.5$ ms 处相交。
 
@@ -102,11 +102,15 @@ $$\text{TPOT}_{\text{TP}} \approx \frac{C}{p} + 4L(p-1)\Big(d + \frac{a}{pB}\Big
 
 **B1 的耗时（已证明，引擎逐位一致）**：$\text{TPOT}_{B1} = C_1 + W_{\text{over}}/R + m\,\ell_R$，$m$ 是溢出张量个数，$\ell_R$ 是读入路由的时延。prefill 是一步，所以 TTFT 也只多付一次 $W_{\text{over}}/R$。
 
-**盈亏平衡（已证明）**：同类设备、各跳时延相同时，协同更快当且仅当
+**盈亏平衡（已证明的精确式）**：同类设备、各跳时延同为 $d$ 时，流水并行一步的耗时是 $d$ 的一次函数，斜率为跳数 $S$。记 $T_{\text{PP}}(0)$ 为时延取 0 时的耗时（含 $S-1$ 次激活传输、一次 4 字节回传，以及独显主机每跳两段 PCIe 中转），则协同更快当且仅当
 
-$$S\,d + (S-1)\frac{a}{B} < \frac{W_{\text{over}}}{R} + m\,\ell_R \quad\Longleftrightarrow\quad d < d^\ast = \frac{W_{\text{over}}/R + m\ell_R}{S} - \frac{a}{B}$$
+$$d < d^\ast = \frac{T_{B1} - T_{\text{PP}}(0)}{S}$$
 
-TTFT 的条件把 $a$ 换成 $n_p a$：$S d + (S-1)n_p a/B < W_{\text{over}}/R$，由带宽决定。
+对统一内存设备展开为 $d^\ast = \big[K - ((S-1)\,a + 4)/B\big]/S$，$K = W_{\text{over}}/R + m\,\ell_R$。这个式子对 TPOT 和 TTFT 都成立（TTFT 用两边 prefill 的耗时，B1 的 prefill 含每个溢出张量一次重读及其启动开销）。函数：`break_even_latency_exact`。
+
+**原先的写法是近似**：$d^\ast \approx K/S - a/B$ 把激活传输算成了 $S$ 次，并漏了回传和 PCIe 中转（reviewer 指出）。它偏低 $(a-4)/(SB)$ 加中转项，下表的数值偏差不超过 0.7 ms（精确值依次为 2757.0 / 1377.8 / 688.3 ms 和 412.3 / 205.5 / 102.1 ms），所以表不改。函数 `break_even_latency_vs_spill` 保留并标为近似。
+
+**TTFT 的盈亏平衡不同于 TPOT**：prompt 256 时，4 台 gpu_desktop 的 TTFT 在任何时延下都不如一台台式机经 PCIe 重读（$d^\ast = -45$ ms），8 台是 $-191$ ms；2 台是 245 ms。mini 对 SSD 重读则是 2590 / 1127 / 396 ms（$S = 2/4/8$）。协同在每 token 时间上占优的地方，首 token 不一定占优。数值见 `docs/theory/supplement_predictions.txt`。
 
 试点参数（溢出 16.51 GB，134 个张量）：
 
@@ -119,7 +123,7 @@ TTFT 的条件把 $a$ 换成 $n_p a$：$S d + (S-1)n_p a/B < W_{\text{over}}/R$�
 
 **单机内存扫描（B1c，已证明）**：可用内存 16 / 24 / 32 / 48 GB 时，mini 的 TPOT 为 8.58 / 5.91 / 3.24 / 0.39 s，gpu_desktop 为 1.33 / 0.93 / 0.53 / 0.10 s；48 GB 时没有溢出，单机等于网络免费时的上限，协同不再有单请求速度上的收益。
 
-**更强的单机基线（B1d，负责人已采纳）**：B1 假设溢出的权重每个 token 都要重新搬进设备内存。对「独显加主机内存」的机器，更强的做法是让 CPU 直接在主机内存里算溢出的层，不搬运：耗时约 $W_{\text{fit}}/M_{\text{gpu}} + W_{\text{over}}/M_{\text{ram}}$，试点参数下约 $0.055 + 0.33 = 0.39$ s，比 B1（0.93 s）快一倍多，对 4 台 gpu_desktop 的盈亏平衡时延从 205 ms 降到约 70 ms。它就是同一主机内 GPU、CPU 两个 stage 的流水，预测用 `pipeline_step`，把 CPU 写成一个 `Dev(cpu_flops, host_memory_Bps, launch_s)`，两个 stage 之间是 PCIe 那一跳。CPU 受算力限制的判据同第 2 节：$n_b = F_{\text{cpu}} e_w/(2M_{\text{ram}})$，1 TFLOP/s、50 GB/s 时为 5.6，所以 decode 仍受内存带宽限制，prefill 在 CPU 上会很慢，prompt 应当留在 GPU 侧先算。对 SSD 溢出的统一内存设备没有这种更强的做法，结论不受影响。
+**更强的单机基线（B1d，负责人已采纳）**：B1 假设溢出的权重每个 token 都要重新搬进设备内存。对「独显加主机内存」的机器，更强的做法是让 CPU 直接在主机内存里算溢出的层，不搬运：耗时约 $W_{\text{fit}}/M_{\text{gpu}} + W_{\text{over}}/M_{\text{ram}}$，试点参数下约 $0.055 + 0.33 = 0.39$ s，比 B1（0.93 s）快一倍多，对 4 台 gpu_desktop 的盈亏平衡时延从 205 ms 降到约 70 ms。它就是同一主机内 GPU、CPU 两个 stage 的流水，预测用 `pipeline_step`，把 CPU 写成一个 `Dev(cpu_flops, host_memory_Bps, launch_s)`，两个 stage 之间是 PCIe 那一跳。CPU 受算力限制的判据同第 2 节：$n_b = F_{\text{cpu}} e_w/(2M_{\text{ram}})$，1 TFLOP/s、50 GB/s 时为 5.6，所以 decode 仍受内存带宽限制，prefill 在 CPU 上会很慢，prompt 应当留在 GPU 侧先算。对 SSD 溢出的统一内存设备没有这种更强的做法，结论不受影响。完整的预测（TTFT 随 CPU 算力的变化、盈亏平衡时延）见第 12 节。
 
 **可检验预测**：B1 的 TPOT 与网络无关；流水并行的 TPOT 线与 B1 水平线的交点在上表的 $d^\ast$。
 
@@ -150,7 +154,7 @@ $$X(N) = \min\!\Big(\frac{N}{T_0},\ \frac{1}{C_{\max}}\Big)\ \text{token/s},\qqu
 - `scheduler="fifo"`（默认）：先就绪的算子先做。同时出发的请求起初几乎一起离开每个 stage，但每过一个 stage 大约拉开一个算子的时间，长期收敛到上面的稳态；最初几个 token 的 TPOT 介于 $T_0$ 与 $N\sum_s C_s + D$ 之间。decode 步数少时，测到的吞吐会略低于稳态公式。
 - `scheduler="critical_rank"`：总是先做剩余工作最多的请求，等于让所有请求齐头并进，这一团永远不散。稳态是 $\text{TPOT} = N\sum_s C_s + D$，总吞吐 $N/(N\sum_s C_s + D)$，随 $N$ 趋于 $1/\sum_s C_s$，即单台设备的水平，流水并行的并发收益完全消失（`clumped_pipeline`，小例子里与引擎相差 1% 以内）。
 
-所以 Q4 的吞吐结论必须注明调度策略；用 `critical_rank` 得到的「吞吐不随设备数增长」是调度的后果，不是协同推理的性质。sim-engineer 正在做的按 stage 合并算子会让一次 stage 访问成为一个算子，这时 FIFO 就是「按 stage 访问 FIFO」，稳态公式从第一个 token 起就适用。
+所以 Q4 的吞吐结论必须注明调度策略；用 `critical_rank` 得到的「吞吐不随设备数增长」是调度的后果，不是协同推理的性质。按 stage 合并算子（`fuse_stages`）让一次 stage 访问成为一个算子，这时 FIFO 就是「按 stage 访问 FIFO」，稳态公式成立。但它**不是**从第一个 token 起就适用（reviewer 的反例：两段流水线、每段 prefill 3 s、decode 1 s、两个请求，首个请求的 token 在 6、10、12 s）：先到的请求的 decode 步要排在后到请求的 prefill 后面，所以有一段启动阶段；结束时先完成的请求退出，剩下的反而变快。两头各要丢弃多少个 token 间隔见第 11 节。另外 $N^\ast$ 不是整数时，真正填满需要 $\lceil N^\ast\rceil$ 个请求（mini ×4 四档网络依次为 5、5、6、9）。
 
 **prefill 阻塞（近似）**：没有抢占和 batching，一个新请求的 prefill 会占住每个 stage $C_{\text{pre},s}$（mini ×4、prompt 256 时每个 stage 约 1.8 s，512 时 3.6 s），在途请求的某个 token 间隔会多出这么久。新请求到达率乘以 prefill 总计算时间（256 时约 7 s）超过 5% 时，p95 的 token 间隔由它决定。
 
@@ -214,19 +218,27 @@ $$\mathbb{E}[\text{TPOT}] = T_0 + \sum_h \frac{q_h + \lambda_h a/B_h}{\mu_h}$$
 - C4 重建期间再有设备退出，重建从头开始。退出瞬间在途的那个 token 作废，平均损失 $T_0/2$。
 - C5 单个请求，不与其他请求争用设备；$T_{\text{rec}}$ 不含下载权重的时间。
 
-**结果（在 C1–C5 下已证明，Monte Carlo 吻合到 0.1%）**：记每次退出的代价 $r = T_{\text{rec}} + \beta T_{\text{pre}} + T_0/2$，生成 $m$ 个 token 的无故障时长 $R_0 = T_{\text{pre}} + m T_0$。
+**结果**：记 $y = T_{\text{rec}} + \beta T_{\text{pre}}$ 为一次重建（重建期间再有设备退出则从头开始），$t = T_0$ 为一个 token 的时间，生成 $m$ 个 token 的无故障时长 $R_0 = T_{\text{pre}} + m T_0$。
 
-$$\Pr(\text{全程无中断}) = e^{-\Lambda R_0},\qquad \mathbb{E}[\text{decode 阶段}] = m\,T_0\,e^{\Lambda r},\qquad \text{有效吞吐比}\ \eta \approx e^{-\Lambda r} \approx \frac{1}{1+\Lambda r}$$
+$$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\qquad \mathbb{E}[\text{一个 token}] = e^{\Lambda y}\,\frac{e^{\Lambda t}-1}{\Lambda}\quad(\text{在 C1–C5、}y\text{ 固定时精确})$$
 
-决定结果的只有一个无量纲数 $\Lambda r = S \times (\text{一次重建的时间}) / (\text{单台设备的平均在线时长})$。示例（mini ×4、跨国、prompt 256、生成 256 个 token、$T_{\text{rec}}=10$ s）：
+- 中断概率是精确的。期望时间的式子对「所述情景」精确（reviewer 给出，Monte Carlo 吻合到 0.1%）；我原先写的 $t\,e^{\Lambda(y+t/2)}$ 只是它的二阶近似，误标成了已证明，代码已换成精确式，数值差别在第 7 位。
+- **有效吞吐比是近似，而且是情景推算，不是预测**。$\eta = R_0/\mathbb{E}[\text{完成时间}] \approx e^{-\Lambda r}$，$r = y + t/2$。它把一个假设的恢复流程当成事实，以下假设都偏乐观：
+  1. 备用设备 $T_{\text{rec}} = 10$ s 内就位并已持有权重（没有热备时是分钟级，见下）。
+  2. 重建时间取 TTFT，忽略上下文已经变长。按上下文成比例放大后（`churn_completion(..., prompt_length=)`，近似），越靠后的退出越贵：256 个 token 的回答末尾，停顿从 19 s 升到 27 s。
+  3. $\beta = 1/S$ 假设上游保存了本 stage 的全部输入激活并能立即取回。实际要保存每条序列每 token 16 KB，并把 $n \times 16$ KB 传给新设备（100 Mbit/s 下每 1000 token 约 1.3 s），重建还要新设备重算这一段。
+  4. 单个请求独占设备；多请求时一台设备退出会同时打断所有在途请求。
+- $r$ 是期望意义上的代价，不是一次停顿的固定长度：重建中途再有设备退出时停顿更长。
 
-| 平均在线时长 | 全程无中断的概率 | 有效吞吐比（整链重算 / 只重算一段） | 每次退出的停顿 |
-|---|---|---|---|
-| 10 分钟 | 0.39 | 0.89 / 0.92 | 19 s / 12 s |
-| 1 小时 | 0.86 | 0.98 / 0.99 | 同上 |
-| 10 小时 | 0.99 | 0.998 / 0.999 | 同上 |
+决定结果的无量纲数是 $\Lambda r = S \times (\text{一次重建的时间}) / (\text{单台设备的平均在线时长})$。情景推算（mini ×4、30 ms、prompt 256、生成 256 个 token），给区间而不是单值：下端是「整链重算、计入上下文增长」，上端是「只重算一段、忽略增长」。
 
-平均吞吐的损失不大，用户感受到的是停顿：在线时长 10 分钟时，六成的请求中途至少停一次，每次 12 到 19 秒。prompt 越长重建越久，prompt 512 时是 14 到 27 秒。
+| 平均在线时长 | 全程无中断的概率（精确） | 有效吞吐比，备用设备 10 s 就位 | 备用设备 60 s 就位 | 每次退出的停顿 |
+|---|---|---|---|---|
+| 10 分钟 | 0.39 | 0.86 – 0.92 | 0.62 – 0.66 | 12 – 27 s（60 s 就位时 62 – 77 s） |
+| 1 小时 | 0.86 | 0.976 – 0.986 | 0.92 – 0.93 | 同上 |
+| 10 小时 | 0.985 | 0.998 – 0.999 | 0.992 – 0.993 | 同上 |
+
+平均吞吐的损失不大，用户感受到的是停顿：在线时长 10 分钟时，六成的请求中途至少停一次，每次十几秒到一分多钟，主要取决于备用设备多久就位。
 
 **没有备用设备时**：新设备要先拿到自己那段权重。38.5 GB 分给 4 台，每台 9.6 GB，100 Mbit/s 下载要 13 分钟，从本地 SSD 读只要 3 s。所以「备用设备已持有权重」是 C1 里最强的假设。
 
@@ -255,7 +267,7 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0},\qquad \mathbb{E}[\text{decode 
 | Q1/Q3 | `pipeline_request(...)["ttft_s"]`、`["tpot_s"]` | `llm_metrics` 的 `ttft_s`、`tpot_s` | TPOT 对 $d$ 是斜率 $S$ 的直线 | 确定性场景 $10^{-6}$ 相对误差 |
 | Q3 分解 | `pipeline_step` 的 `launch_s + compute_s`、`latency_s`、`transfer_s` | timeline 中 compute 活动的时长之和；transfer 活动的 `setup_s` 之和；transfer 时长减 `setup_s` | 三项之和等于 TPOT | 同上 |
 | Q1 上限 | `weight_read_floor`、`tpot_bounds` | TPOT | 任何点都不低于它 | 严格不等式 |
-| Q3 张量并行 | `tp_step(...).total_s` | 同上 | 斜率 $4L(p-1)$ | 时延主导时 $10^{-3}$；传输主导时引擎慢至多约 40% |
+| Q3 张量并行 | `tp_step(...).total_s`（传输项是理想值） | 同上 | 斜率 $4L(p-1)$ | 时延主导时 $10^{-3}$；传输主导时引擎的 prefill 最多约慢一倍 |
 | Q2 | `spill_step`、`break_even_latency_vs_spill` | B1 的 `tpot_s`；两条线的交点 | B1 水平，交点在 $d^\ast$ | $10^{-6}$ |
 | Q4 | `closed_pipeline`（FIFO 或按 stage 合并算子）、`clumped_pipeline`（critical_rank） | 稳态 $N/\overline{\text{TPOT}}$ 与各请求 TPOT | 折线，拐点 $N^\ast$；critical_rank 下趋于单机水平 | 稳态 3%；FIFO 的启动瞬态不适用 |
 | Q4 不均匀 | `throughput_split` | 同上 | 按比例切分的平台高于均分 | 同上 |
@@ -267,7 +279,7 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0},\qquad \mathbb{E}[\text{decode 
 多请求实验需要注意：
 1. 用 `network_mode="fluid"`。`exclusive` 下一次传输在时延期间独占链路，吞吐上界会变成 $1/(d + a/B)$，这是模型的副作用。
 2. 广域 channel 的 `resource_demands` 不要包含设备的内存带宽资源（现在的生成器没有包含，正确）。否则传输在途的整个时延期间，两端设备都不能计算。
-3. 不要用 `critical_rank` 来回答 Q4。用 FIFO 时丢弃启动瞬态；要从第一个 token 起就是稳态，用按 stage 合并的算子，或给 `Simulator` 传一个「按 stage 访问 FIFO」的调度器（`check_predictions.py` 里的 `VisitFIFO` 是可用的样例，注意零耗时的 emit 算子要归入最后一个 stage 的访问）。
+3. 不要用 `critical_rank` 来回答 Q4。用 FIFO 加按 stage 合并的算子，并按第 11 节丢弃启动和收尾阶段：稳态 TPOT 取每个请求 token 间隔的中位数，不要用整段平均的 `tpot_s`。
 4. 随机链路的 `horizon_s` 要大于运行时长。
 
 ## 9. 最可能与仿真不一致的地方
@@ -288,3 +300,140 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0},\qquad \mathbb{E}[\text{decode 
 - B 部分（引擎，小模型和虚构设备，故意不用研究场景）：流水并行单请求的 TTFT、TPOT 在均分与不均分下逐位一致；张量并行 $p=2,3,4$ 在时延主导时吻合到 $10^{-4}$；单机溢出逐位一致；多请求在 FIFO 与按 stage 访问 FIFO 下的稳态吻合到 3% 以内，在 critical_rank 下与成团公式吻合到 2% 以内；确定性断连轨迹下的等待时间逐位一致。
 
 自检和 experimenter 的探针改正过的四处初稿错误：张量并行每 token 多算了一轮交接；曾把 FIFO 下的成团误判为稳态，后又漏掉了 critical_rank 下成团确实是稳态（experimenter 指出）；多跳断连的均值曾直接用平均间隔，高估约 9%；全程不等待的概率曾用平均等待概率计算，低估约 20%。没有做的：没有在 70B 规模上运行引擎；没有用引擎验证随机链路的分布（只验证了确定性断连的语义）；两张数值表中多请求、不稳定和设备退出部分的数没有与任何研究结果比较过。
+
+2026-12-19 加入 B 组之后再次完整运行：115 项通过，0 项失败（约 3 分钟）。新增 A7（合并粒度不长于逐算子；批大小拐点处两项相等；大批趋于算力上限；reviewer 的两段流水线反例 6、10、12 s；回放的 TTFT 不低于闭式；各 stage 相等时两头丢弃的间隔数不超过 $\min(N-1,8)$，600 组随机参数；切分不优于副本，400 组随机参数；设备数与子集选择）、B6（引擎，合并算子加批加多请求：四种玩具配置下每个 token 时刻与回放相等到 $10^{-9}$，含传输重叠和设备不相同；40 步运行的间隔中位数等于稳态 TPOT）、B7（引擎，逐算子粒度带批：流水并行和 SSD 重读的 TTFT、TPOT 逐位一致）。初稿中被自检推翻的一条：曾猜想「丢弃的间隔数不超过 $N$」对任意设备成立，随机的不等 stage 例子里有收敛很慢的反例，已改为只对各 stage 相等的情形成立。
+
+## 11. 静态批与多批在途（B 组，Q4）
+
+写于 Q4 正式运行之前。对象是 `TransformerConfig(fuse_stages=True, batch=b, microbatches=N)`、`scheduler="fifo"`、`network_mode="fluid"`：$N$ 批请求在时刻 0 同时到达，每批 $b$ 条序列同步推进。数值表：`docs/theory/batch_predictions.txt`，由 `uv run python docs/theory/predictions.py --table batch` 生成。
+
+**符号**：$\phi$、$\beta$ 为一层处理一条序列一个 token 的 FLOP 数和激活加 KV 读写字节数（`stage_work`，70B、上下文 272 时 $\phi = 1.72\times10^9$，$\beta = 1.5$ MB）；$w$ 为一层的权重字节数；$L_s$ 为 stage $s$ 的层数；$n_p$ 为 prompt 长度。
+
+### 11.1 合并粒度下一步的耗时（已证明，就是 `fuse_stages` 的计费规则）
+
+$$C_s(b, n) = \ell + \max\!\Big(\frac{b\,n\,L_s\,\phi}{F_s},\ \frac{L_s\,(w + b\,n\,\beta)}{M_s}\Big)$$
+
+$n=1$ 是 decode，$n=n_p$ 是 prefill。它不大于逐算子粒度的耗时（先求和再取最大），70B 上小 0.4% 到 3%。回传的 token 是 $4b$ 字节。函数：`stage_work`、`fused_step`。
+
+- **批大小的拐点（已证明）**：decode 在 $b < b_\times = w / (\phi M/F - \beta)$ 时受读权重限制，耗时几乎不随 $b$ 变；超过后受算力限制，耗时正比于 $b$。$b_\times$ 与模型大小、层数无关：mini 14.6，gpu_desktop 22.5，laptop 9.6，台式机 CPU 5.7（8B：16.4 / 27.0 / 10.3）。函数：`batch_crossover`。
+- **吞吐对批大小是先线性后饱和**：流水线填满时每秒 token 数 $b / C_{\max}(b)$，$b < b_\times$ 时约为 $b\,S\,M/W$，之后趋于算力上限 $\sum_s F_s/(L\phi)$：70B 每台 mini 贡献 36 token/s（4 台 145），每台 gpu_desktop 218；8B 每台 mini 355。函数：`batched_ceiling`。
+- **prefill 本来就受算力限制**（$n_p = 256 \gg b_\times$），所以批处理对 TTFT 没有任何好处：prefill 耗时正比于 $b$。
+- **放得下吗**：KV 每条序列每层每 token 占 $2 k_w e$ 字节（70B 为 4096 B）。mini ×4（每台 20 层、上下文 288）每台还能放约 600 条序列，gpu_desktop ×2 约 100 条，所以表中的 $b N \le 512$ 不受内存限制。单机溢出基线为 KV 预留的 2 GB 只够约 21 条序列，$b > 21$ 时该基线本身不成立。合并算子不记 stage 内部的激活，prompt 256 时它不到 KV 的 1%。函数：`max_sequences`。
+
+### 11.2 TTFT 随批大小和在途批数的变化
+
+**结果（flow-shop 递推，已证明为下界；传输不重叠且没有 decode 步插队时取等）**：第 $i$ 批（$i = 0,\dots,N-1$）的
+
+$$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\max_s C_s(b, n_p),\ \frac{b\,n_p\,a}{B}\Big)$$
+
+同类设备时约为 $b\,(N + S - 1)\,c_{\text{pre}} + $ 跳的时间，$c_{\text{pre}}$ 是一条序列的 prompt 在一个 stage 上的耗时（mini ×4 为 1.76 s，gpu_desktop ×2 为 0.59 s）。**TTFT 正比于 $b$，并随 $N$ 线性增加**：负责人试跑的 4 台 mini、30 ms、$b=8$、$N=1$ 是 64.5 s，公式给出 64.53 s。
+
+**纯时延模型成立的边界**：把跳当作纯时延，要求同一条链路上相继的 prompt 传输不重叠，即 prompt 的传输时间短于最慢 stage 的 prompt 耗时，$n_p a/B < c_{\text{pre}}$（与 $b$ 无关）。prompt 256 时这要求上行带宽高于 19 Mbit/s（mini ×4）、57 Mbit/s（gpu_desktop ×2）、115 Mbit/s（gpu_desktop ×4，参考带宽 100 Mbit/s 不满足）。decode 的传输只有 16 KB×$b$，不会重叠。不满足时纯时延公式偏乐观，以回放为准。
+
+精确值用逐事件回放 `burst_request`：每个 stage 一次服务一批，先就绪者先做，同一条链路上重叠的传输均分带宽。它在玩具配置上与引擎的每个 token 时刻相等到舍入误差（自检 B6，含传输重叠的情形）。闭式只是下界：先到的批的 decode 步会插到后到的 prompt 前面（参考点上多 1% 到 4%），链路成为瓶颈时（gpu_desktop ×4、100 Mbit/s 上行：prompt 传输 0.34 s 长于一个 stage 的 0.29 s）差别更大，这些情形以回放为准。函数：`burst_ttft`、`burst_request`、`batched_point`。
+
+### 11.3 稳态吞吐、启动阶段和测量方法
+
+**稳态（已证明，第 5 节的结论乘以 $b$）**：$X = b\,\min(N/T_0(b),\ 1/C_{\max}(b))$，$\text{TPOT} = \max(T_0(b),\ N C_{\max}(b))$。
+
+**启动与收尾（各 stage 相等时：4000 组随机参数的回放无一例外；一般情形只有下面的上下界是已证明的）**：
+- 先到的批拿到第一个 token 后，后面的 decode 步要等后到各批的 prompt 通过，所以它最初的几个 token 间隔约等于一个 prompt stage 的时间（mini ×4 为 $1.76\,b$ 秒），不是稳态 TPOT。
+- 最后一批拿到第一个 token 之后不超过 1.5 个稳态周期，所有批都进入稳态。每批开头要丢弃的间隔数不超过 $\min(N-1,\ 8)$（$S \le 8$、$N \le 16$）。
+- 收尾对称：第一批完成后在途批数减少，剩下的变快，每批末尾同样有不超过 $\min(N-1, 8)$ 个间隔偏短。
+- 各 stage 耗时不相等时（混合设备、层数不整除），队列从次慢的 stage 挪到最慢的 stage 可以很慢，间隔在 $N C_{\text{次慢}}$ 与 $N C_{\max}$ 之间停留几十个 token。已证明的只有：任何间隔不小于 $T_0$，任何时段的吞吐不超过 $b/C_{\max}$。这类配置直接与回放逐 token 比较。
+
+**给 experimenter 的测量规则**：decode 至少 32 步；每批的稳态 TPOT 取它全部 token 间隔的**中位数**（开头偏长的不超过 8 个、末尾偏短的不超过 8 个，中位数落在稳态段）；稳态吞吐取 $\sum_i b/\text{中位数}_i$。整段平均的 `tpot_s` 和 `output_tokens_per_s` 不能用：mini ×4、30 ms、$b=2$、$N=4$ 时稳态 TPOT 是 0.515 s，而 8 步的运行报告最慢一批 1.72 s，32 步 0.82 s，128 步 0.59 s，512 步才到 0.54 s。函数：`burst_window`（给出稳态时间窗）、`batched_point(...)["run_tpot_max_s"]`（预测一次有限步数的运行会报告什么）。
+
+**长期运行时 prompt 也占算力（已证明的上界）**：每个请求要一次 prefill 和 $m$ 步 decode，最忙的 stage 每批要花 $C_{\text{pre}} + m\,C_{\text{dec}}$，所以长期吞吐不超过 $b\,m/(C_{\text{pre}} + m C_{\text{dec}})$。mini ×4、$b=4$：只算 decode 是 41 token/s，每个请求输出 256 个 token 时是 32，输出 64 个时是 19。而且每来一批新请求，每个 stage 被它的 prompt 占住 $1.76\,b$ 秒，所有在途请求都停这么久（引擎没有抢占，也不把 prompt 分块）。函数：`sustained_tokens_per_s`。
+
+### 11.4 两项门槛都达标时的最大吞吐（Q4 要回答的量）
+
+定义：最慢一批的 TTFT 和稳态 TPOT 都在门槛内，在 $b \le 64$、$N \le 64$ 上穷举（`best_compliant`）。prompt 256，上/下行 100/300 Mbit/s。
+
+| 配置（70B，除非注明） | 可交互（10 s，0.2 s） | 可忍受（30 s，1 s） |
+|---|---|---|
+| mini ×4，5 ms | 无 | $b=2,N=4$：19.3 token/s |
+| mini ×4，30 ms | 无 | $b=2,N=4$：15.5 token/s |
+| mini ×4，100 ms | 无 | $b=1,N=9$：10.4 token/s |
+| mini ×2，30 ms | 无 | $b=2,N=3$：10.3 token/s |
+| mini ×8，30 ms | 无 | $b=1,N=14$：20.7 token/s |
+| gpu_desktop ×2，30 ms | $b=3,N=4$：61.7 token/s | $b=11,N=3$：190 token/s |
+| gpu_desktop ×4，30 ms | 无（单请求 TPOT 已是 0.22 s） | $b=5,N=10$：204 token/s |
+| 一台 gpu_desktop，CPU 算 35 层 | 无 | $b=1,N=1$：2.5 token/s（TTFT 16.1 s） |
+| 一台 gpu_desktop，经 PCIe 重读（逐算子粒度，只算 $N=1$） | 无 | $b=24$：25.4 token/s（TTFT 29.2 s，TPOT 0.95 s） |
+| 一台 mini，从 SSD 重读 | 无 | 无（TPOT 5.9 s） |
+| 8B 切分到 mini ×4，30 ms | $b=3,N=12$：216 token/s | $b=7,N=17$：662 token/s |
+| 8B 四台 mini 各一份副本 | $4\times290 = 1160$ token/s | $4\times355 = 1418$ token/s |
+
+读法：
+- **限制吞吐的是 TTFT，不是 decode**。mini ×4 不设门槛的上限是 145 token/s，可忍受门槛下只剩 15.5，因为在途的序列总数被 $b(N+S-1)c_{\text{pre}} \le 30$ s 卡住（约 $b(N+3) \le 15$）。prompt 越短这个限制越松。
+- 4 台 mini 在可忍受门槛下的 15.5 token/s，低于一台独显台式机用同样的静态批经 PCIe 重读的 25 token/s；两台台式机协作是 190 token/s，并且是表中唯一在可交互门槛下能服务 70B 的配置。
+- 重读基线在 $N>1$ 时没有预测（多个请求的重读互相重叠，没有推导）；它的吞吐上界是 $b\,R/W_{\text{over}}$。
+
+### 11.5 同样的批大小下三者对照（70B）
+
+`batch_predictions.txt` 列出 $b = 1 \ldots 32$ 时流水线（$N=1$ 与填满）、4 台 mini 各自从 SSD 重读、一台台式机经 PCIe 重读、一台台式机由 CPU 算溢出层的 TTFT / TPOT / 吞吐。要点：重读的代价每一步只付一次，与 $b$ 无关，所以批越大重读基线的吞吐越接近线性增长（mini SSD：$4b/5.9$ token/s；台式机 PCIe：$b/0.93$）。流水线填满时在每个 $b$ 上都比「4 台 mini 各自重读」高约 15 倍（$b=1$：10.4 对 0.7；$b=8$：81 对 5.4），但只在 $N \ge \lceil N^\ast\rceil = 6$ 批同时在途时才达到，TTFT 相应更长。CPU 算溢出层的台式机在 $b \ge 6$ 后受 CPU 算力限制，停在 16.6 token/s。
+
+### 11.6 放得下的模型：切分不如各跑一份（已证明）
+
+**命题**：$S$ 台设备、同一模型、同一 $b$，模型在每台设备上都放得下。则「切分成 $S$ 段流水」的稳态吞吐不高于「$S$ 台各跑一份完整副本」，每个请求的 TPOT 不低于副本方案（$N$ 是 $S$ 的倍数时）。
+
+**证明**：副本上一步耗时 $C_1 = \ell + \max(\Phi/F, \mathcal{B}/M)$，$\Phi$、$\mathcal{B}$ 是整个模型一步的 FLOP 和字节。切分后 $\sum_s C_s = S\ell + \sum_s \max(\Phi_s/F, \mathcal{B}_s/M) \ge S\ell + \max(\Phi/F, \mathcal{B}/M) > C_1$，所以 $C_{\max} \ge C_1/S$，吞吐 $b/C_{\max} \le S b/C_1$，后者正是 $S$ 份副本的吞吐。TPOT：切分为 $\max(T_0, N C_{\max}) \ge \max(C_1 + \sum_j D_j,\ N C_1/S)$，副本为 $(N/S)\,C_1$。设备不相同时同理：每台设备每秒最多处理 $1/c_s$ 层，总吞吐不超过 $b\sum_s (1/c_s)/L$，等于各自跑副本的吞吐之和。∎
+
+切分只在三种情况下可能更好，都在命题的假设之外：(1) 模型放不下，副本必须重读权重，这正是 70B 的情形；(2) $N$ 不是 $S$ 的倍数时，流水线让所有请求的 TPOT 相等，最慢请求的 TPOT 可以低于副本方案里排到两批的那台设备，总吞吐仍然不高；(3) KV 占满内存时：切分后每台只放 $1/S$ 的权重，同样的 4 台能多放约 15% 的序列（8B、24 GB）；而 KV 要到上下文很长才成为限制（3 万 token 时每份副本只放得下 4 条序列），所以这点好处很小。
+
+数值（8B，mini ×4，30 ms）：$b=1$、$N=4$ 时切分 24.7 token/s、TPOT 0.162 s，副本 100.8 token/s、0.040 s；$N=16$ 时 99.0 对 100.8，TPOT 0.162 对 0.159 s。切分要 $N \ge 17$ 才追平，并且 TTFT 更长。
+
+### 11.7 单个请求该用几台设备（负责人的问题）
+
+**命题（已证明，逐算子粒度）**：同类设备、各跳相同。$\text{TPOT}(S) = L c + S\,(d + \cdot) + \ldots$ 中计算项与 $S$ 无关，所以 TPOT 对 $S$ 严格递增，**最优是刚好放得下的最少台数**。TTFT 同理（每多一台多一次 $d + n_p a/B$）。70B、30 ms：mini ×2/3/4/8 的 TPOT 为 0.451 / 0.483 / 0.514 / 0.639 s；gpu_desktop 为 0.162 / 0.193 / 0.224 / 0.349 s。
+
+**设备不相同时**：对选定的一组设备，从每层耗时最小的设备装起是最优的（`latency_split`）；decode 受内存带宽限制，所以「每层耗时最小」就是「内存带宽最高」。但「台数最少」不总成立：一台内存小而快的设备值不值得加入，取决于它接走的层省下的时间 $\Delta L\,(c_{\text{慢}} - c_{\text{快}})$ 是否超过多出的一跳 $d + a/B$。`best_subset` 对子集穷举（自检里有一个反例：两台只放得下 10 层的快设备，跳为 1 ms 时值得加入，200 ms 时不值得）。在本研究的设备池里（2 台 gpu_desktop 加 4 台 mini），5 到 100 ms 的最优都是只用两台台式机。
+
+**两台独显台式机**：$\text{TPOT} = 0.1015\ \text{s} + 2d$（0.1015 s 含 100/300 Mbit/s 的传输和 PCIe 中转），所以达到 5 token/s 的单向时延上限是 **49.25 ms**（忽略传输和中转时是 49.92 ms）；对用户统一写「约 49 ms」。它比一台台式机独自运行、由 CPU 算溢出层（0.396 s）更快的条件是 $d < 147$ ms。
+
+### 11.8 可检验预测与盲测情况
+
+1. `burst_request` 给出每批每个 token 的到达时刻，Q4 的每个确定性运行都应当逐 token 相等（容差 $10^{-6}$；设备不同或链路成为瓶颈时也应相等，因为回放包含这两点）。
+2. 稳态吞吐对 $b$：$b < b_\times$ 时近似线性，之后水平；对 $N$：在 $\lceil N^\ast\rceil$ 处转平。
+3. 最慢一批的 TTFT 对 $b$ 和对 $N$ 都是直线，斜率分别约为 $(N+S-1)c_{\text{pre}}$ 和 $b\,c_{\text{pre}}$。
+4. 8B：切分的吞吐在任何 $(b, N)$ 上都不超过四份副本。
+
+**盲测情况**：负责人试跑的一个点（mini ×4、30 ms、$b=8$、$N=1$：TTFT 64.5 s、TPOT 0.546 s）在写公式之前我已经知道，公式给出 64.53 s 和 0.5461 s，这个点不是盲测。回放在玩具配置上对过引擎。除此之外，本节和数值表里所有 70B、8B 规模的数（$N>1$ 的 TTFT、稳态吞吐、达标吞吐、8B 对照）写下时没有读过任何 Q4 结果。台式机 CPU 溢出一行与 experimenter 已有的试点（`q2-cpu-offload`，逐算子粒度）用的是同一个计算器，不是盲测。
+
+**没有做的**：到达不同时（Poisson 到达）的 TTFT 分布；动态组批；重读基线在 $N>1$ 时的吞吐；prompt 分块或抢占。
+
+**界面说明（英文）**：*Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. For a model that already fits on a single device, splitting it across devices is never faster than giving each device its own full copy.*
+
+## 12. 独显台式机由 CPU 计算溢出层（A 组，基线 B1d）
+
+数值表：`docs/theory/supplement_predictions.txt`（`uv run python docs/theory/predictions.py --table supplement`）。逐算子粒度，单请求，prompt 256。
+
+**模型（已证明：它就是同一主机内 GPU、CPU 两段的流水并行）**：前 $L_g = 45$ 层在 GPU（显存放得下的层数），后 $L_c = 35$ 层在 CPU，权重常驻主机内存，两段之间是 PCIe。$\text{TPOT} = L_g c_{\text{gpu}} + L_c c_{\text{cpu}} + 2\times\text{PCIe}$。函数：`gpu_cpu_offload`。
+
+**TPOT 与 CPU 算力无关（在 $F_{\text{cpu}} > 0.18$ TFLOP/s 时）**：decode 在 CPU 上受主机内存带宽限制（拐点 $n_b = F_{\text{cpu}} e_w/(2 M_{\text{ram}})$，1 TFLOP/s 时为 5.6），所以 $\text{TPOT} \approx W_g/M_{\text{gpu}} + W_c/M_{\text{ram}} = 0.396$ s，CPU 从 0.5 到 8 TFLOP/s 都是这个值。决定它的是主机内存带宽（50 GB/s）。
+
+**TTFT 是它的弱点，反比于 CPU 算力（已证明，prefill 在 CPU 上受算力限制）**：
+
+$$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\quad \Phi_c = L_c\,n_p\,\phi = 1.54\times10^{13}\ \text{FLOP}$$
+
+即 $0.70 + 15.4/F_{\text{cpu}}[\text{TFLOP/s}]$ 秒：0.5 / 1 / 2 / 4 TFLOP/s 时为 31.5 / 16.1 / 8.4 / 4.6 s。TTFT 不超过 10 s 需要 CPU 达到 1.66 TFLOP/s，不超过 30 s 需要 0.53，不慢于 4 台 mini（8.2 s）需要 2.05。它正比于 prompt 长度：1 TFLOP/s 时 prompt 64 / 256 / 512 / 1024 为 4.0 / 16.1 / 32.4 / 65.4 s。函数：`cpu_prefill_coefficients`。
+
+**prompt 留在 GPU 上算的变体（近似，比试点低 0.2 ms）**：prefill 的全部层都在 GPU 上算，CPU 那 35 层的权重经 PCIe 流入一次，TTFT = 2.03 s，与 CPU 算力无关；decode 不变。这是这台机器该有的做法，也是更公平的基线。函数：`gpu_cpu_offload(..., hybrid=True)`。
+
+**协作对它的盈亏平衡单向时延（精确式 $d^\ast = (T_{\text{基线}} - T_{\text{PP}}(0))/S$）**：
+
+| 协作方 | 每 token 更快，需 $d <$ | 首 token 更快（CPU 1 TFLOP/s） | 首 token 更快（对 GPU 算 prompt 的变体） |
+|---|---|---|---|
+| mini ×2 | 2.4 ms | 4.3 s | 永不 |
+| mini ×4 | 0.5 ms | 2.0 s | 永不 |
+| gpu_desktop ×2 | 147 ms | 7.3 s | 253 ms |
+| gpu_desktop ×4 | 73 ms | 3.5 s | 永不 |
+
+含义：对已经有一台独显台式机的人，4 台 mini 协作在每 token 时间上只有同一个局域网内（亚毫秒）才打平；协作的小设备数量再多也不会更快（第 11.7 节）。两台台式机协作在 147 ms 以内更快，这是有利于协作的情形。
+
+**可检验预测**：TPOT 对 CPU 算力是水平线；TTFT 对 $1/F_{\text{cpu}}$ 是直线，截距 0.70 s、斜率 15.4 s·TFLOP/s。
+
+**盲测情况**：不是盲测。experimenter 已有的试点（`q2-cpu-offload`，未提交代码上的试运行）用的就是这个计算器，三个 CPU 算力下的 TTFT、TPOT 与仿真相等到 $10^{-12}$ 量级；盈亏平衡时延和 CPU 算力门槛是由它推出的新数，没有与仿真比较过。
+
+**界面说明（英文）**：*A desktop with a graphics card can also run the layers that do not fit in graphics memory on its processor, using ordinary memory. Token by token this is as fast as four small devices on a local network and faster than four small devices over the internet, because it is limited by ordinary memory speed, not by processor speed. Its weak point is the wait for the first token, which is set by processor speed and by prompt length; processing the prompt on the graphics card instead removes that weakness. Against this stronger single machine, only a group of desktops with graphics cards is clearly faster, and only when the network delay between them is below roughly 150 milliseconds one way.*

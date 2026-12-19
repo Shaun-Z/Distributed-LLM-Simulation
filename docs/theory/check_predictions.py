@@ -250,9 +250,143 @@ def part_a_churn():
     check("no departures: goodput ratio 1", none["goodput_ratio"], 1.0)
 
 
+def part_a_supplement():
+    print("\nA8. Exact break-even, CPU overflow, departures with a growing context")
+    gpu, cpu = P.Dev(30e12, 400e9, 5e-6), P.Dev(1e12, 50e9, 5e-6)
+    base = P.gpu_cpu_offload(M70, gpu, cpu, 20e9, 45, prompt_length=256, decode_steps=8)
+    for count in (2, 4):
+        zero = P.pipeline_request(
+            M70, [gpu] * count, [((0.0, 12.5e6),)] * count, prompt_length=256, decode_steps=8
+        )
+        for metric in ("tpot_s", "ttft_s"):
+            d = P.break_even_latency_exact(base[metric], zero[metric], count)
+            at = P.pipeline_request(
+                M70, [gpu] * count, [((d, 12.5e6),)] * count, prompt_length=256, decode_steps=8
+            )
+            check(f"x{count}: at the break-even latency {metric} equals the baseline", at[metric],
+                  base[metric])  # fmt: skip
+    a, b = P.cpu_prefill_coefficients(M70, gpu, 50e9, 5e-6, 20e9, 45, 256)
+    for rate in (0.5e12, 4e12):
+        got = P.gpu_cpu_offload(
+            M70, gpu, P.Dev(rate, 50e9, 5e-6), 20e9, 45, prompt_length=256, decode_steps=1
+        )["ttft_s"]
+        check(f"CPU {rate / 1e12} TFLOP/s: TTFT = A + B / F", a + b / rate, got, rel=1e-3)
+    args = (15.0, 0.5, 200, 8, 1 / 1800, 20.0)
+    flat = P.churn_completion(*args)
+    check("departures: growth vanishes for a very long prompt",
+          P.churn_completion(*args, prompt_length=10**9)["expected_s"], flat["expected_s"],
+          rel=1e-6)  # fmt: skip
+    grown = P.churn_completion(*args, prompt_length=200)
+    slower = grown["expected_s"] > flat["expected_s"]
+    check("departures: a growing context only adds time", float(slower), 1.0)
+    # Second-order form used before the review: t * exp(L (y + t / 2)) per token.
+    hazard, y, t = 8 / 1800, 20.0 + 15.0, 0.5
+    exact = math.exp(hazard * y) * math.expm1(hazard * t) / hazard
+    check("departures: old per-token form agrees to second order", t * math.exp(hazard * (y + t / 2)),
+          exact, rel=1e-6)  # fmt: skip
+
+
 # --------------------------------------------------------------------------------------
 # Part B: the engine itself, on toy configurations
 # --------------------------------------------------------------------------------------
+
+
+def part_a_batches():
+    print("\nA7. Static batches on stage-level operators")
+    rng = random.Random(11)
+    hop = ((0.03, 12.5e6),)
+    m8 = P.Model(32, 4096, 32, 8, 14336, weight_bits=4.5)
+    worst = 0.0
+    for batch in (1, 3, 8, 20, 64):
+        for seq, ctx in ((1, 300), (256, 256)):
+            fused = P.fused_step(M70, [MINI] * 4, [hop] * 4, seq=seq, context=ctx, batch=batch)
+            split = P.pipeline_step(M70, [MINI] * 4, [hop] * 4, seq=seq, context=ctx, batch=batch)
+            worst = max(worst, fused.total_s / split.total_s)
+    check("stage-level step never longer than per-operator (max ratio <= 1)", min(worst, 1), worst)
+    for dev, model in ((MINI, M70), (P.Dev(30e12, 400e9, 5e-6), M70), (MINI, m8)):
+        bx = P.batch_crossover(model, dev, 300)
+        flops, nbytes = P.stage_work(model, 7, seq=1, context=300)
+        w = 7 * model.layer_weight_bytes()
+        check(
+            f"at b_x = {bx:.2f} arithmetic equals memory",
+            bx * flops / dev.flops,
+            (w + bx * (nbytes - w)) / dev.mem_Bps,
+        )
+    big = P.fused_step(M70, [MINI] * 4, [hop] * 4, seq=1, context=300, batch=4096)
+    check("large batch reaches the arithmetic limit", 4096 / max(big.stage_s),
+          P.batched_ceiling(M70, [MINI] * 4, 300), rel=1e-4)  # fmt: skip
+    # The reviewer's counter-example: two stages, prompt 3 s and decode 1 s per stage.
+    pre = P.StepTime(0, 6, 0, 0, 0, (3.0, 3.0), (0.0, 0.0))
+    dec = P.StepTime(0, 2, 0, 0, 0, (1.0, 1.0), (0.0, 0.0))
+    times = P.burst_pipeline(pre, dec, 2, 6)
+    for k, want in enumerate((6.0, 10.0, 12.0)):
+        check(f"two-stage start-up example: token {k} of the first request", times[0][k], want)
+    window = P.burst_window(times, 2.0)
+    check("  and one leading gap is outside the steady window", window["drop_leading"], 1)
+    low = fast = 0
+    for _ in range(300):  # unequal stages: only the bounds hold, the approach can be slow
+        stages = rng.randint(1, 6)
+        groups = rng.randint(1, 12)
+        pre_c = [rng.uniform(0.5, 3.0) for _ in range(stages)]
+        dec_c = [rng.uniform(0.05, 0.3) for _ in range(stages)]
+        hops_s = [rng.uniform(0.0, 0.4) for _ in range(stages)] if stages > 1 else []
+        pre = P.StepTime(0, 0, 0, 0, 0, tuple(pre_c), tuple(hops_s))
+        dec = P.StepTime(0, 0, 0, 0, 0, tuple(dec_c), tuple(hops_s))
+        times = P.burst_pipeline(pre, dec, groups, 60)
+        low += max(row[0] for row in times) < P.burst_ttft(pre, groups)[-1] * (1 - 1e-12)
+        t0 = sum(dec_c) + sum(hops_s)
+        gaps = [b - a for row in times for a, b in itertools.pairwise(row)]
+        fast += min(gaps) < t0 * (1 - 1e-9)
+        fast += groups * 60 / max(row[-1] for row in times) > 1 / max(dec_c) * (1 + 1e-9)
+    check("replay TTFT of the slowest batch never below the closed form (violations)", low, 0)
+    check("no gap below one idle round trip, no run above 1 / C_max (violations)", fast, 0)
+    late = drop = 0
+    for _ in range(600):  # equal stages, as in the study's multi-request runs
+        stages = rng.randint(1, 8)
+        groups = rng.randint(1, 16)
+        pre_c, dec_c = rng.uniform(0.3, 30.0), rng.uniform(0.02, 1.0)
+        near, back = rng.uniform(0.0, 0.5), rng.uniform(0.0, 0.5)
+        far = near + rng.uniform(0.0, 0.9) * pre_c
+        pre_h = (far,) * (stages - 1) + (back,) if stages > 1 else ()
+        dec_h = (near,) * (stages - 1) + (back,) if stages > 1 else ()
+        pre = P.StepTime(0, 0, 0, 0, 0, (pre_c,) * stages, pre_h)
+        dec = P.StepTime(0, 0, 0, 0, 0, (dec_c,) * stages, dec_h)
+        times = P.burst_pipeline(pre, dec, groups, 80)
+        ss = P.closed_pipeline(dec.stage_s, dec.hop_s, groups)["tpot_s"]
+        window = P.burst_window(times, ss, rel=1e-6)
+        limit = min(groups - 1, 8)
+        drop += window["drop_leading"] > limit or window["drop_trailing"] > limit
+        late += window["start_s"] > max(row[0] for row in times) + 1.5 * ss
+        late += window["steady_gaps"] < 80 - 2 * limit
+    check("equal stages: at most min(N - 1, 8) gaps to drop at either end (violations)", drop, 0)
+    check("equal stages: steady within 1.5 cycles of the last first token (violations)", late, 0)
+    worse = 0
+    for _ in range(400):
+        count = rng.randint(2, 8)
+        batch = rng.randint(1, 64)
+        groups = count * rng.randint(1, 6)
+        dev = P.Dev(rng.uniform(1e12, 4e13), rng.uniform(4e10, 5e11), 5e-6)
+        link = ((rng.uniform(0, 0.2), rng.uniform(1e6, 1e9)),)
+        args = dict(prompt_length=64, decode_steps=8, batch=batch, groups=groups)
+        split = P.batched_point(m8, [dev] * count, [link] * count, replay=False, **args)
+        rep = P.replicas_point(m8, dev, devices=count, **args)
+        worse += split["tokens_per_s"] > rep["tokens_per_s"] * (1 + 1e-12)
+        worse += split["tpot_s"] < rep["tpot_s"] * (1 - 1e-12)
+        worse += split["ttft_last_s"] < rep["ttft_last_s"] * (1 - 1e-12) and count >= groups
+    check("splitting a model that fits never beats replicas (violations in 400 draws)", worse, 0)
+    caps = [45] * 6
+    for hop_s in (0.001, 0.03, 0.2):
+        _, subset, _ = P.best_subset(M70, [MINI] * 6, hop_s, caps, context=300)
+        check(f"equal devices, hop {hop_s} s: best count is the fewest that fit", len(subset), 2)
+    fast = P.Dev(30e12, 400e9, 5e-6)
+    _, subset, split = P.best_subset(M70, [MINI, MINI, fast, fast], 0.03, [45] * 4, context=300)
+    check("mixed pool: the two fast devices are chosen", sum(subset), 5)
+    # A fast device with little memory is worth an extra hop only when the hop is cheap.
+    small = [80, 80, 10, 10]
+    tpot_near, near, _ = P.best_subset(M70, [MINI, MINI, fast, fast], 0.001, small, context=300)
+    tpot_far, far, _ = P.best_subset(M70, [MINI, MINI, fast, fast], 0.2, small, context=300)
+    check("small fast devices join when hops are cheap (devices used)", len(near), 3)
+    check("  and stay out when hops are dear (devices used)", len(far), 1)
 
 
 def part_b():
@@ -467,12 +601,80 @@ def part_b():
           5.0 + (itl - stage0 - hops[0][0][0]), rel=1e-6)  # fmt: skip
     check("TTFT unaffected", row["ttft_s"], ttft)
 
+    print("\nB6. Engine, stage-level operators with batches and several requests (toy)")
+    big = dict(toy, layers=8)
+    big_model = P.Model(**big)
+    close = Link("toy_close", 0.004, 2e5, 5e5)
+    thin = Link("toy_thin", 0.05, 2e4, 5e4)  # prompt transfers outlast a stage and overlap
+    for label, classes, wire, split in (
+        ("4 equal", (uma,) * 4, close, None),
+        ("4 equal, thin link", (uma,) * 4, thin, None),
+        ("3 unequal", (uma, slow, uma), close, (4, 1, 3)),
+        ("1 device", (uma,), close, None),
+    ):
+        devices = tuple(Device(c, wire, i) for i, c in enumerate(classes))
+        devs, hops, _ = P.from_scenario(devices)
+        worst = 0.0
+        for batch, groups, steps, prompt in ((3, 1, 6, 12), (2, 3, 10, 12), (4, 5, 12, 6),
+                                             (2, 12, 10, 6)):  # fmt: skip
+            config = TransformerConfig(
+                **big, prompt_length=prompt, decode_steps=steps, microbatches=groups,
+                batch=batch, fuse_stages=True,
+            )  # fmt: skip
+            _, metrics = run(devices, config, split=split)
+            want = P.burst_request(
+                big_model, devs, hops, prompt_length=prompt, decode_steps=steps, batch=batch,
+                groups=groups, split=split,
+            )  # fmt: skip
+            for row in metrics["requests"]:
+                got = list(itertools.accumulate([row["ttft_s"], *row["itl_s"]]))
+                ref = want[int(row["request_id"][7:])]
+                worst = max(worst, *(abs(g - w) / w for g, w in zip(got, ref, strict=True)))
+        check(f"{label}: every token time equals the replay (max relative error)", worst, 0.0,
+              abs_tol=1e-9)  # fmt: skip
+    devices = tuple(Device(uma, close, i) for i in range(4))
+    devs, hops, _ = P.from_scenario(devices)
+    config = TransformerConfig(**big, prompt_length=6, decode_steps=40, microbatches=6, batch=2,
+                               fuse_stages=True)  # fmt: skip
+    _, metrics = run(devices, config)
+    point = P.batched_point(big_model, devs, hops, prompt_length=6, decode_steps=40, batch=2,
+                            groups=6)  # fmt: skip
+    mid = statistics.mean(statistics.median(r["itl_s"]) for r in metrics["requests"])
+    check("median inter-token gap of a 40-step run is the steady TPOT", mid, point["tpot_s"],
+          rel=0.01)  # fmt: skip
+    print("\nB7. Engine, per-operator granularity with a batch (toy)")
+    devices = (Device(gpu, link, 0), Device(uma, link, 1), Device(slow, link, 2))
+    devs, hops, _ = P.from_scenario(devices)
+    _, metrics = run(devices, TransformerConfig(**toy, prompt_length=24, decode_steps=5, batch=3))
+    row = metrics["requests"][0]
+    want = P.pipeline_request(model, devs, hops, prompt_length=24, decode_steps=5, batch=3)
+    check("batch 3 TTFT", row["ttft_s"], want["ttft_s"])
+    check("batch 3 TPOT (token return carries 4 bytes per sequence)", row["tpot_s"],
+          want["tpot_s"])  # fmt: skip
+    device = Device(uma, link, 0)
+    budget = 0.55 * model.total_weight_bytes()
+    _, metrics = run(
+        (device,), TransformerConfig(**toy, prompt_length=24, decode_steps=4, batch=3),
+        mutate=lambda w, p: spill(w, p, device, budget),
+    )  # fmt: skip
+    row = metrics["requests"][0]
+    devs, _, reloads = P.from_scenario((device,))
+    pre, _ = P.spill_step(model, devs[0], reloads[0], budget, seq=24, context=24, batch=3)
+    dec = [
+        P.spill_step(model, devs[0], reloads[0], budget, seq=1, context=24 + k, batch=3)[0].total_s
+        for k in (1, 2, 3, 4)
+    ]
+    check("batch 3 re-reading from SSD: TTFT", row["ttft_s"], pre.total_s)
+    check("batch 3 re-reading from SSD: TPOT", row["tpot_s"], sum(dec) / 4)
+
 
 def main():
     part_a_closed_forms()
     part_a_queue()
     part_a_markov()
     part_a_churn()
+    part_a_batches()
+    part_a_supplement()
     if "--no-engine" not in sys.argv:
         part_b()
     print(f"\n{len(FAILED)} failed" + (": " + "; ".join(FAILED) if FAILED else ""))
