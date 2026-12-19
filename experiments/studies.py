@@ -2185,7 +2185,8 @@ ANSWERS = Path(__file__).with_name("answers.json")
 # What the two kinds of machine in the answers are, stated near the top of the page.
 DEVICE_WORDS = (
     "A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card "
-    "with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s."
+    "with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the "
+    "link between main memory and graphics card) at 20 GB/s."
 )
 
 
@@ -2325,7 +2326,15 @@ def index(available, status):
                 "term": "Desktop",
                 "name": "Graphics card plus host memory",
                 "definition": "A graphics card with 24 GB at 400 GB/s and 30 TFLOP/s, 56 GB of "
-                "host memory at 50 GB/s and a 1 TFLOP/s processor. Assumed figures.",
+                "host memory at 50 GB/s, a PCIe link between the two at 20 GB/s and a "
+                "1 TFLOP/s processor. Assumed figures.",
+            },
+            {
+                "term": "PCIe",
+                "name": "Link between main memory and graphics card",
+                "definition": "Data passes over it between the computer's main memory and the "
+                "graphics card's own memory. A desktop working alone copies the weights that do "
+                "not fit on the card over it for every token.",
             },
             {
                 "term": "TTFT",

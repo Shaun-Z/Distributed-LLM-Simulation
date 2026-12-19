@@ -2,9 +2,9 @@
  "schema_version": 1,
  "status": "final",
  "question": "Is it worth building collaborative inference of a large model across small devices in different places?",
- "answer": "Worth continuing only in a narrower form: for a model that no member can hold alone, on desktops with graphics cards. At 30 ms one-way delay, two of them answer a single request sooner than the strongest single desktop (0.16 against 0.40 s per token). With many requests at once, each side at its own best load within the tolerable limits, they deliver about 1.6 times the total speed of two working alone with 65-token answers, and about 3.4 times with 256-token answers. Small devices in different places can run such a model too, but at a tolerable speed at best, and four of them deliver less than one desktop alone. The main risk is devices that lose their connection for a while, above all for long or often; slow or jittery links cost little within the tolerable limits. Devices that leave for good were not simulated. If a smaller model is good enough, one device running it alone answers each request faster; answer quality was not assessed. All device speeds, network figures and drop rates are assumed, so they should be measured on real devices before more is built.",
+ "answer": "Worth continuing for desktops with graphics cards that share a model too large for any one card's memory. For small devices in different places, sharing makes such a model usable but not fast, and four of them deliver less than one desktop alone. At 30 ms one-way delay with a 256-token prompt, two desktops answer a single request sooner than the strongest single desktop (0.16 against 0.40 s per token). With many requests at once on a steady network, within the tolerable limits, they deliver about 1.6 times the total speed of two working alone with 65-token answers and about 3.4 times with 256-token answers. These gains depend on two assumed speeds of the lone desktop: 20 GB/s between main memory and graphics card, and 50 GB/s for main memory. At 50 GB/s to the card the total-speed gain shrinks to about 1.0 and 1.4 times; with 150 GB/s main memory a lone desktop answers a single request almost as fast as the pair. By calculation, a lone desktop that works on two batches at once would also cut the 3.4 to about 2.5. So measure these two speeds on the target desktops before building more. The other main risk is devices that lose their connection for a while, above all for long or often; this was tested with one request at a time only. Devices that leave for good were only estimated by calculation. If a smaller model is good enough, one device running it alone answers each request faster; answer quality was not assessed.",
  "outcome": "mixed",
- "synthetic_note": "All device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+ "synthetic_note": "All device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the link between main memory and graphics card) at 20 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
  "questions": [
   {
    "id": "Q1",
@@ -120,10 +120,10 @@
    "id": "Q2",
    "label": "Net benefit",
    "question": "When is it better than one machine working alone?",
-   "answer": "Two desktop GPUs beat the strongest single desktop, on the first token and every later one, up to about 150 ms one-way delay. At 30 ms a desktop plus one small device waits longer for the first token but finishes answers of more than about 20 tokens sooner (computed from first-token time and time per token). At 30 ms four small devices do not beat that desktop; one small device with 48 GB of memory (0.39 s per token), or a smaller 8B model (0.04 s, different answer quality), would be faster than the four.",
+   "answer": "With a 256-token prompt, two desktop GPUs beat the strongest single desktop, on the first token and every later one, up to about 150 ms one-way delay. The lead on the first token is small and fragile: it ends somewhere between 512 and 1024 prompt tokens, and it is also gone when the lone desktop copies weights into its graphics card at 50 GB/s instead of the assumed 20 (first token 1.52 against 1.58 s for the pair, which stays faster on every later token). Also, faster main memory in the lone desktop lowers the 150 ms: to about 84 ms at 80 GB/s and 35 ms at 150 GB/s, against the assumed 50. At 30 ms a desktop plus one small device waits longer for the first token but finishes answers of more than about 20 tokens sooner (computed from first-token time and time per token). At 30 ms four small devices do not beat that desktop; one small device with 48 GB of memory (0.39 s per token), or a smaller 8B model (0.04 s, different answer quality), would be faster than the four.",
    "outcome": "mixed",
    "confidence": "medium",
-   "confidence_note": "Because the ranking rests on assumed hardware rates, above all the 50 GB/s host memory that limits the single desktop, and on one request at a time. Simulation and formulas agree closely where formulas exist.",
+   "confidence_note": "Because the ranking rests on assumed hardware rates, above all the 50 GB/s host memory that limits the single desktop and the 20 GB/s to its graphics card that sets its first token, and on one request at a time. Simulation and formulas agree closely where formulas exist.",
    "evidence": [
     {
      "study": "q1-desktop-groups",
@@ -183,7 +183,8 @@
     "Delays such as 150 ms, 84 ms and 1.4 s are read by straight-line interpolation between two neighbouring tested delays and given to two digits; the formulas give the same values. The count of about 20 tokens is computed, not simulated."
    ],
    "limitations": [
-    "One request at a time. Cost, energy and the time to join a group are not counted."
+    "One request at a time. Cost, energy and the time to join a group are not counted.",
+    "The single desktop keeps 2 GB of graphics memory free, which puts 45 of 80 layers on the card. By calculation, keeping only what one request needs (49 layers) lowers the 150, 84 and 35 ms to about 130, 74 and 30 ms."
    ],
    "explanations": [
     {
@@ -195,7 +196,7 @@
      "basis": "simulation"
     },
     {
-     "text": "A desktop with a graphics card can also run the layers that do not fit in graphics memory on its processor, using ordinary memory. Token by token this is as fast as four small devices on a local network and faster than four small devices over the internet, because it is limited by ordinary memory speed, not by processor speed. Its weak point is the wait for the first token, which is set by processor speed and by prompt length; processing the prompt on the graphics card instead removes that weakness. Against this stronger single machine, only a pair of desktops with graphics cards is clearly faster on both counts, and only when the network delay between them is below roughly 150 milliseconds one way. Four desktops wait longer for the first token at any delay.",
+     "text": "A desktop with a graphics card can also run the layers that do not fit in graphics memory on its processor, using ordinary memory. Token by token this is as fast as four small devices on a local network and faster than four small devices over the internet, because it is limited by ordinary memory speed, not by processor speed. Its weak point is the wait for the first token, which is set by processor speed and by prompt length; processing the prompt on the graphics card instead removes that weakness. Against this stronger single machine, only a pair of desktops with graphics cards is clearly faster on both counts (on the first token only at the assumed speed between main memory and graphics card), and only when the network delay between them is below roughly 150 milliseconds one way, or less if the single desktop's main memory is faster than assumed. Four desktops wait longer for the first token at any delay.",
      "basis": "simulation"
     }
    ]
@@ -204,7 +205,7 @@
    "id": "Q3",
    "label": "Bottleneck",
    "question": "Where does the time for each token go?",
-   "answer": "At 30 ms one-way delay most of each token is spent reading the weights from memory; from about 100 ms the network delay is the largest part. Splitting inside each layer helps only on a gigabit local network.",
+   "answer": "With four small devices at 30 ms one-way delay most of each token is spent reading the weights from memory; from about 100 ms the network delay is the largest part. Two desktops read faster, so for them the delay is already the largest part from about 50 ms. Splitting inside each layer helps only on a gigabit local network.",
    "outcome": "mixed",
    "confidence": "medium",
    "confidence_note": "Layer pipelines match the closed-form estimate to rounding, and hardware speeds are assumed. Tensor parallelism is simulated pessimistically (the two link directions take turns); the verdicts also hold for the ideal case.",
@@ -252,10 +253,10 @@
    "id": "Q4",
    "label": "Sharing",
    "question": "How far does total throughput grow with concurrent requests?",
-   "answer": "When no member can hold the model alone and members have desktop GPUs, sharing raises total speed: two of them deliver about 1.6 times what the two deliver working alone with 65-token answers, and about 3.4 times with 256-token answers (tolerable limits). Among the 70B arrangements only the shared desktops meet the interactive limits, and four small devices deliver less than one desktop alone. When every device can hold the model, separate copies are faster than splitting it.",
+   "answer": "When the model does not fit in the memory of any one graphics card, sharing between desktops raises total speed: two of them deliver about 1.6 times what the two deliver working alone with 65-token answers, and about 3.4 times with 256-token answers (tolerable limits), with the lone desktops reading weights into the card at an assumed 20 GB/s. At 50 GB/s the gain shrinks to about 1.0 and 1.4 times. At these loads a request can stall for up to 10.6 s while other prompts are processed. Among the 70B arrangements only the shared desktops meet the interactive limits (with 150 GB/s main memory instead of the assumed 50, a lone desktop would too, but by calculation for only one or two requests at a time), and four small devices deliver less than one desktop alone. When every device can hold the model, separate copies are faster than splitting it.",
    "outcome": "mixed",
    "confidence": "medium",
-   "confidence_note": "Token times of the shared pipelines match an independent calculation, but hardware speeds are assumed and the best loads come from a tested grid of batch sizes and requests in flight.",
+   "confidence_note": "Token times of the shared pipelines match an independent calculation, but hardware speeds are assumed, above all the 20 GB/s between main memory and graphics card that slows the lone desktops, and the best loads come from a tested grid of batch sizes and requests in flight. At each PCIe speed, only the batch the formulas pick for a lone desktop and its two neighbours were run.",
    "evidence": [
     {
      "study": "q4-batching",
@@ -382,7 +383,7 @@
     "Total speed counts all output tokens over the whole time, prompts included.",
     "Fixed batches only: no dynamic batching and no stream of new arrivals, which would change the figures for both sides.",
     "At the best loads a request stalls while other prompts are processed: up to 3.6 s (interactive limits, 4 batches of 3) and 10.6 s (tolerable limits, 4 batches of 9).",
-    "A device working alone was only given one batch at a time.",
+    "A device working alone was only given one batch at a time. By calculation, a lone desktop that alternates two batches, re-reading some layers and running others on its CPU, reaches 22.4 instead of 16.7 token/s with 256-token answers at 20 GB/s, which cuts the gain from 3.4 to about 2.5 times; with 65-token answers it changes little (1.6).",
     "The limit on time per token counts only the time after every request has its first token, not the stalls while other prompts are processed. Counting them in each request's average, the best tested interactive load falls from 34.8 to 27.6 token/s with 65-token answers and from 51.5 to 46.7 with 256, still reached only by the shared desktops; the tolerable results do not change."
    ],
    "explanations": [
@@ -391,7 +392,7 @@
      "basis": "calculation"
     },
     {
-     "text": "Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share are about 1.6 times as fast as two on their own at 65 output tokens and about 3.4 times as fast at 256.",
+     "text": "Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share are about 1.6 times as fast as two on their own at 65 output tokens and about 3.4 times as fast at 256, if a lone desktop reads weights into its graphics card at 20 GB/s. At 25, 32 and 50 GB/s the figures are 1.4, 1.3 and 1.0 times for 65 output tokens and 2.4, 2.0 and 1.4 times for 256: the shared pair does not get faster, because it never re-reads weights, while the lone desktops do.",
      "basis": "simulation"
     },
     {
@@ -404,7 +405,7 @@
    "id": "Q5",
    "label": "Instability",
    "question": "How much do network swings and departing devices cost?",
-   "answer": "Within the tolerable limits, slow or jittery links cost little; lost connections cost much. All 300 runs pass those limits under each kind of swing; only 200 ms of extra delay makes two desktops fail the interactive limits (250 pass). Length and frequency of lost connections both matter: four small devices pass the tolerable limits in only 152 of 300 runs with 20 s drops every 2 minutes and 181 with 5 s drops every 30 s. Two desktops pass all 300 with the latter; with the former 279 pass, too close to 95% to decide from these runs (Cannot tell), but by calculation the long-run share is about 91%, so they very likely fall short. They already fail the interactive limits with 5 s drops every 2 minutes (264). A desktop on its own runs no such risk, though it never reaches the interactive limits.",
+   "answer": "Within the tolerable limits, links that slow down for a while cost little; lost connections cost much. Three kinds of slowdown were tested: 50 ms of extra delay, 200 ms of extra delay, and an uplink that drops to 10 Mbit/s. All 300 runs pass the tolerable limits under each; for two desktops the interactive limits fail only under the 200 ms one (250 pass). Length and frequency of lost connections both matter: four small devices pass the tolerable limits in only 152 of 300 runs with 20 s drops every 2 minutes and 181 with 5 s drops every 30 s. Two desktops pass all 300 with the latter; with the former 279 pass, too close to 95% to decide from these runs (Cannot tell), but by calculation the long-run share is about 91%, so they very likely fall short. They already fail the interactive limits with 5 s drops every 2 minutes (264). A desktop on its own runs no such risk, though at the assumed speeds it never reaches the interactive limits.",
    "outcome": "mixed",
    "confidence": "medium",
    "confidence_note": "The simulated pass counts equal an independent calculation on the same random traces at every point, but how often links drop, and all hardware speeds, are assumed, not measured.",
@@ -501,7 +502,7 @@
      "basis": "simulation"
     },
     {
-     "text": "The message passed between devices for each token is tiny, so a slower link barely matters; what matters is whether the link is up at the moment the token arrives. If it is down, the token waits for it to come back, and every device behind it waits too. Average bandwidth is therefore the wrong number to look at: short dropouts on any one hop stall the whole chain. Rare long dropouts hurt the unluckiest runs most; frequent short ones slow everyone a little.",
+     "text": "The message passed between devices for each token is tiny, so a slower link barely matters; what matters is whether the link is up at the moment the token arrives. If it is down, the token waits for it to come back, and every device behind it waits too. Average bandwidth is therefore the wrong number to look at: short dropouts on any one hop stall the whole chain. Rare long dropouts hurt the unluckiest runs most; frequent shorter ones slow most runs: with 5 s drops every 30 s, four small devices typically need 0.88 s per token instead of 0.51 s.",
      "basis": "simulation"
     },
     {
@@ -528,7 +529,12 @@
   {
    "term": "Desktop",
    "name": "Graphics card plus host memory",
-   "definition": "A graphics card with 24 GB at 400 GB/s and 30 TFLOP/s, 56 GB of host memory at 50 GB/s and a 1 TFLOP/s processor. Assumed figures."
+   "definition": "A graphics card with 24 GB at 400 GB/s and 30 TFLOP/s, 56 GB of host memory at 50 GB/s, a PCIe link between the two at 20 GB/s and a 1 TFLOP/s processor. Assumed figures."
+  },
+  {
+   "term": "PCIe",
+   "name": "Link between main memory and graphics card",
+   "definition": "Data passes over it between the computer's main memory and the graphics card's own memory. A desktop working alone copies the weights that do not fit on the card over it for every token."
   },
   {
    "term": "TTFT",
