@@ -2,6 +2,9 @@ prompt 256 tokens, 32 decode steps, stage-level operators (fuse_stages),
 FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one
 request of b sequences; N batches are in flight (microbatches=N, batch=b).
 TTFT = slowest batch, from the replay. TPOT and token/s = steady state.
+Revision 5. Changed since revision 4: the memory kept free by the desktop with the
+re-chosen reserve at b=24 is 2.94 GB, not 2.93 GB (the inputs of the decode steps
+were left out; 2.96 GB are needed for 64 decode steps). No speed changed.
 Revision 4. Added since revision 3: the desktop whose GPU processes the prompt and
 whose CPU runs the other layers, in the section with the prompts included.
 Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory
@@ -56,7 +59,7 @@ the time spent on prompts is NOT counted here, see the next section
     70b mini re-reading from SSD (x4 for four of them), 2 GB kept free: none | none
     70b mini re-reading from SSD (x4 for four of them), free space re-chosen: none | none
     70b one gpu_desktop re-reading over PCIe, 2 GB kept free: none | b=15: 16.1 token/s (TTFT 18.6, TPOT 0.930, free 2.00 GB)
-    70b one gpu_desktop re-reading over PCIe, free space re-chosen: none | b=24: 24.2 token/s (TTFT 29.3, TPOT 0.993, free 2.93 GB)
+    70b one gpu_desktop re-reading over PCIe, free space re-chosen: none | b=24: 24.2 token/s (TTFT 29.3, TPOT 0.993, free 2.94 GB)
     largest batch that fits a gpu_desktop with 2 GB kept free: 15
   70b one gpu_desktop, prompt on the GPU, CPU runs 35 layers (per operator, memory checked): none | b=8 N=2: 16.4 token/s (TTFT 20.6, TPOT 0.976); never above the CPU's 16.6 token/s
   70b two gpu_desktops, each on its own: none | 32.2 token/s re-reading with 2 GB kept free, 48.3 at best

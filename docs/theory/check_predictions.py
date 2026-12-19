@@ -898,6 +898,20 @@ def part_b():
     check("GPU peak memory, bytes", result.metrics["peak_memory_bytes"][pool_ids(0, desktop)[0]],
           want["need_bytes"])  # fmt: skip
 
+    print("\nB11. Engine, peak memory of a desktop re-reading its overflow (70b)")
+    from experiments.workloads import single_device_spill
+
+    for batch, prompt, steps in ((3, 256, 12), (4, 64, 64)):
+        workload, plan = single_device_spill(
+            desktop, model="70b", prompt_length=prompt, decode_steps=steps, batch=batch,
+            reserve_bytes=4 * 10**9,
+        )  # fmt: skip
+        result = Simulator(hardware, config=sim).run(Lowerer(hardware).compile(workload, plan))
+        _, need = P.spill_fits(M70, 24 * 10**9, 20 * 10**9, prompt_length=prompt,
+                               decode_steps=steps, batch=batch)  # fmt: skip
+        check(f"batch {batch}, prompt {prompt}, {steps} steps: peak bytes",
+              result.metrics["peak_memory_bytes"][pool_ids(0, desktop)[0]], need, rel=0, abs_tol=0.5)  # fmt: skip
+
     print("\nB9. Engine, peak memory against working_bytes (toy)")
     close = Link("toy_close", 0.004, 2e5, 5e5)
     single, several = 0.0, 0.0
@@ -915,7 +929,7 @@ def part_b():
             for i, device in enumerate(devices):
                 need = shares[i] * model.layer_weight_bytes() + P.working_bytes(
                     model, shares[i], prompt_length=prompt, decode_steps=steps, batch=batch,
-                    groups=groups, fused=fused,
+                    groups=groups, fused=fused, first_stage=i == 0,
                 )  # fmt: skip
                 ratio = peaks[pool_ids(i, device)[0]] / need
                 if groups == 1:

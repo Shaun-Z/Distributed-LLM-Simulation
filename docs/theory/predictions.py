@@ -563,19 +563,28 @@ def max_sequences(m: Model, usable_bytes, layers_on_device, context):
     return max(0, math.floor(free / per_sequence))
 
 
-def working_bytes(m: Model, layers, *, prompt_length, decode_steps, batch, groups=1, fused=False):
+def working_bytes(
+    m: Model, layers, *, prompt_length, decode_steps, batch, groups=1, fused=False, first_stage=True
+):
     """Bytes a device needs next to its weights at the worst moment of a run: the KV cache
     of every sequence plus the activations in use.
 
-    APPROX, calibrated on the engine's ``peak_memory_bytes``: for one batch per operator
-    it is within 4 MB on the study's lone desktop (70b, batch 1 to 15) and within 2% of the
-    pool on toy runs; for several batches it is an upper estimate (the engine stayed 5% to
-    26% below it on activation-heavy toy runs; weight-heavy devices differ by far less).
-    Two candidates: the end of a prompt step, when a batch holds its prompt's KV and three
-    activations plus the widened MLP tensor (a stage-level operator holds only its input
-    and output), and the end of the run, when every sequence holds prompt + decode_steps
-    tokens of KV. With several batches, operator-level scheduling interleaves them, so all
-    of them can hold prompt activations at once, and waiting prompts occupy the first stage.
+    Calibrated on the engine's ``peak_memory_bytes``. One batch, operator level: equal to
+    the engine on the study's lone desktop, both when the prompt step is the peak (70b,
+    prompt 256, batch 1 to 24, 1 to 64 decode steps) and when the end of the run is
+    (prompt 64, batch 4, 64 steps); within 12% on toy runs. Several batches: APPROX, an
+    upper estimate (the engine stayed 5% to 26% below it on toy runs; devices whose
+    memory is mostly weights differ by far less).
+
+    Two candidates. The end of a prompt step: a batch holds its prompt's KV and three
+    activations plus the widened MLP tensor (a stage-level operator only its input and
+    output). The end of the run: every sequence holds prompt + decode_steps tokens of KV.
+    On the first stage, the input activation of every decode step exists from the start
+    and one token tensor per step, in 64-byte units, is held until the end. Those inputs
+    are added for one batch only: with several batches the estimate is already above the
+    engine, and adding them would reject 32 x 16 on 4 minis, which the engine can run.
+    With several batches all of them may hold prompt activations at once (operator-level
+    scheduling interleaves them) and waiting prompts occupy the first stage.
     """
     kv_token = layers * 2 * m.kv_width * m.act_bytes
     a, a_one = m.activation_bytes(prompt_length), m.activation_bytes(1)
@@ -583,11 +592,15 @@ def working_bytes(m: Model, layers, *, prompt_length, decode_steps, batch, group
     live = 2 * a if fused else 3 * a + prompt_length * widened
     sequences = batch * groups
     during_prompt = sequences * kv_token * prompt_length + batch * live
+    if groups == 1 and first_stage:
+        during_prompt += batch * decode_steps * a_one
     if groups > 1:
         during_prompt += (sequences - batch) * (kv_token * decode_steps + a)
         if not fused:
             during_prompt += (sequences - batch) * live
     at_end = sequences * (kv_token * (prompt_length + decode_steps) + 3 * a_one + widened)
+    if first_stage:
+        at_end += groups * decode_steps * 64 * math.ceil(TOKEN_BYTES * batch / 64)
     return max(during_prompt, at_end)
 
 
@@ -863,9 +876,9 @@ def batched_point(
         n * m.layer_weight_bytes()
         + working_bytes(
             m, n, prompt_length=prompt_length, decode_steps=decode_steps, batch=batch,
-            groups=groups, fused=True,
+            groups=groups, fused=True, first_stage=i == 0,
         )
-        for n in layers
+        for i, n in enumerate(layers)
     ]  # fmt: skip
     out["memory_need_bytes"] = tuple(need)
     out["fits"] = all(x <= d.mem_bytes for x, d in zip(need, devs, strict=True))
@@ -2307,6 +2320,9 @@ def batch_table(prompt=256, steps=32):
     print("FIFO, all batches arrive at time 0, 100 / 300 Mbit/s up / down. A batch is one")
     print("request of b sequences; N batches are in flight (microbatches=N, batch=b).")
     print("TTFT = slowest batch, from the replay. TPOT and token/s = steady state.")
+    print("Revision 5. Changed since revision 4: the memory kept free by the desktop with the")
+    print("re-chosen reserve at b=24 is 2.94 GB, not 2.93 GB (the inputs of the decode steps")
+    print("were left out; 2.96 GB are needed for 64 decode steps). No speed changed.")
     print("Revision 4. Added since revision 3: the desktop whose GPU processes the prompt and")
     print("whose CPU runs the other layers, in the section with the prompts included.")
     print("Revision 3. Added since revision 2: marks (*) on loads that do not fit in memory")

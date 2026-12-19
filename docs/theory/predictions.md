@@ -307,7 +307,7 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\
 
 2026-12-19 按 reviewer 的四条意见修改第 11 节之后再次完整运行：174 项通过，0 项失败。新增 A10（含 prompt 的总吞吐公式对回放；设备不相同时切分的稳态吞吐不超过各跑一份副本，2000 组随机参数；TPOT 的反例）。总吞吐公式的误差初稿写成 1% 以内，自检测得最大 1.3%，已改。
 
-2026-12-19 加入 `hybrid_round` 之后再次完整运行：177 项通过，0 项失败。新增 B10（70B、批 3 的引擎运行：TTFT、总吞吐、显存峰值）。
+2026-12-19 加入 `hybrid_round` 之后再次完整运行：177 项通过，0 项失败。新增 B10（70B、批 3 的引擎运行：TTFT、总吞吐、显存峰值）。修正单批内存公式后再次完整运行：179 项通过，0 项失败。新增 B11（70B 台式机重读时的显存峰值，两种情形逐字节相等）。
 
 ## 11. 静态批与多批在途（B 组，Q4）
 
@@ -367,7 +367,7 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 | gpu_desktop ×4，30 ms | 无（单请求 TPOT 已是 0.22 s） | $b=5,N=10$：204 token/s |
 | 一台 gpu_desktop，CPU 算 35 层 | 无 | $b=1,N=1$：2.5 token/s（TTFT 16.1 s） |
 | 一台 gpu_desktop，经 PCIe 重读，保留 2 GB（逐算子，$N=1$） | 无 | $b=15$：16.1 token/s（TTFT 18.6 s，TPOT 0.930 s）；$b=16$ 放不下 |
-| 同上，重新选保留区（留 2.93 GB，多重读 0.93 GB） | 无 | $b=24$：24.2 token/s（TTFT 29.3 s，TPOT 0.993 s） |
+| 同上，重新选保留区（留 2.94 GB，多重读 0.94 GB） | 无 | $b=24$：24.2 token/s（TTFT 29.3 s，TPOT 0.993 s） |
 | 一台 gpu_desktop，GPU 算 prompt、CPU 算 35 层（逐算子） | 无 | $b=8,N=2$：16.4 token/s（TTFT 20.6 s，TPOT 0.976 s）；不可能超过 CPU 的算力上限 16.6 |
 | 两台 gpu_desktop 各自独立 | 无 | 32.2 token/s（保留 2 GB）到 48.3 token/s（重新选保留区） |
 | 一台 mini，从 SSD 重读 | 无 | 无（TPOT 5.9 s） |
@@ -377,9 +377,9 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 读法：
 - **限制吞吐的是 TTFT，不是 decode**。mini ×4 不设门槛的上限是 145 token/s，可忍受门槛下只剩 15.5，因为在途的序列总数被 $b(N+S-1)c_{\text{pre}} \le 30$ s 卡住（约 $b(N+3) \le 15$）。prompt 越短这个限制越松。
 - **更正（负责人指出，引擎证实）**：本表第一版写「一台台式机经 PCIe 重读、$b=24$、25.4 token/s」，没有检查内存，那个点放不下。引擎在 70B 上的实测：保留 2 GB 时 $b=15$ 成功（峰值 23.93 GB），$b=16$ 因内存受阻而失败；把保留区放大到 2.93 GB 后 $b=24$ 成功，TTFT 29.274 s、TPOT 0.9929 s，与公式逐位一致。这两个点因此不是盲测。
-- 4 台 mini 在可忍受门槛下的 15.5 token/s，与一台独显台式机独自运行相当或更低：台式机保留 2 GB 时 16.1，GPU 算 prompt、CPU 算溢出层时 16.4，重新选保留区时 24.2 token/s。差距从「明显低于」变成「持平到低三分之一」，结论的方向没有变，但不能再说成 4 台 mini 明显不如一台台式机。这只对稳态吞吐成立；算上 prompt 后 4 台 mini 明显更低（11.4b）。
+- 4 台 mini 在可忍受门槛下的 15.5 token/s，与一台独显台式机独自运行相当或更低：台式机保留 2 GB 时 16.1，GPU 算 prompt、CPU 算溢出层时 16.4，重新选保留区时 24.2 token/s。需要保留的空间随输出变长：$b=24$ 在 32 步时是 2.94 GB，64 步时是 2.96 GB。（更正：公式原来漏了每个 decode 步的输入激活，每条序列每步 16 KB，它们从一开始就占着第一段设备的内存；experimenter 在 64 步、保留 2.93 GB 时因此受阻。各档的最优批大小和吞吐都没有变。）差距从「明显低于」变成「持平到低三分之一」，结论的方向没有变，但不能再说成 4 台 mini 明显不如一台台式机。这只对稳态吞吐成立；算上 prompt 后 4 台 mini 明显更低（11.4b）。
 - 两台台式机协作是 190 token/s，各自独立是 32 到 48 token/s，稳态口径下协作高 4 到 6 倍（算上 prompt 后小得多，见 11.4b）；可交互门槛下协作是 61.7 token/s，各自独立无解。它仍是表中唯一在可交互门槛下能服务 70B 的配置。
-- **内存约束（近似，按引擎的峰值校准）**：设备上的权重、正在流入的最大权重张量、全部序列的 KV 和当前批的激活之和不得超过可用内存。`working_bytes` 给出 KV 加激活：单批、逐算子时在 70B 台式机上与引擎峰值相差不到 4 MB（$b=1$ 到 15），多批在途时是偏保守的上估计。`best_compliant`、`spill_best_compliant` 已把它作为硬约束；表中各流水线行的占用最高是 gpu_desktop ×2、$b=11$、$N=3$ 的 87%（逐算子估计 91%），其余协作行不超过 84%；单台台式机的各行按定义把显存用到 90% 以上，都通过了同一检查。
+- **内存约束（近似，按引擎的峰值校准）**：设备上的权重、正在流入的最大权重张量、全部序列的 KV 和当前批的激活之和不得超过可用内存。`working_bytes` 给出 KV 加激活：单批、逐算子时在 70B 台式机上等于引擎峰值（$b=1$ 到 24），多批在途时是偏保守的上估计。`best_compliant`、`spill_best_compliant` 已把它作为硬约束；表中各流水线行的占用最高是 gpu_desktop ×2、$b=11$、$N=3$ 的 87%（逐算子估计 91%），其余协作行不超过 84%；单台台式机的各行按定义把显存用到 90% 以上，都通过了同一检查。
 - 重读基线在 $N>1$ 时没有预测（多个请求的重读互相重叠，没有推导）；它的吞吐上界是 $b\,R/W_{\text{over}}$。
 
 ### 11.4b 含 prompt 的总吞吐
@@ -468,7 +468,7 @@ $$\sum_s \frac{C_{\max}}{\ell_s + L c_s} \ge \sum_s \frac{\ell_s + L_s c_s}{\ell
 
 **没有做的**：到达不同时（Poisson 到达）的 TTFT 分布；动态组批；重读基线在 $N>1$ 时的吞吐；prompt 分块或抢占。
 
-**界面说明（英文）**：*Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share are only about twice as fast as two on their own at 65 output tokens, but about four to six times as fast for very long answers. For a model that already fits on a single device, splitting it across devices never gives more output per second than giving each device its own full copy.*
+**界面说明（英文）**：*Serving several requests in one batch makes each token step only slightly slower, because the expensive part, reading the model's weights, is shared by the whole batch. So the group's output per second can grow many times over. The price is paid at the start: every request in a batch must have its prompt processed before any of them gets a first token, and prompts cannot share work the way token steps do. With small devices the wait for the first token therefore grows in proportion to the batch size and to the number of batches already in line, and this wait, not the token speed, is what limits how many requests the group can serve acceptably. Short answers gain the least from sharing, because most of their time goes into the prompt, and sharing does not speed up prompts: two desktops that share deliver about 1.6 times the output of two on their own at 65 output tokens and about 3.4 times at 256, each working in its best way. For a model that already fits on a single device, splitting it across devices never gives more output per second than giving each device its own full copy.*
 
 ## 12. 独显台式机由 CPU 计算溢出层（A 组，基线 B1d）
 
@@ -572,7 +572,7 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 
 ### 13.6 可检验预测与盲测情况
 
-1. 每个点 300 次中的达标次数应当**恰好等于**表里的重放次数，因为轨迹相同、抽象模型与引擎在玩具配置上相等。差一次就说明两者语义有差别，请把那个 seed 发给我。
+1. 每个点 300 次中的达标次数应当与表里的重放次数一致，因为轨迹相同，而且抽象模型与引擎在玩具配置上相等；70B 配置上没有比较过。若有差异，先检查抽象模型在 70B 边界情形下的假设，并把那个 seed 发给我。（措辞按 reviewer 的意见修改，原文是「恰好等于」；修改时还没有看过任何 Q5 正式结果，预测的数字没有动。）
 2. +200 ms 时 TPOT 的均值低于它的稳定对照。
 3. 在断连时长 5 s 一组里，两台台式机的可交互比例随 $1/u$ 近似按 $e^{-\text{常数}/u}$ 下降。
 4. 稳定对照几乎看不出断连的代价，而随机运行的最长间隔与断连时长同量级。
