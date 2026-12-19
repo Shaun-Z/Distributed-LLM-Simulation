@@ -111,6 +111,10 @@ const catalog = (): StudyCatalog => ({
         outcome: "mixed",
         confidence: "low",
         confidence_note: "One run each.",
+        explanations: [
+          { text: "Every hop waits once.", basis: "simulation" },
+          { text: "A lost device costs a rebuild.", basis: "calculation" },
+        ],
         evidence: [{ study: "latency", chart: "map" }],
         assumptions: ["No failures."],
         limitations: ["Not measured."],
@@ -122,6 +126,7 @@ const catalog = (): StudyCatalog => ({
         answer: null,
         outcome: "open",
         confidence: "none",
+        explanations: [],
         evidence: [{ study: "lost", chart: null }],
         assumptions: [],
         limitations: [],
@@ -166,7 +171,41 @@ describe("results page", () => {
     expect(screen.getByText("One run each.", { exact: false })).toBeVisible();
     expect(screen.getByText("No failures.")).toBeVisible();
     expect(screen.getByText("Not measured.")).toBeVisible();
+    const why = screen.getByText("A lost device costs a rebuild.");
+    expect(why.parentElement).toHaveTextContent("Calculated, not simulated");
+    expect(
+      screen.getByText("Every hop waits once.").closest("aside"),
+    ).toBeNull();
     expect(screen.queryByText(/Example data/)).toBeNull();
+  });
+  it("keeps the main evidence open and lists the rest", async () => {
+    const index = catalog();
+    const response = study();
+    const [chart] = response.study.charts;
+    response.study.charts = ["One", "Two", "Three"].map((title) => ({
+      ...chart,
+      id: title,
+      title,
+    }));
+    index.index!.questions[0].evidence = [
+      { study: "latency", chart: "One" },
+      { study: "latency", chart: "Two", main: true },
+      { study: "latency", chart: "Three" },
+    ];
+    show(index, response);
+    expect(
+      await screen.findByText("More evidence (2 charts from 1 study)"),
+    ).toBeVisible();
+    // Only the open one is drawn; the others are titles until they are opened.
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Two", "Why"]);
+  });
+  it("does not call a partial answer unanswered", async () => {
+    const partial = catalog();
+    partial.index!.outcome = "open";
+    show(partial, study());
+    expect(await screen.findByText("Not settled yet")).toBeVisible();
   });
   it("shows an unanswered question and missing evidence as such", async () => {
     show(catalog(), study());

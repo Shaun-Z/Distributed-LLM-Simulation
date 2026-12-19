@@ -14,7 +14,7 @@ import {
   TermTip,
 } from "./ui";
 import { bytes, delta, fact, number } from "./format";
-import { quantity, ratioText } from "./study";
+import { quantity, ratioText, sameWithin, standing } from "./study";
 import { loadOf, loadText, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
 import { OverlayChart } from "./Charts";
@@ -96,8 +96,7 @@ function Change({ row, d, base }: { row: Row; d: Detail; base?: Detail }) {
     return <small className="change">{delta(value, from)}</small>;
   const ratio = row.better === "lower" ? from / value : value / from;
   const text = ratioText(ratio, row.unit);
-  const state =
-    text === "no different" ? "same" : ratio > 1 ? "better" : "worse";
+  const state = (["worse", "same", "better"] as const)[standing(ratio) + 1];
   const Icon =
     state === "same"
       ? Minus
@@ -107,7 +106,11 @@ function Change({ row, d, base }: { row: Row; d: Detail; base?: Detail }) {
   return (
     <small className={"change " + state}>
       <Icon size={14} aria-hidden />
-      {state === "same" ? "No change" : `${text} (${state})`}
+      {state === "same"
+        ? ratio === 1
+          ? "No change"
+          : "About the same"
+        : `${text} (${state})`}
     </small>
   );
 }
@@ -125,7 +128,8 @@ export function Compare() {
     })),
   });
   const data = results.map((r) => r.data).filter((d): d is Detail => !!d);
-  const base = data.find((d) => d.id === baseline);
+  // The chosen baseline may be a run that is no longer stored.
+  const base = data.find((d) => d.id === baseline) ?? data[0];
   const shown = rows.filter((r) => data.some((d) => r.value(d) != null));
   const loads = data.map((d) => loadText(loadOf(d)));
   const unlike = new Set(loads).size > 1;
@@ -150,6 +154,14 @@ export function Compare() {
         </Empty>
       ) : results.some((r) => r.isPending) ? (
         <Loading />
+      ) : data.length < 2 ? (
+        <>
+          <ErrorBox error={results.find((r) => r.error)?.error} />
+          <Empty title="Nothing to compare">
+            {ids.length - data.length} of the {ids.length} selected runs could
+            not be read. They may have been deleted or are being written again.
+          </Empty>
+        </>
       ) : (
         <>
           <ErrorBox error={results.find((r) => r.error)?.error} />
@@ -207,13 +219,13 @@ export function Compare() {
           </div>
           <Card
             title="Outcome comparison"
-            subtitle="Lower is better for times. The change is relative to the baseline."
+            subtitle={`Lower is better for times. The change is relative to the baseline; within ${sameWithin * 100}% it counts as about the same.`}
             actions={
               <label className="inline-field">
                 Baseline
                 <select
                   aria-label="Comparison baseline"
-                  value={baseline}
+                  value={base.id}
                   onChange={(e) => setBaseline(e.target.value)}
                 >
                   {data.map((d) => (

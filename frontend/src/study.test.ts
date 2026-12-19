@@ -8,9 +8,12 @@ import {
   order,
   predictionGap,
   quantity,
-  isAhead,
+  logTicks,
   rangeText,
+  shareOfRuns,
   ratioText,
+  standing,
+  standingText,
   shareInterval,
   withOverrides,
   type Point,
@@ -208,9 +211,6 @@ describe("points on a chart", () => {
     expect(found.ratios).toEqual([10, 0.5]);
     expect(found.ratio).toBe(0.5);
     expect(rangeText(found.ratios, "s")).toBe("2× slower to 10× faster");
-    // Counted as ahead only if the text next to the count says so too.
-    expect([0.9, 1.004, 1.01].map(isAhead)).toEqual([false, false, true]);
-    expect(rangeText([0.9, 1.004], "s")).toBe("1.11× slower to no different");
     // Each side leaves out a variable of the other: these are not the same conditions.
     expect(againstBaselines(s, point({}), "tpot_s")).toEqual([]);
   });
@@ -280,6 +280,81 @@ describe("points on a chart", () => {
 });
 
 describe("number wording", () => {
+  it("compares with a baseline at zero instead of calling it missing", () => {
+    expect(ratioText(Infinity, "share")).toBe("higher (one of them is zero)");
+    expect(ratioText(0, "share")).toBe("lower (one of them is zero)");
+    expect(rangeText([2, Infinity], "share")).toBe(
+      "2× higher to higher (one of them is zero)",
+    );
+    const study = {
+      metrics: [{ key: "ok", label: "", unit: "share", better: "higher" }],
+      series: [
+        { key: "pipeline", label: "", role: "candidate" },
+        { key: "single", label: "", role: "baseline" },
+      ],
+      points: [],
+    } as unknown as Study;
+    const at = (series: string, mean: number) =>
+      point({ series, metrics: { ok: { n: 1, mean } } } as Partial<Point>);
+    const ratio = (own: number, base: number) =>
+      againstBaselines(study, at("pipeline", own), "ok", [
+        at("single", base),
+      ])[0].ratio;
+    expect([ratio(0, 0), ratio(0.5, 0), ratio(0, 0.5)]).toEqual([
+      1,
+      Infinity,
+      0,
+    ]);
+  });
+  it("knows a share of runs from too few runs for a tail", () => {
+    const at = (metrics: object) =>
+      point({ stochastic: true, n_runs: 300, metrics } as Partial<Point>);
+    const interval = { statistic: "mean", level: 0.95, low: 0.4, high: 0.6 };
+    expect(
+      shareOfRuns(at({ ok: { n: 300, mean: 0.5, ci: [interval] } }), "ok"),
+    ).toEqual(interval);
+    expect(
+      shareOfRuns(
+        at({ t: { n: 9, mean: 1, p50: 1, p95: null, ci: [interval] } }),
+        "t",
+      ),
+    ).toBeNull();
+    expect(quantity(0.505, "share")).toBe("50.5%");
+  });
+  it("gives the same devices one color across studies, never within a chart", () => {
+    const study = (id: string, series: object[]) =>
+      ({ id, series, charts: [] }) as unknown as Study;
+    const slots = colorSlots([
+      study("a", [{ key: "four" }, { key: "two" }]),
+      study("b", [{ key: "share_two", like: "two" }, { key: "x" }]),
+      study("c", [{ key: "four" }, { key: "steady", like: "four" }]),
+    ]);
+    expect(slots.share_two).toBe(slots.two);
+    expect(slots.steady).not.toBe(slots.four);
+    expect(slots.x).not.toBe(slots.two);
+  });
+  it("labels a short logarithmic axis with more than powers of ten", () => {
+    expect(logTicks(0.13, 9)).toEqual([0.2, 0.5, 1, 2, 5]);
+    expect(logTicks(0.001, 1000)).toEqual([0.001, 0.01, 0.1, 1, 10, 100, 1000]);
+  });
+  it("calls a difference within 5% about the same, in counts and ratios", () => {
+    expect([0.94, 0.96, 1.05, 1.06].map(standing)).toEqual([-1, 0, 0, 1]);
+    expect(ratioText(1.05, "s")).toBe("about the same");
+    expect(rangeText([0.9, 1.01], "s")).toBe("1.11× slower to about the same");
+    expect(rangeText([2, 4], "s")).toBe("2× to 4× faster");
+    expect(rangeText([0.25, 0.5], "s")).toBe("2× to 4× slower");
+    expect(standingText([1.01], "s").headline).toBe("about the same");
+    expect(standingText([0.5, 1.01], "s").headline).toBe(
+      "about the same at 1 of 2, otherwise slower",
+    );
+    expect(standingText([0.5, 2], "s")).toEqual({
+      headline: "faster at 1 of 2",
+      range: "2× slower to 2× faster",
+    });
+    expect(standingText([0.5, 0.25], "token/s").headline).toBe(
+      "lower at all 2",
+    );
+  });
   it("never turns a missing value into zero", () => {
     expect(quantity(null, "s")).toBe("N/A");
     expect(quantity(0, "s")).toBe("0 s");
@@ -292,6 +367,6 @@ describe("number wording", () => {
   it("says which way a ratio points", () => {
     expect(ratioText(4, "s")).toBe("4× faster");
     expect(ratioText(0.5, "s")).toBe("2× slower");
-    expect(ratioText(1, "s")).toBe("no different");
+    expect(ratioText(1, "s")).toBe("about the same");
   });
 });

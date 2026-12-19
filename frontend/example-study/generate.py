@@ -418,9 +418,21 @@ def main():
                     "outcome": "mixed",
                     "confidence": "medium",
                     "confidence_note": "Example note: one deterministic run per point.",
+                    "explanations": [
+                        {
+                            "text": "Example explanation: each token crosses the link twice, "
+                            "so it waits for the one-way latency twice.",
+                            "basis": "simulation",
+                        },
+                        {
+                            "text": "Example calculation: a host that leaves costs one repeated "
+                            "first token.",
+                            "basis": "calculation",
+                        },
+                    ],
                     "evidence": [
-                        {"study": "example-latency", "chart": "tpot"},
-                        {"study": "example-map", "chart": "map"},
+                        {"study": "example-latency", "chart": "tpot", "main": True},
+                        {"study": "example-map", "chart": "map", "main": True},
                     ],
                     **question,
                 },

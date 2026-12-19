@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -39,6 +40,17 @@ FILES = {
 }
 
 
+# Any of these makes a folder a run.
+MARKERS = {"summary.json", "invalid.json", "manifest.json"}
+# What the list of runs is made of.
+LISTED = (
+    "summary.json",
+    "manifest.json",
+    "config.json",
+    "workload.json",
+    "invalid.json",
+    "llm_metrics.json",
+)
 DESCRIBED = (
     "hardware.resolved.yaml",
     "hardware.json",
@@ -65,16 +77,34 @@ def run_id(relative):
     return hashlib.sha256(str(relative).encode()).hexdigest()[:24]
 
 
-def stamps(directory, names):
+def stamps(files):
     """Identify file contents without reading them."""
     found = []
-    for name in names:
+    for file in files:
         try:
-            stat = (directory / name).stat()
+            stat = file.stat()
         except OSError:
             continue
-        found.append((name, stat.st_mtime_ns, stat.st_size))
+        found.append((file.name, stat.st_mtime_ns, stat.st_size))
     return tuple(found)
+
+
+def artifact_folders(root):
+    """Every run folder with its artifacts, skipping what disappears during the walk."""
+    waiting = [root]
+    while waiting:
+        folder = waiting.pop()
+        try:
+            with os.scandir(folder) as entries:
+                found = list(entries)
+        except OSError:
+            continue
+        waiting += [
+            folder / e.name for e in found if e.name != ".ui" and e.is_dir(follow_symlinks=False)
+        ]
+        artifacts = {e.name: e for e in found if e.name in FILES}
+        if MARKERS.intersection(artifacts):
+            yield folder, artifacts
 
 
 def workload_name(directory):
@@ -153,37 +183,26 @@ class RunStore:
             }
 
     def scan(self):
-        paths = set()
-        for name in ("summary.json", "invalid.json", "manifest.json"):
-            paths.update(
-                p.parent
-                for p in self.root.rglob(name)
-                if ".ui" not in p.relative_to(self.root).parts
-            )
         resolved_paths = {}
         output = []
-        for directory in paths:
-            resolved = directory.resolve()
-            if not resolved.is_relative_to(self.root):
+        # One walk, which skips what disappears meanwhile: experiments may be writing runs.
+        for directory, artifacts in artifact_folders(self.root):
+            # Folders are never reached through links, but single artifacts may be links.
+            if any(
+                entry.is_symlink() and not Path(entry).resolve().is_relative_to(self.root)
+                for entry in artifacts.values()
+            ):
                 continue
-            # Reject escaping artifact symlinks as well as escaping run directories.
-            if not self.contained(directory):
-                continue
+            resolved = directory
             rid = run_id(directory.relative_to(self.root))
             resolved_paths[rid] = resolved
-            stamp = stamps(
-                resolved,
-                (
-                    "summary.json",
-                    "manifest.json",
-                    "config.json",
-                    "workload.json",
-                    "invalid.json",
-                    "llm_metrics.json",
-                ),
-            )
+            stamp = stamps(artifacts[name] for name in LISTED if name in artifacts)
             if rid not in self.rows or self.rows[rid][0] != stamp:
-                self.rows[rid] = (stamp, self.row(rid, directory, resolved))
+                try:
+                    self.rows[rid] = (stamp, self.row(rid, directory, resolved))
+                except FileNotFoundError:  # Removed since the walk found it.
+                    resolved_paths.pop(rid)
+                    continue
             output.append(self.rows[rid][1])
         self.paths = resolved_paths
         self.rows = {rid: self.rows[rid] for rid in resolved_paths}
@@ -194,10 +213,7 @@ class RunStore:
         if not relative or Path(relative).is_absolute() or ".." in Path(relative).parts:
             return None
         directory = self.root / relative
-        if not any(
-            (directory / name).is_file()
-            for name in ("summary.json", "invalid.json", "manifest.json")
-        ):
+        if not any((directory / name).is_file() for name in MARKERS):
             return None
         return run_id(Path(relative))
 
@@ -254,7 +270,9 @@ class RunStore:
 
     def description(self, rid, d, llm):
         """What was simulated and where the time went; None where artifacts do not say."""
-        stamp = stamps(d, (*DESCRIBED, "llm_metrics.json", "timeline.json", "requests.csv"))
+        stamp = stamps(
+            d / name for name in (*DESCRIBED, "llm_metrics.json", "timeline.json", "requests.csv")
+        )
         if rid not in self.descriptions or self.descriptions[rid][0] != stamp:
             try:
                 hardware = stored_spec(d, "hardware", SECTIONS["hardware"])
@@ -332,7 +350,7 @@ class RunStore:
             "hardware.resolved.yaml",
             "hardware.json",
         )
-        stamp = stamps(d, names)
+        stamp = stamps(d / name for name in names)
         if rid not in self.series_cache or self.series_cache[rid][0] != stamp:
             if len(self.series_cache) >= 8:
                 self.series_cache.pop(next(iter(self.series_cache)))

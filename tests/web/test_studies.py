@@ -148,6 +148,12 @@ def test_answers_come_from_the_index(studies):
     body = client.get("/api/studies").json()["index"]
     assert body["answer"] is None and body["outcome"] == "open"
     assert body["questions"][0]["confidence"] == "none"
+    assert body["questions"][0]["explanations"] == []
+    # Whether a text rests on runs has to be stated, not guessed.
+    index["questions"][0]["explanations"] = [{"text": "Every hop waits once."}]
+    (root / "index.json").write_text(json.dumps(index))
+    problem = client.get("/api/studies").json()["problems"][0]
+    assert "basis" in problem["message"]
 
 
 def test_directory_choice(tmp_path, monkeypatch):

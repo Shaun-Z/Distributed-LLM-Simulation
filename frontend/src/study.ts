@@ -16,6 +16,7 @@ export type SeriesInfo = {
   role: "candidate" | "baseline" | "control" | "reference";
   baseline_id?: string | null;
   definition?: string | null;
+  like?: string | null;
 };
 export type Limit = {
   metric: string;
@@ -114,7 +115,9 @@ export type Question = {
   outcome: Outcome;
   confidence: "high" | "medium" | "low" | "none";
   confidence_note?: string | null;
-  evidence: { study: string; chart?: string | null }[];
+  /** Only a simulation has runs behind it; a calculation is marked on the page. */
+  explanations: { text: string; basis: "simulation" | "calculation" }[];
+  evidence: { study: string; chart?: string | null; main?: boolean }[];
   assumptions: string[];
   limitations: string[];
 };
@@ -140,6 +143,7 @@ const digits = (n: number) =>
 /** Three significant digits: enough to compare, short enough to read in a chart. */
 export function quantity(value: unknown, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "N/A";
+  if (unit === "share") return `${digits(value * 100)}%`;
   if (unit !== "s") return digits(value) + (unit ? " " + unit : "");
   const size = Math.abs(value);
   if (size === 0) return "0 s";
@@ -160,6 +164,13 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
 export function typical(point: Point, metric: string): number | null {
   const s = point.metrics[metric];
   return s ? (s.p50 ?? s.mean ?? null) : null;
+}
+
+/** A share of the runs has an interval, but no median and no tail. */
+export function shareOfRuns(point: Point, metric: string) {
+  const s = point.metrics[metric];
+  if (!point.stochastic || s?.p50 != null || s?.mean == null) return null;
+  return s.ci?.find((c) => c.statistic === "mean") ?? null;
 }
 
 export type Verdict = {
@@ -226,8 +237,8 @@ export function judge(
     if (!point.n_success)
       return {
         state: "unknown",
-        reason: "no run finished",
-        because: ["unfinished runs"],
+        reason: point.n_runs ? "no run finished" : "there is no run",
+        because: [point.n_runs ? "unfinished runs" : "no run"],
       };
     const values = threshold.limits.map((limit) => ({
       limit,
@@ -379,7 +390,7 @@ export function againstBaselines(
   const own = study.series.find((s) => s.key === point.series);
   const info = study.metrics.find((m) => m.key === metric);
   const value = typical(point, metric);
-  if (!info || !value || own?.role === "baseline") return [];
+  if (!info || value === null || own?.role === "baseline") return [];
   return study.series
     .filter((s) => s.role === "baseline")
     .flatMap((baseline) => {
@@ -393,9 +404,11 @@ export function againstBaselines(
         )
         .flatMap((p) => {
           const base = typical(p, metric);
-          return base
-            ? [info.better === "lower" ? base / value : value / base]
-            : [];
+          if (base === null) return [];
+          const [over, under] =
+            info.better === "lower" ? [base, value] : [value, base];
+          // A share can be zero on both sides, which is no difference.
+          return [over === under ? 1 : over / under];
         });
       return ratios.length
         ? [{ ratio: Math.min(...ratios), ratios, baseline }]
@@ -405,23 +418,69 @@ export function againstBaselines(
 }
 const covers = (x: Coordinate, other: Coordinate) =>
   Object.keys(other).every((key) => x[key] !== undefined);
-/** Ahead by at least what a ratio is shown with, so counts and ratios agree. */
-export const isAhead = (ratio: number) => Number(ratio.toPrecision(3)) > 1;
+/** Inputs are assumed figures, so a smaller difference than this says nothing. */
+export const sameWithin = 0.05;
+/** 1 if better than the baseline, -1 if worse, 0 if about the same. */
+export const standing = (ratio: number): -1 | 0 | 1 => {
+  // Rounded as it is shown, so that a count never contradicts the ratio next to it.
+  const apart = Number((ratio >= 1 ? ratio : 1 / ratio).toPrecision(3));
+  return apart <= 1 + sameWithin ? 0 : ratio > 1 ? 1 : -1;
+};
+const words = (unit: string) =>
+  unit === "s" ? ["slower", "faster"] : ["lower", "higher"];
+const times = (ratio: number) => digits(ratio >= 1 ? ratio : 1 / ratio) + "×";
 export function ratioText(ratio: number, unit: string): string {
-  const words = unit === "s" ? ["faster", "slower"] : ["higher", "lower"];
-  const value = ratio >= 1 ? ratio : 1 / ratio;
-  return Number(value.toPrecision(3)) === 1
-    ? "no different"
-    : `${digits(value)}× ${words[ratio >= 1 ? 0 : 1]}`;
+  const side = standing(ratio);
+  const plain = words(unit)[side > 0 ? 1 : 0];
+  // Zero has no multiple.
+  if (ratio === 0 || ratio === Infinity)
+    return `${plain} (one of them is zero)`;
+  return side === 0
+    ? "about the same"
+    : `${times(ratio)} ${words(unit)[side > 0 ? 1 : 0]}`;
 }
 
 /** "1.8× faster", or the range when the baseline has several points to compare with. */
-export const rangeText = (ratios: number[], unit: string) =>
-  [
-    ...new Set(
-      [Math.min(...ratios), Math.max(...ratios)].map((r) => ratioText(r, unit)),
-    ),
-  ].join(" to ");
+export function rangeText(ratios: number[], unit: string): string {
+  const ends = [Math.min(...ratios), Math.max(...ratios)];
+  const [low, high] = ends.map((r) => ratioText(r, unit));
+  if (low === high) return low;
+  const [worst, best] = ends.map(standing);
+  if (worst !== best || worst === 0 || ends[0] === 0 || ends[1] === Infinity)
+    return `${low} to ${high}`;
+  const [near, far] = worst > 0 ? ends : [...ends].reverse();
+  return `${times(near)} to ${ratioText(far, unit)}`;
+}
+/** How a series stands against a baseline over several points, count first. */
+export function standingText(ratios: number[], unit: string) {
+  const n = ratios.length;
+  const count = (side: number) =>
+    ratios.filter((r) => standing(r) === side).length;
+  const [worse, same, better] = [count(-1), count(0), count(1)];
+  if (n === 1 || same === n)
+    return { headline: rangeText(ratios, unit), range: "" };
+  const at = (k: number) => (k === n ? `at all ${n}` : `at ${k} of ${n}`);
+  const headline = better
+    ? `${words(unit)[1]} ${at(better)}`
+    : same
+      ? `about the same ${at(same)}, otherwise ${words(unit)[0]}`
+      : `${words(unit)[0]} ${at(worse)}`;
+  return { headline, range: rangeText(ratios, unit) };
+}
+
+/** Labels for a logarithmic axis: powers of ten alone leave a short range almost bare. */
+export function logTicks(low: number, high: number): number[] {
+  const decades = Math.log10(high / low);
+  const steps = decades < 2.5 ? [1, 2, 5] : [1];
+  const every = decades < 8 ? 1 : 2;
+  const ticks: number[] = [];
+  for (let e = Math.floor(Math.log10(low)); 10 ** e <= high; e += every)
+    for (const s of steps) {
+      const tick = Number((s * 10 ** e).toPrecision(1));
+      if (tick >= low && tick <= high) ticks.push(tick);
+    }
+  return ticks;
+}
 
 /** Validated with the palette checker against both card surfaces, in this order. */
 export const seriesColors = {
@@ -468,18 +527,27 @@ export function partColor(
  * series than colors some share one, but never two that appear in the same chart.
  */
 export function colorSlots(studies: Study[]): Record<string, number> {
-  const together = new Map<string, Set<string>>();
-  for (const study of studies) {
-    const groups = study.charts?.length
+  const charts = studies.flatMap((study) =>
+    study.charts?.length
       ? study.charts.map((c) => c.series ?? study.series.map((s) => s.key))
-      : [study.series.map((s) => s.key)];
-    for (const { key } of study.series)
-      if (!together.has(key)) together.set(key, new Set());
-    for (const group of groups)
-      for (const key of group)
-        for (const other of group)
-          if (other !== key) together.get(key)?.add(other);
-  }
+      : [study.series.map((s) => s.key)],
+  );
+  // "like" names the same devices in another study, unless one chart shows both.
+  const same = new Map<string, string>();
+  for (const { key, like } of studies.flatMap((s) => s.series))
+    if (like && like !== key) same.set(key, like);
+  const named = (key: string) => same.get(key) ?? key;
+  for (const chart of charts)
+    for (const key of chart)
+      if (chart.some((other) => other !== key && named(other) === named(key)))
+        same.delete(key);
+  const together = new Map<string, Set<string>>();
+  for (const { key } of studies.flatMap((s) => s.series))
+    if (!together.has(named(key))) together.set(named(key), new Set());
+  for (const chart of charts)
+    for (const key of chart)
+      for (const other of chart)
+        if (other !== key) together.get(named(key))?.add(named(other));
   const count = seriesColors.dark.length;
   const slots: Record<string, number> = {};
   const uses = Array<number>(count).fill(0);
@@ -500,19 +568,20 @@ export function colorSlots(studies: Study[]): Record<string, number> {
     slots[key] = best;
     uses[best]++;
   }
+  for (const key of same.keys()) slots[key] = slots[named(key)];
   return slots;
 }
 
-/** Series whose values agree everywhere both have one, so that one line hides the other. */
+/** Groups of series whose values agree everywhere, so that one line hides the others. */
 export function hidden(
   study: Study,
   points: Point[],
   metric: string,
-): [string, string][] {
+): string[][] {
   const keys = study.series
     .map((s) => s.key)
     .filter((k) => points.some((p) => p.series === k));
-  return keys.flatMap((a, i) =>
+  const pairs = keys.flatMap((a, i) =>
     keys.slice(i + 1).flatMap((b): [string, string][] => {
       const pairs = points
         .filter((p) => p.series === a)
@@ -528,6 +597,13 @@ export function hidden(
       return pairs.length && same ? [[a, b]] : [];
     }),
   );
+  const groups: string[][] = [];
+  for (const [a, b] of pairs) {
+    const group = groups.find((g) => g.includes(a) || g.includes(b));
+    if (group) group.push(...[a, b].filter((k) => !group.includes(k)));
+    else groups.push([a, b]);
+  }
+  return groups;
 }
 
 /** Largest relative gap between predictions and the median of the simulated points. */

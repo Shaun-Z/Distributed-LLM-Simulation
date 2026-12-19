@@ -27,17 +27,23 @@ Open the URL printed by Vite. Its `/api` proxy preserves the request host, so sa
 
 The first page answers the research questions from many runs at once. It reads two kinds of files from `experiments/results`, or from the directory named in `HETEROSIM_STUDIES_DIR`:
 
-- `index.json` holds the overall question and answer, one entry per research question (answer, outcome, confidence and why, evidence, assumptions, limitations) and the glossary. All answers and chart titles come from these files, never from the frontend.
+- `index.json` holds the overall question and answer, one entry per research question (answer, outcome, confidence and why, explanations, evidence, assumptions, limitations) and the glossary. All answers and chart titles come from these files, never from the frontend.
 - `<study-id>/study.json` holds one study: variables, metrics and their definitions, series, limits, charts, points and predictions. Each point lists its runs with seed, command and `run_dir` relative to `--runs-dir`. A run that is stored there can be opened from the point; otherwise only the seed and command are shown.
 
 `src/distributed_llm_simulation/web/studies.py` defines both formats. The server reads the files on every request and does not repair them. It reports undeclared keys, run counts that do not add up, and published `n`, min, max, p05, p50 or p95 that differ from the listed runs by more than 0.1%; the page shows these next to the chart.
+
+Each explanation is `{"text": …, "basis": "simulation" | "calculation"}` in plain words. A calculation has no runs behind it, so the page frames it as "Calculated, not simulated".
 
 How to read the page:
 
 - A dot is the median. A solid bar reaches the 95th percentile (p95); a shaded box is its confidence interval, which runs to the edge of the plot when it has no upper end. A hollow dot has too few runs for a p95, and its dashed bar spans the fastest and slowest run. A point without randomness is one run and has no bar. The bars describe the spread; they do not decide whether a limit is met.
 - A random point is judged by the share of its runs that meet every part of the limit at once, for example "97 of 100 runs met both limits". A run that did not finish counts as a miss. The exact binomial 95% interval of that share decides: **Meets** if its lower end is at least 95%, **Misses** if its upper end is below 95%, otherwise **Cannot tell**. 100 of 100 runs meet a limit (lower end 96.4%); 99 of 100 cannot tell (94.6%).
+- A metric that is itself a share of the runs (a `mean` with an interval and no `p50`) is drawn as a dot with its confidence interval; with the unit `share` it reads as a percentage.
+- A series keeps its color wherever its key appears. `"like": "<key>"` gives a series with another key the color of that one, for the same devices in another study.
 - The share is recomputed from the listed runs when a limit is edited. If the value of any finished run is missing, the result is "Cannot tell"; p95 is never used instead. A point without randomness compares its single value and shows no share.
-- The overview names the metric that limits a series, and compares it with every baseline of the study, strongest first.
+- The table under a chart names the metric that limits a series and compares the charted metric with the strongest baseline; the others are folded. The other metrics that have limits are compared as well, with a warning where they are worse: a short time per token can come with a long wait for the first one.
+- Differences within 5% read "about the same", in counts as well as ratios, because the inputs are assumed figures.
+- Each question opens with its answer and its main evidence: the entries marked `"main": true` in `evidence`, at most two, or the first entry if none is marked. Everything else is listed by title under "More evidence".
 - Percentiles may rank runs that did not finish as the slowest. The number of such runs is shown at the point.
 - A series that does not depend on the horizontal variable is a flat line. Dotted lines are predictions.
 - The limits can be edited on the page. Charts and tables follow; the written answers keep referring to the original limits, and the page says so.

@@ -9,10 +9,12 @@ import {
   coordinate,
   fits,
   judge,
+  logTicks,
   order,
   partColor,
   quantity,
   seriesColors,
+  shareOfRuns,
   typical,
   type ChartInfo,
   type Point,
@@ -140,6 +142,7 @@ export function SweepChart({
           note(p.x[chart.x], key, "no finished run");
           continue;
         }
+        const share = shareOfRuns(p, metric.key);
         drawn.push(value, ...(range ? [range.low, range.high] : []));
         note(
           p.x[chart.x],
@@ -149,7 +152,9 @@ export function SweepChart({
               ? range.tail
                 ? ` median, ${quantity(range.high, metric.unit)} p95,`
                 : ` median (${quantity(range.low, metric.unit)}–${quantity(range.high, metric.unit)}, too few runs for a p95),`
-              : "") +
+              : share
+                ? ` (${quantity(share.low, metric.unit)} to ${quantity(share.high, metric.unit)}, ${Math.round(share.level * 100)}% interval),`
+                : "") +
             (p.n_failed ? ` ${p.n_failed} of ${p.n_runs} unfinished,` : ""),
         );
       }
@@ -162,7 +167,10 @@ export function SweepChart({
           lineStyle: { width: 2, color: color(key) },
           z: 4,
           data: visible.map((p) => {
-            const few = p.stochastic && p.metrics[metric.key]?.p95 == null;
+            const few =
+              p.stochastic &&
+              p.metrics[metric.key]?.p95 == null &&
+              !shareOfRuns(p, metric.key);
             return {
               value: [at(p.x[chart.x]), typical(p, metric.key)],
               point: p,
@@ -180,7 +188,9 @@ export function SweepChart({
             };
           }),
         });
-      const ranged = visible.filter((p) => spread(p, metric.key));
+      const ranged = visible.filter(
+        (p) => spread(p, metric.key) ?? shareOfRuns(p, metric.key),
+      );
       if (ranged.length)
         lines.push({
           name: name(key) + " spread",
@@ -188,10 +198,17 @@ export function SweepChart({
           silent: true,
           z: 3,
           data: ranged.map((p) => {
-            const range = spread(p, metric.key)!;
-            const ci = p.metrics[metric.key]?.ci?.find(
-              (c) => c.statistic === "p95",
-            );
+            const share = shareOfRuns(p, metric.key);
+            const middle = typical(p, metric.key)!;
+            // A share has only its interval, so there is no bar to draw.
+            const range = spread(p, metric.key) ?? {
+              low: middle,
+              high: middle,
+              tail: true,
+            };
+            const ci =
+              share ??
+              p.metrics[metric.key]?.ci?.find((c) => c.statistic === "p95");
             if (ci)
               drawn.push(
                 ...[ci.low, ci.high].filter((v): v is number => v !== null),
@@ -204,6 +221,7 @@ export function SweepChart({
               ci ? 1 : 0,
               ci?.low ?? NaN,
               ci?.high ?? NaN,
+              share ? 1 : 0,
             ];
           }),
           encode: { x: 0, y: [1, 2] },
@@ -221,10 +239,9 @@ export function SweepChart({
               },
             });
             const c = x + shift;
-            const children: any[] = [
-              line(c, low, c, high),
-              line(c - 6, high, c + 6, high),
-            ];
+            const children: any[] = api.value(7)
+              ? []
+              : [line(c, low, c, high), line(c - 6, high, c + 6, high)];
             if (!api.value(3)) children.push(line(c - 6, low, c + 6, low));
             if (api.value(4)) {
               // A side the sample cannot bound runs to the edge of the plot.
@@ -297,6 +314,11 @@ export function SweepChart({
       (l) => l.value > 0 && (log || l.value <= top * 2.5),
     );
     const all = [...drawn, ...inside.map((l) => l.value)].filter((v) => v > 0);
+    const range =
+      log && all.length
+        ? ([Math.min(...all) / 1.6, Math.max(...all) * 1.6] as const)
+        : null;
+    const ticks = range && { customValues: logTicks(...range) };
     const left = Math.min(...(xs as number[])),
       right = Math.max(...(xs as number[]));
     const pad = xs.length > 1 && !category ? (right / left) ** 0.06 : 1.5;
@@ -346,19 +368,21 @@ export function SweepChart({
       } as any,
       yAxis: {
         type: log ? "log" : "value",
-        ...(log && all.length
-          ? { min: Math.min(...all) / 1.6, max: Math.max(...all) * 1.6 }
+        ...(range
+          ? { min: range[0], max: range[1] }
           : { min: 0, max: all.length ? Math.max(...all) * 1.1 : undefined }),
         name: metric.label + (log ? " (log scale)" : ""),
         nameLocation: "end",
         nameTextStyle: { ...axisText, align: "left", padding: [0, 0, 0, -58] },
+        axisTick: { ...ticks },
+        splitLine: { lineStyle: { color: palette.grid } },
         axisLabel: {
           ...axisText,
-          showMinLabel: !log,
-          showMaxLabel: false,
+          ...ticks,
+          showMinLabel: true,
+          showMaxLabel: log,
           formatter: (v: number) => quantity(v, metric.unit),
         },
-        splitLine: { lineStyle: { color: palette.grid } },
       },
       series: [
         ...lines,

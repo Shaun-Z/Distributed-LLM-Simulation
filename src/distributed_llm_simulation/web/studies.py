@@ -44,6 +44,8 @@ class SeriesInfo(Entry):
     label: str
     role: Literal["candidate", "baseline", "control", "reference"]
     baseline_id: str | None = None
+    # Key of a series in any study that stands for the same devices and gets the same color.
+    like: str | None = None
     definition: str | None = None
 
 
@@ -166,6 +168,16 @@ class Study(Entry):
 class Evidence(Entry):
     study: str
     chart: str | None = None
+    # Shown open under the answer; the rest is listed as more evidence.
+    main: bool = False
+
+
+class Explanation(Entry):
+    """Why the answer is what it is, in plain words; no formulas."""
+
+    text: str
+    # A calculation has no runs behind it, which the page has to say.
+    basis: Literal["simulation", "calculation"]
 
 
 class Question(Entry):
@@ -176,6 +188,7 @@ class Question(Entry):
     outcome: Outcome = "open"
     confidence: Literal["high", "medium", "low", "none"] = "none"
     confidence_note: str | None = None
+    explanations: list[Explanation] = Field(default_factory=list)
     evidence: list[Evidence] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import time
 
 import pytest
@@ -238,6 +239,23 @@ def test_envelope_never_shows_an_idle_resource_as_busy():
     for moment in (1.5, 3, 5, 8.5):
         assert held(points, moment) == held(sampled, moment) == 0
     assert sampled[-1] == points[-1]
+
+
+def test_a_run_that_disappears_does_not_hide_the_others(tmp_path, monkeypatch):
+    for name in ("kept", "gone"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "summary.json").write_text('{"status": "SUCCESS"}')
+    store = RunStore(tmp_path)
+    read = RunStore.row
+
+    def row(self, rid, directory, resolved):
+        if directory.name == "gone":
+            shutil.rmtree(directory)
+        return read(self, rid, directory, resolved)
+
+    monkeypatch.setattr(RunStore, "row", row)
+    assert [r["directory"] for r in store.scan()] == ["kept"]
+    assert len(store.paths) == 1
 
 
 def test_envelope_preserves_peaks_and_order():

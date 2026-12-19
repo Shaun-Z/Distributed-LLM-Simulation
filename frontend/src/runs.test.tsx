@@ -81,15 +81,19 @@ const detail = (id: string, extra: Partial<Detail> = {}): Detail => ({
 function show(page: React.ReactNode, details: Detail[], url = "/") {
   vi.stubGlobal(
     "fetch",
-    vi.fn(
-      async (path: string) =>
-        new Response(
-          JSON.stringify(details.find((d) => path.endsWith("/" + d.id))),
-        ),
-    ),
+    vi.fn(async (path: string) => {
+      const found = details.find((d) => path.endsWith("/" + d.id));
+      return new Response(JSON.stringify(found ?? { detail: "Missing" }), {
+        status: found ? 200 : 404,
+      });
+    }),
   );
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <ThemeProvider>
         <MemoryRouter initialEntries={[url]}>{page}</MemoryRouter>
       </ThemeProvider>
@@ -122,6 +126,11 @@ describe("comparing runs", () => {
     expect(row(/first token/)[1]).toHaveTextContent("No change");
     expect(screen.getByText(/results of a model/)).toBeVisible();
     expect(screen.queryByText(/different loads/)).toBeNull();
+  });
+  it("claims nothing about runs it could not read", async () => {
+    show(<Compare />, [detail("a")], "/compare?runs=a,gone");
+    expect(await screen.findByText("Nothing to compare")).toBeVisible();
+    expect(screen.queryByText(/All listed settings are the same/)).toBeNull();
   });
   it("warns when the loads differ and never invents a missing value", async () => {
     const a = detail("a"),

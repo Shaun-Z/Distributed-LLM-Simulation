@@ -174,13 +174,18 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
-  padding: 18px 22px;
+  padding: 14px 22px;
 }
 .limits h2 {
   font-size: 16px;
 }
-.limits > div:first-child p {
-  margin-top: 4px;
+.limits-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.limits-head p {
   font-size: 13px;
   color: var(--fg-secondary);
 }
@@ -223,7 +228,7 @@
   font-size: 13px;
 }
 .question {
-  margin-top: 54px;
+  margin-top: 40px;
   scroll-margin-top: 80px;
 }
 .question > .question-text {
@@ -606,4 +611,125 @@ details.warning-box {
     max-width: 92px;
     white-space: normal;
   }
+}
+
+.why {
+  margin: 18px 0 22px;
+  max-width: 76ch;
+}
+.why h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.why p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg-secondary);
+}
+.why aside {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+}
+.why aside strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.headline-answer .answer.long {
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 46em;
+}
+.question > h2.long {
+  font-size: 18px;
+  line-height: 1.55;
+  letter-spacing: 0;
+  max-width: 52em;
+}
+@media (max-width: 700px) {
+  .headline-answer .answer.long {
+    font-size: 18px;
+  }
+  .question > h2.long {
+    font-size: 16px;
+  }
+}
+
+.limits fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+.limits legend {
+  float: left;
+  min-width: 78px;
+  padding: 0;
+}
+.limits label {
+  display: flex;
+  margin: 0;
+}
+.limit-groups {
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.more {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 0 22px;
+}
+.more > summary,
+.more > details > summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.more > details {
+  border-top: 1px solid var(--line);
+}
+.more > details > summary {
+  font-weight: 400;
+  color: var(--fg-secondary);
+}
+/* The line that opens a chart already carries its title. */
+.more .figure {
+  margin: 0 0 18px;
+  border: 0;
+}
+.more .figure-head h3 {
+  display: none;
+}
+.versus strong {
+  display: inline;
+}
+.versus .tradeoff {
+  color: var(--fg);
+}
+.versus .tradeoff svg {
+  display: inline;
+  vertical-align: -1px;
+  margin-right: 4px;
+  color: var(--viz-startup);
+}
+.figure .glance details {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+}
+.figure .glance details summary {
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.glance td > details > .versus {
+  margin-top: 8px;
 }
