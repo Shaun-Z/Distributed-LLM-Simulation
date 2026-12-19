@@ -309,6 +309,8 @@ $$\Pr(\text{全程无中断}) = e^{-\Lambda R_0}\quad(\text{在 C1 下精确}),\
 
 2026-12-19 加入 `hybrid_round` 之后再次完整运行：177 项通过，0 项失败。新增 B10（70B、批 3 的引擎运行：TTFT、总吞吐、显存峰值）。修正单批内存公式后再次完整运行：179 项通过，0 项失败。新增 B11（70B 台式机重读时的显存峰值，两种情形逐字节相等）。加入第 14 节之后再次完整运行：193 项通过，0 项失败。新增 A11（反转点闭式）和 B12（引擎，单机混合做法和其他总线、主存速度）。
 
+2026-12-19 更正混合做法的显存公式之后再次完整运行：199 项通过，0 项失败，约 8 分钟（机器负载高）。B12 新增三种负载的显存峰值。
+
 ## 11. 静态批与多批在途（B 组，Q4）
 
 写于 Q4 正式运行之前。对象是 `TransformerConfig(fuse_stages=True, batch=b, microbatches=N)`、`scheduler="fifo"`、`network_mode="fluid"`：$N$ 批请求在时刻 0 同时到达，每批 $b$ 条序列同步推进。数值表：`docs/theory/batch_predictions.txt`，由 `uv run python docs/theory/predictions.py --table batch` 生成。
@@ -399,7 +401,7 @@ $$\text{TTFT}_i = \sum_s C_s(b, n_p) + \sum_j D_j(b, n_p) + i \cdot \max\!\Big(\
 
 可交互档：gpu_desktop ×2 为 24.1 / 34.8 / 51.5；8B 切分 79.7 / 114.6 / 175.6，副本 154.5 / 275.5 / 624.9；其余 70B 配置无解。
 
-**「GPU 算 prompt、CPU 算溢出层」不是最强的单机做法**（函数 `hybrid_round`，一次一批）：45 层在 GPU 时最大达标批是 15，卡在 TPOT 1 s（$b=15$ 为 0.974 s，$b=16$ 为 1.035 s），内存还放得下 18。它的每 token 时间随批正比增长（CPU 受算力限制），所以增大批几乎不提高吞吐（$b=12$ 到 18 只从 11.9 升到 12.2，$o=65$）。两批在途时 GPU 处理 prompt 可以与 CPU 计算重叠，近似回放给出 12.8（$o=65$）和 15.5（$o=256$），仍低于重新选保留区的重读（16.8 和 16.7）。所以在研究跑过的单机做法里，协作的倍数仍是 1.65 和 3.4。（后来找到一种研究没有跑的更强做法：两批在途、重读与 CPU 计算混用，倍数是 1.59 和 2.55，见第 14 节。）但若只允许保留 2 GB，$o=256$ 时最强的单机做法变成它（14.3 对 10.2），倍数从 5.6 降为 4.0。核对：70B 引擎上 $b=14$ 的逐 token 间隔与公式相等，TTFT 晚 3 ms；显存峰值在 $o=65$ 的六个批大小上逐字节相等。两批在途的数没有用引擎核对。
+**「GPU 算 prompt、CPU 算溢出层」不是最强的单机做法**（函数 `hybrid_round`，一次一批）：45 层在 GPU 时最大达标批是 15，卡在 TPOT 1 s（$b=15$ 为 0.974 s，$b=16$ 为 1.035 s），内存还放得下 18。它的每 token 时间随批正比增长（CPU 受算力限制），所以增大批几乎不提高吞吐（$b=12$ 到 18 只从 11.9 升到 12.2，$o=65$）。两批在途时 GPU 处理 prompt 可以与 CPU 计算重叠，近似回放给出 12.8（$o=65$）和 15.5（$o=256$），仍低于重新选保留区的重读（16.8 和 16.7）。所以在研究跑过的单机做法里，协作的倍数仍是 1.65 和 3.4。（后来找到一种研究没有跑的更强做法：两批在途、重读与 CPU 计算混用，倍数是 1.59 和 2.58，其中 2.58 还没有整长引擎核对，见第 14 节。）但若只允许保留 2 GB，$o=256$ 时最强的单机做法变成它（14.3 对 10.2），倍数从 5.6 降为 4.0。核对：70B 引擎上 $b=14$ 的逐 token 间隔与公式相等，TTFT 晚 3 ms；显存峰值在 $o=65$ 的六个批大小上逐字节相等。两批在途的数没有用引擎核对。
 
 **公式（近似；对回放，6 种负载 × 3 种输出长度，误差不超过 1.3%）**：
 
@@ -607,7 +609,7 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 **结论**
 1. 协作的总吞吐优势主要取决于单机的 PCIe。50 GB/s 时只剩 1.03 倍（输出 65 个 token）和 1.42 倍（256 个）。
 2. 反转点是 PCIe 54（65 个 token）和 98 GB/s（256 个）。如果单机软件能把重读与计算完全重叠，提前到 39 和 59。
-3. 即使 PCIe 是 20，3.44 倍也只对「一次一批」的单机成立：单机同时处理两批、重读与 CPU 计算并用，可达 22.4 token/s，倍数降到 2.55。
+3. 即使 PCIe 是 20，3.44 倍也只对「一次一批」的单机成立：单机同时处理两批、重读与 CPU 计算并用，可达 22.2 token/s，倍数降到 2.58（这是计算值，研究没有跑，整长引擎核对还没有结果，见 14.4）。
 4. 主存达到约 110 到 120 GB/s 时，单机自己也能进入可交互档，但只够 1 到 2 个请求；协作的可交互总吞吐仍是两台各自独立的约 2 倍。
 5. prompt 超过约 600 个 token 时，协作的首 token 不再领先；PCIe 50 时只要约 210 个。
 
@@ -617,11 +619,13 @@ $$\text{TTFT} = A + \frac{\Phi_c}{F_{\text{cpu}}},\qquad A = 0.70\ \text{s},\qua
 
 | PCIe | 65 个：重读 / 混合 / 预取 | 256 个：重读 / 混合 / 预取 | 重读的最优批（65 / 256） |
 |---|---|---|---|
-| 20 | 1.65 / 1.59 / 1.46 | 3.44 / 2.55 / 2.43 | 24 / 18 |
-| 25 | 1.45 / 1.46 / 1.27 | 2.35 / 2.28 / 2.00 | 24 / 24 |
-| 32 | 1.27 / 1.37 / 1.10 | 1.96 / 2.10 / 1.62 | 24 / 24 |
-| 40 | 1.14 / 1.29 / 0.98 | 1.68 / 1.93 / 1.35 | 24 / 24 |
-| 50 | 1.03 / 1.20 / 0.89 | 1.42 / 1.77 / 1.13 | 25 / 25 |
+| 20 | 1.65 / 1.59 / 1.46 | 3.44 / 2.58 / 2.43 | 24 / 18 |
+| 25 | 1.45 / 1.46 / 1.27 | 2.35 / 2.30 / 2.00 | 24 / 24 |
+| 32 | 1.27 / 1.37 / 1.10 | 1.96 / 2.17 / 1.62 | 24 / 24 |
+| 40 | 1.14 / 1.29 / 0.98 | 1.68 / 1.97 / 1.35 | 24 / 24 |
+| 50 | 1.03 / 1.20 / 0.89 | 1.42 / 1.78 / 1.13 | 25 / 25 |
+
+**更正（看到研究结果之后）**：256 个 token 的「混合」一列原来是 2.55 / 2.28 / 2.10 / 1.93 / 1.77。由 CPU 计算的层，其 prompt 的 KV 是显卡写下的；原公式假设交给 CPU 后显存立即释放，而仿真器把 KV 保留到运行结束。PCIe 20 的原配置因此需要 24.14 GB，引擎的整长运行以显存不足中止。现在的数按仿真器的规则重新选了配置，但整列都还没有整长引擎核对。如果真实软件释放这份副本，旧数仍然成立。65 个 token 的数、「重读」和「预取」都没有变。
 
 「重读」一列与负责人的估算相同。协作的总吞吐与 PCIe 无关（20 到 50 只差 0.01%），因为跨设备的传输受上行带宽限制。主存对「重读」没有影响，对「混合」的影响小于 1.5%，因为批大时 CPU 受算力限制。PCIe 达到约 32 以后，混合不再比重读强。
 
@@ -666,14 +670,24 @@ $W_c = 16.8$ GB，$a = 16384$ B，$B$ 是上行 12.5 MB/s。每个 prompt token 
 
 ### 14.4 核对与没做的
 
-- **混合做法经引擎确认，但需要特定的调度**：处理器做完一批的整段再换下一批时，PCIe 20、65 个 token、44/14/22 层、两批各 11 条的引擎结果是 17.400 token/s，与公式相同，显存峰值 23.62 GB，放得下。仿真器默认的 `fifo` 逐算子交错，两批不重叠，短运行里每 token 时间约为两倍，而且放不下。所以研究按现有做法跑不出这一列。
-- 自检 B12 在另外两种总线和主存速度上核对了短运行的 TPOT 和速度；256 个 token 的混合做法只有短运行的核对。
+- **混合做法需要特定的调度**：处理器做完一批的整段再换下一批。仿真器默认的 `fifo` 逐算子交错，两批不重叠，短运行里每 token 时间约为两倍，而且放不下。所以研究按现有做法跑不出这一列。
+- **混合做法的整长引擎运行**（PCIe 20，两批各 11 条）。命令是 `uv run python docs/theory/check_predictions.py --mixed` 加常驻层数、重读层数、批大小、批数、输出 token 数，例如 `--mixed 44 14 11 2 65`。65 个 token 约 4 分钟；256 个 token 超过一小时，占约 4.5 GB 内存。
+
+  | 输出 | 常驻 / 重读 / CPU 层数 | 公式：token/s、首 token、TPOT、显存 | 引擎 |
+  |---|---|---|---|
+  | 65 | 44 / 14 / 22 | 17.3997、27.771 s、0.8438 s、23.622 GB | 17.3997、27.774 s、0.8438 s、23.623 GB：**一致** |
+  | 256（更正前的配置） | 43 / 15 / 22 | 旧公式 23.63 GB，更正后 24.14 GB，放不下 | `NO_PROGRESS`，`CAPACITY_BLOCKED`，中止时 24.00 GB |
+  | 256（更正后的配置） | 42 / 15 / 23 | 22.151、27.868 s、0.886 s、23.635 GB | **整长运行仍在进行，没有结果** |
+
+  PCIe 25 的旧配置（43 / 17 / 20 层，两批各 12 条）同样以 `CAPACITY_BLOCKED` 中止，中止时 24.00 GB。其余 PCIe 的混合数没有整长核对。
+- 自检 B12 在另外两种总线和主存速度上核对了短运行的 TPOT 和速度，并在三种负载上核对了显存峰值。
+- **显存更正不影响研究用过的单机做法**：重读做法没有由 CPU 计算的层，不存在这份副本；一次一批的「GPU 算 prompt、CPU 算溢出层」有这份副本，但它的显存峰值出现在处理 prompt 时，最大达标批 15 受 TPOT 限制。这两种做法的显存公式与 `q4-batching`、`q4-bus-speed` 的单机运行比较过：后一种跑过的所有批（1 到 16 之间共 10 个）逐字节相等；重读做法有 9 种批大小与输出长度的组合逐字节相等，包括全部最优批。重读的其余几个点用了与公式不同的保留区，没有可比性。
 - 「预取」没有引擎核对，是理想值。没有考虑更强的 CPU；CPU 更快会同时抬高混合做法和单机的可交互吞吐。
 - 没有搜索三批以上的最优（三批在 20 到 50 GB/s 都弱于两批）。
 
 **可检验预测**：(1) 14.1 的「重读」列：达标最优批和总吞吐；(2) 协作的总吞吐不随 PCIe 变；(3) 14.2 中 45 层的四个 TPOT，首 token 2.030 s 不随主存变；(4) 14.3 的三行首 token 时间。
 
-**界面说明（英文）**：*Two sharing desktops win because neither has to fetch the model's weights again for every token. A lone desktop must, so its speed depends on how fast it can read them from main memory. With a connection to the graphics card two and a half times as fast as assumed here, two desktops working separately almost match the sharing pair for short answers, and the pair keeps a lead of about 40 percent for long ones. Faster main memory also lets a lone desktop answer one or two requests at interactive speed. Sharing keeps its advantage when many requests are served at once, but long prompts reduce it, because the whole prompt must cross the slow uplink. These are calculations made before the simulation.*
+**界面说明（英文）**：*Two sharing desktops win because together their graphics cards hold the whole model. A lone desktop's card cannot, and it has two ways to cope. It can copy the missing weights to the card again for every token, and then the connection to the card sets its speed. Or its processor can compute the missing layers from main memory, and then the speed of main memory matters when there are few requests, and the speed of the processor when there are many. With a connection to the graphics card two and a half times as fast as assumed here, two desktops working separately almost match the sharing pair for short answers, and the pair keeps a lead of about 40 percent for long ones. Main memory more than twice as fast lets a lone desktop answer one or two requests at interactive speed. Sharing keeps its advantage when many requests are served at once, but long prompts reduce it, because the whole prompt must cross the slow uplink. These figures were calculated before the simulation results were read, and the simulations that were run agree with them. For interactive speed, the simulations covered one request with main memory two and three times as fast: three times was enough, twice was not. The exact speed needed, and the case of two requests, were only calculated.*
 
 ### 14.5 与正式结果的比较（2026-12-19，看到结果之后写）
 
@@ -686,6 +700,6 @@ $W_c = 16.8$ GB，$a = 16384$ B，$B$ 是上行 12.5 MB/s。每个 prompt token 
 | 3. 45 层的四个 TPOT，首 token 不随主存变 | **符合**。0.3959 / 0.2692 / 0.2269 / 0.1706 s，首 token 都是 2.030 s |
 | 4. 首 token 与 prompt 长度 | **PCIe 20 一行符合**：四个长度、两边共 8 个数，误差不超过 $2\times10^{-4}$。512 个 token 时协作仍领先（3.11 对 3.22 s），1024 个时落后（6.21 对 5.65 s），与门槛 597 相容。**另外两行只检验了 256 个 token 的单机一侧**（32 时 1.714 s，50 时 1.524 s），也符合 |
 
-**没有被检验的**：PCIe 40；「混合」和「预取」两列（研究没有跑）；反转点 54 和 98；主存更快时的可交互档；100 ms 时的 prompt 门槛。研究只跑了公式给出的最优批和它左右各一个批，较大的一侧都超出限制，所以「最优」仍然依赖公式，而不是完整搜索。
+**没有被检验的**：PCIe 40；「混合」和「预取」两列（研究没有跑）；反转点 54 和 98；可交互档的主存门槛 109 到 119 和批 2 的总吞吐（研究只跑了单个请求：主存 100 时每 token 0.227 s，达不到；150 时 0.171 s，达到，与门槛相容）；100 ms 时的 prompt 门槛。研究只跑了公式给出的最优批和它左右各一个批，较大的一侧都超出限制，所以「最优」仍然依赖公式，而不是完整搜索。
 
 **一致说明什么**：公式和仿真器对同一套计费规则的计算相同。它不说明真实台式机的 PCIe 重读能达到标称速度，也不说明 CPU 真能有 1 TFLOP/s。

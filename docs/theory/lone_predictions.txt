@@ -5,6 +5,11 @@ Written before any run of the engine at other bus or memory speeds by the study.
 does it. 'mixes' = two batches in flight, part of those layers re-read and part run
 by the CPU; needs a scheduler that finishes one batch's pass before the next.
 'prefetch' = re-reading overlaps perfectly with computing; the simulator cannot.
+Revision 2 (after the study's results, which have no 'mixes'). Changed: 'mixes' with
+256 output tokens. The GPU's copy of the prompt's KV of the CPU's layers now stays in
+memory, as in the engine, where the old choice at bus 20 did not fit. The old values
+hold if a program frees that copy: token/s 22.43, 25.13, 27.32, 29.60, 32.31 and
+sharing over two alone 2.55, 2.28, 2.10, 1.93, 1.77 at bus 20, 25, 32, 40, 50.
 
 total token/s with the prompts included, tolerable limits
   65 output tokens: two sharing 55.36 (b=9 N=4); with a 50 GB/s bus 55.37
@@ -14,11 +19,11 @@ total token/s with the prompts included, tolerable limits
     bus 40: streams 24.19 (b=24, keep 2.96 GB free, TTFT 28.8, TPOT 0.557); mixes 21.54 (2 x b=12, 44 layers kept, 20 re-read, 16 on the CPU); prefetch 28.13; sharing over two alone: 1.14, 1.29, 0.98
     bus 50: streams 26.87 (b=25, keep 3.07 GB free, TTFT 29.9, TPOT 0.477); mixes 23.11 (2 x b=12, 44 layers kept, 22 re-read, 14 on the CPU); prefetch 31.16; sharing over two alone: 1.03, 1.20, 0.89
   256 output tokens: two sharing 114.46 (b=9 N=4); with a 50 GB/s bus 114.47
-    bus 20: streams 16.65 (b=18, keep 3.28 GB free, TTFT 22.2, TPOT 0.998); mixes 22.43 (2 x b=11, 43 layers kept, 15 re-read, 22 on the CPU); prefetch 23.54; sharing over two alone: 3.44, 2.55, 2.43
-    bus 25: streams 24.35 (b=24, keep 4.29 GB free, TTFT 29.2, TPOT 0.875); mixes 25.13 (2 x b=12, 43 layers kept, 17 re-read, 20 on the CPU); prefetch 28.64; sharing over two alone: 2.35, 2.28, 2.00
-    bus 32: streams 29.23 (b=24, keep 4.29 GB free, TTFT 29.0, TPOT 0.711); mixes 27.32 (2 x b=12, 42 layers kept, 20 re-read, 18 on the CPU); prefetch 35.34; sharing over two alone: 1.96, 2.10, 1.62
-    bus 40: streams 34.12 (b=24, keep 4.29 GB free, TTFT 28.9, TPOT 0.593); mixes 29.60 (2 x b=12, 42 layers kept, 22 re-read, 16 on the CPU); prefetch 42.43; sharing over two alone: 1.68, 1.93, 1.35
-    bus 50: streams 40.18 (b=25, keep 4.45 GB free, TTFT 30.0, TPOT 0.507); mixes 32.31 (2 x b=12, 42 layers kept, 23 re-read, 15 on the CPU); prefetch 50.55; sharing over two alone: 1.42, 1.77, 1.13
+    bus 20: streams 16.65 (b=18, keep 3.28 GB free, TTFT 22.2, TPOT 0.998); mixes 22.15 (2 x b=11, 42 layers kept, 15 re-read, 23 on the CPU); prefetch 23.54; sharing over two alone: 3.44, 2.58, 2.43
+    bus 25: streams 24.35 (b=24, keep 4.29 GB free, TTFT 29.2, TPOT 0.875); mixes 24.85 (2 x b=12, 42 layers kept, 18 re-read, 20 on the CPU); prefetch 28.64; sharing over two alone: 2.35, 2.30, 2.00
+    bus 32: streams 29.23 (b=24, keep 4.29 GB free, TTFT 29.0, TPOT 0.711); mixes 26.41 (2 x b=12, 41 layers kept, 21 re-read, 18 on the CPU); prefetch 35.34; sharing over two alone: 1.96, 2.17, 1.62
+    bus 40: streams 34.12 (b=24, keep 4.29 GB free, TTFT 28.9, TPOT 0.593); mixes 29.00 (2 x b=12, 41 layers kept, 22 re-read, 17 on the CPU); prefetch 42.43; sharing over two alone: 1.68, 1.97, 1.35
+    bus 50: streams 40.18 (b=25, keep 4.45 GB free, TTFT 30.0, TPOT 0.507); mixes 32.18 (2 x b=12, 41 layers kept, 24 re-read, 15 on the CPU); prefetch 50.55; sharing over two alone: 1.42, 1.78, 1.13
   bus speed at which two alone catch up with sharing (main memory at least as fast)
     65 output tokens: streams 54.2, prefetch 38.7
     256 output tokens: streams 97.7, prefetch 59.0

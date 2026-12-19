@@ -1033,8 +1033,9 @@ def hybrid_round(
     batches), not checked against the engine.
     ``need`` is the GPU memory: resident weights, the tensor being streamed, the prompt's
     KV of ALL layers (it is written on the GPU), the prompt's activations, and one
-    activation per decode step. Exact for one batch against the engine's peak; with more
-    groups the KV of all batches is counted, the activations of one.
+    activation per decode step, or the KV at the end of the round if that is more. Exact
+    for one batch against the engine's peak while the prompt is the peak; with more groups
+    the KV of all batches is counted, the activations of one.
     """
     pre, _ = spill_step(
         m, gpu, bus_hop, on_gpu * m.layer_weight_bytes(), seq=prompt_length,
@@ -1054,6 +1055,13 @@ def hybrid_round(
     need += sequences * prompt_length * m.kv_bytes_per_token()
     need += batch * (3 * a + prompt_length * m.intermediate * m.act_bytes)
     need += sequences * (output_tokens - 1) * m.activation_bytes(1)
+    # at the end nothing is streamed; the GPU's layers hold every token's KV, and the copy
+    # of the prompt's KV of the CPU's layers is still there (the engine never frees KV)
+    at_end = on_gpu * m.layer_weight_bytes()
+    kept = prompt_length + (output_tokens - 1) * on_gpu / m.layers
+    at_end += sequences * kept * m.kv_bytes_per_token()
+    at_end += batch * (3 * m.activation_bytes(1) + m.intermediate * m.act_bytes)
+    need = max(need, at_end)
     mid = decode(max(1, (output_tokens - 1) // 2))
     return {
         "ttft_s": max(row[0] for row in times),
@@ -1066,7 +1074,7 @@ def hybrid_round(
 
 def lone_round(
     m, gpu, cpu, bus_hop, resident, streamed, *, prompt_length, output_tokens, batch, groups=1,
-    replay=True,
+    replay=True, frees_prompt_kv=False,
 ):  # fmt: skip
     """One round on a desktop that keeps ``resident`` layers on its GPU, streams ``streamed``
     more over the bus for every token and lets its CPU run the rest; the GPU processes the
@@ -1077,8 +1085,9 @@ def lone_round(
     before starting another's, so the GPU streams for one batch while the CPU computes for
     the other. With such a scheduler the engine agrees to 1e-4; its default "fifo"
     interleaves operators, gets no overlap and is about half as fast.
-    ``need`` is the GPU memory in whole layers. Against the engine it is exact for one batch,
-    64 bytes low per further batch with short outputs and 13 MB low (0.05%) at 65 tokens.
+    ``need`` is the GPU memory in whole layers. The GPU writes the prompt's KV of the layers
+    that the CPU runs later. The engine never frees KV, so that copy stays on the GPU for the
+    whole round; ``frees_prompt_kv`` drops it after the hand-over, as a real program could.
     """
     layers, weight = m.layers, m.layer_weight_bytes()
     on_cpu = layers - resident - streamed
@@ -1107,9 +1116,13 @@ def lone_round(
     widened, kv = m.intermediate * m.act_bytes, m.kv_bytes_per_token()
     at_prompt = sequences * (prompt_length * kv + steps * a_one)
     at_prompt += batch * (3 * a + prompt_length * widened)
-    at_end = (prompt_length + steps) * kv * (layers - on_cpu) / layers + 3 * a_one + widened
-    need = resident * weight + max(at_prompt, sequences * at_end)
-    need += max(m.weight_tensor_bytes().values()) if resident < layers else 0
+    at_end = (prompt_length + steps) * kv * (layers - on_cpu) / layers
+    at_end += 0 if frees_prompt_kv else prompt_length * kv * on_cpu / layers
+    at_end = sequences * at_end + batch * (3 * a_one + widened)
+    buffer = max(m.weight_tensor_bytes().values())  # the weight tensor being streamed
+    at_prompt += buffer if resident < layers else 0
+    at_end += buffer if streamed else 0
+    need = resident * weight + max(at_prompt, at_end)
     mid = decode(max(1, steps // 2))
     tpot = closed_pipeline(mid.stage_s, mid.hop_s, groups)["tpot_s"]
     ttft = groups * pre.total_s
@@ -1140,12 +1153,15 @@ def bus_break_even(shared_rate, copies, batch, output_tokens, reread_bytes, prom
 
 def lone_best(
     m, gpu, cpu, bus_hop, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, groups=1,
-    min_resident=36, max_batch=40,
+    min_resident=36, max_batch=40, frees_prompt_kv=False,
 ):  # fmt: skip
     """Largest total token/s of ``lone_round`` over resident and streamed layers and batch
     size. Returns None or (token/s, resident, streamed, batch, ttft_s, tpot_s)."""
     best = None
-    args = dict(prompt_length=prompt_length, output_tokens=output_tokens, groups=groups)
+    args = dict(
+        prompt_length=prompt_length, output_tokens=output_tokens, groups=groups,
+        frees_prompt_kv=frees_prompt_kv,
+    )  # fmt: skip
     for resident in range(min_resident, m.layers + 1):
         if resident * m.layer_weight_bytes() > gpu.mem_bytes:
             break
@@ -3180,6 +3196,11 @@ def lone_table(prompt=256):
     print("does it. 'mixes' = two batches in flight, part of those layers re-read and part run")
     print("by the CPU; needs a scheduler that finishes one batch's pass before the next.")
     print("'prefetch' = re-reading overlaps perfectly with computing; the simulator cannot.")
+    print("Revision 2 (after the study's results, which have no 'mixes'). Changed: 'mixes' with")
+    print("256 output tokens. The GPU's copy of the prompt's KV of the CPU's layers now stays in")
+    print("memory, as in the engine, where the old choice at bus 20 did not fit. The old values")
+    print("hold if a program frees that copy: token/s 22.43, 25.13, 27.32, 29.60, 32.31 and")
+    print("sharing over two alone 2.55, 2.28, 2.10, 1.93, 1.77 at bus 20, 25, 32, 40, 50.")
     shares = {o: shared(o, 9, 4) for o in outputs}
     print("\ntotal token/s with the prompts included, tolerable limits")
     for o in outputs:
