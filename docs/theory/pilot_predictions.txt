@@ -1,0 +1,63 @@
+# Frozen before any study result was read. Regenerate: uv run python docs/theory/predictions.py
+# Inputs: experiments/scenarios.py 3d190cb7f7999934da6394aef5887aabc18b8013, experiments/workloads.py 929f67b6007e89de7649c33a0d85394ae0d4ae55; prompt 512, 32 decode steps, one request
+model 70b: weights 38.50 GB, a = 16384 B
+mini: W/M = 0.3850 s -> at most 2.60 token/s with a free network; n_b = 14.1; min devices = 2
+gpu_desktop: W/M = 0.0963 s -> at most 10.39 token/s with a free network; n_b = 21.1; min devices = 2
+laptop: W/M = 0.6417 s -> at most 1.56 token/s with a free network; n_b = 9.4; min devices = 4
+scenario            TTFT_s  TPOT_s  tok/s | compute  latency transfer (decode, s)
+mini2-lan           14.301  0.3913   2.56 |  0.3907  0.0004  0.00013
+mini2-metro         14.915  0.4020   2.49 |  0.3907  0.0100  0.00131
+mini2-international 14.965  0.4520   2.21 |  0.3907  0.0600  0.00131
+mini2-intercontinental 15.776  0.5933   1.69 |  0.3907  0.2000  0.00262
+mini4-lan           14.436  0.3919   2.55 |  0.3907  0.0008  0.00039
+mini4-metro         16.267  0.4147   2.41 |  0.3907  0.0200  0.00393
+mini4-international 16.367  0.5147   1.94 |  0.3907  0.1200  0.00393
+mini4-intercontinental 18.660  0.7986   1.25 |  0.3907  0.4000  0.00786
+mini8-lan           14.705  0.3932   2.54 |  0.3907  0.0016  0.00092
+mini8-metro         18.971  0.4399   2.27 |  0.3907  0.0400  0.00918
+mini8-international 19.171  0.6399   1.56 |  0.3907  0.2400  0.00918
+mini8-intercontinental 24.429  1.2091   0.83 |  0.3907  0.8000  0.01835
+gpu_desktop2-lan     2.450  0.1009   9.91 |  0.1004  0.0004  0.00013
+gpu_desktop2-metro   3.063  0.1117   8.95 |  0.1004  0.0100  0.00131
+gpu_desktop2-international  3.113  0.1617   6.18 |  0.1004  0.0600  0.00131
+gpu_desktop2-intercontinental  3.924  0.3030   3.30 |  0.1004  0.2000  0.00262
+gpu_desktop4-lan     2.586  0.1016   9.84 |  0.1004  0.0008  0.00040
+gpu_desktop4-metro   4.417  0.1244   8.04 |  0.1004  0.0200  0.00394
+gpu_desktop4-international  4.517  0.2244   4.46 |  0.1004  0.1200  0.00394
+gpu_desktop4-intercontinental  6.811  0.5083   1.97 |  0.1004  0.4000  0.00787
+mini1-spill (B1)    19.749  5.9060   0.17 | spilled 16.51 GB in 134 tensors, reload 5.515 s/token
+gpu_desktop1-spill (B1)     3.207  0.9263   1.08 | spilled 16.51 GB in 134 tensors, reload 0.826 s/token
+
+largest equal one-way latency (ms) for 5 and 1 token/s; negative = unreachable
+  mini x2: 5 token/s <=    -95.4 ms   1 token/s <=    304.6 ms
+  mini x4: 5 token/s <=    -47.7 ms   1 token/s <=    152.3 ms
+  mini x8: 5 token/s <=    -23.8 ms   1 token/s <=     76.2 ms
+  gpu_desktop x2: 5 token/s <=     49.8 ms   1 token/s <=    449.8 ms
+  gpu_desktop x4: 5 token/s <=     24.9 ms   1 token/s <=    224.9 ms
+  gpu_desktop x8: 5 token/s <=     12.5 ms   1 token/s <=    112.5 ms
+
+tensor parallelism, decode at context 528 (TPOT_s; break-even latency vs pipeline)
+  mini TP p=2: rounds/token 320; lan 0.285, metro 2.010, international 10.010, intercontinental 32.619; break-even latency at infinite / 1 Gbit / 100 Mbit: 0.600 ms / 0.535 ms / -0.055 ms (negative: TP never wins)
+  mini TP p=4: rounds/token 960; lan 0.328, metro 5.219, international 29.219, intercontinental 96.734; break-even latency at infinite / 1 Gbit / 100 Mbit: 0.299 ms / 0.267 ms / -0.026 ms (negative: TP never wins)
+
+break-even one-way latency vs single-device spill (decode), equal devices
+  mini: S=2: 2756 ms, S=4: 1378 ms, S=8: 688 ms
+  gpu_desktop: S=2: 412 ms, S=4: 205 ms, S=8: 102 ms
+
+many requests, visit-FIFO steady state (decode at context 528)
+  mini4-lan: fill N* = 4.0, ceiling 10.24 token/s; token/s at N=1,2,4,8,16: 2.55, 5.10, 10.21, 10.24, 10.24; TPOT_s: 0.39, 0.39, 0.39, 0.78, 1.56
+  mini4-metro: fill N* = 4.2, ceiling 10.24 token/s; token/s at N=1,2,4,8,16: 2.41, 4.82, 9.65, 10.24, 10.24; TPOT_s: 0.41, 0.41, 0.41, 0.78, 1.56
+  mini4-international: fill N* = 5.3, ceiling 10.24 token/s; token/s at N=1,2,4,8,16: 1.94, 3.89, 7.77, 10.24, 10.24; TPOT_s: 0.51, 0.51, 0.51, 0.78, 1.56
+  mini4-intercontinental: fill N* = 8.2, ceiling 10.24 token/s; token/s at N=1,2,4,8,16: 1.25, 2.50, 5.01, 10.02, 10.24; TPOT_s: 0.80, 0.80, 0.80, 0.80, 1.56
+  mixed4-metro (gpu_desktop, mini, mini, laptop): memory caps [45, 45, 45, 20] layers
+    throughput-optimal split (45, 14, 14, 7): ceiling 14.63 token/s (even split would give 6.17); single-request-optimal split (45, 33, 1, 1): compute 0.231 s vs 0.250 s
+
+illustrative instability numbers (parameters are examples, not the study's)
+  mini4-international, each hop outage 2 s every 60 s: mean TPOT 0.577 s (no outage 0.515), p95 over 64-token requests 0.701 s, p99 inter-token 2.79 s
+  mini4-international, each hop outage 10 s every 600 s: mean TPOT 0.549 s (no outage 0.515), p95 over 64-token requests 0.753 s, p99 inter-token 0.51 s
+  4 devices, mean session 10 min, 256 tokens, full re-prefill: P(no interruption) 0.372, goodput ratio 0.842, stall per departure 26.6 s
+  4 devices, mean session 10 min, 256 tokens, one stage re-prefill: P(no interruption) 0.372, goodput ratio 0.906, stall per departure 14.3 s
+  4 devices, mean session 60 min, 256 tokens, full re-prefill: P(no interruption) 0.848, goodput ratio 0.972, stall per departure 26.6 s
+  4 devices, mean session 60 min, 256 tokens, one stage re-prefill: P(no interruption) 0.848, goodput ratio 0.984, stall per departure 14.3 s
+  4 devices, mean session 600 min, 256 tokens, full re-prefill: P(no interruption) 0.984, goodput ratio 0.997, stall per departure 26.6 s
+  4 devices, mean session 600 min, 256 tokens, one stage re-prefill: P(no interruption) 0.984, goodput ratio 0.998, stall per departure 14.3 s
