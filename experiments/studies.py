@@ -620,8 +620,8 @@ VARIABLES = {
     "pcie_GBps": (
         "PCIe speed of each desktop",
         "GB/s",
-        "Rate of copies between main memory and the graphics card. A desktop on its own "
-        "re-reads the layers that do not fit on the card over it.",
+        "Rate of copies between main memory and the graphics card. A desktop on its own that "
+        "streams re-reads the layers that do not fit on the card over it.",
     ),
     "usable_memory_GB": (
         "Memory available on the single device",
@@ -2333,8 +2333,9 @@ def index(available, status):
                 "term": "PCIe",
                 "name": "Link between main memory and graphics card",
                 "definition": "Data passes over it between the computer's main memory and the "
-                "graphics card's own memory. A desktop working alone copies the weights that do "
-                "not fit on the card over it for every token.",
+                "graphics card's own memory. A desktop that streams the layers that do not fit "
+                "on the card copies them over it for every token; if its processor runs those "
+                "layers instead, it is used mainly for the prompt.",
             },
             {
                 "term": "TTFT",

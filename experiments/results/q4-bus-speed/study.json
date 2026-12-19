@@ -16,7 +16,7 @@
    "key": "pcie_GBps",
    "label": "PCIe speed of each desktop",
    "unit": "GB/s",
-   "definition": "Rate of copies between main memory and the graphics card. A desktop on its own re-reads the layers that do not fit on the card over it."
+   "definition": "Rate of copies between main memory and the graphics card. A desktop on its own that streams re-reads the layers that do not fit on the card over it."
   },
   {
    "key": "concurrent_requests",
