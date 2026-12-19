@@ -16,9 +16,10 @@ import {
 import dagre from "@dagrejs/dagre";
 import "@xyflow/react/dist/style.css";
 import type { Specs } from "./types";
-import { bytes } from "./format";
+import { bytes, fact } from "./format";
 import { JsonView } from "./ui";
 import { palettes, useTheme } from "./theme";
+import { hostOf, topology, type Link } from "./topology";
 
 type Entity = { id: string; label: string; kind: string; data: unknown };
 export function Graphs({
@@ -35,44 +36,10 @@ export function Graphs({
   const [tensors, setTensors] = useState(false);
   const [selected, setSelected] = useState<Entity | null>(null);
   const graph = useMemo(() => {
+    if (mode === "hardware") return hardwareGraph(specs, search, palette);
     let entities: Entity[] = [];
     let edges: Edge[] = [];
-    if (mode === "hardware") {
-      entities = specs.hardware.nodes.map((n) => ({
-        id: n.id,
-        label: n.id,
-        kind: n.kind,
-        data: n,
-      }));
-      const siblings = new Map<string, number>();
-      const totals = new Map<string, number>();
-      for (const c of specs.hardware.channels) {
-        const key = c.src + "→" + c.dst;
-        totals.set(key, (totals.get(key) ?? 0) + 1);
-      }
-      edges = specs.hardware.channels.map((c) => {
-        const key = c.src + "→" + c.dst;
-        const index = siblings.get(key) ?? 0;
-        siblings.set(key, index + 1);
-        return {
-          id: c.id,
-          source: c.src,
-          target: c.dst,
-          label: `${c.id} · ${bytes(c.payload_Bps)}/s`,
-          type: "channel",
-          data: {
-            channel: c,
-            offset: (index - ((totals.get(key) ?? 1) - 1) / 2) * 55,
-          },
-          style: {
-            stroke:
-              c.kind === "memory_access" ? palette.graphEdge : palette.accent,
-          },
-          labelStyle: { fill: palette.graphLabel, fontSize: 11 },
-          labelBgStyle: { fill: palette.graphLabelBg },
-        };
-      });
-    } else if (mode === "workload") {
+    if (mode === "workload") {
       entities = specs.workload.operators.map((o) => ({
         id: "op:" + o.id,
         label: o.id,
@@ -148,7 +115,7 @@ export function Graphs({
     edges = edges.filter((e) => ids.has(e.source) && ids.has(e.target));
     const layout = new dagre.graphlib.Graph({ multigraph: true });
     layout.setGraph({
-      rankdir: mode === "hardware" ? "LR" : "TB",
+      rankdir: "TB",
       ranksep: 85,
       nodesep: 38,
     });
@@ -163,13 +130,7 @@ export function Graphs({
           data: {
             label: (
               <>
-                <span className="graph-kind">
-                  {e.kind}
-                  {mode === "hardware" &&
-                  (e.data as { host_id?: string }).host_id
-                    ? " · " + (e.data as { host_id?: string }).host_id
-                    : ""}
-                </span>
+                <span className="graph-kind">{e.kind}</span>
                 <strong title={e.label}>{e.label}</strong>
               </>
             ),
@@ -190,8 +151,8 @@ export function Graphs({
           width: 220,
           height: 82,
           style: { width: 220, height: 82 },
-          sourcePosition: mode === "hardware" ? "right" : "bottom",
-          targetPosition: mode === "hardware" ? "left" : "top",
+          sourcePosition: "bottom",
+          targetPosition: "top",
         }) as Node,
     );
     return {
@@ -213,6 +174,7 @@ export function Graphs({
         labelBgStyle: { fill: palette.graphLabelBg, fillOpacity: 1 },
       })),
       total: matches.length,
+      note: "",
     };
   }, [specs, mode, search, tensors, palette]);
   const nodes = useMemo(
@@ -282,9 +244,9 @@ export function Graphs({
               if (edge.data)
                 setSelected({
                   id: edge.id,
-                  label: edge.id,
+                  label: String(edge.data.title ?? edge.id),
                   kind: "edge",
-                  data: edge.data.channel ?? edge.data,
+                  data: edge.data.inspect ?? edge.data,
                 });
             }}
             nodesDraggable={false}
@@ -316,22 +278,27 @@ export function Graphs({
               <ViewButtons firstId={graph.nodes[0]?.id} />
             </Panel>
             <Controls showInteractive={false} />
-            <MiniMap
-              pannable
-              zoomable
-              style={{ width: 140, height: 95 }}
-              nodeColor={palette.graphComputeBorder}
-              maskColor={palette.graphMask}
-            />
+            {mode !== "hardware" && (
+              <MiniMap
+                pannable
+                zoomable
+                style={{ width: 140, height: 95 }}
+                nodeColor={palette.graphComputeBorder}
+                maskColor={palette.graphMask}
+              />
+            )}
           </ReactFlow>
           <div className="graph-caption">
-            {graph.nodes.length} nodes · {graph.edges.length} edges · scroll to
-            zoom
+            {graph.note ||
+              `${graph.nodes.length} nodes · ${graph.edges.length} edges`}
+            {" · scroll to zoom"}
           </div>
         </div>
         {selected && (
           <aside className="inspector">
-            <div className="eyebrow">Selected node</div>
+            <div className="eyebrow">
+              Selected {selected.kind === "edge" ? "link" : "node"}
+            </div>
             <h3>{selected.label}</h3>
             {onActivity && mode !== "hardware" && (
               <button
@@ -354,34 +321,149 @@ export function Graphs({
   );
 }
 
-function ChannelEdge({
-  id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  data,
-  label,
-  style,
-  markerEnd,
-}: EdgeProps) {
-  const offset = Number(data?.offset ?? 0);
-  const mx = (sourceX + targetX) / 2;
-  const my = (sourceY + targetY) / 2 + offset;
-  const path = `M ${sourceX},${sourceY} Q ${mx},${my} ${targetX},${targetY}`;
+/** Hosts as boxes; only what crosses between them is labelled. */
+function hardwareGraph(
+  specs: Specs,
+  search: string,
+  palette: (typeof palettes)["dark"],
+) {
+  const { hardware } = specs;
+  const capacities = new Map(hardware.resources.map((r) => [r.id, r.capacity]));
+  const shown = hardware.nodes.filter(
+    (n) =>
+      !search || JSON.stringify(n).toLowerCase().includes(search.toLowerCase()),
+  );
+  const { hosts, nodes, links } = topology(hardware, shown);
+  const byId = new Map(hardware.nodes.map((n) => [n.id, n]));
+  const used = new Set(
+    (specs.execution?.activities ?? [])
+      .filter((a) => a.kind === "transfer")
+      .flatMap((a) => a.rate_demands.map(([id]) => id)),
+  );
+  const between = links.filter((l) => l.between);
+  // With one host its inner links are all there is to label.
+  const labelled = hosts.length > 1 ? between : links;
+  const counts = new Map<string, number>();
+  for (const l of labelled) counts.set(l.label, (counts.get(l.label) ?? 0) + 1);
+  const [common, times] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const crowded = labelled.length > 8 && times > 1;
+  const isUsed = (l: Link) =>
+    l.channels.some((c) => used.has("channel:" + c.id));
+  const anyUsed = between.some(isUsed);
+  const config = specs.config as Record<string, unknown>;
+  const varies = [
+    "capacity_processes",
+    "latency_processes",
+    "environment_trace",
+  ].some((key) => (config[key] as unknown[] | undefined)?.length);
+  const entities: Entity[] = [
+    ...hosts.map((h) => ({
+      id: "host:" + h.id,
+      label: h.id,
+      kind: "host",
+      data: hardware.nodes.filter((n) => hostOf(n) === h.id),
+    })),
+    ...shown.map((n) => ({ id: n.id, label: n.id, kind: n.kind, data: n })),
+  ];
+  return {
+    entities,
+    nodes: [
+      ...hosts.map((h) => ({
+        id: "host:" + h.id,
+        position: { x: h.x, y: h.y },
+        className: "graph-host",
+        width: h.width,
+        height: h.height,
+        style: { width: h.width, height: h.height },
+        data: { label: <strong>{h.id}</strong> },
+      })),
+      ...nodes.map((box) => {
+        const n = byId.get(box.id)!;
+        const capacity = capacities.get(n.capacity_resource_id ?? "");
+        return {
+          id: n.id,
+          position: { x: box.x, y: box.y },
+          zIndex: 1,
+          className:
+            "graph-node small " + (n.kind === "memory" ? "memory" : ""),
+          width: box.width,
+          height: box.height,
+          style: { width: box.width, height: box.height },
+          data: {
+            label: (
+              <>
+                <span className="graph-kind">
+                  {n.kind === "memory"
+                    ? "memory" +
+                      (capacity != null
+                        ? " · " + fact(Number(capacity), "byte")
+                        : "")
+                    : (n.device_type ?? n.kind)}
+                </span>
+                <strong title={n.id}>{n.id}</strong>
+              </>
+            ),
+          },
+        };
+      }),
+    ] as Node[],
+    edges: links.map((l) => {
+      const idle = l.between && anyUsed && !isUsed(l);
+      const ends = l.between ? "host:" : "";
+      return {
+        id: l.id,
+        source: ends + l.from,
+        target: ends + l.to,
+        type: "channel",
+        label:
+          !labelled.includes(l) || (crowded && l.label === common)
+            ? undefined
+            : l.label,
+        data: {
+          path: l.path,
+          at: l.at,
+          title: `${l.from} – ${l.to}`,
+          inspect: l.channels.length === 1 ? l.channels[0] : l.channels,
+        },
+        style: {
+          stroke: l.between ? palette.accent : palette.graphEdge,
+          strokeWidth: l.between && !idle ? 3 : 1.5,
+          ...(idle ? { strokeDasharray: "4 5", opacity: 0.6 } : {}),
+        },
+      };
+    }) as Edge[],
+    total: shown.length,
+    note: [
+      between.length
+        ? "On a line: speed and one-way delay between hosts"
+        : `${shown.length} parts of one host`,
+      crowded && `${common} where no label is shown`,
+      anyUsed && between.some((l) => !isUsed(l)) && "Dashed: not used",
+      varies && "The network changes during the run; these are its base values",
+    ]
+      .filter(Boolean)
+      .join(". "),
+  };
+}
+
+function ChannelEdge({ id, data, label, style }: EdgeProps) {
+  const [x1, y1, x2, y2] = data!.path as Link["path"];
+  const [x, y] = data!.at as Link["at"];
   return (
     <>
-      <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />
-      <EdgeLabelRenderer>
-        <div
-          className="channel-label nodrag nopan"
-          style={{
-            transform: `translate(-50%,-50%) translate(${mx}px,${(sourceY + targetY) / 2 + offset / 2}px)`,
-          }}
-        >
-          {label}
-        </div>
-      </EdgeLabelRenderer>
+      <BaseEdge id={id} path={`M ${x1},${y1} L ${x2},${y2}`} style={style} />
+      {label && (
+        <EdgeLabelRenderer>
+          <div
+            className="channel-label nodrag nopan"
+            style={{
+              transform: `translate(-50%,-50%) translate(${x}px,${y}px)`,
+            }}
+          >
+            {label}
+          </div>
+        </EdgeLabelRenderer>
+      )}
     </>
   );
 }

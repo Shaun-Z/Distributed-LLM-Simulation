@@ -35,7 +35,7 @@ import { Graphs } from "./Graphs";
 import { RunOverview } from "./RunOverview";
 import { placeText } from "./runs";
 import { simulatorTerms } from "./terms";
-import { ResourceChart, TimelineChart } from "./Charts";
+import { ResourceChart, ResourceStrips, TimelineChart } from "./Charts";
 
 const none: string[] = [];
 export function RunDetail() {
@@ -52,6 +52,7 @@ export function RunDetail() {
     [pool, setPool] = useState(""),
     [resource, setResource] = useState(""),
     [path, setPath] = useState(false),
+    [allResources, setAllResources] = useState(false),
     [error, setError] = useState<unknown>(null);
   const detail = useQuery({
     queryKey: ["run", id],
@@ -61,7 +62,7 @@ export function RunDetail() {
     queryKey: ["specs", id],
     queryFn: () => api<Specs>("/runs/" + id + "/specs"),
     // Large for a real model, and only these tabs need it.
-    enabled: ["graphs", "timeline", "configuration"].includes(tab),
+    enabled: ["graphs", "timeline", "resources", "configuration"].includes(tab),
   });
   const query = new URLSearchParams();
   if (search) query.set("search", search);
@@ -138,6 +139,11 @@ export function RunDetail() {
   if (detail.isPending) return <Loading />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data!;
+  const busy = d.resources.filter((r) =>
+    [r.service_integral, r.slot_utilization, r.exclusive_gate_fraction].some(
+      (v) => Number(v) > 0,
+    ),
+  );
   const level = String(d.manifest.model_level ?? "");
   const model = simulatorTerms[level];
   const policy = d.setup?.find((f) => f.label === "Scheduler")?.value;
@@ -362,8 +368,8 @@ export function RunDetail() {
       {tab === "resources" && (
         <>
           <Card
-            title="Memory residency"
-            subtitle="Aligned allocation bytes, deduplicated by physical pool."
+            title="How full was each memory?"
+            subtitle="Filled: allocated bytes. Dashed: capacity. Each strip has its own scale."
           >
             <div className="toolbar">
               <select
@@ -371,7 +377,7 @@ export function RunDetail() {
                 value={pool}
                 onChange={(e) => setPool(e.target.value)}
               >
-                <option value="">All physical pools</option>
+                <option value="">All memories in use</option>
                 {series.data?.series
                   .filter((s) => s.kind === "memory")
                   .map((s) => (
@@ -386,21 +392,22 @@ export function RunDetail() {
               />
             </div>
             <ErrorBox error={series.error} />
-            {series.isPending ? (
+            {series.isPending || specs.isPending ? (
               <Loading />
             ) : (
               series.data && (
-                <ResourceChart
+                <ResourceView
                   series={series.data}
                   kind="memory"
-                  resource={pool || undefined}
+                  resource={pool}
+                  hardware={specs.data?.hardware}
                 />
               )
             )}
           </Card>
           <Card
-            title="Service and capacity"
-            subtitle="Solid: declared service rate. Dashed: available capacity. Reservations are reported separately."
+            title="When was each link and memory busy?"
+            subtitle="Filled: speed in use, as declared by the model. Dashed: speed available at that time. Each strip has its own scale. Links between hosts come first."
           >
             <div className="toolbar">
               <select
@@ -408,7 +415,7 @@ export function RunDetail() {
                 value={resource}
                 onChange={(e) => setResource(e.target.value)}
               >
-                <option value="">Active bandwidth resources</option>
+                <option value="">All links and memories in use</option>
                 {series.data?.series
                   .filter((s) => s.kind === "service")
                   .map((s) => (
@@ -419,14 +426,15 @@ export function RunDetail() {
                 <Badge tone="warning">Peak-preserving downsampling</Badge>
               )}
             </div>
-            {series.isPending ? (
+            {series.isPending || specs.isPending ? (
               <Loading />
             ) : (
               series.data && (
-                <ResourceChart
+                <ResourceView
                   series={series.data}
                   kind="service"
-                  resource={resource || undefined}
+                  resource={resource}
+                  hardware={specs.data?.hardware}
                 />
               )
             )}
@@ -434,6 +442,18 @@ export function RunDetail() {
           <Card
             title="Integrated utilization"
             subtitle="Over the whole run. N/A means the measure does not apply to that resource."
+            actions={
+              busy.length < d.resources.length && (
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={allResources}
+                    onChange={(e) => setAllResources(e.target.checked)}
+                  />
+                  Show the {d.resources.length - busy.length} never used
+                </label>
+              )
+            }
           >
             <div className="table-wrap">
               <table>
@@ -453,7 +473,7 @@ export function RunDetail() {
                   </tr>
                 </thead>
                 <tbody>
-                  {d.resources.map((r) => (
+                  {(allResources ? d.resources : busy).map((r) => (
                     <tr key={r.resource_id}>
                       <td className="mono">{r.resource_id}</td>
                       <td>
@@ -734,5 +754,23 @@ function TracePanel({
       )}
       <Artifacts id={id} names={detail.artifacts} />
     </>
+  );
+}
+
+/** Strips for everything in use; the detailed curve once one is chosen. */
+function ResourceView({
+  resource,
+  hardware,
+  ...rest
+}: {
+  series: Series;
+  kind: "memory" | "service";
+  resource: string;
+  hardware?: Specs["hardware"];
+}) {
+  return resource ? (
+    <ResourceChart {...rest} resource={resource} />
+  ) : (
+    <ResourceStrips {...rest} hardware={hardware} />
   );
 }

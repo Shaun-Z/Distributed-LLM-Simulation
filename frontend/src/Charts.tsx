@@ -7,6 +7,7 @@ import {
   LegendComponent,
   DataZoomComponent,
   MarkLineComponent,
+  TitleComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 echarts.use([
@@ -17,11 +18,13 @@ echarts.use([
   LegendComponent,
   DataZoomComponent,
   MarkLineComponent,
+  TitleComponent,
   CanvasRenderer,
 ]);
 import type { EChartsOption } from "echarts";
 import type { Series, Specs, TimelineRow } from "./types";
-import { bytes, colors, duration } from "./format";
+import { bytes, colors, duration, fact } from "./format";
+import { networkNames } from "./topology";
 import { Empty } from "./ui";
 import { palettes, useTheme, type Theme } from "./theme";
 
@@ -140,6 +143,187 @@ function chartBase(theme: Theme): EChartsOption {
     ],
   };
 }
+/** One strip per resource, each on its own scale: links are far slower than memory. */
+export function ResourceStrips({
+  series,
+  kind,
+  hardware,
+}: {
+  series: Series;
+  kind: "memory" | "service";
+  hardware?: Specs["hardware"];
+}) {
+  const { theme } = useTheme();
+  const { option, height, unused, more, count } = useMemo(() => {
+    const palette = palettes[theme];
+    const network = hardware ? networkNames(hardware) : new Map();
+    const all = series.series.filter((s) => s.kind === kind);
+    const active = all.filter((s) => s.points.some((p) => p[1] > 0));
+    // Links between hosts first, then what they share, then the rest.
+    const rank = (id: string) =>
+      !network.has(id) ? 2 : id.startsWith("channel:") ? 0 : 1;
+    const strips = active
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => rank(a.s.id) - rank(b.s.id) || a.i - b.i)
+      .slice(0, mostStrips)
+      .map(({ s }) => {
+        const limit =
+          kind === "memory"
+            ? s.capacity == null
+              ? []
+              : s.points.map((p) => [p[0], Number(s.capacity)])
+            : (series.series.find((c) => c.kind === "capacity" && c.id === s.id)
+                ?.points ?? []);
+        const values = limit.length ? limit : s.points;
+        const name = network.get(s.id) ?? s.id;
+        return {
+          points: s.points,
+          limit,
+          name,
+          top: values.reduce((most, p) => Math.max(most, Number(p[1])), 0),
+          show: (v: number) =>
+            kind === "memory"
+              ? fact(v, "byte")
+              : network.has(s.id)
+                ? fact(v * 8, "bit/s")
+                : fact(v, "byte/s"),
+        };
+      });
+    const row = 58;
+    const end = Math.max(
+      0,
+      ...series.series.map((s) => s.points.at(-1)?.[0] ?? 0),
+    );
+    const base = chartBase(theme);
+    const option: EChartsOption = {
+      ...base,
+      animation: false,
+      legend: { show: false },
+      title: strips.map((s, i) => ({
+        text: s.name,
+        subtext: `${s.limit.length ? "of" : "peak"} ${s.show(s.top)}`,
+        left: 16,
+        top: 6 + i * row,
+        itemGap: 3,
+        textStyle: {
+          color: palette.text,
+          fontSize: 12,
+          fontWeight: 500,
+          width: 125,
+          overflow: "truncate",
+        },
+        subtextStyle: { color: palette.text, fontSize: 11 },
+      })),
+      grid: strips.map((_, i) => ({
+        left: 150,
+        right: 25,
+        top: 10 + i * row,
+        height: row - 20,
+        outerBoundsMode: "none" as const,
+      })),
+      xAxis: strips.map((_, i) => ({
+        ...(base.xAxis as object),
+        gridIndex: i,
+        min: 0,
+        max: end || undefined,
+        ...(i < strips.length - 1
+          ? { name: "", axisLabel: { show: false }, axisTick: { show: false } }
+          : {
+              axisLabel: {
+                ...(base.xAxis as { axisLabel: object }).axisLabel,
+                showMaxLabel: false,
+              },
+            }),
+      })) as EChartsOption["xAxis"],
+      yAxis: strips.map((s, i) => ({
+        type: "value",
+        gridIndex: i,
+        min: 0,
+        max: s.top || 1,
+        show: false,
+      })),
+      tooltip: {
+        ...(base.tooltip as object),
+        formatter: (raw: unknown) => {
+          const [p] = raw as { axisValue: number; axisIndex: number }[];
+          const strip = strips[p.axisIndex];
+          const at = (points: (string | number)[][]) =>
+            points.filter((q) => Number(q[0]) <= p.axisValue).at(-1)?.[1];
+          const [value, limit] = [at(strip.points), at(strip.limit)];
+          return (
+            `${echarts.format.encodeHTML(strip.name)}<br/>` +
+            `${duration(p.axisValue)}: ` +
+            (value == null ? "not recorded" : strip.show(Number(value))) +
+            (limit == null ? "" : ` of ${strip.show(Number(limit))}`)
+          );
+        },
+      },
+      dataZoom: (base.dataZoom as object[]).map((z) => ({
+        ...z,
+        xAxisIndex: strips.map((_, i) => i),
+      })),
+      series: strips.flatMap((s, i) => [
+        {
+          type: "line" as const,
+          xAxisIndex: i,
+          yAxisIndex: i,
+          step: "end" as const,
+          showSymbol: false,
+          data: s.points,
+          itemStyle: { color: palette.accent },
+          lineStyle: { width: 1.2, color: palette.accent },
+          areaStyle: { color: palette.accent, opacity: 0.35 },
+        },
+        {
+          type: "line" as const,
+          xAxisIndex: i,
+          yAxisIndex: i,
+          step: "end" as const,
+          showSymbol: false,
+          data: s.limit,
+          itemStyle: { color: palette.text },
+          lineStyle: { type: "dashed" as const, width: 1, color: palette.text },
+        },
+      ]),
+    };
+    return {
+      option,
+      height: strips.length * row + 85,
+      count: strips.length,
+      more: active.length - strips.length,
+      unused: all
+        .filter((s) => !active.includes(s))
+        .map((s) => network.get(s.id) ?? s.id),
+    };
+  }, [series, kind, hardware, theme]);
+  if (!count)
+    return (
+      <Empty title={unused.length ? "Nothing was used" : "Curve unavailable"}>
+        {series.reason ??
+          (unused.length
+            ? "No recorded value is above zero."
+            : "Choose a resource with recorded events.")}
+      </Empty>
+    );
+  return (
+    <>
+      <Chart option={option} height={height} />
+      {more > 0 && (
+        <p className="strip-note">
+          The first {mostStrips} of {mostStrips + more} used resources. Select
+          one above to see another.
+        </p>
+      )}
+      {unused.length > 0 && (
+        <details className="strip-note">
+          <summary>{unused.length} never used in this run</summary>
+          {unused.join(", ")}
+        </details>
+      )}
+    </>
+  );
+}
+const mostStrips = 24;
 export function ResourceChart({
   series,
   kind,

@@ -224,6 +224,22 @@ def test_stored_specs_and_list_rows_follow_the_files(tmp_path):
     assert store.scan()[0]["status"] == "TRUNCATED"
 
 
+def test_envelope_never_shows_an_idle_resource_as_busy():
+    # Busy in bursts, idle for a long time, then busy again: each burst ends at zero.
+    burst = [[i / 1000, 1 - i % 2] for i in range(1000)]
+    points = [*burst, *([9 + t, v] for t, v in burst)]
+    sampled = envelope(points, 100)
+    assert len(sampled) <= 100
+
+    def held(curve, moment):
+        return [v for t, v in curve if t <= moment][-1]
+
+    # Exact outside the slices where the value changes.
+    for moment in (1.5, 3, 5, 8.5):
+        assert held(points, moment) == held(sampled, moment) == 0
+    assert sampled[-1] == points[-1]
+
+
 def test_envelope_preserves_peaks_and_order():
     points = [[i, 999 if i == 333 else i % 20] for i in range(1000)]
     sampled = envelope(points, 100)

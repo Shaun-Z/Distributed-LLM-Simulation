@@ -360,20 +360,31 @@ def window_points(points, start, end):
 
 
 def envelope(points, maximum):
-    """Keep ordered endpoints and min/max per bucket, including instantaneous peaks."""
+    """Thin a step curve: per time slice its first, lowest, highest and last point.
+
+    Slices are equal in time, not in number of points. A curve that keeps its value for long
+    then always starts from the value it really has, and is inexact only within one slice.
+    """
     if len(points) <= maximum:
         return points
-    width = max(1, (len(points) + max(1, maximum // 4) - 1) // max(1, maximum // 4))
-    result = []
-    for i in range(0, len(points), width):
-        chunk = points[i : i + width]
-        keep = {
-            0,
-            len(chunk) - 1,
-            min(range(len(chunk)), key=lambda j: chunk[j][1]),
-            max(range(len(chunk)), key=lambda j: chunk[j][1]),
-        }
-        result.extend(chunk[j] for j in sorted(keep))
+    slices = max(1, maximum // 4)
+    start, span = points[0][0], points[-1][0] - points[0][0]
+    result, chunk, current = [], [], 0
+    for point in [*points, None]:
+        index = None if point is None else int((point[0] - start) / (span or 1) * slices)
+        # The end of the curve belongs to the last slice.
+        index = index if index is None else min(index, slices - 1)
+        if index != current:
+            order = range(len(chunk))
+            keep = {
+                0,
+                len(chunk) - 1,
+                min(order, key=lambda j: chunk[j][1]),
+                max(order, key=lambda j: chunk[j][1]),
+            }
+            result.extend(chunk[j] for j in sorted(keep))
+            chunk, current = [], index
+        chunk.append(point)
     return result
 
 

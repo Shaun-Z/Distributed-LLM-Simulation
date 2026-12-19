@@ -78,7 +78,7 @@ test("configure, run, inspect, duplicate, compare and render responsive layouts"
   await page.getByRole("button", { name: "Pause replay", exact: true }).click();
   await page.getByRole("button", { name: "Resources", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Memory residency", exact: true }),
+    page.getByRole("heading", { name: "How full was each memory?" }),
   ).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
   await page.screenshot({
