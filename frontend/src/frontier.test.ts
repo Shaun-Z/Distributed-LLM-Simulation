@@ -157,7 +157,12 @@ describe("the boundary between two metrics", () => {
       bestWithin(s, points, limits(...all), axesOf(s, chart, slow), slow);
     expect(within(false, { metric: "speed", min: 3 }).best).toBe(points[1]);
     expect(within(true, { metric: "speed", min: 2 }).best).toBe(points[1]);
-    expect(within(false, { metric: "speed", min: 9 }).best).toBeUndefined();
+    const beyond = within(false, { metric: "speed", min: 9 });
+    expect(beyond.best).toBeUndefined();
+    expect(beyond.missed.map((m) => m.closest)).toEqual([
+      Math.max(...points.map((p) => p.metrics.speed!.p50!)),
+    ]);
+    expect(within(false, { metric: "speed", min: 3 }).missed).toEqual([]);
     const open = within(false, { metric: "ttft_s", max: 9 });
     expect(open.open).toHaveLength(1);
     expect(open.best).toBe(points[3]);
@@ -173,6 +178,19 @@ describe("the boundary between two metrics", () => {
     expect(setting(study([]), chart, at(30, 1, 1, 1), [])).toBe(
       "1 request at once",
     );
+  });
+  it("says with the curve what differs between the curves only", () => {
+    const of = (delay: number, requests: number, upload: number) =>
+      at(delay, requests, 1, 1, {
+        x: { delay, concurrent_requests: requests, batch_size: 1, upload },
+      });
+    const all = [of(0.2, 1, 1000), of(0.2, 4, 1000), of(30, 1, 100)];
+    const along = (points: Point[]) =>
+      curvesOf(study([]), chart, points).map((c) => c.along);
+    expect(along(all)).toEqual(["upload 1,000 Mbit/s", "upload 100 Mbit/s"]);
+    expect(setting(study([]), chart, all[0], all)).toBe("1 request at once");
+    // Along one of the curves it differs as well, so it belongs to each setting.
+    expect(along([...all, of(30, 4, 20)])).toEqual(["", ""]);
   });
   it("pairs the predictions of one setting", () => {
     const predict = (metric: string, requests: number, value: number) => ({

@@ -810,6 +810,16 @@ describe("results page", () => {
       screen.queryAllByRole("columnheader", { name: "Interactive" }),
     ).toHaveLength(0);
   });
+  it("says when a point is missing because its data does not fit in memory", async () => {
+    const response = study();
+    const failed = response.study.points.find((p) => p.n_failed > 0)!;
+    failed.runs[0].failure_reason = "INITIAL_CAPACITY_BLOCKED";
+    show(catalog(), response);
+    expect(
+      (await screen.findAllByText(/does not fit in memory/))[0],
+    ).toHaveTextContent("Pipeline");
+    expect(screen.queryByText(/because no run finished/)).toBeNull();
+  });
   it("keeps a failed point visible and does not link to an absent run", async () => {
     show(catalog(), study());
     fireEvent.click(await screen.findByRole("button", { name: /^90 ms/ }));

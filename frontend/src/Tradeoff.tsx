@@ -189,6 +189,9 @@ export function Tradeoff({
   const limiterOf = (key?: string | null) =>
     study.limiters?.find((l) => l.key === key);
 
+  // On a narrow screen the names of two lines would cover the points.
+  const named = narrow && view.references.length > 1;
+
   const option = useMemo((): EChartsOption => {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
@@ -271,15 +274,25 @@ export function Tradeoff({
             ...halo,
           },
         });
+      // Dots in two colors, one after the other: where prediction and simulation agree, one
+      // of them shows on the simulated line whatever its color, the other beside it.
       if (predicted.length)
-        series.push({
-          type: "line",
-          symbol: "none",
-          silent: true,
-          z: 6,
-          lineStyle: { width: 2, type: [2, 5], color: palette.text },
-          data: stairs(predicted.map((p) => [p.x!, p.y!])),
-        });
+        series.push(
+          ...[palette.text, surface].map((color, i) => ({
+            type: "line",
+            symbol: "none",
+            silent: true,
+            z: 6,
+            lineStyle: {
+              width: 3,
+              type: [2, 6],
+              dashOffset: 4 * i,
+              cap: "butt",
+              color,
+            },
+            data: stairs(predicted.map((p) => [p.x!, p.y!])),
+          })),
+        );
     });
     const [sx, sy] = scales;
     const wide = narrow ? 250 : 900;
@@ -330,12 +343,20 @@ export function Tradeoff({
               ? b > -0.02 && b < 0.08
               : b < 0.02 && b > -0.08),
         ).length;
+      // Of two lines close to each other, the upper one has its name above, the other below.
+      const near = view.references
+        .flatMap((l) => (l.y != null ? sy.share(l.y) - sy.share(value) : []))
+        .filter((d) => d !== 0 && Math.abs(d) < 0.1);
       return [
         "insideStartTop",
         "insideEndTop",
         "insideStartBottom",
         "insideEndBottom",
       ]
+        .filter(
+          (place) =>
+            !near.length || place.endsWith(near[0] > 0 ? "Bottom" : "Top"),
+        )
         .map((place) => ({ place, n: covered(place) }))
         .sort((p, q) => p.n - q.n)[0].place;
     };
@@ -394,7 +415,7 @@ export function Tradeoff({
         precision: 20,
         z: 8,
         data: [
-          ...view.references.map((l) =>
+          ...(named ? [] : view.references).map((l) =>
             l.y != null
               ? mark(
                   { yAxis: l.y },
@@ -533,6 +554,16 @@ export function Tradeoff({
   const variable = study.variables.find((v) => v.key === chart.curves);
   const slower =
     chart.slow && study.metrics.find((m) => m.key === chart.slow!.metric);
+  /** Whether a point lies where the word in the best corner would stand. */
+  const cornered = points.some((p) => {
+    const [a, b] = [x.of(p), y.of(p)];
+    if (a === null || b === null) return false;
+    const [across, up] = [scales[0].share(a), scales[1].share(b)];
+    return (
+      (x.better > 0 ? 1 - across : across) < (narrow ? 0.4 : 0.12) &&
+      (y.better > 0 ? 1 - up : up) < 0.16
+    );
+  });
   const outside = view.limits.filter(
     (l) => !scales.some((s) => s.near.includes(l)),
   );
@@ -544,6 +575,7 @@ export function Tradeoff({
           <span key={c.key} title={c.series.definition ?? undefined}>
             <Mark look={looks[i]} />
             {c.label}
+            {c.along && <em>with {c.along}</em>}
             {c.published && <em>published, not simulated</em>}
           </span>
         ))}
@@ -570,6 +602,13 @@ export function Tradeoff({
             <i className="line dashed" /> Limit
           </span>
         )}
+        {named &&
+          view.references.map((l) => (
+            <span key={l.label}>
+              <i className="line reference" /> {l.label}:{" "}
+              {quantity(l.y ?? l.x, (l.y != null ? y : x).metric.unit)}
+            </span>
+          ))}
         {chart.slow && (
           <div className="segmented">
             {[false, true].map((on) => (
@@ -595,24 +634,26 @@ export function Tradeoff({
             if (hit) onSelect(hit);
           }}
         />
-        <span
-          className="better"
-          aria-hidden
-          style={{
-            [x.better > 0 ? "right" : "left"]:
-              (x.better > 0 ? right : left) + 10,
-            [y.better > 0 ? "top" : "bottom"]:
-              y.better > 0 ? (narrow ? 100 : 74) : narrow ? 74 : 60,
-          }}
-        >
-          {y.better > 0
-            ? x.better > 0
-              ? "better ↗"
-              : "↖ better"
-            : x.better > 0
-              ? "better ↘"
-              : "↙ better"}
-        </span>
+        {!cornered && (
+          <span
+            className="better"
+            aria-hidden
+            style={{
+              [x.better > 0 ? "right" : "left"]:
+                (x.better > 0 ? right : left) + 10,
+              [y.better > 0 ? "top" : "bottom"]:
+                y.better > 0 ? (narrow ? 100 : 74) : narrow ? 74 : 60,
+            }}
+          >
+            {y.better > 0
+              ? x.better > 0
+                ? "better ↗"
+                : "↖ better"
+              : x.better > 0
+                ? "better ↘"
+                : "↙ better"}
+          </span>
+        )}
       </div>
       {outside.map((l) => (
         <p className="hint" key={l.label + l.value}>
@@ -715,14 +756,15 @@ function Best({
   looks: CurveLook[];
   slow: boolean;
 }) {
+  const narrow = useNarrow();
   if (!thresholds.length) return null;
   const axes = axesOf(study, chart, slow);
   const [x, y] = axes;
   const among = curves.filter((c) => !c.published).flatMap((c) => c.points);
-  const outside = curves.find((c) => c.published);
+  const outside = curves.filter((c) => c.published);
   const other = axesOf(study, chart, !slow);
   const cell = (curve: Curve, t: (typeof thresholds)[number]): ReactNode => {
-    const { best, open, tested } = bestWithin(
+    const { best, missed, open, tested } = bestWithin(
       study,
       curve.points,
       t,
@@ -747,17 +789,29 @@ function Best({
         )}
       </small>
     );
-    if (!best) {
-      const reach = frontier(curve.points, axes).at(-1);
+    if (!tested) {
+      const ran = curve.points.some((p) => p.n_success > 0);
       return (
         <>
-          <strong>{tested ? "No tested setting" : "No finished run"}</strong>
-          {reach && (
-            <small>
-              {lower(x.metric.label)} {x.better > 0 ? "at most" : "at least"}{" "}
-              {quantity(x.of(reach), x.metric.unit)}
-            </small>
-          )}
+          <strong>{ran ? "Not given" : "No finished run"}</strong>
+          {ran && <small>the study has no such value for this curve</small>}
+        </>
+      );
+    }
+    if (!best) {
+      return (
+        <>
+          <strong>No tested setting</strong>
+          {missed.map(({ limit, closest }) => {
+            const info = study.metrics.find((m) => m.key === limit.metric);
+            return (
+              <small key={limit.metric}>
+                {lower(info?.label ?? limit.metric)}{" "}
+                {limit.max != null ? "at least" : "at most"}{" "}
+                {quantity(closest, info?.unit)}
+              </small>
+            );
+          })}
           {swap}
           {gap}
         </>
@@ -766,10 +820,12 @@ function Best({
     const limit = study.limiters?.find(
       (l) => l.key === (slow ? best.limited_by_slow : best.limited_by),
     );
-    const base =
-      outside &&
-      !curve.published &&
-      bestWithin(study, outside.points, t, axes, slow).best;
+    const bases = curve.published
+      ? []
+      : outside.flatMap((o) => {
+          const found = bestWithin(study, o.points, t, axes, slow).best;
+          return found ? [{ name: lower(o.label), value: y.of(found)! }] : [];
+        });
     return (
       <>
         <strong>{quantity(y.of(best), y.metric.unit)}</strong>
@@ -782,11 +838,9 @@ function Best({
             .join("; ")}
         </small>
         {limit && <small>limited by: {lower(limit.label)}</small>}
-        {base && (
-          <small>
-            {against(y.of(best)!, y.of(base)!, lower(outside.label))}
-          </small>
-        )}
+        {bases.map((b) => (
+          <small key={b.name}>{against(y.of(best)!, b.value, b.name)}</small>
+        ))}
         {swap}
         {gap}
       </>
@@ -797,7 +851,7 @@ function Best({
       <table className="glance">
         <thead>
           <tr>
-            <th scope="col">
+            <th scope="col" style={narrow ? undefined : { width: "24%" }}>
               {y.better > 0 ? "Highest" : "Lowest"} tested{" "}
               {lower(y.metric.label)} if…
             </th>
@@ -815,6 +869,7 @@ function Best({
               <th scope="row">
                 <Mark look={looks[i]} />
                 {c.label}
+                {c.along && <small>with {c.along}</small>}
                 {c.published && <small>published, not simulated</small>}
               </th>
               {thresholds.map((t) => (

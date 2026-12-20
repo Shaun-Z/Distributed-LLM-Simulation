@@ -90,6 +90,7 @@ import {
   type Look,
   type Outcome,
   type Overrides,
+  type Metric,
   type Point,
   type Question,
   type Study,
@@ -1007,6 +1008,14 @@ function Figure({
     );
   const match =
     predicted && metric ? predictionGap(study, points, metric.key) : null;
+  const matches =
+    chart.kind === "tradeoff"
+      ? [chart.x, chart.metric].flatMap((key) => {
+          const info = study.metrics.find((m) => m.key === key);
+          const found = info && predictionGap(study, points, info.key);
+          return found ? [{ ...found, label: lower(info.label) }] : [];
+        })
+      : [];
   const empty = points.filter(
     (p) => !p.n_success && (!metric || typical(p, metric.key) === null),
   );
@@ -1234,6 +1243,18 @@ function Figure({
           over {match.compared} {match.compared === 1 ? "point" : "points"}.
         </p>
       )}
+      {matches.length > 0 && !slow && (
+        <p className="figure-note">
+          <strong>Prediction against simulation:</strong> they differ by{" "}
+          {matches
+            .map(
+              (m) =>
+                `${m.gap < 0.001 ? "less than 0.1%" : `at most ${quantity(m.gap * 100)}%`} in ${m.label} (${m.compared} ${m.compared === 1 ? "setting" : "settings"})`,
+            )
+            .join(" and ")}
+          .
+        </p>
+      )}
       {[
         {
           // A point without any run stands for a search that found nothing.
@@ -1243,7 +1264,11 @@ function Figure({
             : "Not drawn because there is no run",
         },
         {
-          points: empty.filter((p) => p.n_runs),
+          points: empty.filter((p) => p.n_runs && memoryFull(p)),
+          why: "Not drawn because the data does not fit in memory",
+        },
+        {
+          points: empty.filter((p) => p.n_runs && !memoryFull(p)),
           why: "Not drawn because no run finished",
         },
       ].map(
@@ -1264,6 +1289,7 @@ function Figure({
       {selected && (
         <PointPanel
           study={study}
+          chart={chart}
           // Its results on slower devices come from a run of their own.
           point={
             slow ? { ...selected, runs: selected.slow_runs ?? [] } : selected
@@ -1728,6 +1754,31 @@ const ways = (points: Point[], metric: { key: string }): Compared[] =>
 const named = (p: Point, by: Compared) =>
   p.stochastic ? `${comparedNames[by]}: ` : "";
 
+/** Whether every run of a point stopped because memory was too small. */
+const memoryFull = (p: Point) =>
+  p.runs.length > 0 &&
+  p.runs.every((r) => r.failure_reason?.includes("CAPACITY_BLOCKED"));
+
+/**
+ * A chart of two metrics shows them, also on slower devices, and those with a limit. The
+ * other figures of a study, which can be dozens, stand with the selected setting.
+ */
+function chartMetrics(
+  study: Study,
+  chart: ChartInfo,
+  thresholds: Threshold[],
+): Metric[] {
+  if (chart.kind !== "tradeoff") return study.metrics;
+  const keys = [
+    chart.x,
+    chart.metric,
+    chart.slow?.x,
+    chart.slow?.metric,
+    ...thresholds.flatMap((t) => t.limits.map((l) => l.metric)),
+  ];
+  return study.metrics.filter((m) => keys.includes(m.key));
+}
+
 function ValueTable({
   study,
   chart,
@@ -1745,11 +1796,29 @@ function ValueTable({
     curves,
     curveLooks(curves, theme, slots, !!chart.curves),
   );
-  const variables = study.variables.filter((v) =>
+  const metrics = chartMetrics(study, chart, thresholds);
+  const left = study.metrics.length - metrics.length;
+  const loads = points.some((p) => loadBehind(p));
+  const given = study.variables.filter((v) =>
     points.some((p) => p.x[v.key] !== undefined),
   );
+  // With many variables the results would be out of sight, so what is the same everywhere
+  // stands above, and the load tells the batches.
+  const same = given.filter(
+    (v) =>
+      chart.kind === "tradeoff" &&
+      new Set(points.flatMap((p) => p.x[v.key] ?? [])).size === 1,
+  );
+  const variables = given.filter(
+    (v) =>
+      !same.includes(v) &&
+      !(
+        chart.kind === "tradeoff" &&
+        loads &&
+        ["batch_size", "groups"].includes(v.key)
+      ),
+  );
   const parts = metric ? [] : study.breakdown_components;
-  const loads = points.some((p) => loadBehind(p));
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
   const rows = [...points].sort((a, b) => {
     for (const v of variables) {
@@ -1762,132 +1831,166 @@ function ValueTable({
     return 0;
   });
   return (
-    <TableWrap>
-      <table className="values">
-        <thead>
-          <tr>
-            <th scope="col">Option</th>
-            {variables.map((v) => (
-              <th scope="col" key={v.key} title={v.definition ?? undefined}>
-                {v.label}
+    <>
+      {left > 0 && (
+        <p className="hint">
+          {same.length > 0 &&
+            `Every simulated setting: ${same
+              .map((v) => {
+                const p = points.find((p) => p.x[v.key] !== undefined)!;
+                return `${lower(v.label)} ${coordinate(p.x[v.key], v.unit)}`;
+              })
+              .join(", ")}. `}
+          Select a setting to see its other {left} figures.
+        </p>
+      )}
+      <TableWrap>
+        <table className="values">
+          <thead>
+            <tr>
+              <th scope="col">Option</th>
+              {variables.map((v) => (
+                <th scope="col" key={v.key} title={v.definition ?? undefined}>
+                  {v.label}
+                </th>
+              ))}
+              {loads && <th scope="col">Load</th>}
+              {metrics.map((m) => (
+                <th
+                  scope="col"
+                  key={m.key}
+                  title={m.definition ?? undefined}
+                  style={
+                    chart.kind === "tradeoff" ? { minWidth: 150 } : undefined
+                  }
+                >
+                  {m.label}
+                </th>
+              ))}
+              {parts.map((c) => (
+                <th scope="col" key={c.key} title={c.definition ?? undefined}>
+                  {c.label}
+                </th>
+              ))}
+              {checked.map((t) => (
+                <th scope="col" key={t.id}>
+                  {t.label}
+                </th>
+              ))}
+              <th scope="col">Runs finished</th>
+              <th scope="col">
+                <span className="visually-hidden">Details</span>
               </th>
-            ))}
-            {loads && <th scope="col">Load</th>}
-            {study.metrics.map((m) => (
-              <th scope="col" key={m.key} title={m.definition ?? undefined}>
-                {m.label}
-              </th>
-            ))}
-            {parts.map((c) => (
-              <th scope="col" key={c.key} title={c.definition ?? undefined}>
-                {c.label}
-              </th>
-            ))}
-            {checked.map((t) => (
-              <th scope="col" key={t.id}>
-                {t.label}
-              </th>
-            ))}
-            <th scope="col">Runs finished</th>
-            <th scope="col">
-              <span className="visually-hidden">Details</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((p, i) => {
-            const info = study.series.find((s) => s.key === p.series);
-            return (
-              <tr key={i} className={p === selected ? "selected" : ""}>
-                <td>
-                  {curves.length ? (
-                    curveMark(p)
-                  ) : (
-                    <SeriesMark
-                      series={p.series}
-                      slots={slots}
-                      line={drawnAsLine(study, chart, points, p.series)}
-                    />
-                  )}
-                  {info?.label ?? p.series}
-                </td>
-                {variables.map((v) => (
-                  <td key={v.key}>
-                    {p.x[v.key] === undefined && info?.role === "control"
-                      ? "fixed"
-                      : coordinate(p.x[v.key], v.unit)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p, i) => {
+              const info = study.series.find((s) => s.key === p.series);
+              return (
+                <tr key={i} className={p === selected ? "selected" : ""}>
+                  <td>
+                    {curves.length ? (
+                      curveMark(p)
+                    ) : (
+                      <SeriesMark
+                        series={p.series}
+                        slots={slots}
+                        line={drawnAsLine(study, chart, points, p.series)}
+                      />
+                    )}
+                    {info?.label ?? p.series}
                   </td>
-                ))}
-                {loads && (
-                  <td>{loadBehind(p) ?? (p.n_runs ? "N/A" : nothingFound)}</td>
-                )}
-                {study.metrics.map((m) => {
-                  const s = p.metrics[m.key];
-                  const share = shareOfRuns(p, m.key);
-                  return (
-                    <td key={m.key}>
-                      {found(p, m)}
-                      {p.stochastic && typical(p, m.key) !== null && (
-                        <small>
-                          {share
-                            ? `${quantity(share.low, m.unit)} to ${quantity(share.high, m.unit)}`
-                            : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
-                        </small>
-                      )}
-                      {calculated(p, m.key) && (
-                        <small>calculated, no run</small>
-                      )}
-                      {ways([p], m).map((by) => {
-                        const [strongest] = againstBaselines(
-                          study,
-                          p,
-                          m.key,
-                          points,
-                          by,
-                        );
-                        return (
-                          strongest && (
-                            <small key={by}>
-                              {named(p, by)}
-                              {against(
-                                strongest.ratios,
-                                m.unit,
-                                !checked.length,
-                                strongest.baseline.label,
-                                strongest.second,
-                              )}
-                            </small>
-                          )
-                        );
-                      })}
+                  {variables.map((v) => (
+                    <td key={v.key}>
+                      {p.x[v.key] !== undefined
+                        ? coordinate(p.x[v.key], v.unit)
+                        : p.basis === "published"
+                          ? "–"
+                          : info?.role === "control"
+                            ? "fixed"
+                            : "any"}
                     </td>
-                  );
-                })}
-                {parts.map((c) => (
-                  <td key={c.key}>{quantity(p.breakdown?.[c.key], "s")}</td>
-                ))}
-                {checked.map((t) => (
-                  <td key={t.id}>
-                    <VerdictMark verdict={judge(p, t, study)} />
-                  </td>
-                ))}
-                <td>
-                  {p.basis === "published"
-                    ? "Published, no run"
-                    : `${p.n_success} of ${p.n_runs}`}
-                  {p.n_failed > 0 && <small>{p.n_failed} did not finish</small>}
-                </td>
-                <td>
-                  {p.basis !== "published" && (
-                    <button onClick={() => onSelect(p)}>Runs</button>
+                  ))}
+                  {loads && (
+                    <td>
+                      {loadBehind(p) ??
+                        (p.basis === "published"
+                          ? "Published, no run"
+                          : p.n_runs
+                            ? "N/A"
+                            : nothingFound)}
+                    </td>
                   )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </TableWrap>
+                  {metrics.map((m) => {
+                    const s = p.metrics[m.key];
+                    const share = shareOfRuns(p, m.key);
+                    return (
+                      <td key={m.key}>
+                        {found(p, m)}
+                        {p.stochastic && typical(p, m.key) !== null && (
+                          <small>
+                            {share
+                              ? `${quantity(share.low, m.unit)} to ${quantity(share.high, m.unit)}`
+                              : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
+                          </small>
+                        )}
+                        {calculated(p, m.key) && (
+                          <small>calculated, no run</small>
+                        )}
+                        {ways([p], m).map((by) => {
+                          const [strongest] = againstBaselines(
+                            study,
+                            p,
+                            m.key,
+                            points,
+                            by,
+                          );
+                          return (
+                            strongest && (
+                              <small key={by}>
+                                {named(p, by)}
+                                {against(
+                                  strongest.ratios,
+                                  m.unit,
+                                  !checked.length,
+                                  strongest.baseline.label,
+                                  strongest.second,
+                                )}
+                              </small>
+                            )
+                          );
+                        })}
+                      </td>
+                    );
+                  })}
+                  {parts.map((c) => (
+                    <td key={c.key}>{quantity(p.breakdown?.[c.key], "s")}</td>
+                  ))}
+                  {checked.map((t) => (
+                    <td key={t.id}>
+                      <VerdictMark verdict={judge(p, t, study)} />
+                    </td>
+                  ))}
+                  <td>
+                    {p.basis === "published"
+                      ? "Published, no run"
+                      : `${p.n_success} of ${p.n_runs}`}
+                    {p.n_failed > 0 && (
+                      <small>{p.n_failed} did not finish</small>
+                    )}
+                  </td>
+                  <td>
+                    {p.basis !== "published" && (
+                      <button onClick={() => onSelect(p)}>Runs</button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableWrap>
+    </>
   );
 }
 
@@ -1934,6 +2037,7 @@ function HowCalculated({ study, points }: { study: Study; points: Point[] }) {
 /** Everything behind one point: what was measured, by which runs, and how to repeat it. */
 function PointPanel({
   study,
+  chart,
   point,
   points,
   where,
@@ -1942,6 +2046,7 @@ function PointPanel({
   onClose,
 }: {
   study: Study;
+  chart: ChartInfo;
   point: Point;
   points: Point[];
   where: string;
@@ -1958,6 +2063,60 @@ function PointPanel({
   }, [point]);
   const info = study.series.find((s) => s.key === point.series);
   const load = loadBehind(point);
+  const main = chartMetrics(study, chart, thresholds);
+  const rest = study.metrics.filter((m) => !main.includes(m));
+  // A run has its own figures only; those on slower devices come from another run.
+  const ofRun = main.filter(
+    (m) => ![chart.slow?.x, chart.slow?.metric].includes(m.key),
+  );
+  const figures = (metrics: Metric[]) =>
+    metrics.map((m) => {
+      const s = point.metrics[m.key];
+      return (
+        <div key={m.key}>
+          <dt>{m.label}</dt>
+          <dd>
+            <strong>{found(point, m)}</strong>
+            {calculated(point, m.key) && (
+              <small>calculated from the results, no run of its own</small>
+            )}
+            {point.stochastic && s && !shareOfRuns(point, m.key) && (
+              <small>
+                median · p95 {quantity(s.p95, m.unit)} · range{" "}
+                {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
+              </small>
+            )}
+            {shareOfRuns(point, m.key) && (
+              <small>share of {point.n_runs} runs</small>
+            )}
+            {s?.ci?.map((c) => (
+              <small key={c.statistic}>
+                {c.statistic}: {Math.round(c.level * 100)}% interval{" "}
+                {c.low === null ? "no lower bound" : quantity(c.low, m.unit)} to{" "}
+                {c.high === null ? "no upper bound" : quantity(c.high, m.unit)}
+                {c.method && ` (${c.method})`}
+              </small>
+            ))}
+            {ways([point], m).flatMap((by) =>
+              againstBaselines(study, point, m.key, points, by).map((c) => (
+                <small key={by + c.baseline.key}>
+                  {named(point, by)}
+                  {against(
+                    c.ratios,
+                    m.unit,
+                    chosenByLimit(points, thresholds),
+                    c.baseline.label,
+                    c.second,
+                  )}
+                  {c.ratios.length > 1 &&
+                    `, over its ${c.ratios.length} points`}
+                </small>
+              )),
+            )}
+          </dd>
+        </div>
+      );
+    });
   return (
     <div
       className="point-panel"
@@ -1980,58 +2139,7 @@ function PointPanel({
         </button>
       </div>
       <dl className="point-metrics">
-        {study.metrics.map((m) => {
-          const s = point.metrics[m.key];
-          return (
-            <div key={m.key}>
-              <dt>{m.label}</dt>
-              <dd>
-                <strong>{found(point, m)}</strong>
-                {calculated(point, m.key) && (
-                  <small>calculated from the results, no run of its own</small>
-                )}
-                {point.stochastic && s && !shareOfRuns(point, m.key) && (
-                  <small>
-                    median · p95 {quantity(s.p95, m.unit)} · range{" "}
-                    {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
-                  </small>
-                )}
-                {shareOfRuns(point, m.key) && (
-                  <small>share of {point.n_runs} runs</small>
-                )}
-                {s?.ci?.map((c) => (
-                  <small key={c.statistic}>
-                    {c.statistic}: {Math.round(c.level * 100)}% interval{" "}
-                    {c.low === null
-                      ? "no lower bound"
-                      : quantity(c.low, m.unit)}{" "}
-                    to{" "}
-                    {c.high === null
-                      ? "no upper bound"
-                      : quantity(c.high, m.unit)}
-                    {c.method && ` (${c.method})`}
-                  </small>
-                ))}
-                {ways([point], m).flatMap((by) =>
-                  againstBaselines(study, point, m.key, points, by).map((c) => (
-                    <small key={by + c.baseline.key}>
-                      {named(point, by)}
-                      {against(
-                        c.ratios,
-                        m.unit,
-                        chosenByLimit(points, thresholds),
-                        c.baseline.label,
-                        c.second,
-                      )}
-                      {c.ratios.length > 1 &&
-                        `, over its ${c.ratios.length} points`}
-                    </small>
-                  )),
-                )}
-              </dd>
-            </div>
-          );
-        })}
+        {figures(main)}
         {thresholds.map((t) => {
           const verdict = judge(point, t, study);
           return (
@@ -2045,6 +2153,12 @@ function PointPanel({
           );
         })}
       </dl>
+      {rest.length > 0 && (
+        <details>
+          <summary>Other figures of this setting ({rest.length})</summary>
+          <dl className="point-metrics">{figures(rest)}</dl>
+        </details>
+      )}
       <HowCalculated study={study} points={[point]} />
       {point.basis === "published" && (
         <p className="hint">Taken from a publication, so there is no run.</p>
@@ -2056,7 +2170,7 @@ function PointPanel({
               <tr>
                 <th scope="col">Seed</th>
                 <th scope="col">Outcome</th>
-                {study.metrics.map((m) => (
+                {ofRun.map((m) => (
                   <th scope="col" key={m.key}>
                     {m.label}
                   </th>
@@ -2073,7 +2187,7 @@ function PointPanel({
                     {r.status === "SUCCESS" ? "Finished" : r.status}
                     {r.failure_reason && <small>{r.failure_reason}</small>}
                   </td>
-                  {study.metrics.map((m) => (
+                  {ofRun.map((m) => (
                     <td key={m.key}>
                       {calculated(point, m.key) ? (
                         <span className="muted">Calculated, no run</span>

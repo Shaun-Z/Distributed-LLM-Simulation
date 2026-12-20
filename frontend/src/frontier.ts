@@ -3,6 +3,7 @@ import {
   coordinate,
   fits,
   loadBehind,
+  lower,
   order,
   plural,
   quantity,
@@ -26,6 +27,8 @@ export type Curve = {
   /** From a publication; its points have no run. */
   published: boolean;
   points: Point[];
+  /** What else differs between the curves and is the same along this one. */
+  along: string;
 };
 export type Axis = {
   metric: Metric;
@@ -73,6 +76,23 @@ export function axesOf(
   }) as [Axis, Axis];
 }
 
+/**
+ * Variables that stay the same along each curve but differ between the curves: what a reader
+ * would take for the effect of the curve's own variable may come from them.
+ */
+function alongOf(study: Study, chart: ChartInfo, curves: Curve[]) {
+  const own = curves.filter((c) => !c.published);
+  return study.variables.filter((v) => {
+    if (v.key === chart.curves) return false;
+    const each = own.map((c) => new Set(c.points.map((p) => p.x[v.key])));
+    return (
+      each.every((values) => values.size === 1) &&
+      own.every((c) => c.points[0].x[v.key] !== undefined) &&
+      new Set(each.flatMap((values) => [...values])).size > 1
+    );
+  });
+}
+
 /** One curve for each value of the variable that tells them apart, or for each series. */
 export function curvesOf(
   study: Study,
@@ -88,7 +108,7 @@ export function curvesOf(
     series.filter((s) =>
       points.some((p) => p.series === s.key && valued(p) !== undefined),
     ).length > 1;
-  return series
+  const curves = series
     .flatMap((s) => {
       const own = points.filter((p) => p.series === s.key);
       const values = order(own.flatMap((p) => valued(p) ?? []));
@@ -99,6 +119,7 @@ export function curvesOf(
         series: s,
         published: points.every((p) => p.basis === "published"),
         points,
+        along: "",
       });
       return [
         ...values.map((v) =>
@@ -111,6 +132,18 @@ export function curvesOf(
       ];
     })
     .sort((a, b) => Number(a.published) - Number(b.published));
+  const same = alongOf(study, chart, curves);
+  return curves.map((c) => ({
+    ...c,
+    along: c.published
+      ? ""
+      : same
+          .map(
+            (v) =>
+              `${lower(v.label)} ${coordinate(c.points[0].x[v.key], v.unit)}`,
+          )
+          .join(", "),
+  }));
 }
 
 /**
@@ -203,21 +236,37 @@ export function bestWithin(
   );
   const asked = threshold.limits.filter((l) => !open.includes(l));
   const usable = known.filter((p) => asked.every((l) => meets(p, l)));
+  /** Limits that no point meets even on their own, with the closest value. */
+  const missed = asked.flatMap((l) => {
+    const values = known.flatMap((p) => of(p, l) ?? []);
+    if (!values.length || known.some((p) => meets(p, l))) return [];
+    return [
+      {
+        limit: l,
+        closest: l.max != null ? Math.min(...values) : Math.max(...values),
+      },
+    ];
+  });
   return {
     best: frontier(usable, [x, y])[0] as Point | undefined,
+    missed,
     /** Limits that none of these points has a value for. */
     open,
     tested: known.length,
   };
 }
 
-/** "12 batches of 4 requests, upload 100 Mbit/s": what was set, where the points differ. */
+/**
+ * "12 batches of 4 requests, upload 100 Mbit/s": what was set, where the points differ. What
+ * is the same along each curve stands with its name.
+ */
 export function setting(
   study: Study,
   chart: ChartInfo,
   point: Point,
   among: Point[],
 ): string {
+  const same = alongOf(study, chart, curvesOf(study, chart, among));
   const { concurrent_requests: all, batch_size: size } = point.x;
   const load =
     loadBehind(point) ??
@@ -230,6 +279,9 @@ export function setting(
     (v) =>
       v.key !== chart.curves &&
       !["concurrent_requests", "batch_size"].includes(v.key) &&
+      // The load already says how many batches there are.
+      !(v.key === "groups" && load) &&
+      !same.includes(v) &&
       point.x[v.key] !== undefined &&
       among.some(
         (p) => p.x[v.key] !== undefined && p.x[v.key] !== point.x[v.key],
