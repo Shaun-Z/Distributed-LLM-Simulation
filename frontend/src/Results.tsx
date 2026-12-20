@@ -405,10 +405,8 @@ export function Results() {
                     {q.label}. {q.question}
                   </strong>
                   {q.answer && (
-                    <>
-                      <b>{sentences(q.answer)[0]}</b>{" "}
-                      {sentences(q.answer)[1].join(" ")}
-                    </>
+                    // The rest stands with its charts, where the link leads.
+                    <b>{sentences(q.answer)[0]}</b>
                   )}
                 </span>
                 <span className="q-tags">

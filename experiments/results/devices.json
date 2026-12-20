@@ -1,0 +1,1688 @@
+{
+ "schema_version": 1,
+ "accessed": "2026-12-19",
+ "sources": {
+  "llamacpp-apple": {
+   "title": "Performance of llama.cpp on Apple Silicon M-series (discussion 4167)",
+   "url": "https://github.com/ggml-org/llama.cpp/discussions/4167",
+   "note": "official benchmark thread, user submissions"
+  },
+  "llamacpp-cuda": {
+   "title": "Performance of llama.cpp on Nvidia CUDA (discussion 15013), table with flash attention",
+   "url": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+   "note": "official benchmark thread, user submissions"
+  },
+  "framework-strix": {
+   "title": "AMD Strix Halo GPU LLM performance tests (Framework community)",
+   "url": "https://community.frame.work/t/amd-strix-halo-ryzen-ai-max-395-gpu-llm-performance-tests/72521",
+   "note": "community test"
+  },
+  "lhl-strix": {
+   "title": "Strix Halo llm-bench README (lhl/strix-halo-testing)",
+   "url": "https://raw.githubusercontent.com/lhl/strix-halo-testing/main/llm-bench/README.md",
+   "note": "one tester"
+  },
+  "apple-mini-m4": {
+   "title": "Mac mini (2024) technical specifications",
+   "url": "https://support.apple.com/en-us/121555",
+   "note": "maker's specification"
+  },
+  "apple-mini-current": {
+   "title": "Mac mini technical specifications (current models)",
+   "url": "https://www.apple.com/mac-mini/specs/",
+   "note": "maker's specification"
+  },
+  "nvidia-jetson": {
+   "title": "Jetson Orin module specifications",
+   "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+   "note": "maker's specification"
+  },
+  "nx-blog": {
+   "title": "LLMs on a 16GB Jetson Orin NX (memory visible to CUDA: 15.6 GiB)",
+   "url": "https://dnhkng.github.io/posts/jetson-orin-nx-vram-tuning/",
+   "note": "one user's report"
+  },
+  "nvbandwidth-5090": {
+   "title": "nvbandwidth run on an RTX 5090, PCIe 5.0 x16",
+   "url": "https://forceinjection.github.io/02_gpu_programming/04_profiling/01_nvbandwidth_best_practices.html",
+   "note": "one article, one run"
+  },
+  "forum-4090": {
+   "title": "NVIDIA developer forum: pinned-memory copy of about 24 GB/s on one RTX 4090 system",
+   "url": "https://forums.developer.nvidia.com/t/355919",
+   "note": "one user's measurement"
+  },
+  "metal-limit": {
+   "title": "Community reports of the default Metal memory limit (two thirds up to 32 GB, three quarters above)",
+   "url": "https://developer.apple.com/forums/thread/732035",
+   "note": "community report, not documented by Apple"
+  },
+  "gpu-repo": {
+   "title": "GPU Benchmarks on LLM Inference (llama.cpp, Llama 3, 512 generated tokens)",
+   "url": "https://github.com/XiongjieDai/GPU-Benchmarks-on-LLM-Inference",
+   "note": "one tester's table"
+  },
+  "turingpi-nano": {
+   "title": "Jetson Orin Nano 8GB LLM benchmark (Turing Pi)",
+   "url": "https://turingpi.com/jetson-orin-nano-8gb-llm-benchmark/",
+   "note": "vendor blog, not reproduced"
+  },
+  "cluster": {
+   "title": "Framework Desktop cluster running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
+   "note": "one published cluster"
+  },
+  "ollama-bench": {
+   "title": "geerlingguy/ai-benchmarks (ollama results for 70B and 405B)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks",
+   "note": "one tester; quantization not stated"
+  },
+  "llama-benches": {
+   "title": "llama.cpp batched benchmarks (benches/: DGX Spark, Mac M2 Ultra)",
+   "url": "https://github.com/ggml-org/llama.cpp/tree/master/benches",
+   "note": "llama.cpp developers' own runs"
+  },
+  "llamacpp-parallel": {
+   "title": "llama.cpp batched decoding of Phi-4 mini, 1 to 128 sequences (discussion 18030)",
+   "url": "https://github.com/ggml-org/llama.cpp/discussions/18030",
+   "note": "benchmark thread, user submissions"
+  },
+  "petals": {
+   "title": "Petals: collaborative inference and fine-tuning of large models, Table 3",
+   "url": "https://arxiv.org/html/2209.01188v2",
+   "note": "research paper"
+  }
+ },
+ "devices": [
+  {
+   "key": "mac_m4_16",
+   "name": "Mac mini M4, 16 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 12,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "metal-limit"
+      ],
+      "note": "4 GiB left to macOS by raising the Metal limit; the default is about two thirds (10.7 GiB). This needs the system default raised."
+     },
+     "bandwidth": {
+      "value": 99.978135,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-m4"
+      ],
+      "note": "From 24.11 token/s decode, Llama 2 7B Q4_0. 10-core GPU, llama.cpp commit 8e672ef. Together with 7.43 token/s for the F16 file.",
+      "nominal": 120
+     },
+     "compute": {
+      "value": 2.950278,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-m4"
+      ],
+      "note": "From 221.29 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.6e-05,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-apple",
+      "apple-mini-m4"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
+   "key": "mac_m6_32",
+   "name": "Mac mini M6, 32 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 24,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "metal-limit"
+      ],
+      "note": "8 GiB left to macOS by raising the Metal limit; the default is about two thirds (21.3 GiB). This needs the system default raised."
+     },
+     "bandwidth": {
+      "value": 159.674624,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-current"
+      ],
+      "note": "From 35.74 token/s decode, Llama 2 7B Q4_0. 12-core GPU, llama.cpp commit c1d0e7a. Together with 11.59 token/s for the F16 file.",
+      "nominal": 170
+     },
+     "compute": {
+      "value": 13.441485,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-current"
+      ],
+      "note": "From 988.93 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.7e-05,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-apple",
+      "apple-mini-current"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
+   "key": "mac_m5pro_64",
+   "name": "Mac mini M5 Pro, 64 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 56,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "metal-limit"
+      ],
+      "note": "8 GiB left to macOS by raising the Metal limit; the default is about three quarters (48 GiB). This needs the system default raised."
+     },
+     "bandwidth": {
+      "value": 291.317322,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-current"
+      ],
+      "note": "From 67.59 token/s decode, Llama 2 7B Q4_0. Measured on a Mac mini M5 Pro 64 GB with the 16-core GPU, build 60081bb. A MacBook Pro with the 20-core GPU reports 1620.64 / 66.33. Together with 21.39 token/s for the F16 file.",
+      "nominal": 307
+     },
+     "compute": {
+      "value": 18.062412,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-mini-current"
+      ],
+      "note": "From 1340.44 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 7e-06,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-apple",
+      "apple-mini-current"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
+   "key": "agx_orin_64",
+   "name": "Jetson AGX Orin, 64 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 60,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "4 GiB left to a headless Linux system."
+     },
+     "bandwidth": {
+      "value": 160.373603,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "nvidia-jetson"
+      ],
+      "note": "From 35.88 token/s decode, Llama 2 7B Q4_0. CUDA with flash attention, commit c1b1876.",
+      "nominal": 204.8
+     },
+     "compute": {
+      "value": 16.010645,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "nvidia-jetson"
+      ],
+      "note": "From 1171.96 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.7e-05,
+     "unit": "s",
+     "basis": "assumed",
+     "note": "Only one quantization was published; taken as on the Mac mini M4 and M6 (16 to 17 us). 5 to 25 us gives 3.6 to 4.3 token/s on 70B."
+    }
+   ]
+  },
+  {
+   "key": "orin_nx_16",
+   "name": "Jetson Orin NX, 16 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 14,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "nx-blog"
+      ],
+      "note": "About 15.6 GiB are visible to CUDA on a headless system; 1.6 GiB left to the system."
+     },
+     "bandwidth": {
+      "value": 56.660602,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "sources": [
+       "turingpi-nano",
+       "nvidia-jetson"
+      ],
+      "note": "Assumed equal to a Jetson Orin Nano 8 GB, whose public result is used: the same memory speed (102 GB/s) and 1024-core GPU on NVIDIA's specification page. No Llama 2 7B result was found for the Orin NX. Scaling an AGX Orin down instead would give about 0.61 s per token for three of them at 30 ms rather than 0.81 s.",
+      "nominal": 102.4
+     },
+     "compute": {
+      "value": 5.163366,
+      "unit": "TFLOP/s",
+      "basis": "assumed",
+      "sources": [
+       "turingpi-nano",
+       "nvidia-jetson"
+      ],
+      "note": "Assumed equal to a Jetson Orin Nano 8 GB, whose public result is used: the same memory speed (102 GB/s) and 1024-core GPU on NVIDIA's specification page. No Llama 2 7B result was found for the Orin NX. Scaling an AGX Orin down instead would give about 0.61 s per token for three of them at 30 ms rather than 0.81 s."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.7e-05,
+     "unit": "s",
+     "basis": "assumed",
+     "note": "As on the AGX Orin."
+    }
+   ]
+  },
+  {
+   "key": "strix_128",
+   "name": "Ryzen AI Max+ 395 (Strix Halo), 128 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 110,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "lhl-strix"
+      ],
+      "note": "Testers configure about 117 GiB for the GPU; a margin is kept."
+     },
+     "bandwidth": {
+      "value": 215.0,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "framework-strix",
+       "framework-strix"
+      ],
+      "note": "From 46.5 token/s decode, Llama 2 7B Q4_0. Vulkan without flash attention. Another tester reports 1314 / 46.9 (AMDVLK) and 932 / 51.9 (RADV), source lhl-strix.",
+      "nominal": 256
+     },
+     "compute": {
+      "value": 13.489416,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "framework-strix",
+       "framework-strix"
+      ],
+      "note": "From 998.0 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.5e-05,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "framework-strix"
+     ],
+     "note": "What remains of the measured decode time at the measured memory bandwidth."
+    }
+   ]
+  },
+  {
+   "key": "rtx3090",
+   "name": "Desktop with an RTX 3090 (24 GB)",
+   "parts": [
+    {
+     "label": "Graphics card",
+     "memory": {
+      "value": 23.5,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "llamacpp-cuda"
+      ],
+      "note": "24 GiB less a margin; llama.cpp logs in the CUDA thread show 24252 MiB in total."
+     },
+     "bandwidth": {
+      "value": 691.420087,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "gpu-repo"
+      ],
+      "note": "From 161.89 token/s decode, Llama 2 7B Q4_0. With flash attention, commit c76b420. Together with 47.4 token/s for Llama 3 8B."
+     },
+     "compute": {
+      "value": 75.967698,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "gpu-repo"
+      ],
+      "note": "From 5560.06 token/s on a 512-token prompt."
+     }
+    },
+    {
+     "label": "Main memory and processor",
+     "memory": {
+      "value": 56,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "A desktop with 64 GiB installed."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     },
+     "compute": {
+      "value": 1.54,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 3e-06,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-cuda",
+      "gpu-repo"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    },
+    {
+     "label": "PCIe",
+     "value": 24,
+     "unit": "GB/s",
+     "basis": "assumed",
+     "sources": [
+      "forum-4090"
+     ],
+     "note": "Taken from the RTX 4090 figure; both use a PCIe 4.0 x16 link."
+    }
+   ]
+  },
+  {
+   "key": "rtx4090",
+   "name": "Desktop with an RTX 4090 (24 GB)",
+   "parts": [
+    {
+     "label": "Graphics card",
+     "memory": {
+      "value": 23.5,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "24 GiB less a margin."
+     },
+     "bandwidth": {
+      "value": 797.041538,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "gpu-repo"
+      ],
+      "note": "From 188.96 token/s decode, Llama 2 7B Q4_0. With flash attention, commit 2241453. Together with 54.84 token/s for Llama 3 8B."
+     },
+     "compute": {
+      "value": 213.014828,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "gpu-repo"
+      ],
+      "note": "From 14770.63 token/s on a 512-token prompt."
+     }
+    },
+    {
+     "label": "Main memory and processor",
+     "memory": {
+      "value": 56,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "A desktop with 64 GiB installed."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     },
+     "compute": {
+      "value": 1.54,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 2e-06,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-cuda",
+      "gpu-repo"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    },
+    {
+     "label": "PCIe",
+     "value": 24,
+     "unit": "GB/s",
+     "basis": "benchmark",
+     "sources": [
+      "forum-4090"
+     ],
+     "note": "One user's measurement, on an RTX 4090 D with main memory running at 4000 MT/s. Another reply puts PCIe 4.0 x16 at about 26 GB/s, which the experiments also try."
+    }
+   ]
+  },
+  {
+   "key": "rtx5090",
+   "name": "Desktop with an RTX 5090 (32 GB)",
+   "parts": [
+    {
+     "label": "Graphics card",
+     "memory": {
+      "value": 31.5,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "32 GiB less a margin."
+     },
+     "bandwidth": {
+      "value": 1385.407231,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda"
+      ],
+      "note": "From 300.4 token/s decode, Llama 2 7B Q4_0. With flash attention, commit 8cf6b42."
+     },
+     "compute": {
+      "value": 208.488719,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda"
+      ],
+      "note": "From 14970.15 token/s on a 512-token prompt."
+     }
+    },
+    {
+     "label": "Main memory and processor",
+     "memory": {
+      "value": 56,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "A desktop with 64 GiB installed."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     },
+     "compute": {
+      "value": 1.54,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-parallel"
+      ],
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 2e-06,
+     "unit": "s",
+     "basis": "assumed",
+     "note": "Only one quantization was published; the fixed cost fitted for the RTX 4090 is used."
+    },
+    {
+     "label": "PCIe",
+     "value": 56.3,
+     "unit": "GB/s",
+     "basis": "benchmark",
+     "sources": [
+      "nvbandwidth-5090"
+     ],
+     "note": "One article's single nvbandwidth run, PCIe 5.0 x16."
+    }
+   ]
+  },
+  {
+   "key": "m1max",
+   "name": "Apple M1 Max (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 343.780374,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     },
+     "compute": {
+      "value": 7.08034,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "m1ultra",
+   "name": "Apple M1 Ultra (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 617.465072,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     },
+     "compute": {
+      "value": 13.850734,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "m3ultra",
+   "name": "Apple M3 Ultra (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 651.671012,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     },
+     "compute": {
+      "value": 19.876801,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "dgx",
+   "name": "NVIDIA DGX Spark (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 204.090405,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llama-benches"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     },
+     "compute": {
+      "value": 32.745463,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llama-benches"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "m2ultra",
+   "name": "Apple M2 Ultra (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 532.718575,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llama-benches"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     },
+     "compute": {
+      "value": 21.564875,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llama-benches"
+      ],
+      "note": "Worked out from a small model's benchmark, in the same way as the others."
+     }
+    }
+   ],
+   "other": []
+  }
+ ],
+ "checks": [
+  {
+   "devices": [
+    "mac_m4_16"
+   ],
+   "setup": "1 × Mac mini M4, 16 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 24.11,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 24.108476,
+   "run_dir": "checks/mac_m4_16-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m4_16-7b-decode"
+  },
+  {
+   "devices": [
+    "mac_m4_16"
+   ],
+   "setup": "1 × Mac mini M4, 16 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 221.29,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 221.29,
+   "run_dir": "checks/mac_m4_16-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only mac_m4_16-7b-prompt"
+  },
+  {
+   "devices": [
+    "mac_m4_16"
+   ],
+   "setup": "1 × Mac mini M4, 16 GB, llama.cpp",
+   "model": "Llama 2 7B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 7.43,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 7.429855,
+   "run_dir": "checks/mac_m4_16-7b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m4_16-7b-f16-decode"
+  },
+  {
+   "devices": [
+    "mac_m6_32"
+   ],
+   "setup": "1 × Mac mini M6, 32 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 35.74,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 35.737903,
+   "run_dir": "checks/mac_m6_32-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m6_32-7b-decode"
+  },
+  {
+   "devices": [
+    "mac_m6_32"
+   ],
+   "setup": "1 × Mac mini M6, 32 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 988.93,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 988.93,
+   "run_dir": "checks/mac_m6_32-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only mac_m6_32-7b-prompt"
+  },
+  {
+   "devices": [
+    "mac_m6_32"
+   ],
+   "setup": "1 × Mac mini M6, 32 GB, llama.cpp",
+   "model": "Llama 2 7B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 11.59,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 11.589779,
+   "run_dir": "checks/mac_m6_32-7b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m6_32-7b-f16-decode"
+  },
+  {
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "setup": "1 × Mac mini M5 Pro, 64 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 67.59,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 67.585889,
+   "run_dir": "checks/mac_m5pro_64-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m5pro_64-7b-decode"
+  },
+  {
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "setup": "1 × Mac mini M5 Pro, 64 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1340.44,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 1340.44,
+   "run_dir": "checks/mac_m5pro_64-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only mac_m5pro_64-7b-prompt"
+  },
+  {
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "setup": "1 × Mac mini M5 Pro, 64 GB, llama.cpp",
+   "model": "Llama 2 7B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 21.39,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 21.389588,
+   "run_dir": "checks/mac_m5pro_64-7b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only mac_m5pro_64-7b-f16-decode"
+  },
+  {
+   "devices": [
+    "agx_orin_64"
+   ],
+   "setup": "1 × Jetson AGX Orin, 64 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 35.88,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 35.877896,
+   "run_dir": "checks/agx_orin_64-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only agx_orin_64-7b-decode"
+  },
+  {
+   "devices": [
+    "agx_orin_64"
+   ],
+   "setup": "1 × Jetson AGX Orin, 64 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1171.96,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 1171.96,
+   "run_dir": "checks/agx_orin_64-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only agx_orin_64-7b-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 46.5,
+   "used_for_calibration": true,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": null,
+   "simulated": 46.497364,
+   "run_dir": "checks/strix_128-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only strix_128-7b-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 998.0,
+   "used_for_calibration": true,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": null,
+   "simulated": 998.0,
+   "run_dir": "checks/strix_128-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only strix_128-7b-prompt"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 161.89,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 161.880064,
+   "run_dir": "checks/rtx3090-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only rtx3090-7b-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 5560.06,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 5560.06,
+   "run_dir": "checks/rtx3090-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only rtx3090-7b-prompt"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp",
+   "model": "Llama 3 8B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 47.4,
+   "used_for_calibration": true,
+   "sources": [
+    "gpu-repo"
+   ],
+   "note": null,
+   "simulated": 47.403219,
+   "run_dir": "checks/rtx3090-8b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only rtx3090-8b-f16-decode"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 188.96,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 188.948257,
+   "run_dir": "checks/rtx4090-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only rtx4090-7b-decode"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 14770.63,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 14770.63,
+   "run_dir": "checks/rtx4090-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only rtx4090-7b-prompt"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp",
+   "model": "Llama 3 8B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 54.84,
+   "used_for_calibration": true,
+   "sources": [
+    "gpu-repo"
+   ],
+   "note": null,
+   "simulated": 54.843378,
+   "run_dir": "checks/rtx4090-8b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only rtx4090-8b-f16-decode"
+  },
+  {
+   "devices": [
+    "rtx5090"
+   ],
+   "setup": "1 × Desktop with an RTX 5090 (32 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 300.4,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 300.382926,
+   "run_dir": "checks/rtx5090-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only rtx5090-7b-decode"
+  },
+  {
+   "devices": [
+    "rtx5090"
+   ],
+   "setup": "1 × Desktop with an RTX 5090 (32 GB), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 14970.15,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-cuda"
+   ],
+   "note": null,
+   "simulated": 14970.15,
+   "run_dir": "checks/rtx5090-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only rtx5090-7b-prompt"
+  },
+  {
+   "devices": [
+    "orin_nx_16"
+   ],
+   "setup": "1 × Jetson Orin Nano 8 GB (stands for the Orin NX)",
+   "model": "Qwen3 8B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 12.6,
+   "used_for_calibration": true,
+   "sources": [
+    "turingpi-nano"
+   ],
+   "note": null,
+   "simulated": 12.599793,
+   "run_dir": "checks/orin-nano-decode",
+   "command": "uv run python experiments/devices_export.py --only orin-nano-decode"
+  },
+  {
+   "devices": [
+    "orin_nx_16"
+   ],
+   "setup": "1 × Jetson Orin Nano 8 GB (stands for the Orin NX)",
+   "model": "Qwen3 8B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 355.0,
+   "used_for_calibration": true,
+   "sources": [
+    "turingpi-nano"
+   ],
+   "note": null,
+   "simulated": 355.0,
+   "run_dir": "checks/orin-nano-prompt",
+   "command": "uv run python experiments/devices_export.py --only orin-nano-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp Vulkan",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 5.0,
+   "used_for_calibration": false,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": null,
+   "simulated": 4.927188,
+   "run_dir": "checks/strix-70b-decode",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp HIP",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 4.5,
+   "used_for_calibration": false,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": null,
+   "simulated": 4.927188,
+   "run_dir": "checks/strix-70b-decode",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp Vulkan, another tester",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 5.01,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 4.927188,
+   "run_dir": "checks/strix-70b-decode",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp HIP",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 94.7,
+   "used_for_calibration": false,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": null,
+   "simulated": 96.742311,
+   "run_dir": "checks/strix-70b-prompt",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp Vulkan",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 26.4,
+   "used_for_calibration": false,
+   "sources": [
+    "framework-strix"
+   ],
+   "note": "Far below the same tester's HIP run on the same machine; the cause is not known.",
+   "simulated": 96.742311,
+   "run_dir": "checks/strix-70b-prompt",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "2 × RTX 4090 (24 GB) in one computer",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 19.22,
+   "used_for_calibration": false,
+   "sources": [
+    "gpu-repo"
+   ],
+   "note": "Measured over 512 tokens, simulated over 127.",
+   "simulated": 18.681213,
+   "run_dir": "checks/two-rtx4090-70b",
+   "command": "uv run python experiments/devices_export.py --only two-rtx4090-70b"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "2 × RTX 3090 (24 GB) in one computer",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 16.57,
+   "used_for_calibration": false,
+   "sources": [
+    "gpu-repo"
+   ],
+   "note": "Measured over 512 tokens, simulated over 127.",
+   "simulated": 16.157254,
+   "run_dir": "checks/two-rtx3090-70b",
+   "command": "uv run python experiments/devices_export.py --only two-rtx3090-70b"
+  },
+  {
+   "devices": [
+    "m1max"
+   ],
+   "setup": "1 × Apple M1 Max, ollama",
+   "model": "70B, format not stated",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 7.25,
+   "used_for_calibration": false,
+   "sources": [
+    "ollama-bench"
+   ],
+   "note": null,
+   "simulated": 7.453733,
+   "run_dir": "checks/m1max-70b",
+   "command": "uv run python experiments/devices_export.py --only m1max-70b"
+  },
+  {
+   "devices": [
+    "m1ultra"
+   ],
+   "setup": "1 × Apple M1 Ultra, ollama",
+   "model": "70B, format not stated",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 9.84,
+   "used_for_calibration": false,
+   "sources": [
+    "ollama-bench"
+   ],
+   "note": null,
+   "simulated": 12.224007,
+   "run_dir": "checks/m1ultra-70b",
+   "command": "uv run python experiments/devices_export.py --only m1ultra-70b"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Apple M3 Ultra, ollama",
+   "model": "70B, format not stated",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 14.08,
+   "used_for_calibration": false,
+   "sources": [
+    "ollama-bench"
+   ],
+   "note": null,
+   "simulated": 13.09685,
+   "run_dir": "checks/m3ultra-70b",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-70b"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Apple M3 Ultra 512 GB",
+   "model": "405B, format not stated",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 1.96,
+   "used_for_calibration": false,
+   "sources": [
+    "ollama-bench"
+   ],
+   "note": null,
+   "simulated": 2.571303,
+   "run_dir": "checks/m3ultra-405b",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-405b"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 4.42,
+   "used_for_calibration": true,
+   "sources": [
+    "cluster"
+   ],
+   "note": "The 7 ms of software per hop were worked out from this cluster.",
+   "simulated": 4.326891,
+   "run_dir": "checks/cluster-70b",
+   "command": "uv run python experiments/devices_export.py --only cluster-70b"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
+   "model": "Llama 3 405B",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 0.7,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 0.860396,
+   "run_dir": "checks/cluster-405b",
+   "command": "uv run python experiments/devices_export.py --only cluster-405b"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 1 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.035156,
+   "used_for_calibration": true,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.035156,
+   "run_dir": "checks/dgx-batch1",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch1"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 2 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.039156,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.036342,
+   "run_dir": "checks/dgx-batch2",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch2"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 4 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.043125,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.038713,
+   "run_dir": "checks/dgx-batch4",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch4"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 8 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.050531,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.043454,
+   "run_dir": "checks/dgx-batch8",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch8"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 16 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.065031,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.052938,
+   "run_dir": "checks/dgx-batch16",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch16"
+  },
+  {
+   "devices": [
+    "dgx"
+   ],
+   "setup": "1 × DGX Spark, 32 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.087938,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.071904,
+   "run_dir": "checks/dgx-batch32",
+   "command": "uv run python experiments/devices_export.py --only dgx-batch32"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 1 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.013469,
+   "used_for_calibration": true,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.013469,
+   "run_dir": "checks/m2ultra-batch1",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch1"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 2 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.016375,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.013923,
+   "run_dir": "checks/m2ultra-batch2",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch2"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 4 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.020688,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.014831,
+   "run_dir": "checks/m2ultra-batch4",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch4"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 8 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.036187,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.016648,
+   "run_dir": "checks/m2ultra-batch8",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch8"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 16 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.059406,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.020281,
+   "run_dir": "checks/m2ultra-batch16",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch16"
+  },
+  {
+   "devices": [
+    "m2ultra"
+   ],
+   "setup": "1 × M2 Ultra, 32 sequences at once",
+   "model": "Qwen2.5 Coder 7B, Q8_0",
+   "metric": "Time per step",
+   "unit": "s",
+   "measured": 0.072656,
+   "used_for_calibration": false,
+   "sources": [
+    "llama-benches"
+   ],
+   "note": null,
+   "simulated": 0.033692,
+   "run_dir": "checks/m2ultra-batch32",
+   "command": "uv run python experiments/devices_export.py --only m2ultra-batch32"
+  },
+  {
+   "devices": [],
+   "setup": "Petals, 3 servers",
+   "model": "BLOOM-176B",
+   "metric": "Extra time per step",
+   "unit": "s",
+   "measured": 0.211,
+   "used_for_calibration": false,
+   "sources": [
+    "petals"
+   ],
+   "note": "Extra time per step when the round trip grows from under 5 ms to 100 ms, 3 servers. The paper does not say how activations are forwarded; here they go straight from server to server, one hop more than there are servers.",
+   "simulated": 0.196,
+   "run_dir": "checks/petals-3",
+   "command": "uv run python experiments/devices_export.py --only petals-3"
+  },
+  {
+   "devices": [],
+   "setup": "Petals, 12 servers",
+   "model": "BLOOM-176B",
+   "metric": "Extra time per step",
+   "unit": "s",
+   "measured": 0.948,
+   "used_for_calibration": false,
+   "sources": [
+    "petals"
+   ],
+   "note": "Extra time per step when the round trip grows from under 5 ms to 100 ms, 12 servers. The paper does not say how activations are forwarded; here they go straight from server to server, one hop more than there are servers.",
+   "simulated": 0.637,
+   "run_dir": "checks/petals-12",
+   "command": "uv run python experiments/devices_export.py --only petals-12"
+  }
+ ]
+}

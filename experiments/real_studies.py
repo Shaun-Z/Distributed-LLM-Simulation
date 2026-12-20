@@ -952,8 +952,7 @@ def larger_model():
         studies.line(
             "token",
             "Time per token of a 405B model shared between machines",
-            "Lower is better. None of these machines can hold the model alone. 1 s is the "
-            "tolerable limit." + ROOM_NOTE,
+            "Lower is better. None of these machines can hold the model alone." + ROOM_NOTE,
             "tpot_s",
             x,
             series,
