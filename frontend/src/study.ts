@@ -1244,12 +1244,28 @@ export function loadBehind(point: Point): string | null {
   );
   return texts.size === 1 ? [...texts][0] : null;
 }
-export type Look = { slot: number; variant: number };
-/** How many patterns of one color can be told apart. */
-const patterns = 3;
 /**
- * One color per series over the whole page, whatever a chart or filter shows. Series that
- * are "like" another one take its color; inside one chart they differ by their pattern.
+ * A line has a color, a marker and a line style, a bar a color and a pattern. The line style
+ * only says what the series is for, so the markers tell lines of one style apart.
+ */
+export type Look = {
+  slot: number;
+  variant: number;
+  marker: number;
+  stroke: "solid" | "dashed" | "dashdot";
+};
+const strokes = {
+  candidate: "solid",
+  baseline: "dashed",
+  control: "dashdot",
+  reference: "dashdot",
+} as const;
+/** How many patterns of one color, and how many markers, can be told apart. */
+const patterns = 3;
+export const markerCount = 8;
+/**
+ * One look per series over the whole page, whatever a chart or filter shows. Series that
+ * are "like" another one take its color; inside one chart they differ by marker or pattern.
  * Different devices never share a color in one chart, and only share one within a question
  * or among the charts shown first if there are more of them than colors.
  */
@@ -1257,8 +1273,14 @@ export function seriesLooks(
   studies: Study[],
   questions: Question[] = [],
 ): Record<string, Look> {
+  // The bars of a ranking and of a breakdown are colored by something else.
+  const colored = (c: { kind?: string }) =>
+    c.kind !== "ranking" && c.kind !== "breakdown";
   const keysOf = (study: Study, id?: string | null) =>
-    (study.charts?.length ? study.charts : [{ id: null, series: null }])
+    (study.charts?.length
+      ? study.charts.filter(colored)
+      : [{ id: null, series: null }]
+    )
       .filter((c) => !id || c.id === id)
       .map((c) => c.series ?? study.series.map((s) => s.key));
   const charts = studies.flatMap((study) => keysOf(study));
@@ -1347,24 +1369,52 @@ export function seriesLooks(
     uses[best] +=
       1 + charts.filter((c) => c.some((k) => named(k) === name)).length;
   }
-  const looks = Object.fromEntries(
+  const role = new Map(
+    studies.flatMap((s) => s.series.map((x) => [x.key, x.role] as const)),
+  );
+  const looks: Record<string, Look> = Object.fromEntries(
     all.map((key) => [
       key,
-      { slot: slots.get(named(key))!, variant: variant.get(key)! },
+      {
+        slot: slots.get(named(key))!,
+        variant: variant.get(key)!,
+        marker: -1,
+        stroke: strokes[role.get(key) ?? "candidate"],
+      },
     ]),
   );
-  // More devices in a chart than colors: those that share one differ by their pattern.
-  all.forEach((key, i) => {
-    const earlier = new Set(all.slice(0, i));
-    const taken = charts
+  /** How often the series of `key` stand in one chart with others that match. */
+  const clashes = (key: string, match: (other: Look) => boolean) =>
+    charts
       .filter((chart) => chart.includes(key))
       .flat()
-      .filter((k) => earlier.has(k) && looks[k].slot === looks[key].slot)
-      .map((k) => looks[k].variant);
-    if (!taken.includes(looks[key].variant)) return;
-    const free = [...Array(patterns).keys()].find((v) => !taken.includes(v));
-    if (free !== undefined) looks[key].variant = free;
-  });
+      .filter((other) => other !== key && match(looks[other])).length;
+  const least = (count: number, cost: (option: number) => number[]) =>
+    [...Array(count).keys()]
+      .map((option) => [...cost(option), option])
+      .sort((a, b) => {
+        const i = a.findIndex((v, k) => v !== b[k]);
+        return a[i] - b[i];
+      })[0]
+      .at(-1)!;
+  // More devices in a chart than colors: those that share one differ by their pattern.
+  for (const key of all) {
+    const { slot, variant } = looks[key];
+    const taken = (v: number) =>
+      clashes(key, (o) => o.slot === slot && o.variant === v);
+    if (taken(variant)) looks[key].variant = least(patterns, (v) => [taken(v)]);
+  }
+  // Color alone never tells two lines apart. Those that meet the most others choose first.
+  const met = (key: string) =>
+    new Set(charts.filter((c) => c.includes(key)).flat()).size;
+  for (const key of [...all].sort((a, b) => met(b) - met(a))) {
+    const { slot, stroke } = looks[key];
+    looks[key].marker = least(markerCount, (m) => [
+      clashes(key, (o) => o.marker === m && o.stroke === stroke),
+      clashes(key, (o) => o.marker === m && o.slot === slot),
+      clashes(key, (o) => o.marker === m),
+    ]);
+  }
   return looks;
 }
 
@@ -1411,6 +1461,21 @@ export function delayParts(study: Study, point: Point, seconds: number) {
 export const offAxis = (study: Study, chart: ChartInfo, point: Point) =>
   point.x[chart.x] === undefined &&
   study.series.find((s) => s.key === point.series)?.role === "control";
+/** Whether a series is a line: among bars, only one that does not depend on the axis is. */
+export const drawnAsLine = (
+  study: Study,
+  chart: ChartInfo,
+  points: Point[],
+  key: string,
+) =>
+  chart.kind === "line" &&
+  (!drawnAsBars(chart, points) ||
+    points.some(
+      (p) =>
+        p.series === key &&
+        p.x[chart.x] === undefined &&
+        !offAxis(study, chart, p),
+    ));
 /**
  * Groups of series that lie so close together everywhere that one line hides the others.
  * Two lines need about two pixels between them, on a plot about 270 pixels high. Points

@@ -607,8 +607,8 @@ describe("points on a chart", () => {
   it("gives one color to a series across studies", () => {
     const other = { ...study, series: [...study.series].reverse() } as Study;
     expect(seriesLooks([study, other])).toEqual({
-      pipeline: { slot: 0, variant: 0 },
-      single: { slot: 1, variant: 0 },
+      pipeline: { slot: 0, variant: 0, marker: 0, stroke: "solid" },
+      single: { slot: 1, variant: 0, marker: 1, stroke: "dashed" },
     });
   });
   it("never shares a color inside one chart, even with many series", () => {
@@ -704,10 +704,11 @@ describe("number wording", () => {
       study("c", [{ key: "steady", like: "four" }, { key: "four" }]),
       study("d", [{ key: "late", like: "share_two" }]),
     ]);
-    expect(looks.share_two).toEqual(looks.two);
-    expect(looks.late).toEqual(looks.two);
+    expect(looks.share_two.slot).toBe(looks.two.slot);
+    expect(looks.late.slot).toBe(looks.two.slot);
     expect(looks.four.variant).toBe(0);
-    expect(looks.steady).toEqual({ slot: looks.four.slot, variant: 1 });
+    expect(looks.steady).toMatchObject({ slot: looks.four.slot, variant: 1 });
+    expect(looks.steady.marker).not.toBe(looks.four.marker);
     expect(looks.x.slot).not.toBe(looks.two.slot);
   });
   it("gives up a shared color when its patterns run out", () => {

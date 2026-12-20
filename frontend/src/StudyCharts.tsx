@@ -11,6 +11,7 @@ import {
   barsOf,
   linesOf,
   drawnAsBars,
+  drawnAsLine,
   fits,
   judge,
   liftOver,
@@ -53,7 +54,7 @@ export function useSeriesColor(slots: Record<string, Look>) {
   const { theme } = useTheme();
   return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
 }
-const dashes = ["solid", [16, 5], [5, 4]];
+const dashes = { solid: "solid", dashed: [9, 5], dashdot: [6, 3, 2, 3] };
 /** Breaks a name into lines of at most so many characters. */
 const wrapped = (name: string, width: number) =>
   name.split(" ").reduce((text, word) => {
@@ -75,8 +76,51 @@ const besideLine = (line: ReferenceLine) => {
     ...blank(up.length - down.length),
   ].join("\n");
 };
-const symbols = ["circle", "diamond", "triangle"];
-/** The CSS background of a line or box in the pattern of its series. */
+/** The shapes of the points, in a box of 14 by 14. */
+export const markers = [
+  "M7 1a6 6 0 1 1 0 12a6 6 0 1 1 0-12Z",
+  "M7 1 13.5 13H.5Z",
+  "M1.5 1.5h11v11h-11Z",
+  "M7 0 14 7 7 14 0 7Z",
+  "M.5 1h13L7 13Z",
+  "M5 1h4v4h4v4H9v4H5V9H1V5h4Z",
+  "M7 0 8.9 4.8 14 5.2 10.1 8.6 11.3 13.6 7 10.9 2.7 13.6 3.9 8.6 0 5.2 5.1 4.8Z",
+  "M1 1h12L8.5 7 13 13H1L5.5 7Z",
+];
+/** What the line styles of a chart mean, if it has more than one. */
+export function LineStyles({
+  series,
+  slots,
+}: {
+  series: { key: string }[];
+  slots: Record<string, Look>;
+}) {
+  const means = {
+    solid: "machines that share one model",
+    dashed: "a baseline, which does not share",
+    dashdot: "a control or a reference",
+  };
+  const used = Object.entries(means).filter(([stroke]) =>
+    series.some((s) => slots[s.key]?.stroke === stroke),
+  );
+  if (used.length < 2) return null;
+  const names = { solid: "Solid", dashed: "dashed", dashdot: "dash-dotted" };
+  const text = used
+    .map(([stroke, what]) => `${names[stroke as keyof typeof names]}: ${what}`)
+    .join("; ");
+  return (
+    <p className="line-styles">
+      <strong>Line styles:</strong> {text[0].toLowerCase() + text.slice(1)}. The
+      shape on a line tells set-ups apart.
+    </p>
+  );
+}
+/** A piece of the line of a series with its marker, as it stands in the chart. */
+const lineMark = (color: string, look: Look | undefined, text = "") => {
+  const dash = dashes[look?.stroke ?? "solid"];
+  return `<svg width="36" height="14" viewBox="0 0 36 14" aria-hidden="true" ${text}><path d="M0 7H36" stroke="${color}" stroke-width="2"${typeof dash === "string" ? "" : ` stroke-dasharray="${dash.join(" ")}"`}/><path transform="translate(12.5 1.5) scale(.79)" d="${markers[look?.marker ?? 0]}" fill="${color}"/></svg>`;
+};
+/** The CSS background of a box in the pattern of its series. */
 export const pattern = (color: string, variant = 0) =>
   variant === 0
     ? color
@@ -93,12 +137,19 @@ export function SeriesMark({
 }) {
   const color = useSeriesColor(slots)(series);
   const variant = slots[series]?.variant ?? 0;
+  if (line)
+    return (
+      <i
+        className="line-mark"
+        dangerouslySetInnerHTML={{ __html: lineMark(color, slots[series]) }}
+      />
+    );
   return (
     <i
-      className={line ? "line" : "swatch"}
+      className="swatch"
       style={
-        line || variant === 0
-          ? { background: pattern(color, variant) }
+        variant === 0
+          ? { background: color }
           : variant === 1
             ? { border: `3px solid ${color}` }
             : {
@@ -108,7 +159,7 @@ export function SeriesMark({
     />
   );
 }
-/** The symbol of a series that stands in a chart as a single point. */
+/** The marker of a series without its line, for charts and places that draw none. */
 export function PointMark({
   series,
   slots,
@@ -117,14 +168,9 @@ export function PointMark({
   slots: Record<string, Look>;
 }) {
   const color = useSeriesColor(slots)(series);
-  const shapes = [
-    <circle cx="7" cy="7" r="5" />,
-    <path d="M7 1 13 7 7 13 1 7Z" />,
-    <path d="M7 1 13 12H1Z" />,
-  ];
   return (
     <svg width="14" height="14" fill={color} aria-hidden>
-      {shapes[slots[series]?.variant ?? 0]}
+      <path d={markers[slots[series]?.marker ?? 0]} />
     </svg>
   );
 }
@@ -170,6 +216,8 @@ export function SweepChart({
   const { theme } = useTheme();
   const color = useSeriesColor(slots);
   const variant = (key: string) => slots[key]?.variant ?? 0;
+  const symbol = (key: string) => "path://" + markers[slots[key]?.marker ?? 0];
+  const stroke = (key: string) => dashes[slots[key]?.stroke ?? "solid"];
   const narrow = useNarrow();
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
   const variable = study.variables.find((v) => v.key === chart.x)!;
@@ -223,7 +271,7 @@ export function SweepChart({
       load?: string | null,
     ) =>
       (rows[String(x === null ? place : at(x))] ??= []).push(
-        `<span style="display:inline-block;width:22px;height:3px;vertical-align:middle;background:${pattern(color(key), variant(key))}"></span> <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
+        `${!drawnAsLine(study, chart, points, key) ? `<span style="display:inline-block;width:22px;height:3px;vertical-align:middle;background:${pattern(color(key), variant(key))}"></span>` : lineMark(color(key), slots[key], 'style="vertical-align:middle"')} <b>${text(value)}</b> ${text(name(key) + (load ? `, with ${load}` : ""))}`,
       );
     for (const key of keys) {
       const own = points.filter((p) => p.series === key);
@@ -248,14 +296,14 @@ export function SweepChart({
               ? { type: "bar", barMaxWidth: 44 }
               : {
                   type: "line",
-                  symbol: symbols[variant(key)],
+                  symbol: symbol(key),
                   symbolOffset: [step(key), 0],
                 }),
             data: [
               {
                 value: [place, value],
                 point: flat,
-                symbolSize: flat === selected ? 15 : 12,
+                symbolSize: flat === selected ? 16 : 13,
                 itemStyle: {
                   color: color(key),
                   borderColor: flat === selected ? palette.text : color(key),
@@ -270,14 +318,19 @@ export function SweepChart({
           lines.push({
             name: name(key),
             type: "line",
-            showSymbol: false,
+            symbol: symbol(key),
             lineStyle: {
               width: 2,
               color: color(key),
-              type: dashes[variant(key)],
+              type: stroke(key),
             },
             itemStyle: { color: color(key) },
-            data: xs.map((x) => ({ value: [at(x), value], point: flat })),
+            // One run for the whole line, so only its ends are marked.
+            data: xs.map((x, i) => ({
+              value: [at(x), value],
+              point: flat,
+              symbolSize: i && i < xs.length - 1 ? 0 : 12,
+            })),
             triggerLineEvent: true,
           });
         }
@@ -290,7 +343,7 @@ export function SweepChart({
         lines.push({
           name: name(key) + " nothing found",
           type: "line",
-          symbol: symbols[variant(key)],
+          symbol: symbol(key),
           symbolSize: 10,
           lineStyle: { width: 0 },
           z: 4,
@@ -344,12 +397,12 @@ export function SweepChart({
             ? { type: "bar", barMaxWidth: 44, barMinHeight: 1 }
             : {
                 type: "line",
-                symbol: symbols[variant(key)],
+                symbol: symbol(key),
                 symbolOffset: [shift, 0],
                 lineStyle: {
                   width: separate ? 0 : 2,
                   color: color(key),
-                  type: dashes[variant(key)],
+                  type: stroke(key),
                 },
               }),
           z: 4,
@@ -361,7 +414,7 @@ export function SweepChart({
             return {
               value: [at(p.x[chart.x]), typical(p, metric.key)],
               point: p,
-              symbolSize: p === selected ? 15 : 10,
+              symbolSize: p === selected ? 16 : 13,
               label: bars
                 ? {
                     show: true,
@@ -412,7 +465,7 @@ export function SweepChart({
                   }
                 : few
                   ? { color: surface, borderColor: color(key), borderWidth: 2 }
-                  : { color: color(key), borderColor: surface, borderWidth: 2 },
+                  : { color: color(key), borderColor: surface, borderWidth: 1 },
             };
           }),
         });
@@ -456,12 +509,12 @@ export function SweepChart({
           renderItem: (params: any, api: any) => {
             const [x, low] = api.coord([api.value(0), api.value(1)]);
             const high = api.coord([api.value(0), api.value(2)])[1];
-            const stroke = color(key);
+            const ink = color(key);
             const line = (x1: number, y1: number, x2: number, y2: number) => ({
               type: "line",
               shape: { x1, y1, x2, y2 },
               style: {
-                stroke,
+                stroke: ink,
                 lineWidth: 2,
                 lineDash: api.value(3) ? undefined : [3, 3],
               },
@@ -485,7 +538,7 @@ export function SweepChart({
               children.push({
                 type: "rect",
                 shape: { x: c - 5, y: top, width: 10, height: bottom - top },
-                style: { fill: stroke, opacity: 0.3 },
+                style: { fill: ink, opacity: 0.3 },
               });
             }
             return { type: "group", children };

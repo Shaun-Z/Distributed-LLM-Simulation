@@ -59,6 +59,7 @@ import {
   swapped,
   coordinate,
   drawnAsBars,
+  drawnAsLine,
   hidden,
   judge,
   loadBehind,
@@ -98,6 +99,7 @@ import {
 } from "./study";
 import {
   BreakdownChart,
+  LineStyles,
   PointMark,
   RankingChart,
   SweepChart,
@@ -935,6 +937,12 @@ function Figure({
   const beside = series.filter((s) =>
     points.some((p) => p.series === s.key && offAxis(study, chart, p)),
   );
+  // Between named cases there is no line, only the points.
+  const dots =
+    !drawnAsBars(chart, points) &&
+    points.some((p) => typeof p.x[chart.x] === "string");
+  const flat = (key: string) =>
+    points.some((p) => p.series === key && p.x[chart.x] === undefined);
   const limits = metric && limitSentence(study.thresholds, overrides, metric);
   const reading = [
     limits
@@ -1072,13 +1080,13 @@ function Figure({
             <div className="chart-key">
               {series.map((s) => (
                 <span key={s.key} title={s.definition ?? undefined}>
-                  {beside.includes(s) ? (
+                  {beside.includes(s) || (dots && !flat(s.key)) ? (
                     <PointMark series={s.key} slots={slots} />
                   ) : (
                     <SeriesMark
                       series={s.key}
                       slots={slots}
-                      line={!drawnAsBars(chart, points)}
+                      line={drawnAsLine(study, chart, points, s.key)}
                     />
                   )}
                   {s.label}
@@ -1110,6 +1118,15 @@ function Figure({
                 </span>
               ))}
             </div>
+            <LineStyles
+              series={series.filter(
+                (s) =>
+                  !beside.includes(s) &&
+                  drawnAsLine(study, chart, points, s.key) &&
+                  (!dots || flat(s.key)),
+              )}
+              slots={slots}
+            />
             <SweepChart {...props} />
           </>
         ) : chart.kind === "breakdown" ? (
@@ -1514,7 +1531,11 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 <tr key={s.key}>
                   <th scope="row">
                     {chart.kind !== "ranking" && (
-                      <SeriesMark series={s.key} slots={slots} />
+                      <SeriesMark
+                        series={s.key}
+                        slots={slots}
+                        line={drawnAsLine(study, chart, points, s.key)}
+                      />
                     )}
                     {s.label}
                   </th>
@@ -1677,6 +1698,7 @@ const named = (p: Point, by: Compared) =>
 
 function ValueTable({
   study,
+  chart,
   points,
   thresholds,
   slots,
@@ -1739,7 +1761,11 @@ function ValueTable({
             return (
               <tr key={i} className={p === selected ? "selected" : ""}>
                 <td>
-                  <SeriesMark series={p.series} slots={slots} />
+                  <SeriesMark
+                    series={p.series}
+                    slots={slots}
+                    line={drawnAsLine(study, chart, points, p.series)}
+                  />
                   {info?.label ?? p.series}
                 </td>
                 {variables.map((v) => (
