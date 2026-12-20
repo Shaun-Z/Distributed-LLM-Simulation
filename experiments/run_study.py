@@ -605,6 +605,16 @@ def equal_numbers(spec, summaries):
     return out
 
 
+def split_software(point, summary):
+    """Lists the program's time per hop apart from the delay of the distance. Every waiting
+    hop has both in the same proportion, so the split follows the point's link."""
+    if "software_share" in point and summary["breakdown"]:
+        parts = dict(summary["breakdown"])
+        parts["software_s"] = parts["network_latency_s"] * point["software_share"]
+        parts["network_latency_s"] -= parts["software_s"]
+        summary["breakdown"] = parts
+
+
 def faster_of(groups, summaries):
     """One series for the faster of several ways: at every condition, the point of ``sources``
     with the shortest time per token, listed under ``series``."""
@@ -703,6 +713,8 @@ def build_study(study_id, meta, points, tasks, records):
         dirty = True
         print(f"warning: {study_id}: source files changed while the study was running")
     summaries = [point_summary(p, by_point[p["point_id"]]) for p in points]
+    for point, summary in zip(points, summaries, strict=True):
+        split_software(point, summary)
     meta = dict(meta)
     random_runs = [s for s in summaries if s["stochastic"]]
     if random_runs:
@@ -768,6 +780,9 @@ def recorded(study, tasks):
     records = []
     for _, point, seed, _ in tasks:
         run, breakdown = runs[f"{point['series']}/{point['point_id']}-seed{seed}"]
+        if breakdown and "software_s" in breakdown:  # split again when summarized
+            breakdown = dict(breakdown)
+            breakdown["network_latency_s"] += breakdown.pop("software_s")
         records.append(
             run | {"_provenance": provenance} | ({"breakdown": breakdown} if breakdown else {})
         )

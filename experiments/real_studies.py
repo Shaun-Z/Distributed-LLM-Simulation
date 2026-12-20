@@ -66,6 +66,16 @@ ROOM_NOTE = (
 LAUNCH_COMPONENT = (
     "Fixed overhead for every operator a device starts: 2.3 to 17 microseconds, by device."
 )
+DELAY_COMPONENT = (
+    "Only waiting for data to cross the distance; the time the program takes for every hop "
+    "is listed apart."
+)
+SOFTWARE_COMPONENT = {
+    "key": "software_s",
+    "label": "Software per hop",
+    "definition": f"{SOFTWARE_MS} ms that the program adds to every hop between computers, "
+    "taken from one published cluster run.",
+}
 
 
 def _series():
@@ -368,10 +378,18 @@ def _meta(title, question, question_ids, points, charts, devices, *, metrics=Non
         assumptions=ASSUMPTIONS,
         limitations=LIMITATIONS,
     )
-    meta["breakdown_components"] = [
-        c | ({"definition": LAUNCH_COMPONENT} if c["key"] == "operator_launch_s" else {})
-        for c in meta["breakdown_components"]
-    ]
+    changed = {"operator_launch_s": LAUNCH_COMPONENT, "network_latency_s": DELAY_COMPONENT}
+    parts = []
+    for part in meta["breakdown_components"]:
+        parts.append(
+            part | ({"definition": changed[part["key"]]} if part["key"] in changed else {})
+        )
+        if part["key"] == "network_latency_s":
+            parts.append(SOFTWARE_COMPONENT)
+    meta["breakdown_components"] = parts
+    for point in points:
+        software = 0 if point["series"].startswith("tp_ideal") else SOFTWARE_MS / 1000
+        point["software_share"] = software / point["devices"][0].link.one_way_latency_s
     meta.pop("synthetic_note", None)
     return meta, points
 
