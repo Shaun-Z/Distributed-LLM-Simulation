@@ -418,7 +418,7 @@ def _label(model, tag, count):
             "m3ultra": " alone (no longer sold)",
         }.get(tag, " alone")
         if tag in SLOW_MEMORY_TAGS:
-            note += f", memory at {SLOW_MEMORY_BPS / 1e9:.0f} GB/s"
+            note += f", memory at {SLOW_MEMORY_BPS / 1e9:.0f} GB/s (AMD's four-module speed)"
         moved = sum(placement(model, tag, 1)[1])
         return f"{name}{note}" + (", experts partly in main memory" if moved else "")
     moved = sum(placement(model, tag, count)[1])
@@ -436,9 +436,11 @@ def _series(model, key, tag, count, software_ms=R.SOFTWARE_MS):
             role = "control"
             text += (
                 " As the desktop with 192 GB, with main memory at "
-                f"{SLOW_MEMORY_BPS / 1e9:.0f} GB/s instead of 64: four memory modules at the "
-                "lower speed stated for them. Published desktops of this kind were also slower "
-                "than calculated, so the mark may count the same shortfall twice."
+                f"{SLOW_MEMORY_BPS / 1e9:.0f} GB/s instead of 64: scaled by AMD's official "
+                "speeds for four and two memory modules on its Ryzen 9 9950X (3600 and 5600 "
+                "MT/s). The desktop here has an Intel processor, for which no official figure "
+                "was found. Published desktops of this kind were also slower than calculated, "
+                "so the mark may count the same shortfall twice."
             )
     else:
         role = "candidate"
