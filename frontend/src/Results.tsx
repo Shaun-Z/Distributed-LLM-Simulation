@@ -621,7 +621,7 @@ function Limits({
                     <span>
                       {metric?.unit}
                       {l.metric === "tpot_s" &&
-                        ` (${quantity(1 / value)} tokens/s)`}
+                        ` (${quantity(1 / value, "token/s")})`}
                     </span>
                   ) : (
                     <strong className="limit-error" role="alert">

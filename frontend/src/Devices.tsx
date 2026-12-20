@@ -167,7 +167,8 @@ export function DeviceFigures({
                   ? memory(o.value * 1024 ** 3)
                   : quantity(o.value, o.unit)}
               </strong>{" "}
-              <BasisMark basis={o.basis} note={o.note} />{" "}
+              <BasisMark basis={o.basis} note={o.note} />
+              {(o.sources ?? []).length > 0 && " "}
               <Refs ids={o.sources} file={file} />
             </span>
           ))}
@@ -185,7 +186,6 @@ function DeviceTable({
   devices: Device[];
   file: DeviceFile;
 }) {
-  const others = devices.some((d) => d.other.length > 0);
   return (
     <TableWrap>
       <table className="glance devices">
@@ -197,12 +197,11 @@ function DeviceTable({
                 {f.label}
               </th>
             ))}
-            {others && <th scope="col">Other</th>}
           </tr>
         </thead>
         <tbody>
-          {devices.flatMap((d) =>
-            d.parts.map((p, i) => (
+          {devices.flatMap((d) => [
+            ...d.parts.map((p, i) => (
               <tr key={d.key + p.label} className={i ? "part" : ""}>
                 <th scope="row">
                   {i === 0 && d.name}
@@ -213,18 +212,28 @@ function DeviceTable({
                     <Value of={p[f.key]} file={file} />
                   </td>
                 ))}
-                {others && i === 0 && (
-                  <td rowSpan={d.parts.length} data-label="Other">
-                    {d.other.map((o) => (
-                      <div key={o.label}>
-                        {o.label}: <Value of={o} file={file} />
-                      </div>
-                    ))}
-                  </td>
-                )}
               </tr>
             )),
-          )}
+            // Figures of the whole device, in a row of their own: they belong to no one part.
+            ...(d.other.length
+              ? [
+                  <tr key={d.key + " other"} className="part other">
+                    <th scope="row">
+                      <small>Whole device</small>
+                    </th>
+                    <td colSpan={partFigures.length}>
+                      <ul className="device-other">
+                        {d.other.map((o) => (
+                          <li key={o.label}>
+                            {o.label}: <Value of={o} file={file} />
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>,
+                ]
+              : []),
+          ])}
         </tbody>
       </table>
     </TableWrap>

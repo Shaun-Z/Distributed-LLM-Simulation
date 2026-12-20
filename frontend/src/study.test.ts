@@ -935,6 +935,8 @@ describe("number wording", () => {
       "2× higher; elsewhere one of them is zero",
     );
     expect(quantity(3, "token/s")).toBe("3 tokens/s");
+    expect(quantity(1, "token/s")).toBe("1 token/s");
+    expect(quantity(1.5, "token/s")).toBe("1.5 tokens/s");
     expect(rangeText([0.25, 0.5], "s")).toBe("2× to 4× slower");
     expect(standingText([1.01], "s").headline).toBe("about the same");
     expect(standingText([0.5, 1.01], "s").headline).toBe(

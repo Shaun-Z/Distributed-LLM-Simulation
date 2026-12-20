@@ -8,6 +8,16 @@ const cut = (a: Rect, b: Rect) =>
   b.y < a.y + a.height;
 /** More than one covered point, or than a line along most of a name, is too much. */
 const limit = 30;
+/** How much farther than its own curve every other line has to be from a name, in pixels. */
+const clear = 16;
+/** The least room between a name and any other text, in pixels. */
+const apart = 6;
+const grow = (r: Rect, by: number) => ({
+  x: r.x - by,
+  y: r.y - by,
+  width: r.width + 2 * by,
+  height: r.height + 2 * by,
+});
 /** From a place to the nearest edge of a text. */
 const away = ([x, y]: Spot, r: Rect) =>
   Math.hypot(
@@ -47,13 +57,15 @@ export function placeLabel(
     lines: Spot[];
     /** The points of this curve and places along its line. */
     mine: Spot[];
-    /** The same of every other curve: none may be nearer to the name than this curve. */
+    /** The same of every other curve and line: each has to be clearly farther from the name. */
     others: Spot[];
   },
 ): Rect | null {
   const { width, height } = size;
   let best: { rect: Rect; cost: number } | null = null;
   own.forEach(([px, py], i) => {
+    // A point under other text cannot be seen, so a name beside it would name nothing.
+    if (taken.some((t) => within([px, py], t, 4))) return;
     const middle = { x: px - width / 2, y: py - height / 2 };
     const spots: Spot[] = [12, 24, 38].flatMap((gap): Spot[] => [
       [middle.x, py - gap - height],
@@ -76,15 +88,16 @@ export function placeLabel(
       if (
         rect.y < box.y ||
         rect.y + height > box.y + box.height ||
-        taken.some((t) => cut(t, rect))
+        // Text close to other text reads as one: a name beside a price would be its end.
+        taken.some((t) => cut(t, grow(rect, apart)))
       )
         return;
-      // A name nearer to another curve would be taken for its name.
+      // A name about as near to another line would be taken for its name.
       const gap = Math.min(
         ...mine.map((p) => away(p, rect)),
         away([px, py], rect),
       );
-      if (others.some((p) => away(p, rect) < gap)) return;
+      if (others.some((p) => away(p, rect) < gap + clear)) return;
       const cost =
         20 * points.filter((p) => within(p, rect, 6)).length +
         2 * lines.filter((p) => within(p, rect, 1)).length +

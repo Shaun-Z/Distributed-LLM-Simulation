@@ -143,6 +143,11 @@ export function RunOverview({
     queryFn: () => api<StudyCatalog>("/studies"),
     enabled: devices.length > 0,
   });
+  /** The real products of the study, in place of the name of a profile. */
+  const named = (catalog.data?.devices?.devices ?? [])
+    .filter((x) => devices.includes(x.key))
+    .map((x) => x.name);
+  const profile = d.setup?.find((f) => f.label === "Hardware profile");
   const m = d.summary.metrics ?? {};
   const assumed = d.summary.assumptions ?? [];
   const ok = d.summary.status === "SUCCESS";
@@ -382,15 +387,28 @@ export function RunOverview({
                   </dd>
                 </div>
               )}
-              {d.setup.map((f) => (
-                <div key={f.label}>
-                  <dt>{f.label}</dt>
+              {named.length > 0 && (
+                <div>
+                  <dt>Kind of computer</dt>
                   <dd>
-                    {fact(f.value, f.unit)}
-                    {parted(f) && <small>{parted(f)}</small>}
+                    {named.join("; ")}
+                    {profile && (
+                      <small>hardware profile {String(profile.value)}</small>
+                    )}
                   </dd>
                 </div>
-              ))}
+              )}
+              {d.setup
+                .filter((f) => !(named.length && f === profile))
+                .map((f) => (
+                  <div key={f.label}>
+                    <dt>{f.label}</dt>
+                    <dd>
+                      {fact(f.value, f.unit)}
+                      {parted(f) && <small>{parted(f)}</small>}
+                    </dd>
+                  </div>
+                ))}
             </dl>
           ) : (
             <p className="hint">
@@ -692,7 +710,7 @@ function TokenFigure({
   const first = metric === "ttft_s";
   const unit = size > 1 ? "batches" : "requests";
   const speed = (seconds: number) =>
-    `${number(1 / seconds)} tokens/s${size > 1 ? ` for each of the ${size} requests in a batch` : ""}`;
+    `${quantity(1 / seconds, "token/s")}${size > 1 ? ` for each of the ${size} requests in a batch` : ""}`;
   const other =
     judged &&
     p50 != null &&

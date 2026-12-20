@@ -26,10 +26,20 @@ describe("names in a chart", () => {
   });
   it("never cover each other, also for curves that end together", () => {
     const taken: Rect[] = [];
-    for (let i = 0; i < 5; i++)
-      taken.push(placeLabel(size, [[200 + i, 100]], { ...free, taken })!);
+    for (let i = 0; i < 5; i++) {
+      const found = placeLabel(size, [[200 + i, 100]], { ...free, taken });
+      if (found) taken.push(found);
+    }
+    // Some find a place; the others are left to the key.
+    expect(taken.length).toBeGreaterThanOrEqual(3);
+    const wider = (r: Rect) => ({
+      x: r.x - 6,
+      y: r.y - 6,
+      width: r.width + 12,
+      height: r.height + 12,
+    });
     taken.forEach((a, i) =>
-      taken.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)),
+      taken.slice(i + 1).forEach((b) => expect(apart(wider(a), b)).toBe(true)),
     );
   });
   it("stay inside the chart and off its points", () => {

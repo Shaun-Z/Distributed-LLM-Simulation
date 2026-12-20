@@ -117,6 +117,12 @@ export function curveLooks(
   });
 }
 
+/**
+ * Whether the word for the better direction stands below the plot: where less is better,
+ * prices and limits run along the bottom. A narrow screen has no room beside the title.
+ */
+const outsideWord = (y: Axis, narrow: boolean) => y.better < 0 && !narrow;
+
 /** The title of the vertical axis, and the room above and below the plot. */
 const frame = (y: Axis, log: boolean, narrow: boolean) => {
   const title = wrapped(
@@ -316,13 +322,29 @@ export function Tradeoff({
           line,
         ]);
       });
+      const upright = [
+        ...view.references.flatMap((l) => l.x ?? []),
+        ...sx.near.map((l) => l.value),
+      ].flatMap((value) => {
+        const line = box.x + sx.share(value) * box.width;
+        const n = Math.ceil(box.height / 8);
+        return Array.from({ length: n }, (_, k): [number, number] => [
+          line,
+          box.y + 8 * k,
+        ]);
+      });
       const found = placeLabel(size, places(drawn[i].boundary).reverse(), {
         box: { ...box, width: box.width + right },
         taken: [...state.names, ...texts.map((t) => t(box))],
         points: places(points),
-        lines: [...drawn.flatMap(lineOf), ...across],
+        lines: [...drawn.flatMap(lineOf), ...across, ...upright],
         mine: shapes[i],
-        others: shapes.filter((_, j) => j !== i).flat(),
+        // A price or a limit beside a name would be read as what it names, too.
+        others: [
+          ...shapes.filter((_, j) => j !== i).flat(),
+          ...across,
+          ...upright,
+        ],
       });
       if (found) state.names.push(found);
       return found;
@@ -530,14 +552,15 @@ export function Tradeoff({
       return { position: place };
     };
     const limitText = (l: (typeof view.limits)[number], unit: string) =>
-      `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, unit)}`;
-    // The word in the best corner.
-    texts.push((box) => ({
-      x: x.better > 0 ? box.x + box.width - 80 : box.x,
-      y: y.better > 0 ? box.y : box.y + box.height - 36,
-      width: 80,
-      height: 36,
-    }));
+      `${l.label}: ${l.upper ? "≤" : "≥"} ${quantity(l.value, unit)}`;
+    // The word in the best corner, if it stands inside the plot.
+    if (!outsideWord(y, narrow))
+      texts.push((box) => ({
+        x: x.better > 0 ? box.x + box.width - 80 : box.x,
+        y: y.better > 0 ? box.y : box.y + box.height - 36,
+        width: 80,
+        height: 36,
+      }));
     series.push({
       // An empty series would be dropped together with its lines.
       type: "line",
@@ -556,12 +579,21 @@ export function Tradeoff({
             const close =
               i % 2 === 1 &&
               (sx.share(l.value) - sx.share(before.value)) * wide < 140;
-            return mark(
-              { xAxis: l.value },
-              limitText(l, x.metric.unit),
-              dashed,
-              { position: "end", distance: close ? 20 : 5 },
-            );
+            const text = limitText(l, x.metric.unit);
+            // Near an edge the text ends or begins at its line instead of being cut off.
+            const plotWidth = (plot.current?.clientWidth ?? 900) - left - right;
+            const half = (text.length * 6.6) / 2;
+            const room = [
+              sx.share(l.value) * plotWidth + left,
+              (1 - sx.share(l.value)) * plotWidth + right,
+            ];
+            const align =
+              room[1] < half ? "right" : room[0] < half ? "left" : "center";
+            return mark({ xAxis: l.value }, text, dashed, {
+              position: "end",
+              distance: close ? 20 : 5,
+              align,
+            });
           }),
           ...sy.near.map((l) =>
             mark(
@@ -734,6 +766,8 @@ export function Tradeoff({
   });
   // The word in the best corner moves off a line that would run through it.
   const corner = (() => {
+    // Below the plot, beside the title of the horizontal axis, nothing can run through it.
+    if (outsideWord(y, narrow)) return 4;
     const { top, bottom } = frame(y, scales[1].log, narrow);
     const tall = height - top - bottom;
     const edge = y.better > 0 ? top : bottom;
@@ -819,7 +853,7 @@ export function Tradeoff({
             if (hit) onSelect(hit);
           }}
         />
-        {!cornered && (
+        {(!cornered || outsideWord(y, narrow)) && (
           <span
             className="better"
             aria-hidden

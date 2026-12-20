@@ -1018,11 +1018,17 @@ details.warning-box {
 .results .devices tr:has(+ tr.part) > :not([rowspan]) {
   border-bottom: 0;
 }
-.results .devices tr:nth-last-child(2) > [rowspan="2"] {
-  border-bottom: 0;
+.results .device-other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.results .devices td > div + div {
-  margin-top: 6px;
+.results .device-other li > small {
+  display: inline;
+  margin-left: 6px;
 }
 .versus small + strong {
   display: block;

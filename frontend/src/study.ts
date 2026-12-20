@@ -202,7 +202,12 @@ export function quantity(value: unknown, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "N/A";
   if (unit === "share") return `${digits(value * 100)}%`;
   if (unit === "×") return digits(value) + unit;
-  if (unit !== "s") return digits(value) + (unit ? " " + plural(unit) : "");
+  if (unit !== "s")
+    // "1 token/s", but "1.5 tokens/s".
+    return (
+      digits(value) +
+      (unit ? " " + (digits(value) === "1" ? unit : plural(unit)) : "")
+    );
   const size = Math.abs(value);
   if (size === 0) return "0 s";
   // Compare the rounded value, so 999.9 ms reads as 1 s.
