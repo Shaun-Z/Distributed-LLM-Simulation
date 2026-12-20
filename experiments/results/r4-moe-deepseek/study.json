@@ -1,0 +1,3732 @@
+{
+ "schema_version": 1,
+ "id": "r4-moe-deepseek",
+ "status": "final",
+ "status_note": null,
+ "title": "DeepSeek-R1, approximated",
+ "question": "What would sharing a model of 376 GiB of this kind look like?",
+ "question_ids": [
+  "R4"
+ ],
+ "synthetic_hardware": false,
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "one_way_latency_ms",
+   "label": "One-way delay between devices",
+   "unit": "ms",
+   "definition": "Propagation delay applied to every transfer between two devices."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  },
+  {
+   "key": "tpot_calculated_s",
+   "label": "Time per output token with slow devices (calculated)",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Not simulated: the simulated time per token with everything except the network and its software multiplied by 1.7 on a desktop with experts in main memory and by 1.5 on every other set-up. 1.7 is the slowest published desktop with experts in main memory, 1.5 the slowest published graphics card holding the whole model. Published Macs (0.97 to 1.23 times the calculation, one run 1.56) and Strix Halo (1.07 to 1.08) were mostly nearer, so for them this figure is more severe than nearly every published run. Why published runs are slower is not established."
+  }
+ ],
+ "series": [
+  {
+   "key": "moe_deepseek-r1_one_m5ultra",
+   "label": "Mac Studio M5 Ultra 512 GB alone (one large machine)",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One machine holding the whole model, 103.9 GiB free."
+  },
+  {
+   "key": "moe_deepseek-r1_one_m3ultra",
+   "label": "Mac Studio M3 Ultra 512 GB alone (no longer sold)",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One machine holding the whole model, 103.9 GiB free."
+  },
+  {
+   "key": "moe_deepseek-r1_4xstrix",
+   "label": "4 \u00d7 Strix Halo 128 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "4 machines, each holding a share of the layers (pipeline parallelism), 12.6 GiB free on the fullest."
+  },
+  {
+   "key": "moe_deepseek-r1_5x5090",
+   "label": "5 \u00d7 RTX 5090 desktops sharing, experts partly in main memory",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "5 machines, each holding a share of the layers (pipeline parallelism), 4.0 GiB free on the fullest. The experts of 8 of up to 13 layers of a machine are in its main memory and computed by its processor."
+  },
+  {
+   "key": "moe_deepseek-r1_6x4090",
+   "label": "6 \u00d7 RTX 4090 desktops sharing, experts partly in main memory",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "6 machines, each holding a share of the layers (pipeline parallelism), 2.6 GiB free on the fullest. The experts of 7 of up to 11 layers of a machine are in its main memory and computed by its processor."
+  },
+  {
+   "key": "moe_deepseek-r1_6x3090",
+   "label": "6 \u00d7 RTX 3090 desktops sharing, experts partly in main memory",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "6 machines, each holding a share of the layers (pipeline parallelism), 2.6 GiB free on the fullest. The experts of 7 of up to 11 layers of a machine are in its main memory and computed by its processor."
+  },
+  {
+   "key": "moe_deepseek-r1_8xm5pro_3ms",
+   "label": "8 \u00d7 Mac mini M5 Pro 64 GB sharing, 3 ms software per hop",
+   "role": "control",
+   "baseline_id": null,
+   "definition": "8 machines, each holding a share of the layers (pipeline parallelism), 4.4 GiB free on the fullest. As above with 3 ms of software time per hop instead of 7 ms."
+  },
+  {
+   "key": "moe_deepseek-r1_8xm5pro",
+   "label": "8 \u00d7 Mac mini M5 Pro 64 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "8 machines, each holding a share of the layers (pipeline parallelism), 4.4 GiB free on the fullest."
+  },
+  {
+   "key": "moe_deepseek-r1_7xagx",
+   "label": "7 \u00d7 Jetson AGX Orin 64 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "7 machines, each holding a share of the layers (pipeline parallelism), 2.0 GiB free on the fullest."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "DeepSeek-R1, 61 layers, 376.1 GiB of weights",
+   "unit": "",
+   "basis": "assumed",
+   "note": "8 of 256 experts per layer for each token; experts stored with 4.82 bits per element, attention with 4.61, output layer with 6.56."
+  },
+  {
+   "label": "Do not hold it",
+   "value": "one Mac mini M5 Pro 64 GB 320.1 GiB short; one Jetson AGX Orin 64 GB 316.1 GiB short; one Strix Halo 128 GB 266.1 GiB short; one RTX 5090 desktop (64 GB of main memory) 288.6 GiB short; 7 \u00d7 Mac mini M5 Pro 64 GB 2.0 GiB short; 6 \u00d7 Jetson AGX Orin 64 GB 5.2 GiB short; 3 \u00d7 Strix Halo 128 GB 19.7 GiB short; 4 \u00d7 RTX 5090 desktop (64 GB of main memory) 9.9 GiB short",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Prompt",
+   "value": 256,
+   "unit": "tokens",
+   "basis": "assumed"
+  },
+  {
+   "label": "Link of each machine",
+   "value": "100 up, 300 down",
+   "unit": "Mbit/s",
+   "basis": "assumed"
+  },
+  {
+   "label": "In the same room",
+   "value": "1 Gbit/s both ways, 0.2 ms one way",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Software time added to every hop",
+   "value": 7,
+   "unit": "ms",
+   "basis": "benchmark",
+   "note": "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+   "sources": [
+    "cluster"
+   ]
+  },
+  {
+   "label": "Output",
+   "value": 65,
+   "unit": "tokens",
+   "basis": "assumed"
+  }
+ ],
+ "assumptions": [
+  "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only.",
+  "Device speeds are effective figures fitted to published benchmarks of 7B and 8B dense models, none of them to a mixture-of-experts model. Published speeds of such models on one machine take 0.97 to 1.5 times as long per token as this calculation (one run of DeepSeek-V3.1 1.6 times), and 1.47 to 1.7 times on a desktop that keeps experts in main memory; the table of published measurements lists the simulated runs beside them. Each time per token therefore has a second, calculated figure.",
+  "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
+  "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop.",
+  "Tokens choose experts uniformly and independently. On average over independent requests this overstates the reading, and a single step can read more than assumed. One generated token is not affected.",
+  "One operator per machine and token step, charged the start-up time of the nine operators per layer that the program starts."
+ ],
+ "limitations": [
+  "No real system was run by us. Published benchmarks come from different program versions.",
+  "Only one request at a time. Several requests in a batch use more distinct experts per step, so each step reads more.",
+  "Only sharing by layers is simulated. Splitting every layer across machines, which published Thunderbolt results show can gain speed with more machines, is not modelled for these models.",
+  "A desktop computes offloaded experts on its processor for the prompt too. Real programs can move a long prompt's experts to the card, so its time to first token here is likely too long.",
+  "Groups of 20 or more machines were not simulated: every token crosses the network once per machine, so n machines need at least n \u00d7 (delay + 7 ms) per token. At 30 ms more than 27 machines, and at 100 ms more than 9, exceed 1 s for that reason alone.",
+  "No price, power, failures or machines joining and leaving."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "processor_s",
+   "label": "Experts on the processor",
+   "definition": "A desktop's processor reads from main memory and computes the experts that do not fit on the graphics card."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed overhead for every operator a device starts: 2.3 to 17 microseconds, by device."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance; the time the program takes for every hop is listed apart."
+  },
+  {
+   "key": "software_s",
+   "label": "Software per hop",
+   "definition": "7 ms that the program adds to every hop between computers (3 ms where the series says so), from one published cluster run."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 30
+   },
+   "series": [
+    "moe_deepseek-r1_8xm5pro",
+    "moe_deepseek-r1_7xagx",
+    "moe_deepseek-r1_4xstrix",
+    "moe_deepseek-r1_6x3090",
+    "moe_deepseek-r1_6x4090",
+    "moe_deepseek-r1_5x5090",
+    "moe_deepseek-r1_one_m5ultra",
+    "moe_deepseek-r1_one_m3ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "all-at-30",
+   "title": "Time per token at 30 ms: every set-up side by side",
+   "reading": "Shorter is better; fastest simulated at the top. Machines that share are 30 ms apart; a machine alone does not use the network. The mark on each bar, and the value in brackets, is the calculated time per token with devices as slow as in published results; take one set-up as faster than another only if both the bars and the marks say so.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms",
+   "mark": "tpot_calculated_s"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "moe_deepseek-r1_8xm5pro",
+    "moe_deepseek-r1_7xagx",
+    "moe_deepseek-r1_4xstrix",
+    "moe_deepseek-r1_one_m5ultra",
+    "moe_deepseek-r1_one_m3ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-small",
+   "title": "Time per token: small machines sharing, or one machine",
+   "reading": "Lower is better. A machine alone does not use the network, so its line is flat. The lines are simulated; published machines were up to 1.7 times slower (see the marks in the bar charts). The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "moe_deepseek-r1_6x3090",
+    "moe_deepseek-r1_6x4090",
+    "moe_deepseek-r1_5x5090",
+    "moe_deepseek-r1_one_m5ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-desktop",
+   "title": "Time per token: desktops sharing, or one machine",
+   "reading": "Lower is better. A machine alone does not use the network, so its line is flat. The lines are simulated; published machines were up to 1.7 times slower (see the marks in the bar charts). The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "moe_deepseek-r1_8xm5pro",
+    "moe_deepseek-r1_7xagx",
+    "moe_deepseek-r1_4xstrix",
+    "moe_deepseek-r1_6x3090",
+    "moe_deepseek-r1_6x4090",
+    "moe_deepseek-r1_5x5090",
+    "moe_deepseek-r1_one_m5ultra",
+    "moe_deepseek-r1_one_m3ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first",
+   "title": "Time to first token",
+   "reading": "Lower is better. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 0.2
+   },
+   "series": [
+    "moe_deepseek-r1_8xm5pro",
+    "moe_deepseek-r1_7xagx",
+    "moe_deepseek-r1_4xstrix",
+    "moe_deepseek-r1_6x3090",
+    "moe_deepseek-r1_6x4090",
+    "moe_deepseek-r1_5x5090",
+    "moe_deepseek-r1_one_m5ultra",
+    "moe_deepseek-r1_one_m3ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "same-room",
+   "title": "Time per token in one room",
+   "reading": "Shorter is better. In one room a group and one machine are often closer than the error of this calculation. The mark on each bar, and the value in brackets, is the calculated time per token with devices as slow as in published results; take one set-up as faster than another only if both the bars and the marks say so.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms",
+   "mark": "tpot_calculated_s",
+   "sort": "value"
+  },
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 0.2
+   },
+   "series": [
+    "moe_deepseek-r1_8xm5pro",
+    "moe_deepseek-r1_8xm5pro_3ms",
+    "moe_deepseek-r1_one_m5ultra",
+    "moe_deepseek-r1_one_m3ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "software",
+   "title": "One room with 3 ms of software per hop instead of 7 ms",
+   "reading": "Shorter is better. 7 ms per hop is what one published cluster took; other published clusters suggest 2 to 5 ms. Each group is shown with both. The mark on each bar, and the value in brackets, is the calculated time per token with devices as slow as in published results; take one set-up as faster than another only if both the bars and the marks say so.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms",
+   "mark": "tpot_calculated_s",
+   "sort": "value"
+  }
+ ],
+ "hardware_basis": {
+  "kind": "public_benchmarks",
+  "note": "Device speeds are worked out from published llama.cpp benchmarks. The network and the usable memory are assumed. None of it was measured by us.",
+  "devices": [
+   "agx_orin_64",
+   "m3ultra",
+   "m5ultra",
+   "mac_m5pro_64",
+   "rtx3090",
+   "rtx4090",
+   "rtx5090",
+   "strix_128"
+  ]
+ },
+ "primary_baseline": "moe_deepseek-r1_one_m5ultra",
+ "provenance": {
+  "command": "uv run python experiments/run_study.py r4-moe-deepseek",
+  "source_revision": "4441cad88ab95d1c41ffc589532b5128a53af6c3",
+  "source_sha256": "5e9e5e406ba966fe6afb7487db48d8534cf045a51bf6f27ceafe51936a7bdda2",
+  "source_dirty": false,
+  "aggregation_command": "uv run python experiments/run_study.py r4-moe-deepseek --reaggregate",
+  "aggregation_revision": "6ec1ca359f2499aa78ed07b0e5d66b5c11dc0f68",
+  "aggregation_dirty": false
+ },
+ "points": [
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.35942838685723855,
+     "p50": 0.35942838685723855,
+     "p95": null,
+     "min": 0.35942838685723855,
+     "max": 0.35942838685723855,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.023243356634413268,
+     "p50": 0.023243356634413268,
+     "p95": null,
+     "min": 0.023243356634413268,
+     "max": 0.023243356634413268,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 43.023045927860366,
+     "p50": 43.023045927860366,
+     "p95": null,
+     "min": 43.023045927860366,
+     "max": 43.023045927860366,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.023245894073409712,
+     "p50": 0.023245894073409712,
+     "p95": null,
+     "min": 0.023245894073409712,
+     "max": 0.023245894073409712,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.034865034951619904,
+     "p50": 0.034865034951619904,
+     "p95": null,
+     "min": 0.034865034951619904,
+     "max": 0.034865034951619904,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.018638321762526857,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004605034871886411,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.35942838685723855,
+     "tpot_s": 0.023243356634413268,
+     "decode_tokens_per_s": 43.023045927860366,
+     "longest_gap_s": 0.023245894073409712,
+     "makespan_s": 1.8470032114596877
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.35942838685723855,
+     "p50": 0.35942838685723855,
+     "p95": null,
+     "min": 0.35942838685723855,
+     "max": 0.35942838685723855,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.023243356634413268,
+     "p50": 0.023243356634413268,
+     "p95": null,
+     "min": 0.023243356634413268,
+     "max": 0.023243356634413268,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 43.023045927860366,
+     "p50": 43.023045927860366,
+     "p95": null,
+     "min": 43.023045927860366,
+     "max": 43.023045927860366,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.023245894073409712,
+     "p50": 0.023245894073409712,
+     "p95": null,
+     "min": 0.023245894073409712,
+     "max": 0.023245894073409712,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.034865034951619904,
+     "p50": 0.034865034951619904,
+     "p95": null,
+     "min": 0.034865034951619904,
+     "max": 0.034865034951619904,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.018638321762526857,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004605034871886411,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.35942838685723855,
+     "tpot_s": 0.023243356634413268,
+     "decode_tokens_per_s": 43.023045927860366,
+     "longest_gap_s": 0.023245894073409712,
+     "makespan_s": 1.8470032114596877
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.35942838685723855,
+     "p50": 0.35942838685723855,
+     "p95": null,
+     "min": 0.35942838685723855,
+     "max": 0.35942838685723855,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.023243356634413268,
+     "p50": 0.023243356634413268,
+     "p95": null,
+     "min": 0.023243356634413268,
+     "max": 0.023243356634413268,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 43.023045927860366,
+     "p50": 43.023045927860366,
+     "p95": null,
+     "min": 43.023045927860366,
+     "max": 43.023045927860366,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.023245894073409712,
+     "p50": 0.023245894073409712,
+     "p95": null,
+     "min": 0.023245894073409712,
+     "max": 0.023245894073409712,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.034865034951619904,
+     "p50": 0.034865034951619904,
+     "p95": null,
+     "min": 0.034865034951619904,
+     "max": 0.034865034951619904,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.018638321762526857,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004605034871886411,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.35942838685723855,
+     "tpot_s": 0.023243356634413268,
+     "decode_tokens_per_s": 43.023045927860366,
+     "longest_gap_s": 0.023245894073409712,
+     "makespan_s": 1.8470032114596877
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.35942838685723855,
+     "p50": 0.35942838685723855,
+     "p95": null,
+     "min": 0.35942838685723855,
+     "max": 0.35942838685723855,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.023243356634413268,
+     "p50": 0.023243356634413268,
+     "p95": null,
+     "min": 0.023243356634413268,
+     "max": 0.023243356634413268,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 43.023045927860366,
+     "p50": 43.023045927860366,
+     "p95": null,
+     "min": 43.023045927860366,
+     "max": 43.023045927860366,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.023245894073409712,
+     "p50": 0.023245894073409712,
+     "p95": null,
+     "min": 0.023245894073409712,
+     "max": 0.023245894073409712,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.034865034951619904,
+     "p50": 0.034865034951619904,
+     "p95": null,
+     "min": 0.034865034951619904,
+     "max": 0.034865034951619904,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.018638321762526857,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004605034871886411,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m5ultra/one-m5ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.35942838685723855,
+     "tpot_s": 0.023243356634413268,
+     "decode_tokens_per_s": 43.023045927860366,
+     "longest_gap_s": 0.023245894073409712,
+     "makespan_s": 1.8470032114596877
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.9282053168357804,
+     "p50": 0.9282053168357804,
+     "p95": null,
+     "min": 0.9282053168357804,
+     "max": 0.9282053168357804,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04317779245809223,
+     "p50": 0.04317779245809223,
+     "p95": null,
+     "min": 0.04317779245809223,
+     "max": 0.04317779245809223,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 23.160053885816097,
+     "p50": 23.160053885816097,
+     "p95": null,
+     "min": 23.160053885816097,
+     "max": 23.160053885816097,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04318232146727974,
+     "p50": 0.04318232146727974,
+     "p95": null,
+     "min": 0.04318232146727974,
+     "max": 0.04318232146727974,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.06476668868713835,
+     "p50": 0.06476668868713835,
+     "p95": null,
+     "min": 0.06476668868713835,
+     "max": 0.06476668868713835,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.03326705809616488,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.00991073436192735,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.9282053168357804,
+     "tpot_s": 0.04317779245809223,
+     "decode_tokens_per_s": 23.160053885816097,
+     "longest_gap_s": 0.04318232146727974,
+     "makespan_s": 3.691584034153683
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.9282053168357804,
+     "p50": 0.9282053168357804,
+     "p95": null,
+     "min": 0.9282053168357804,
+     "max": 0.9282053168357804,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04317779245809223,
+     "p50": 0.04317779245809223,
+     "p95": null,
+     "min": 0.04317779245809223,
+     "max": 0.04317779245809223,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 23.160053885816097,
+     "p50": 23.160053885816097,
+     "p95": null,
+     "min": 23.160053885816097,
+     "max": 23.160053885816097,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04318232146727974,
+     "p50": 0.04318232146727974,
+     "p95": null,
+     "min": 0.04318232146727974,
+     "max": 0.04318232146727974,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.06476668868713835,
+     "p50": 0.06476668868713835,
+     "p95": null,
+     "min": 0.06476668868713835,
+     "max": 0.06476668868713835,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.03326705809616488,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.00991073436192735,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.9282053168357804,
+     "tpot_s": 0.04317779245809223,
+     "decode_tokens_per_s": 23.160053885816097,
+     "longest_gap_s": 0.04318232146727974,
+     "makespan_s": 3.691584034153683
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.9282053168357804,
+     "p50": 0.9282053168357804,
+     "p95": null,
+     "min": 0.9282053168357804,
+     "max": 0.9282053168357804,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04317779245809223,
+     "p50": 0.04317779245809223,
+     "p95": null,
+     "min": 0.04317779245809223,
+     "max": 0.04317779245809223,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 23.160053885816097,
+     "p50": 23.160053885816097,
+     "p95": null,
+     "min": 23.160053885816097,
+     "max": 23.160053885816097,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04318232146727974,
+     "p50": 0.04318232146727974,
+     "p95": null,
+     "min": 0.04318232146727974,
+     "max": 0.04318232146727974,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.06476668868713835,
+     "p50": 0.06476668868713835,
+     "p95": null,
+     "min": 0.06476668868713835,
+     "max": 0.06476668868713835,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.03326705809616488,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.00991073436192735,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.9282053168357804,
+     "tpot_s": 0.04317779245809223,
+     "decode_tokens_per_s": 23.160053885816097,
+     "longest_gap_s": 0.04318232146727974,
+     "makespan_s": 3.691584034153683
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.9282053168357804,
+     "p50": 0.9282053168357804,
+     "p95": null,
+     "min": 0.9282053168357804,
+     "max": 0.9282053168357804,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.04317779245809223,
+     "p50": 0.04317779245809223,
+     "p95": null,
+     "min": 0.04317779245809223,
+     "max": 0.04317779245809223,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 23.160053885816097,
+     "p50": 23.160053885816097,
+     "p95": null,
+     "min": 23.160053885816097,
+     "max": 23.160053885816097,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04318232146727974,
+     "p50": 0.04318232146727974,
+     "p95": null,
+     "min": 0.04318232146727974,
+     "max": 0.04318232146727974,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.06476668868713835,
+     "p50": 0.06476668868713835,
+     "p95": null,
+     "min": 0.06476668868713835,
+     "max": 0.06476668868713835,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.03326705809616488,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.00991073436192735,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_one_m3ultra/one-m3ultra-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 0.9282053168357804,
+     "tpot_s": 0.04317779245809223,
+     "decode_tokens_per_s": 23.160053885816097,
+     "longest_gap_s": 0.04318232146727974,
+     "makespan_s": 3.691584034153683
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.6904560811970128,
+     "p50": 1.6904560811970128,
+     "p95": null,
+     "min": 1.6904560811970128,
+     "max": 1.6904560811970128,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13691379922030375,
+     "p50": 0.13691379922030375,
+     "p95": null,
+     "min": 0.13691379922030375,
+     "max": 0.13691379922030375,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.303865685524737,
+     "p50": 7.303865685524737,
+     "p95": null,
+     "min": 7.303865685524737,
+     "max": 7.303865685524737,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.13692393052309093,
+     "p50": 0.13692393052309093,
+     "p95": null,
+     "min": 0.13692393052309093,
+     "max": 0.13692393052309093,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.17616927483045575,
+     "p50": 0.17616927483045575,
+     "p95": null,
+     "min": 0.17616927483045575,
+     "max": 0.17616927483045575,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.07441774226933015,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.0040932089509738735,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0008028480000009594,
+    "network_latency_s": 0.0015999999999999626,
+    "other_s": 0.0,
+    "software_s": 0.0559999999999988
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_8xm5pro/8xm5pro-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_8xm5pro/8xm5pro-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 1.6904560811970128,
+     "tpot_s": 0.13691379922030375,
+     "decode_tokens_per_s": 7.303865685524737,
+     "longest_gap_s": 0.13692393052309093,
+     "makespan_s": 10.452939231296453
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.5785444331970133,
+     "p50": 3.5785444331970133,
+     "p95": null,
+     "min": 3.5785444331970133,
+     "max": 3.5785444331970133,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.18253943122031205,
+     "p50": 0.18253943122031205,
+     "p95": null,
+     "min": 0.18253943122031205,
+     "max": 0.18253943122031205,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.478268412007219,
+     "p50": 5.478268412007219,
+     "p95": null,
+     "min": 5.478268412007219,
+     "max": 5.478268412007219,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1825495625231035,
+     "p50": 0.1825495625231035,
+     "p95": null,
+     "min": 0.1825495625231035,
+     "max": 0.1825495625231035,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.22179490683046588,
+     "p50": 0.22179490683046588,
+     "p95": null,
+     "min": 0.22179490683046588,
+     "max": 0.22179490683046588,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.07441774226933183,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004093208950975813,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.008028480000003321,
+    "network_latency_s": 0.040000000000000445,
+    "other_s": 0.0,
+    "software_s": 0.05600000000000064
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_8xm5pro/8xm5pro-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_8xm5pro/8xm5pro-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 3.5785444331970133,
+     "tpot_s": 0.18253943122031205,
+     "decode_tokens_per_s": 5.478268412007219,
+     "longest_gap_s": 0.1825495625231035,
+     "makespan_s": 15.261068031296984
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.778544433197013,
+     "p50": 3.778544433197013,
+     "p95": null,
+     "min": 3.778544433197013,
+     "max": 3.778544433197013,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.38253943122031037,
+     "p50": 0.38253943122031037,
+     "p95": null,
+     "min": 0.38253943122031037,
+     "max": 0.38253943122031037,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.6141096012245715,
+     "p50": 2.6141096012245715,
+     "p95": null,
+     "min": 2.6141096012245715,
+     "max": 2.6141096012245715,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.38254956252309213,
+     "p50": 0.38254956252309213,
+     "p95": null,
+     "min": 0.38254956252309213,
+     "max": 0.38254956252309213,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.4217949068304647,
+     "p50": 0.4217949068304647,
+     "p95": null,
+     "min": 0.4217949068304647,
+     "max": 0.4217949068304647,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.07441774226933595,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004093208950972774,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.008028480000003516,
+    "network_latency_s": 0.2399999999999985,
+    "other_s": 0.0,
+    "software_s": 0.055999999999999654
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_8xm5pro/8xm5pro-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_8xm5pro/8xm5pro-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 3.778544433197013,
+     "tpot_s": 0.38253943122031037,
+     "decode_tokens_per_s": 2.6141096012245715,
+     "longest_gap_s": 0.38254956252309213,
+     "makespan_s": 28.261068031296876
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.338544433197016,
+     "p50": 4.338544433197016,
+     "p95": null,
+     "min": 4.338544433197016,
+     "max": 4.338544433197016,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.942539431220319,
+     "p50": 0.942539431220319,
+     "p95": null,
+     "min": 0.942539431220319,
+     "max": 0.942539431220319,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.060963570198104,
+     "p50": 1.060963570198104,
+     "p95": null,
+     "min": 1.060963570198104,
+     "max": 1.060963570198104,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.9425495625231477,
+     "p50": 0.9425495625231477,
+     "p95": null,
+     "min": 0.9425495625231477,
+     "max": 0.9425495625231477,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.9817949068304779,
+     "p50": 0.9817949068304779,
+     "p95": null,
+     "min": 0.9817949068304779,
+     "max": 0.9817949068304779,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.07441774226934718,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004093208950970595,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.008028480000006236,
+    "network_latency_s": 0.7999999999999953,
+    "other_s": 0.0,
+    "software_s": 0.055999999999999675
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_8xm5pro/8xm5pro-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_8xm5pro/8xm5pro-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 4.338544433197016,
+     "tpot_s": 0.942539431220319,
+     "decode_tokens_per_s": 1.060963570198104,
+     "longest_gap_s": 0.9425495625231477,
+     "makespan_s": 64.66106803129743
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro_3ms",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.6584560811970128,
+     "p50": 1.6584560811970128,
+     "p95": null,
+     "min": 1.6584560811970128,
+     "max": 1.6584560811970128,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10491379922030108,
+     "p50": 0.10491379922030108,
+     "p95": null,
+     "min": 0.10491379922030108,
+     "max": 0.10491379922030108,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.5316346127183,
+     "p50": 9.5316346127183,
+     "p95": null,
+     "min": 9.5316346127183,
+     "max": 9.5316346127183,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10492393052309446,
+     "p50": 0.10492393052309446,
+     "p95": null,
+     "min": 0.10492393052309446,
+     "max": 0.10492393052309446,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.14416927483045197,
+     "p50": 0.14416927483045197,
+     "p95": null,
+     "min": 0.14416927483045197,
+     "max": 0.14416927483045197,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.0744177422693293,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.004093208950972458,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0008028480000009143,
+    "network_latency_s": 0.0015999999999999001,
+    "other_s": 0.0,
+    "software_s": 0.023999999999998516
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_8xm5pro_3ms/8xm5pro-0.2ms-software3-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_8xm5pro_3ms/8xm5pro-0.2ms-software3-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 1.6584560811970128,
+     "tpot_s": 0.10491379922030108,
+     "decode_tokens_per_s": 9.5316346127183,
+     "longest_gap_s": 0.10492393052309446,
+     "makespan_s": 8.372939231296282
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.809341234068249,
+     "p50": 2.809341234068249,
+     "p95": null,
+     "min": 2.809341234068249,
+     "max": 2.809341234068249,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19560037254825907,
+     "p50": 0.19560037254825907,
+     "p95": null,
+     "min": 0.19560037254825907,
+     "max": 0.19560037254825907,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.1124647002054004,
+     "p50": 5.1124647002054004,
+     "p95": null,
+     "min": 5.1124647002054004,
+     "max": 5.1124647002054004,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19561877597587163,
+     "p50": 0.19561877597587163,
+     "p95": null,
+     "min": 0.19561877597587163,
+     "max": 0.19561877597587163,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.2678564788223896,
+     "p50": 0.2678564788223896,
+     "p95": null,
+     "min": 0.2678564788223896,
+     "max": 0.2678564788223896,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13517921254826168,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.009332999999999377,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0006881600000010063,
+    "network_latency_s": 0.0013999999999999152,
+    "other_s": 0.0,
+    "software_s": 0.0489999999999971
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_7xagx/7xagx-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_7xagx/7xagx-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 2.809341234068249,
+     "tpot_s": 0.19560037254825907,
+     "decode_tokens_per_s": 5.1124647002054004,
+     "longest_gap_s": 0.19561877597587163,
+     "makespan_s": 15.32776507715683
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.428388434068249,
+     "p50": 4.428388434068249,
+     "p95": null,
+     "min": 4.428388434068249,
+     "max": 4.428388434068249,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.23539381254827013,
+     "p50": 0.23539381254827013,
+     "p95": null,
+     "min": 0.23539381254827013,
+     "max": 0.23539381254827013,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.248200023502907,
+     "p50": 4.248200023502907,
+     "p95": null,
+     "min": 4.248200023502907,
+     "max": 4.248200023502907,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.23541221597589512,
+     "p50": 0.23541221597589512,
+     "p95": null,
+     "min": 0.23541221597589512,
+     "max": 0.23541221597589512,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.3076499188224028,
+     "p50": 0.3076499188224028,
+     "p95": null,
+     "min": 0.3076499188224028,
+     "max": 0.3076499188224028,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13517921254826384,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.009333000000001423,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.006881600000003166,
+    "network_latency_s": 0.03500000000000071,
+    "other_s": 0.0,
+    "software_s": 0.049000000000001
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_7xagx/7xagx-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_7xagx/7xagx-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 4.428388434068249,
+     "tpot_s": 0.23539381254827013,
+     "decode_tokens_per_s": 4.248200023502907,
+     "longest_gap_s": 0.23541221597589512,
+     "makespan_s": 19.493592437157538
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.60338843406825,
+     "p50": 4.60338843406825,
+     "p95": null,
+     "min": 4.60338843406825,
+     "max": 4.60338843406825,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.41039381254827134,
+     "p50": 0.41039381254827134,
+     "p95": null,
+     "min": 0.41039381254827134,
+     "max": 0.41039381254827134,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.43668391048751,
+     "p50": 2.43668391048751,
+     "p95": null,
+     "min": 2.43668391048751,
+     "max": 2.43668391048751,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.4104122159758852,
+     "p50": 0.4104122159758852,
+     "p95": null,
+     "min": 0.4104122159758852,
+     "max": 0.4104122159758852,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.4826499188224065,
+     "p50": 0.4826499188224065,
+     "p95": null,
+     "min": 0.4826499188224065,
+     "max": 0.4826499188224065,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1351792125482657,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.009333000000004588,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.006881600000003263,
+    "network_latency_s": 0.2099999999999982,
+    "other_s": 0.0,
+    "software_s": 0.048999999999999586
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_7xagx/7xagx-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_7xagx/7xagx-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 4.60338843406825,
+     "tpot_s": 0.41039381254827134,
+     "decode_tokens_per_s": 2.43668391048751,
+     "longest_gap_s": 0.4104122159758852,
+     "makespan_s": 30.868592437157616
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 5.093388434068252,
+     "p50": 5.093388434068252,
+     "p95": null,
+     "min": 5.093388434068252,
+     "max": 5.093388434068252,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.900393812548272,
+     "p50": 0.900393812548272,
+     "p95": null,
+     "min": 0.900393812548272,
+     "max": 0.900393812548272,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.1106251354280468,
+     "p50": 1.1106251354280468,
+     "p95": null,
+     "min": 1.1106251354280468,
+     "max": 1.1106251354280468,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.9004122159758907,
+     "p50": 0.9004122159758907,
+     "p95": null,
+     "min": 0.9004122159758907,
+     "max": 0.9004122159758907,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.9726499188224076,
+     "p50": 0.9726499188224076,
+     "p95": null,
+     "min": 0.9726499188224076,
+     "max": 0.9726499188224076,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13517921254827364,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.009332999999997482,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.006881600000005275,
+    "network_latency_s": 0.699999999999996,
+    "other_s": 0.0,
+    "software_s": 0.048999999999999724
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_7xagx/7xagx-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_7xagx/7xagx-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 5.093388434068252,
+     "tpot_s": 0.900393812548272,
+     "decode_tokens_per_s": 1.1106251354280468,
+     "longest_gap_s": 0.9004122159758907,
+     "makespan_s": 62.71859243715766
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.0448024741535895,
+     "p50": 2.0448024741535895,
+     "p95": null,
+     "min": 2.0448024741535895,
+     "max": 2.0448024741535895,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13830401202335832,
+     "p50": 0.13830401202335832,
+     "p95": null,
+     "min": 0.13830401202335832,
+     "max": 0.13830401202335832,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.230448237691824,
+     "p50": 7.230448237691824,
+     "p95": null,
+     "min": 7.230448237691824,
+     "max": 7.230448237691824,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1383177395768449,
+     "p50": 0.1383177395768449,
+     "p95": null,
+     "min": 0.1383177395768449,
+     "max": 0.1383177395768449,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.19288397003503743,
+     "p50": 0.19288397003503743,
+     "p95": null,
+     "min": 0.19288397003503743,
+     "max": 0.19288397003503743,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1008333833069788,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.00832653271637944,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0003440960000008625,
+    "network_latency_s": 0.0007999999999999743,
+    "other_s": 0.0,
+    "software_s": 0.02799999999999924
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_4xstrix/4xstrix-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_4xstrix/4xstrix-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 2.0448024741535895,
+     "tpot_s": 0.13830401202335832,
+     "decode_tokens_per_s": 7.230448237691824,
+     "longest_gap_s": 0.1383177395768449,
+     "makespan_s": 10.896259243648522
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.8567262181535895,
+     "p50": 2.8567262181535895,
+     "p95": null,
+     "min": 2.8567262181535895,
+     "max": 2.8567262181535895,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.16060087602336107,
+     "p50": 0.16060087602336107,
+     "p95": null,
+     "min": 0.16060087602336107,
+     "max": 0.16060087602336107,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 6.226616098000235,
+     "p50": 6.226616098000235,
+     "p95": null,
+     "min": 6.226616098000235,
+     "max": 6.226616098000235,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.16061460357685142,
+     "p50": 0.16061460357685142,
+     "p95": null,
+     "min": 0.16061460357685142,
+     "max": 0.16061460357685142,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.21518083403504049,
+     "p50": 0.21518083403504049,
+     "p95": null,
+     "min": 0.21518083403504049,
+     "max": 0.21518083403504049,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10083338330697925,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.008326532716379585,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0034409600000019983,
+    "network_latency_s": 0.020000000000000098,
+    "other_s": 0.0,
+    "software_s": 0.02800000000000014
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_4xstrix/4xstrix-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_4xstrix/4xstrix-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 2.8567262181535895,
+     "tpot_s": 0.16060087602336107,
+     "decode_tokens_per_s": 6.226616098000235,
+     "longest_gap_s": 0.16061460357685142,
+     "makespan_s": 13.135182283648698
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.956726218153589,
+     "p50": 2.956726218153589,
+     "p95": null,
+     "min": 2.956726218153589,
+     "max": 2.956726218153589,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.26060087602336135,
+     "p50": 0.26060087602336135,
+     "p95": null,
+     "min": 0.26060087602336135,
+     "max": 0.26060087602336135,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.8372856425484763,
+     "p50": 3.8372856425484763,
+     "p95": null,
+     "min": 3.8372856425484763,
+     "max": 3.8372856425484763,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.26061460357684396,
+     "p50": 0.26061460357684396,
+     "p95": null,
+     "min": 0.26061460357684396,
+     "max": 0.26061460357684396,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.3151808340350406,
+     "p50": 0.3151808340350406,
+     "p95": null,
+     "min": 0.3151808340350406,
+     "max": 0.3151808340350406,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10083338330698009,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.008326532716378482,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0034409600000021995,
+    "network_latency_s": 0.1200000000000005,
+    "other_s": 0.0,
+    "software_s": 0.028000000000000115
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_4xstrix/4xstrix-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_4xstrix/4xstrix-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 2.956726218153589,
+     "tpot_s": 0.26060087602336135,
+     "decode_tokens_per_s": 3.8372856425484763,
+     "longest_gap_s": 0.26061460357684396,
+     "makespan_s": 19.635182283648717
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.23672621815359,
+     "p50": 3.23672621815359,
+     "p95": null,
+     "min": 3.23672621815359,
+     "max": 3.23672621815359,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.5406008760233607,
+     "p50": 0.5406008760233607,
+     "p95": null,
+     "min": 0.5406008760233607,
+     "max": 0.5406008760233607,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.8497935248569362,
+     "p50": 1.8497935248569362,
+     "p95": null,
+     "min": 1.8497935248569362,
+     "max": 1.8497935248569362,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5406146035768629,
+     "p50": 0.5406146035768629,
+     "p95": null,
+     "min": 0.5406146035768629,
+     "max": 0.5406146035768629,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.5951808340350406,
+     "p50": 0.5951808340350406,
+     "p95": null,
+     "min": 0.5951808340350406,
+     "max": 0.5951808340350406,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10083338330698366,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.0,
+    "operator_launch_s": 0.008326532716376345,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0034409600000029836,
+    "network_latency_s": 0.3999999999999979,
+    "other_s": 0.0,
+    "software_s": 0.02799999999999986
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_4xstrix/4xstrix-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_4xstrix/4xstrix-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 3.23672621815359,
+     "tpot_s": 0.5406008760233607,
+     "decode_tokens_per_s": 1.8497935248569362,
+     "longest_gap_s": 0.5406146035768629,
+     "makespan_s": 37.83518228364868
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 5.141282495414497,
+     "p50": 5.141282495414497,
+     "p95": null,
+     "min": 5.141282495414497,
+     "max": 5.141282495414497,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19798080002454743,
+     "p50": 0.19798080002454743,
+     "p95": null,
+     "min": 0.19798080002454743,
+     "max": 0.19798080002454743,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.050994843318196,
+     "p50": 5.050994843318196,
+     "p95": null,
+     "min": 5.050994843318196,
+     "max": 5.050994843318196,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19798506866570875,
+     "p50": 0.19798506866570875,
+     "p95": null,
+     "min": 0.19798506866570875,
+     "max": 0.19798506866570875,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.30592592964173115,
+     "p50": 0.30592592964173115,
+     "p95": null,
+     "min": 0.30592592964173115,
+     "max": 0.30592592964173115,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.019057056246037013,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500001095,
+    "operator_launch_s": 0.0017811064450240777,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603334761376,
+    "network_transfer_s": 0.0005734720000012961,
+    "network_latency_s": 0.0011999999999999372,
+    "other_s": 0.0,
+    "software_s": 0.041999999999998025
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x3090/6x3090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x3090/6x3090-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 5.141282495414497,
+     "tpot_s": 0.19798080002454743,
+     "decode_tokens_per_s": 5.050994843318196,
+     "longest_gap_s": 0.19798506866570875,
+     "makespan_s": 17.812053696985533
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.4912885434145,
+     "p50": 6.4912885434145,
+     "p95": null,
+     "min": 6.4912885434145,
+     "max": 6.4912885434145,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.23194204802466165,
+     "p50": 0.23194204802466165,
+     "p95": null,
+     "min": 0.23194204802466165,
+     "max": 0.23194204802466165,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.311421790557239,
+     "p50": 4.311421790557239,
+     "p95": null,
+     "min": 4.311421790557239,
+     "max": 4.311421790557239,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.23194631666570587,
+     "p50": 0.23194631666570587,
+     "p95": null,
+     "min": 0.23194631666570587,
+     "max": 0.23194631666570587,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.33988717764192117,
+     "p50": 0.33988717764192117,
+     "p95": null,
+     "min": 0.33988717764192117,
+     "max": 0.33988717764192117,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.019057056246049794,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500002635,
+    "operator_launch_s": 0.0017811064450234115,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603335568924,
+    "network_transfer_s": 0.005734720000002996,
+    "network_latency_s": 0.030000000000000908,
+    "other_s": 0.0,
+    "software_s": 0.04200000000000128
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x3090/6x3090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x3090/6x3090-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.4912885434145,
+     "tpot_s": 0.23194204802466165,
+     "decode_tokens_per_s": 4.311421790557239,
+     "longest_gap_s": 0.23194631666570587,
+     "makespan_s": 21.335579616992845
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.641288543414501,
+     "p50": 6.641288543414501,
+     "p95": null,
+     "min": 6.641288543414501,
+     "max": 6.641288543414501,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.38194204802477216,
+     "p50": 0.38194204802477216,
+     "p95": null,
+     "min": 0.38194204802477216,
+     "max": 0.38194204802477216,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.6181982454446637,
+     "p50": 2.6181982454446637,
+     "p95": null,
+     "min": 2.6181982454446637,
+     "max": 2.6181982454446637,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.38194631666569734,
+     "p50": 0.38194631666569734,
+     "p95": null,
+     "min": 0.38194631666569734,
+     "max": 0.38194631666569734,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.489887177642112,
+     "p50": 0.489887177642112,
+     "p95": null,
+     "min": 0.489887177642112,
+     "max": 0.489887177642112,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.019057056246058635,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500004467,
+    "operator_launch_s": 0.0017811064450231617,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603336446556,
+    "network_transfer_s": 0.005734720000003038,
+    "network_latency_s": 0.17999999999999836,
+    "other_s": 0.0,
+    "software_s": 0.04199999999999962
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x3090/6x3090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x3090/6x3090-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.641288543414501,
+     "tpot_s": 0.38194204802477216,
+     "decode_tokens_per_s": 2.6181982454446637,
+     "longest_gap_s": 0.38194631666569734,
+     "makespan_s": 31.08557961699992
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 7.061288543414504,
+     "p50": 7.061288543414504,
+     "p95": null,
+     "min": 7.061288543414504,
+     "max": 7.061288543414504,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.8019420480252242,
+     "p50": 0.8019420480252242,
+     "p95": null,
+     "min": 0.8019420480252242,
+     "max": 0.8019420480252242,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.2469728984313666,
+     "p50": 1.2469728984313666,
+     "p95": null,
+     "min": 1.2469728984313666,
+     "max": 1.2469728984313666,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.8019463166664593,
+     "p50": 0.8019463166664593,
+     "p95": null,
+     "min": 0.8019463166664593,
+     "max": 0.8019463166664593,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.9098871776428804,
+     "p50": 0.9098871776428804,
+     "p95": null,
+     "min": 0.9098871776428804,
+     "max": 0.9098871776428804,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.019057056246110732,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500013254,
+    "operator_launch_s": 0.0017811064450959924,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603338840196,
+    "network_transfer_s": 0.005734720000004898,
+    "network_latency_s": 0.5999999999999963,
+    "other_s": 0.0,
+    "software_s": 0.041999999999999746
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x3090/6x3090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x3090/6x3090-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 7.061288543414504,
+     "tpot_s": 0.8019420480252242,
+     "decode_tokens_per_s": 1.2469728984313666,
+     "longest_gap_s": 0.8019463166664593,
+     "makespan_s": 58.38557961702885
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 5.0759238178673804,
+     "p50": 5.0759238178673804,
+     "p95": null,
+     "min": 5.0759238178673804,
+     "max": 5.0759238178673804,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19516435394450155,
+     "p50": 0.19516435394450155,
+     "p95": null,
+     "min": 0.19516435394450155,
+     "max": 0.19516435394450155,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.123886507903834,
+     "p50": 5.123886507903834,
+     "p95": null,
+     "min": 5.123886507903834,
+     "max": 5.123886507903834,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1951680569186962,
+     "p50": 0.1951680569186962,
+     "p95": null,
+     "min": 0.1951680569186962,
+     "max": 0.1951680569186962,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.30113797130565323,
+     "p50": 0.30113797130565323,
+     "p95": null,
+     "min": 0.30113797130565323,
+     "max": 0.30113797130565323,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.016531674769242014,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.1328554050000097,
+    "operator_launch_s": 0.001490041841781059,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603334696983,
+    "network_transfer_s": 0.0005734720000012683,
+    "network_latency_s": 0.0011999999999999372,
+    "other_s": 0.0,
+    "software_s": 0.04199999999999787
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x4090/6x4090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x4090/6x4090-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 5.0759238178673804,
+     "tpot_s": 0.19516435394450155,
+     "decode_tokens_per_s": 5.123886507903834,
+     "longest_gap_s": 0.1951680569186962,
+     "makespan_s": 17.56644247031548
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.425929865867386,
+     "p50": 6.425929865867386,
+     "p95": null,
+     "min": 6.425929865867386,
+     "max": 6.425929865867386,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.22912560194460385,
+     "p50": 0.22912560194460385,
+     "p95": null,
+     "min": 0.22912560194460385,
+     "max": 0.22912560194460385,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.364418430384624,
+     "p50": 4.364418430384624,
+     "p95": null,
+     "min": 4.364418430384624,
+     "max": 4.364418430384624,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.22912930491869332,
+     "p50": 0.22912930491869332,
+     "p95": null,
+     "min": 0.22912930491869332,
+     "max": 0.22912930491869332,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.3350992193058229,
+     "p50": 0.3350992193058229,
+     "p95": null,
+     "min": 0.3350992193058229,
+     "max": 0.3350992193058229,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.016531674769254115,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500002543,
+    "operator_launch_s": 0.0014900418417669592,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603335522017,
+    "network_transfer_s": 0.005734720000002996,
+    "network_latency_s": 0.030000000000000887,
+    "other_s": 0.0,
+    "software_s": 0.042000000000001245
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x4090/6x4090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x4090/6x4090-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.425929865867386,
+     "tpot_s": 0.22912560194460385,
+     "decode_tokens_per_s": 4.364418430384624,
+     "longest_gap_s": 0.22912930491869332,
+     "makespan_s": 21.08996839032203
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.575929865867388,
+     "p50": 6.575929865867388,
+     "p95": null,
+     "min": 6.575929865867388,
+     "max": 6.575929865867388,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3791256019447062,
+     "p50": 0.3791256019447062,
+     "p95": null,
+     "min": 0.3791256019447062,
+     "max": 0.3791256019447062,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.6376483014350627,
+     "p50": 2.6376483014350627,
+     "p95": null,
+     "min": 2.6376483014350627,
+     "max": 2.6376483014350627,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3791293049186848,
+     "p50": 0.3791293049186848,
+     "p95": null,
+     "min": 0.3791293049186848,
+     "max": 0.3791293049186848,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.48509921930599975,
+     "p50": 0.48509921930599975,
+     "p95": null,
+     "min": 0.48509921930599975,
+     "max": 0.48509921930599975,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.016531674769267576,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500004425,
+    "operator_launch_s": 0.00149004184175075,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603336425184,
+    "network_transfer_s": 0.005734720000003038,
+    "network_latency_s": 0.1799999999999984,
+    "other_s": 0.0,
+    "software_s": 0.04199999999999963
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x4090/6x4090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x4090/6x4090-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.575929865867388,
+     "tpot_s": 0.3791256019447062,
+     "decode_tokens_per_s": 2.6376483014350627,
+     "longest_gap_s": 0.3791293049186848,
+     "makespan_s": 30.839968390328583
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.9959298658673905,
+     "p50": 6.9959298658673905,
+     "p95": null,
+     "min": 6.9959298658673905,
+     "max": 6.9959298658673905,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.7991256019451354,
+     "p50": 0.7991256019451354,
+     "p95": null,
+     "min": 0.7991256019451354,
+     "max": 0.7991256019451354,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.2513677418992963,
+     "p50": 1.2513677418992963,
+     "p95": null,
+     "min": 1.2513677418992963,
+     "max": 1.2513677418992963,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.7991293049194397,
+     "p50": 0.7991293049194397,
+     "p95": null,
+     "min": 0.7991293049194397,
+     "max": 0.7991293049194397,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.9050992193067294,
+     "p50": 0.9050992193067294,
+     "p95": null,
+     "min": 0.9050992193067294,
+     "max": 0.9050992193067294,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.016531674769320853,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.13285540500013193,
+    "operator_launch_s": 0.0014900418417995165,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0005137603338821045,
+    "network_transfer_s": 0.005734720000004898,
+    "network_latency_s": 0.5999999999999963,
+    "other_s": 0.0,
+    "software_s": 0.041999999999999746
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_6x4090/6x4090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_6x4090/6x4090-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.9959298658673905,
+     "tpot_s": 0.7991256019451354,
+     "decode_tokens_per_s": 1.2513677418992963,
+     "longest_gap_s": 0.7991293049194397,
+     "makespan_s": 58.13996839035605
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 4.737326712273308,
+     "p50": 4.737326712273308,
+     "p95": null,
+     "min": 4.737326712273308,
+     "max": 4.737326712273308,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1744198874541524,
+     "p50": 0.1744198874541524,
+     "p95": null,
+     "min": 0.1744198874541524,
+     "max": 0.1744198874541524,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.733291166483854,
+     "p50": 5.733291166483854,
+     "p95": null,
+     "min": 5.733291166483854,
+     "max": 5.733291166483854,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1744220178198841,
+     "p50": 0.1744220178198841,
+     "p95": null,
+     "min": 0.1744220178198841,
+     "max": 0.1744220178198841,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.2709926598720602,
+     "p50": 0.2709926598720602,
+     "p95": null,
+     "min": 0.2709926598720602,
+     "max": 0.2709926598720602,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.00981774057422892,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.12621263475000077,
+    "operator_launch_s": 0.001479338573913122,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.00045138955601127517,
+    "network_transfer_s": 0.00045878400000098907,
+    "network_latency_s": 0.0009999999999999246,
+    "other_s": 0.0,
+    "software_s": 0.0349999999999974
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_5x5090/5x5090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_5x5090/5x5090-0.2ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 4.737326712273308,
+     "tpot_s": 0.1744198874541524,
+     "decode_tokens_per_s": 5.733291166483854,
+     "longest_gap_s": 0.1744220178198841,
+     "makespan_s": 15.900199509339062
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 5.81829160827331,
+     "p50": 5.81829160827331,
+     "p95": null,
+     "min": 5.81829160827331,
+     "max": 5.81829160827331,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.20254894345424757,
+     "p50": 0.20254894345424757,
+     "p95": null,
+     "min": 0.20254894345424757,
+     "max": 0.20254894345424757,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.937078332506253,
+     "p50": 4.937078332506253,
+     "p95": null,
+     "min": 4.937078332506253,
+     "max": 4.937078332506253,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2025510738202705,
+     "p50": 0.2025510738202705,
+     "p95": null,
+     "min": 0.2025510738202705,
+     "max": 0.2025510738202705,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.2991217158722179,
+     "p50": 0.2991217158722179,
+     "p95": null,
+     "min": 0.2991217158722179,
+     "max": 0.2991217158722179,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.009817740574238676,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.1262126347500152,
+    "operator_launch_s": 0.0014793385739032688,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0004513895560862152,
+    "network_transfer_s": 0.0045878400000026465,
+    "network_latency_s": 0.02500000000000064,
+    "other_s": 0.0,
+    "software_s": 0.0350000000000009
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_5x5090/5x5090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_5x5090/5x5090-5ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 5.81829160827331,
+     "tpot_s": 0.20254894345424757,
+     "decode_tokens_per_s": 4.937078332506253,
+     "longest_gap_s": 0.2025510738202705,
+     "makespan_s": 18.781423989345154
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 5.943291608273311,
+     "p50": 5.943291608273311,
+     "p95": null,
+     "min": 5.943291608273311,
+     "max": 5.943291608273311,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.32754894345436025,
+     "p50": 0.32754894345436025,
+     "p95": null,
+     "min": 0.32754894345436025,
+     "max": 0.32754894345436025,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.0529788600564887,
+     "p50": 3.0529788600564887,
+     "p95": null,
+     "min": 3.0529788600564887,
+     "max": 3.0529788600564887,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.3275510738202634,
+     "p50": 0.3275510738202634,
+     "p95": null,
+     "min": 0.3275510738202634,
+     "max": 0.3275510738202634,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.42412171587241126,
+     "p50": 0.42412171587241126,
+     "p95": null,
+     "min": 0.42412171587241126,
+     "max": 0.42412171587241126,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.009817740574252054,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.1262126347500358,
+    "operator_launch_s": 0.001479338573886116,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0004513895561846365,
+    "network_transfer_s": 0.004587840000002702,
+    "network_latency_s": 0.14999999999999916,
+    "other_s": 0.0,
+    "software_s": 0.03499999999999981
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_5x5090/5x5090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_5x5090/5x5090-30ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 5.943291608273311,
+     "tpot_s": 0.32754894345436025,
+     "decode_tokens_per_s": 3.0529788600564887,
+     "longest_gap_s": 0.3275510738202634,
+     "makespan_s": 26.90642398935237
+    }
+   ]
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.293291608273313,
+     "p50": 6.293291608273313,
+     "p95": null,
+     "min": 6.293291608273313,
+     "max": 6.293291608273313,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.677548943454774,
+     "p50": 0.677548943454774,
+     "p95": null,
+     "min": 0.677548943454774,
+     "max": 0.677548943454774,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.4759081386815702,
+     "p50": 1.4759081386815702,
+     "p95": null,
+     "min": 1.4759081386815702,
+     "max": 1.4759081386815702,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.677551073821121,
+     "p50": 0.677551073821121,
+     "p95": null,
+     "min": 0.677551073821121,
+     "max": 0.677551073821121,
+     "n": 1
+    },
+    "tpot_calculated_s": {
+     "mean": 0.7741217158731151,
+     "p50": 0.7741217158731151,
+     "p95": null,
+     "min": 0.7741217158731151,
+     "max": 0.7741217158731151,
+     "n": 0
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.009817740574294936,
+    "arithmetic_s": 0.0,
+    "processor_s": 0.12621263475010797,
+    "operator_launch_s": 0.001479338573978306,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.00045138955639172085,
+    "network_transfer_s": 0.004587840000004256,
+    "network_latency_s": 0.499999999999997,
+    "other_s": 0.0,
+    "software_s": 0.034999999999999795
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r4-moe-deepseek/moe_deepseek-r1_5x5090/5x5090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r4-moe-deepseek --only moe_deepseek-r1_5x5090/5x5090-100ms-seed0",
+     "weight_bytes": 403816853056,
+     "ttft_s": 6.293291608273313,
+     "tpot_s": 0.677548943454774,
+     "decode_tokens_per_s": 1.4759081386815702,
+     "longest_gap_s": 0.677551073821121,
+     "makespan_s": 49.65642398937885
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.35942813530170536,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.35942813530170536,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.35942813530170536,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.35942813530170536,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.023243081123049653,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.023243081123049653,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.023243081123049653,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m5ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.023243081123049653,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.928205316835803,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.928205316835803,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.928205316835803,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.928205316835803,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.043177300705008095,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.043177300705008095,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.043177300705008095,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_one_m3ultra",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.043177300705008095,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.6904550826495075,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.13691269917848273,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 3.5785434346495077,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.18253833117848273,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 3.778543434649507,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.3825383311784827,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 4.338543434649508,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.9425383311784827,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro_3ms",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.6584550826495075,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_8xm5pro_3ms",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.10491269917848275,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.8093394095905957,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.19559837433103122,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 4.428386609590596,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.2353918143310312,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 4.603386609590595,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.41039181433103117,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 5.093386609590596,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_7xagx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.9003918143310312,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.0448011132374226,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.13830252150596048,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 2.8567248572374226,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.16059938550596048,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 2.9567248572374227,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.26059938550596046,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 3.236724857237423,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_4xstrix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.5405993855059605,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 5.141282091877637,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.1979803305525966,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 6.491288139877637,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.2319415785525966,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 6.641288139877638,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.3819415785525966,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 7.061288139877638,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.8019415785525966,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 5.075923467805793,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.1951639458108635,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 6.425929515805794,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.22912519381086346,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 6.575929515805793,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.37912519381086346,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 6.995929515805793,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_6x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.7991251938108636,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 4.73732651038846,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.17441965016176536,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 5.81829140638846,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.20254870616176535,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 5.94329140638846,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.32754870616176535,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 6.293291406388461,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  },
+  {
+   "series": "moe_deepseek-r1_5x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.6775487061617654,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/moe.py"
+  }
+ ]
+}

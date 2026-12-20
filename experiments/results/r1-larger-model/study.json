@@ -149,7 +149,7 @@
   "No real system was run by us. Published benchmarks come from different program versions.",
   "The simulator is optimistic about large batches: on two machines with published batched figures its time per step was 7 to 66 percent too short. Totals for many requests are upper bounds, more so the larger the batch.",
   "No price, power, failures or machines joining and leaving.",
-  "Models that read only part of their weights for each token (mixture of experts) cannot be represented; sharing such a model could come out quite differently.",
+  "Models that read only part of their weights for each token (mixture of experts) are not part of this study, and sharing one comes out differently: see question R4.",
   "Published results for this size are slower than the simulation: four Framework Desktops reach 0.70 token/s where 0.86 is predicted, one M3 Ultra 1.96 where 2.57 is. Read these times as optimistic by 20 to 30 percent.",
   "Published model files of this size at this quantization take 4.78 bits per element, not the 4.5 assumed here: about 6 percent more to read, a further optimism.",
   "Their prompts were read far more slowly than simulated: 4.0 to 4.6 token/s on the four Framework Desktops against 16.5, and 13.7 on the M3 Ultra against 24.5. Read the time to first token here as a lower bound."
@@ -252,7 +252,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r1-larger-model --reaggregate",
-  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
+  "aggregation_revision": "6ec1ca359f2499aa78ed07b0e5d66b5c11dc0f68",
   "aggregation_dirty": false
  },
  "points": [
