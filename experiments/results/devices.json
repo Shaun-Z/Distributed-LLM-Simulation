@@ -136,6 +136,136 @@
    "title": "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
    "url": "https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench",
    "note": "one user's published data set"
+  },
+  "mlenergy-gptoss": {
+   "title": "ML.ENERGY Benchmark v3, gpt-oss-120b",
+   "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/openai__gpt-oss-120b__gpqa.json",
+   "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+  },
+  "mlenergy-qwen": {
+   "title": "ML.ENERGY Benchmark v3, qwen3-235b-bf16",
+   "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/Qwen__Qwen3-235B-A22B-Instruct-2507__lm-arena-chat.json",
+   "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+  },
+  "mlenergy-qwen-fp8": {
+   "title": "ML.ENERGY Benchmark v3, qwen3-235b-fp8",
+   "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/Qwen__Qwen3-235B-A22B-Instruct-2507-FP8__lm-arena-chat.json",
+   "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+  },
+  "mlenergy-paper": {
+   "title": "ML.ENERGY benchmark v3 paper",
+   "url": "https://arxiv.org/html/2601.22076v2",
+   "note": "Method: vLLM, steady state, GPU energy."
+  },
+  "inferencex-h100": {
+   "title": "InferenceX, gpt-oss-120b on H100",
+   "url": "https://inferencex.semianalysis.com/run/gptoss-120b-on-h100",
+   "note": "The page read says it is an unofficial deployment that may be out of date."
+  },
+  "inferencex-b200": {
+   "title": "InferenceX, gpt-oss-120b on B200",
+   "url": "https://inferencex.semianalysis.com/run/gptoss-120b-on-b200",
+   "note": "The page read says it is an unofficial deployment that may be out of date."
+  },
+  "deepinfra-gptoss": {
+   "title": "DeepInfra, gpt-oss-120b",
+   "url": "https://deepinfra.com/openai/gpt-oss-120b",
+   "note": "Provider's own price page."
+  },
+  "deepinfra-qwen": {
+   "title": "DeepInfra, Qwen3-235B-A22B-Instruct-2507",
+   "url": "https://deepinfra.com/Qwen/Qwen3-235B-A22B-Instruct-2507",
+   "note": "Provider's own price page. fp8."
+  },
+  "fireworks": {
+   "title": "Fireworks pricing",
+   "url": "https://fireworks.ai/pricing",
+   "note": "Provider's own price page."
+  },
+  "openrouter-gptoss": {
+   "title": "OpenRouter, gpt-oss-120b providers",
+   "url": "https://openrouter.ai/openai/gpt-oss-120b",
+   "note": "Aggregator's list of provider prices."
+  },
+  "openrouter-qwen": {
+   "title": "OpenRouter, Qwen3-235B-A22B-Instruct-2507 providers",
+   "url": "https://openrouter.ai/qwen/qwen3-235b-a22b-2507",
+   "note": "Aggregator's list of provider prices."
+  },
+  "llm-serving-benchmark": {
+   "title": "chenboju, gpt-oss-20b serving benchmark on an RTX 4090",
+   "url": "https://raw.githubusercontent.com/chenboju/llm-serving-benchmark/refs/heads/main/rtx4090-wsl2/analysis/output/dataset-cell-summary-rtx4090.csv",
+   "note": "Card power, average. WSL2."
+  },
+  "cloudrift": {
+   "title": "CloudRift, RTX GPUs for LLM inference",
+   "url": "https://www.cloudrift.ai/blog/benchmarking-rtx-gpus-for-llm-inference",
+   "note": "vLLM, 1000 input and 1000 output tokens, up to 400 requests at once."
+  },
+  "geerling-ai": {
+   "title": "geerlingguy/ai-benchmarks",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/blob/main/README.md",
+   "note": "Column 'Power (Peak)'; the meter is not stated."
+  },
+  "geerling-strix-llm": {
+   "title": "Framework Desktop benchmarks, ai-benchmarks issue 21",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
+   "note": "Power 'around' the figure; wall or chip not stated."
+  },
+  "geerling-strix-idle": {
+   "title": "Framework Desktop mainboard, sbc-reviews issue 80",
+   "url": "https://github.com/geerlingguy/sbc-reviews/issues/80",
+   "note": "Idle power at the wall."
+  },
+  "apple-power": {
+   "title": "Apple, Mac mini power consumption",
+   "url": "https://support.apple.com/en-us/103253",
+   "note": "Wall power. 'Max' is a processor test, not a language model."
+  },
+  "strix-speeds": {
+   "title": "huppiflupp/strix-halo-llm-speeds",
+   "url": "https://github.com/huppiflupp/strix-halo-llm-speeds",
+   "note": "One request at a time; read as a search summary."
+  },
+  "bls-electricity": {
+   "title": "U.S. Bureau of Labor Statistics, average price of electricity, U.S. city average (series APU000072610, as shown by FRED)",
+   "url": "https://fred.stlouisfed.org/series/APU000072610",
+   "note": "Household price, monthly. November 2026: 0.194 USD per kWh."
+  },
+  "deepinfra-tiers": {
+   "title": "DeepInfra, service tiers",
+   "url": "https://docs.deepinfra.com/chat/overview.md",
+   "note": "Flex: 20% off; a request may wait up to 10 minutes or be rejected when the model is busy."
+  },
+  "dgx-b200": {
+   "title": "NVIDIA DGX B200",
+   "url": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+   "note": "8 B200 cards, system power about 14.3 kW at most."
+  },
+  "google-pue": {
+   "title": "Google data centers, efficiency",
+   "url": "https://datacenters.google/efficiency/",
+   "note": "Fleet PUE 1.09 in 2025; quotes Uptime Institute's global average of 1.54."
+  },
+  "price-4090": {
+   "title": "DealHunter, used RTX 4090 prices",
+   "url": "https://dealhunter.io/prices/rtx-4090",
+   "note": "Asking prices; completed sales elsewhere are lower."
+  },
+  "price-5090": {
+   "title": "Thunder Compute, RTX 5090 price",
+   "url": "https://www.thundercompute.com/blog/nvidia-rtx-5090-pricing",
+   "note": "Street price."
+  },
+  "price-strix": {
+   "title": "aigearwatch, Framework Desktop 128 GB",
+   "url": "https://aigearwatch.com/hardware/framework-desktop-ryzen-ai-max-395-128gb/",
+   "note": "Price tracker."
+  },
+  "price-mac": {
+   "title": "computingforgeeks, 128 GB mini PCs and Macs",
+   "url": "https://computingforgeeks.com/ryzen-ai-max-395-mini-pc-comparison/",
+   "note": "Comparison article."
   }
  },
  "devices": [

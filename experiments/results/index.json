@@ -422,6 +422,139 @@
    ]
   },
   {
+   "id": "R5",
+   "label": "Against a data center",
+   "question": "With many requests at once, can computers in different places match a data center in speed and electricity?",
+   "answer": null,
+   "outcome": "open",
+   "confidence": "none",
+   "confidence_note": "Results have not been reviewed yet.",
+   "evidence": [
+    {
+     "study": "r5-many-users",
+     "chart": "cost-4090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-4090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-4090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-strix",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-strix",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-strix",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-m5pro",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-m5pro",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-m5pro",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-5090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-5090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-5090",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-computers",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-computers",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-computers",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-context",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-context",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-context",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-upload",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "total-upload",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-upload",
+     "main": false
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "cost-prompts",
+     "main": true
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "hardware-prompts",
+     "main": true
+    },
+    {
+     "study": "r5-many-users",
+     "chart": "wait-prompts",
+     "main": false
+    }
+   ],
+   "assumptions": [],
+   "limitations": []
+  },
+  {
    "id": "Q1",
    "label": "Usability",
    "question": "When does collaborative inference reach a usable speed?",
