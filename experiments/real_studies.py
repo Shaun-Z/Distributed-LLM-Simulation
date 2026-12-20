@@ -360,9 +360,12 @@ FIXED = [
 ]
 
 ASSUMPTIONS = [
-    "Device speeds are effective figures worked out from published benchmarks of a 7B model; "
-    "on 25 published 70B results that were not used for this, the predicted generation speed "
-    "was off by 9 percent on average and by 53 percent at worst.",
+    "Device speeds are effective figures worked out from published benchmarks of a 7B model. "
+    "Two checks against published 70B generation speeds differ. The method, calculated with "
+    "formulas and not simulated, on 25 results it had not used, mostly of other hardware, was "
+    "off by 9 percent on average and by 53 percent at worst. The simulator, run for 9 published "
+    "results (two of them among the 25), was off by 6 percent on average and by 24 percent at "
+    "worst; the table of published measurements lists them.",
     "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics "
     "memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
     "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out "

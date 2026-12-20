@@ -214,7 +214,7 @@
    "y_scale": "linear",
    "id": "token",
    "title": "Time per token of a 405B model shared between machines",
-   "reading": "Lower is better. None of these machines can hold the model alone. 1 s is the tolerable limit. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "reading": "Lower is better. None of these machines can hold the model alone. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
    "kind": "line",
    "metric": "tpot_s",
    "x": "one_way_latency_ms"
@@ -251,7 +251,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r1-larger-model --reaggregate",
-  "aggregation_revision": "4af890c043af3fcf5a05adcd316203424d358708",
+  "aggregation_revision": "794c1905ed56066462f85a4c424c3895547b1605",
   "aggregation_dirty": false
  },
  "points": [
