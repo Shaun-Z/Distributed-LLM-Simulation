@@ -43,6 +43,8 @@ def points(study):
     for p in json.loads((RESULTS / study / "study.json").read_text())["points"]:
         x, m = next(iter(p["x"].values())), p["metrics"]
         values = m["ttft_s"]["mean"], m["tpot_s"]["mean"]
+        if p["series"].startswith("one_"):  # the faster of two other series
+            continue
         if (p["series"], values) not in seen:  # a lone machine is repeated for every delay
             seen.add((p["series"], values))
             yield p["series"], x, *values, p["breakdown"]
@@ -52,7 +54,7 @@ def lone(name, speed, flops, steps=64, launch_s=None):
     """A desktop whose processor runs the overflow; ``launch_s`` of the processor."""
     host = P.Dev(flops, speed * 1e9, C.HOST.launch_s if launch_s is None else launch_s)
     kept = C.card_alone(name)[0][0]
-    r = P.lone_round(C.STUDY, C.device(name), host, C.bus(name), kept, 0, prompt_length=256,
+    r = P.lone_round(C.STUDY, C.device(name), host, C.bus(name, host.mem_Bps), kept, 0, prompt_length=256,
                      output_tokens=steps + 1, batch=1)  # fmt: skip
     return r["ttft_s"], r["tpot_s"]
 
@@ -70,9 +72,9 @@ def predicted(series, x):
     if series in LARGER:
         return C.larger_group(*LARGER[series], x / 1e3, 125e6 if x == 0.2 else C.UP)[:2]
     name = CARDS[series[-4:]]
-    if series.startswith("reread"):
-        return C.card_alone(name)[1]
     speed = 64 if x == 0.2 else x
+    if series.startswith("reread"):
+        return C.card_alone(name, P.Dev(C.DESKTOP.flops, speed * 1e9, C.DESKTOP.launch_s))[1]
     return lone(name, speed, C.HOST.flops if "assumed" in series else C.DESKTOP.flops)
 
 
@@ -121,12 +123,10 @@ def main():
     print("\nwhere the time per token goes at 30 ms (simulation)")
     for series, x, _, tpot, parts in points("r1-one-request"):
         if series in LARGE or (series in GROUPS and x == 30):
-            hops = GROUPS[series][1] if series in GROUPS else 0
-            software = hops * C.SOFTWARE_S
             shown = {
                 "reading memory": parts["memory_read_s"],
-                "distance": parts["network_latency_s"] - software if hops else 0.0,
-                "software per hop": software,
+                "distance": parts["network_latency_s"],
+                "software per hop": parts["software_s"],
                 "sending bytes": parts["network_transfer_s"],
                 "starting operators": parts["operator_launch_s"],
             }

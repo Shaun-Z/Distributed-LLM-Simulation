@@ -311,8 +311,9 @@ LARGE = ("Mac mini M5 Pro 64 GB", "Jetson AGX Orin 64 GB", "Strix Halo 128 GB")
 CARDS = ("RTX 3090 desktop", "RTX 4090 desktop", "RTX 5090 desktop")
 
 
-def bus(name):
-    return ((5e-6, DEVICES[name][4]),)
+def bus(name, host_Bps=math.inf):
+    """The link between main memory and the card; a copy cannot outrun the memory it reads."""
+    return ((5e-6, min(DEVICES[name][4], host_Bps)),)
 
 
 def fused(dev, layers):
@@ -337,13 +338,13 @@ def one_request(devs, hops, steps=64, m=STUDY):
 def card_alone(name, host=HOST):
     """(layers on the card, first token, time per token) with the processor running the rest,
     and (first token, time per token) with the rest re-read over the bus."""
-    d = device(name)
+    d, link = device(name), bus(name, host.mem_Bps)
     for kept in range(STUDY.layers, 0, -1):
-        r = P.lone_round(STUDY, d, host, bus(name), kept, 0, prompt_length=256,
+        r = P.lone_round(STUDY, d, host, link, kept, 0, prompt_length=256,
                          output_tokens=65, batch=1)  # fmt: skip
         if r["fits"]:
             break
-    again = P.spill_best_total(STUDY, d, bus(name), d.mem_bytes, prompt_length=256,
+    again = P.spill_best_total(STUDY, d, link, d.mem_bytes, prompt_length=256,
                                output_tokens=65, ttft_max_s=1e9, tpot_max_s=1e9, max_batch=1)  # fmt: skip
     return (kept, r["ttft_s"], r["tpot_s"]), again[2:4]
 
@@ -407,7 +408,7 @@ def limited_load(job, host_flops=HOST.flops, host_slow=None, largest=128):
     args = dict(prompt_length=256, output_tokens=out, ttft_max_s=ttft, tpot_max_s=tpot,
                 slow=functools.partial(batch_slowdown, name=slow, largest=largest))  # fmt: skip
     d, cap = device(name), min(cap, total)
-    link = ((5e-6, bus_Bps),) if bus_Bps else bus(name)
+    link = ((5e-6, bus_Bps),) if bus_Bps else bus(name, host_Bps)
     host = P.Dev(host_flops, host_Bps, HOST.launch_s, HOST.mem_bytes)
     if kind == "share":
         devs, hops = sharing(name, 2, 0.03, stage_level=True)
@@ -472,8 +473,7 @@ def revised_single():
         again, cells = card_alone(name)[1][1], []
         for speed in (50, 60, 80, 90, 100):
             host = P.Dev(HOST.flops, speed * 1e9, HOST.launch_s, HOST.mem_bytes)
-            alone = card_alone(name, host)[0][2]
-            best = min(alone, again)
+            alone, best = card_alone(name, host)[0][2], min(b for *_, b in card_alone(name, host))
             cells.append(f"{speed} GB/s {alone:.4f} s, {best / shared:.2f} times,"
                          f" equal at {500 * (best - base) - 7:.0f} ms")  # fmt: skip
         print(f"    {name} ({shared:.4f} s sharing, {mac / shared:.2f} times a {LARGE[0]};"
