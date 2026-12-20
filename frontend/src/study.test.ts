@@ -720,12 +720,13 @@ describe("number wording", () => {
       "host_copy_s",
       "network_transfer_s",
       "network_latency_s",
+      "software_s",
       "other_s",
     ].map((key) => ({ key }));
     const fewer = keys.filter((p) => p.key !== "host_copy_s");
     for (const theme of ["dark", "light"] as const) {
       const colors = keys.map((p) => partColor(keys, p.key, theme));
-      expect(new Set(colors).size).toBe(8);
+      expect(new Set(colors).size).toBe(9);
       for (const p of fewer)
         expect(partColor(fewer, p.key, theme)).toBe(
           partColor(keys, p.key, theme),

@@ -18,6 +18,7 @@ import {
   partColor,
   plural,
   quantity,
+  referenceText,
   required,
   seriesColors,
   separateCases,
@@ -26,6 +27,7 @@ import {
   type ChartInfo,
   type Look,
   type Point,
+  type ReferenceLine,
   type Study,
   type Threshold,
 } from "./study";
@@ -52,6 +54,21 @@ const wrapped = (name: string, width: number) =>
     const line = text.slice(text.lastIndexOf("\n") + 1);
     return text + (line.length + word.length < width ? " " : "\n") + word;
   });
+/** The name of a line level with it, and what each side means above and below. */
+const besideLine = (line: ReferenceLine) => {
+  const lines = (text: string) => wrapped(text, 20).split("\n");
+  const up = line.above ? lines(`↑ ${line.above}`) : [];
+  const down = line.below ? lines(`↓ ${line.below}`) : [];
+  const blank = (n: number) => Array<string>(Math.max(0, n)).fill(" ");
+  // As many lines on both sides, or the name would not be level with its line.
+  return [
+    ...blank(down.length - up.length),
+    ...up,
+    line.label,
+    ...down,
+    ...blank(up.length - down.length),
+  ].join("\n");
+};
 const symbols = ["circle", "diamond", "triangle"];
 /** The CSS background of a line or box in the pattern of its series. */
 export const pattern = (color: string, variant = 0) =>
@@ -317,6 +334,9 @@ export function SweepChart({
                     position: "top",
                     color: palette.text,
                     fontSize: narrow ? 10 : 12,
+                    // Keeps the number readable where a line passes behind it.
+                    textBorderColor: surface,
+                    textBorderWidth: 3,
                     // On a narrow screen the word would run into its neighbors. Both cases
                     // are spelled out, or a resized chart keeps the old one.
                     ...(narrow && !p.n_runs
@@ -486,13 +506,21 @@ export function SweepChart({
     );
     if (points.some((p) => shareOfRuns(p, metric.key)))
       limits.push({ label: "Needed", value: required, upper: false });
-    const log = chart.y_scale === "log" && drawn.every((v) => v > 0);
+    const references = chart.reference_lines ?? [];
+    const log =
+      chart.y_scale === "log" &&
+      [...drawn, ...references.map((l) => l.y)].every((v) => v > 0);
     const top = Math.max(...drawn, 0);
     // On a linear axis a distant limit would flatten the data, so it is named instead.
     const inside = limits.filter(
       (l) => l.value > 0 && (log || l.value <= top * 2.5),
     );
-    const all = [...drawn, ...inside.map((l) => l.value)].filter((v) => v > 0);
+    // A reference line is always drawn: which side the data lies on is the message.
+    const all = [
+      ...drawn,
+      ...inside.map((l) => l.value),
+      ...references.map((l) => l.y),
+    ].filter((v) => v > 0);
     const range =
       log && all.length
         ? ([Math.min(...all) / 1.6, Math.max(...all) * 1.6] as const)
@@ -530,7 +558,7 @@ export function SweepChart({
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
       grid: {
         left: 70,
-        right: narrow || !inside.length ? 20 : 150,
+        right: narrow || !(inside.length + references.length) ? 20 : 150,
         top: 34,
         bottom: narrow ? 70 : 52,
       },
@@ -643,6 +671,34 @@ export function SweepChart({
             },
           },
         })),
+        ...references.map((l) => ({
+          name: l.label,
+          type: "line",
+          data: [[at(xs[0]), l.y]],
+          symbol: "none",
+          silent: true,
+          // Behind the data, so that it hides no point.
+          z: 2,
+          markLine: {
+            silent: true,
+            symbol: "none",
+            animation: false,
+            precision: 20,
+            z: 2,
+            data: [{ yAxis: l.y }],
+            // Solid: dashes are limits and dots are predictions.
+            lineStyle: { color: palette.text, width: 2, type: "solid" },
+            label: {
+              show: !narrow,
+              position: "end",
+              color: palette.text,
+              fontSize: 12,
+              lineHeight: 15,
+              distance: 10,
+              formatter: () => besideLine(l),
+            },
+          },
+        })),
       ],
     } as EChartsOption;
     return {
@@ -656,7 +712,13 @@ export function SweepChart({
       <Chart
         option={option}
         height={height}
-        label={`${chart.title}. The same values are in the table below.`}
+        label={[
+          `${chart.title}.`,
+          ...(chart.reference_lines ?? []).map(
+            (l) => `Reference line at ${referenceText(l, metric.unit)}.`,
+          ),
+          "The same values are in the table below.",
+        ].join(" ")}
         onClick={(data) => {
           const hit = (data as { point?: Point } | undefined)?.point;
           if (hit) onSelect(hit);
@@ -711,6 +773,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       Math.max(0, p.breakdown?.[key] ?? 0);
     const total = (p: Point) =>
       parts.reduce((sum, part) => sum + value(p, part.key), 0);
+    const longest = Math.max(...rows.map(total)) || 1;
     const label = (p: Point) =>
       [
         several && study.series.find((s) => s.key === p.series)?.label,
@@ -725,7 +788,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
       grid: {
         left: several ? (narrow ? 118 : 230) : 90,
-        right: 80,
+        right: narrow ? 62 : 80,
         top: 30,
         bottom: 46,
       },
@@ -749,7 +812,8 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       },
       xAxis: {
         type: "value",
-        max: share ? 100 : undefined,
+        // The longest bar fills the plot; its value has a margin of its own.
+        max: share ? 100 : longest,
         name: share ? "Share of the time per token (%)" : "Time per token",
         nameLocation: "middle",
         nameGap: 28,
@@ -758,9 +822,10 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
         axisLabel: {
           color: palette.text,
           hideOverlap: true,
+          showMaxLabel: share,
           formatter: (v: number) => (share ? `${v}%` : quantity(v, "s")),
         },
-        splitLine: { lineStyle: { color: palette.grid } },
+        splitLine: { showMaxLine: share, lineStyle: { color: palette.grid } },
       },
       yAxis: {
         type: "category",
@@ -793,6 +858,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             ? (value(p, part.key) / total(p)) * 100
             : value(p, part.key),
           point: p,
+          // The gap between parts would cover a part of a few pixels.
+          itemStyle:
+            value(p, part.key) / (share ? total(p) : longest) <
+            (narrow ? 0.03 : 0.006)
+              ? { borderWidth: 0 }
+              : { borderWidth: 1 },
         })),
         label:
           i === parts.length - 1

@@ -66,6 +66,13 @@ export type Prediction = {
   label?: string | null;
   formula_ref?: string | null;
 };
+/** A value with a meaning of its own, and what it means to lie on either side of it. */
+export type ReferenceLine = {
+  y: number;
+  label: string;
+  above?: string | null;
+  below?: string | null;
+};
 export type ChartInfo = {
   id: string;
   title: string;
@@ -78,6 +85,7 @@ export type ChartInfo = {
   series?: string[] | null;
   x_scale: Scale;
   y_scale: "log" | "linear";
+  reference_lines?: ReferenceLine[];
 };
 export type Study = {
   id: string;
@@ -164,6 +172,7 @@ export const plural = (unit: string) =>
 export function quantity(value: unknown, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "N/A";
   if (unit === "share") return `${digits(value * 100)}%`;
+  if (unit === "×") return digits(value) + unit;
   if (unit !== "s") return digits(value) + (unit ? " " + plural(unit) : "");
   const size = Math.abs(value);
   if (size === 0) return "0 s";
@@ -183,6 +192,18 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
         : // What was set is shown as it was set, not rounded like a result.
           value.toLocaleString("en", { maximumSignificantDigits: 6 }) +
           (unit ? " " + (value === 1 ? unit : plural(unit)) : "");
+
+/** "1×: Equally fast (above: sharing is faster)", for the legend and for screen readers. */
+export const referenceText = (line: ReferenceLine, unit = "") => {
+  const sides = [
+    line.above && `above: ${line.above}`,
+    line.below && `below: ${line.below}`,
+  ].filter(Boolean);
+  return (
+    `${quantity(line.y, unit)}: ${line.label}` +
+    (sides.length ? ` (${sides.join("; ")})` : "")
+  );
+};
 
 /** The middle of the runs; a deterministic point has one value, stored as p50 or mean. */
 export function typical(point: Point, metric: string): number | null {
@@ -878,7 +899,7 @@ export const seriesColors = {
 /**
  * Parts of a token's time. Each keeps its color in every study, whatever other parts that
  * study has. Chosen by searching the same hues for the order in which parts that touch in
- * practice are easiest to tell apart. The first hue is left to the series.
+ * practice are easiest to tell apart.
  */
 const partColors: Record<string, number> = {
   memory_read_s: 1,
@@ -888,6 +909,7 @@ const partColors: Record<string, number> = {
   host_copy_s: 5,
   network_transfer_s: 6,
   network_latency_s: 7,
+  software_s: 0,
 };
 export function partColor(
   parts: { key: string }[],

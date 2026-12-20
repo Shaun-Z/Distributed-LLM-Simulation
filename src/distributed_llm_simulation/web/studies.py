@@ -135,6 +135,15 @@ class Component(Entry):
     definition: str | None = None
 
 
+class ReferenceLine(Entry):
+    """A value of the charted metric that has a meaning of its own, such as a ratio of 1."""
+
+    y: float = Field(ge=0, allow_inf_nan=False)
+    label: str
+    above: str | None = None  # What it means to lie on that side.
+    below: str | None = None
+
+
 class ChartInfo(Entry):
     id: str
     title: str
@@ -147,6 +156,7 @@ class ChartInfo(Entry):
     series: list[str] | None = None
     x_scale: Scale = "linear"
     y_scale: Literal["log", "linear"] = "linear"
+    reference_lines: list[ReferenceLine] = Field(default_factory=list)
 
 
 class HardwareBasis(Entry):
@@ -397,6 +407,10 @@ def check_charts(study):
     """A chart position may hold only one point per series, or one would hide the other."""
     found = []
     for chart in study.charts:
+        if chart.reference_lines and chart.kind != "line":
+            found.append(
+                f"Chart '{chart.id}' is no line chart, so its reference lines are not shown"
+            )
         axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
         seen = set()
         for point in study.points:

@@ -6,10 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StudyCatalog, StudyResponse } from "./study";
 
 // The canvas cannot run here; everything else on the page can.
+const drawn = vi.hoisted(() => ({ option: null as any }));
 vi.mock("./Charts", () => ({
-  Chart: ({ label }: { label: string }) => (
-    <div role="img" aria-label={label} />
-  ),
+  Chart: ({ label, option }: { label: string; option: unknown }) => {
+    drawn.option = option;
+    return <div role="img" aria-label={label} />;
+  },
 }));
 import { Results } from "./Results";
 import { Explained } from "./ui";
@@ -605,6 +607,43 @@ describe("results page", () => {
     expect(screen.getByText("Yes")).toBeInTheDocument();
     expect(screen.queryByText("At every tested point")).toBeNull();
   });
+  it.each(["log", "category"] as const)(
+    "draws a reference line on a %s axis, also far from the data",
+    async (x_scale) => {
+      const response = study();
+      response.study.charts = [
+        {
+          ...response.study.charts![0],
+          kind: "line",
+          y: null,
+          x_scale,
+          reference_lines: [
+            { y: 9, label: "Equally fast", above: "sharing is faster" },
+          ],
+        },
+      ];
+      show(catalog(), response);
+      expect(
+        await screen.findByText("9 s: Equally fast (above: sharing is faster)"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("img", {
+          name: /Reference line at 9 s: Equally fast \(above: sharing is faster\)\./,
+        }),
+      ).toBeInTheDocument();
+      expect(drawn.option.yAxis.max).toBeGreaterThan(9);
+      const line = drawn.option.series.find(
+        (s: any) => s.name === "Equally fast",
+      ).markLine;
+      expect(line.data).toEqual([{ yAxis: 9 }]);
+      expect(line.lineStyle.type).toBe("solid");
+      expect(line.label.formatter().split("\n")).toEqual([
+        "↑ sharing is faster",
+        "Equally fast",
+        " ",
+      ]);
+    },
+  );
   it("compares nothing where a chart only has baselines and references", async () => {
     const alone = (role: "candidate" | "reference") => {
       const response = study();

@@ -44,6 +44,7 @@ import {
   causeIn,
   overtaking,
   reach,
+  referenceText,
   sameRuns,
   studyTarget,
   readingWithoutLimits,
@@ -1043,6 +1044,12 @@ function Figure({
                     : "Limit"}
                 </span>
               )}
+              {chart.reference_lines?.map((line) => (
+                <span key={line.label}>
+                  <i className="line reference" />
+                  {referenceText(line, metric?.unit)}
+                </span>
+              ))}
             </div>
             <SweepChart {...props} />
           </>

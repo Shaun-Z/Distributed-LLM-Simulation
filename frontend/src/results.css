@@ -354,6 +354,10 @@
 .chart-key .line.dashed {
   border-top-style: dashed;
 }
+.chart-key .line.reference {
+  flex: none;
+  background: var(--viz-text);
+}
 .swatch {
   display: inline-block;
   flex: none;
