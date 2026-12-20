@@ -173,7 +173,37 @@ def series_of(setting):
     return f"split_{count}x{tag}"
 
 
-def series_info(key):
+def supported(combined):
+    """For each set of computers, the delays at which the combined cost is shown and a whole
+    run of that delay agrees with it: {machine tag: [ms]}."""
+    out = {}
+    for _, setting in combined.values():
+        if combines(setting, combined):
+            out.setdefault(setting["machines"], set()).add(setting["delay_ms"])
+    return {tag: sorted(delays) for tag, delays in out.items()}
+
+
+def support_text(tag, support):
+    """What the combined cost of a set of computers rests on."""
+    delays = support.get(tag)
+    if not delays:
+        return (
+            "Their electricity with prompts is not given: no whole run yet shows that adding "
+            "the prompt by calculation is close enough."
+        )
+    listed = ", ".join(f"{d:g}" for d in delays)
+    rest = (
+        "farther apart it is not given"
+        if tag in ("4090", "5090")
+        else "at other delays this is assumed from those"
+    )
+    return (
+        "Their electricity with prompts is combined by calculation, not run: whole runs agree "
+        f"with it within {AGREEMENT:.0%} at {listed} ms one-way delay; {rest}."
+    )
+
+
+def series_info(key, support):
     kind, what = key.split("_", 1)
     if kind == "count":
         label = f"{U.BY_TAG[what][1]}, other numbers"
@@ -182,7 +212,11 @@ def series_info(key):
         count, tag = what.split("x", 1)
         noun = f"{count} {U.BY_TAG[tag][1]}"
         label, definition = {
-            "split": (noun, f"{noun} in a chain, each holding its share of the layers."),
+            "split": (
+                f"{noun}, prompt cost calculated",
+                f"{noun} in a chain, each holding its share of the layers; runs of generation "
+                f"alone. {support_text(tag, support)}",
+            ),
             "context": (f"{noun}, other context lengths", "As the reference, other context."),
             "upload": (f"{noun}, other upload speeds", "As the reference, other upload speed."),
             "prompt": (
@@ -435,7 +469,7 @@ def chart(chart_id, title, horizontal, vertical, curves, series, where, **more):
     return out
 
 
-def charts(present):
+def charts(present, support):
     """The charts that have something to show."""
     out = []
     centers = [key for key, *_ in CENTERS]
@@ -496,7 +530,8 @@ def charts(present):
                 reference_lines=price_lines(),
             )
         )
-        out[-1]["reading"] += owned + (apart if tag in ("4090", "5090") else "")
+        out[-1]["reading"] += f" {support_text(tag, support)}{owned}"
+        out[-1]["reading"] += apart if tag in ("4090", "5090") else ""
         hardware(tag, title, series, delays, {})
     # What else was varied: all RTX 4090 at 30 ms.
     split, at_30 = "split_8x4090", {"one_way_latency_ms": 30}
@@ -794,7 +829,8 @@ def build(rows, records, *, window, mixes, status, provenance):
             {"key": "uploads", "label": "Transfers over one upload", "unit": ""},
         ],
         "metrics": metrics(),
-        "series": [series_info(key) for key in sorted(present)] + center_series(),
+        "series": [series_info(key, supported(combined)) for key in sorted(present)]
+        + center_series(),
         "primary_baseline": None,
         "thresholds": [
             {
@@ -811,7 +847,7 @@ def build(rows, records, *, window, mixes, status, provenance):
         "fixed": fixed,
         "assumptions": ASSUMPTIONS,
         "limitations": LIMITATIONS,
-        "charts": charts(present),
+        "charts": charts(present, supported(combined)),
         "breakdown_components": [],
         "limiters": [{"key": k, "label": v, "definition": d} for k, v, d in LIMITERS],
         "limiters_basis": "simulation",
