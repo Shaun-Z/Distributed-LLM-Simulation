@@ -2,6 +2,11 @@
  "schema_version": 1,
  "accessed": "2026-12-19",
  "sources": {
+  "amd-9950x-memory": {
+   "title": "AMD Ryzen 9 9950X specifications",
+   "url": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html",
+   "note": "official page: DDR5-5600 with two modules, DDR5-3600 with four"
+  },
   "llamacpp-apple": {
    "title": "Performance of llama.cpp on Apple Silicon M-series (discussion 4167)",
    "url": "https://github.com/ggml-org/llama.cpp/discussions/4167",
@@ -73,9 +78,8 @@
    "note": "one published cluster"
   },
   "ai-benchmarks-42": {
-   "title": "Mac Studio M3 Ultra 512 GB with llama.cpp (geerlingguy/ai-benchmarks, issue 42)",
-   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42",
-   "note": "one tester; read on 2026-12-20"
+   "title": "geerlingguy/ai-benchmarks, Mac Studio M3 Ultra (issue 42)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42"
   },
   "ollama-bench": {
    "title": "geerlingguy/ai-benchmarks (ollama results for 70B)",
@@ -96,6 +100,40 @@
    "title": "Petals: collaborative inference and fine-tuning of large models, Table 3",
    "url": "https://arxiv.org/html/2209.01188v2",
    "note": "research paper"
+  },
+  "apple-studio-current": {
+   "title": "Mac Studio technical specifications (current models)",
+   "url": "https://www.apple.com/mac-studio/specs/",
+   "note": "maker's specification; read on 2026-12-20"
+  },
+  "apple-studio-m3ultra": {
+   "title": "Mac Studio (2025) technical specifications",
+   "url": "https://support.apple.com/en-us/122211",
+   "note": "maker's specification"
+  },
+  "zenn-4090": {
+   "title": "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
+   "url": "https://zenn.dev/kota_iizuka/articles/d5dbb66008305a"
+  },
+  "ai-benchmarks-21": {
+   "title": "geerlingguy/ai-benchmarks, Framework Desktop (issue 21)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21"
+  },
+  "beowulf-mac-17": {
+   "title": "geerlingguy/beowulf-ai-cluster, Mac Studio cluster (issue 17)",
+   "url": "https://github.com/geerlingguy/beowulf-ai-cluster/issues/17"
+  },
+  "llamacpp-gptoss": {
+   "title": "Running gpt-oss with llama.cpp (discussion 15396)",
+   "url": "https://github.com/ggml-org/llama.cpp/discussions/15396"
+  },
+  "vsesmart-m5ultra": {
+   "title": "vsesmart.cz review of the Mac Studio M5 Ultra",
+   "url": "https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/"
+  },
+  "tristanbes-m5ultra": {
+   "title": "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
+   "url": "https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench"
   }
  },
  "devices": [
@@ -650,6 +688,110 @@
    ]
   },
   {
+   "key": "m3ultra",
+   "name": "Mac Studio M3 Ultra, 512 GB (no longer sold)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 480,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "metal-limit"
+      ],
+      "note": "32 GiB left to macOS by raising the Metal limit; the default is about three quarters (384 GiB), under which DeepSeek-R1 Q4_K_M would still fit."
+     },
+     "bandwidth": {
+      "value": 651.671012,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-studio-m3ultra"
+      ],
+      "note": "From 92.14 token/s decode, Llama 2 7B Q4_0. 80-core GPU. No longer sold: Apple's Mac Studio page lists only M5 Max and M5 Ultra (read 2026-12-20). Kept because the published results with mixture-of-experts models were measured on it. Together with 39.78 token/s for the F16 file.",
+      "nominal": 819
+     },
+     "compute": {
+      "value": 19.876801,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-studio-m3ultra"
+      ],
+      "note": "From 1471.24 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 1.8e-05,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-apple",
+      "apple-studio-m3ultra"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
+   "key": "m5ultra",
+   "name": "Mac Studio M5 Ultra, 512 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 480,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "metal-limit"
+      ],
+      "note": "32 GiB left to macOS by raising the Metal limit; the default is about three quarters (384 GiB), under which DeepSeek-R1 Q4_K_M would still fit."
+     },
+     "bandwidth": {
+      "value": 1163.150722,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-studio-current"
+      ],
+      "note": "From 179.1 token/s decode, Llama 2 7B Q4_0. Measured on the 256 GB version with the same chip (80-core GPU), build c1d0e7a. Published results with mixture-of-experts models on it are used only as checks. Together with 73.6 token/s for the F16 file.",
+      "nominal": 1200
+     },
+     "compute": {
+      "value": 67.782913,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple",
+       "apple-studio-current"
+      ],
+      "note": "From 4944.66 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 8e-06,
+     "unit": "s",
+     "basis": "benchmark",
+     "sources": [
+      "llamacpp-apple",
+      "apple-studio-current"
+     ],
+     "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
    "key": "m1max",
    "name": "Apple M1 Max (used only for checks)",
    "parts": [
@@ -734,34 +876,6 @@
    "other": []
   },
   {
-   "key": "m3ultra",
-   "name": "Apple M3 Ultra (used only for checks)",
-   "parts": [
-    {
-     "label": "Unified memory",
-     "bandwidth": {
-      "value": 651.671012,
-      "unit": "GB/s",
-      "basis": "benchmark",
-      "sources": [
-       "llamacpp-apple"
-      ],
-      "note": "Worked out from Llama 2 7B: 92.14 token/s (Q4_0) and 39.78 token/s (F16) generating, 1471.24 token/s on a 512-token prompt."
-     },
-     "compute": {
-      "value": 19.876801,
-      "unit": "TFLOP/s",
-      "basis": "benchmark",
-      "sources": [
-       "llamacpp-apple"
-      ],
-      "note": "Worked out from Llama 2 7B: 92.14 token/s (Q4_0) and 39.78 token/s (F16) generating, 1471.24 token/s on a 512-token prompt."
-     }
-    }
-   ],
-   "other": []
-  },
-  {
    "key": "dgx",
    "name": "NVIDIA DGX Spark (used only for checks)",
    "parts": [
@@ -812,6 +926,34 @@
        "llama-benches"
       ],
       "note": "Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: 0.431 s for 32 tokens after a 4096-token prompt that took 2.73 s."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "m2ultra_7b",
+   "name": "Apple M2 Ultra, figures from its 7B results (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 676.027877,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from Llama 2 7B as for the other Macs: 94.27 token/s (Q4_0) and 41.02 token/s (F16) generating, 1238.48 token/s on a 512-token prompt."
+     },
+     "compute": {
+      "value": 16.669277,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-apple"
+      ],
+      "note": "Worked out from Llama 2 7B as for the other Macs: 94.27 token/s (Q4_0) and 41.02 token/s (F16) generating, 1238.48 token/s on a 512-token prompt."
      }
     }
    ],
@@ -1199,6 +1341,114 @@
   },
   {
    "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 92.14,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 92.136585,
+   "run_dir": "checks/m3ultra-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-7b-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1471.24,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "simulated": 1471.24,
+   "run_dir": "checks/m3ultra-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-7b-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "Llama 2 7B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 39.78,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 39.779363,
+   "run_dir": "checks/m3ultra-7b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-7b-f16-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 179.1,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 179.092771,
+   "run_dir": "checks/m5ultra-7b-decode",
+   "command": "uv run python experiments/devices_export.py --only m5ultra-7b-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "Llama 2 7B, Q4_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 4944.66,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "simulated": 4944.66,
+   "run_dir": "checks/m5ultra-7b-prompt",
+   "command": "uv run python experiments/devices_export.py --only m5ultra-7b-prompt"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "Llama 2 7B, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 73.6,
+   "used_for_calibration": true,
+   "sources": [
+    "llamacpp-apple"
+   ],
+   "note": null,
+   "simulated": 73.598779,
+   "run_dir": "checks/m5ultra-7b-f16-decode",
+   "command": "uv run python experiments/devices_export.py --only m5ultra-7b-f16-decode"
+  },
+  {
+   "devices": [
     "orin_nx_16"
    ],
    "setup": "1 × Jetson Orin Nano 8 GB (stands for the Orin NX)",
@@ -1246,7 +1496,7 @@
    "sources": [
     "framework-strix"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 4.927188,
    "run_dir": "checks/strix-70b-decode",
    "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
@@ -1264,7 +1514,7 @@
    "sources": [
     "framework-strix"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 4.927188,
    "run_dir": "checks/strix-70b-decode",
    "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
@@ -1282,7 +1532,7 @@
    "sources": [
     "cluster"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 4.927188,
    "run_dir": "checks/strix-70b-decode",
    "command": "uv run python experiments/devices_export.py --only strix-70b-decode"
@@ -1408,7 +1658,7 @@
    "sources": [
     "ollama-bench"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 7.453733,
    "run_dir": "checks/m1max-70b",
    "command": "uv run python experiments/devices_export.py --only m1max-70b"
@@ -1426,7 +1676,7 @@
    "sources": [
     "ollama-bench"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 12.224007,
    "run_dir": "checks/m1ultra-70b",
    "command": "uv run python experiments/devices_export.py --only m1ultra-70b"
@@ -1444,7 +1694,7 @@
    "sources": [
     "ollama-bench"
    ],
-   "note": null,
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 13.09685,
    "run_dir": "checks/m3ultra-70b",
    "command": "uv run python experiments/devices_export.py --only m3ultra-70b"
@@ -1516,7 +1766,7 @@
    "sources": [
     "cluster"
    ],
-   "note": "The 7 ms of software per hop were worked out from this cluster.",
+   "note": "The 7 ms of software per hop were worked out from this cluster. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "simulated": 4.326891,
    "run_dir": "checks/cluster-70b",
    "command": "uv run python experiments/devices_export.py --only cluster-70b"
@@ -1822,7 +2072,1166 @@
    "simulated": 0.637,
    "run_dir": "checks/petals-12",
    "command": "uv run python experiments/devices_export.py --only petals-12"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "gpt-oss-120b, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 78.41,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 93.626354,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-gpt-oss-120b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-gpt-oss-120b-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "gpt-oss-120b, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1286.04,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 2068.332922,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-gpt-oss-120b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-gpt-oss-120b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "Qwen3-235B-A22B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 26.39,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 28.475231,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-qwen3-235b-a22b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-qwen3-235b-a22b-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "Qwen3-235B-A22B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 349.43,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 452.059474,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-qwen3-235b-a22b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-qwen3-235b-a22b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 19.89,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 23.179775,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-deepseek-r1-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-deepseek-r1-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 165.61,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only.",
+   "group": "Mixture of experts",
+   "simulated": 274.357549,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-deepseek-r1-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-deepseek-r1-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "gpt-oss-20b, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 115.29,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 134.490756,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp",
+   "model": "gpt-oss-20b, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 2463.8,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 3102.134256,
+   "run_dir": "checks/moe-ai-benchmarks-42-m3ultra-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-42-m3ultra-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m2ultra_7b"
+   ],
+   "setup": "1 × Apple M2 Ultra 192 GB, llama.cpp",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 79.68,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 90.482689,
+   "run_dir": "checks/moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-120b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-120b-1x-decode"
+  },
+  {
+   "devices": [
+    "m2ultra_7b"
+   ],
+   "setup": "1 × Apple M2 Ultra 192 GB, llama.cpp",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1244.57,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated with a prompt of 2048 tokens: 2048 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 1612.975239,
+   "run_dir": "checks/moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-120b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-120b-1x-prompt"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp, experts of 25 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 26.9,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "A user's comment. 25 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 39.57032,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved25-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved25-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp, experts of 24 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 27.53,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "A user's comment. 24 of 36 layers' experts in main memory, ubatch 2048, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 40.809529,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved24-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved24-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 161.77,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 229.635265,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 5170.56,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated with a prompt of 2048 tokens: 2048 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 11038.673373,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 221.95,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 268.247831,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx4090-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx4090-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 8022.33,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated with a prompt of 2048 tokens: 2048 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 30824.446549,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx4090-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx4090-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "rtx5090"
+   ],
+   "setup": "1 × Desktop with an RTX 5090 (32 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 282.51,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 424.104946,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx5090-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx5090-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "rtx5090"
+   ],
+   "setup": "1 × Desktop with an RTX 5090 (32 GB), llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 9848.38,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated with a prompt of 2048 tokens: 2048 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 30174.337515,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx5090-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx5090-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp Vulkan",
+   "model": "gpt-oss-120b, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 33.12,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-21"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 35.571822,
+   "run_dir": "checks/moe-ai-benchmarks-21-strix-128-gpt-oss-120b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-21-strix-128-gpt-oss-120b-1x-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp Vulkan",
+   "model": "gpt-oss-120b, F16",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 216.93,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-21"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 1418.078773,
+   "run_dir": "checks/moe-ai-benchmarks-21-strix-128-gpt-oss-120b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-21-strix-128-gpt-oss-120b-1x-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp Vulkan",
+   "model": "gpt-oss-20b, F16",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 45.01,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-21"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 48.690658,
+   "run_dir": "checks/moe-ai-benchmarks-21-strix-128-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-21-strix-128-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Ryzen AI Max+ 395 (Strix Halo), 128 GB, llama.cpp Vulkan",
+   "model": "gpt-oss-20b, F16",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 564.23,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-21"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 2126.865255,
+   "run_dir": "checks/moe-ai-benchmarks-21-strix-128-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-ai-benchmarks-21-strix-128-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 20.21,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 23.179775,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 168.9,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only.",
+   "group": "Mixture of experts",
+   "simulated": 274.357549,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 17.49,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. 7 ms of software time per hop, as in the studies. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 17.486508,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-2x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-2x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 128.68,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. 7 ms of software time per hop, as in the studies.",
+   "group": "Mixture of experts",
+   "simulated": 268.954738,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-2x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-2x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 15.53,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. 7 ms of software time per hop, as in the studies. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 14.029437,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-4x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-4x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "DeepSeek-R1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 147.17,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. 7 ms of software time per hop, as in the studies.",
+   "group": "Mixture of experts",
+   "simulated": 260.607244,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-r1-4x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-r1-4x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 14.82,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 23.179775,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 86.09,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions.",
+   "group": "Mixture of experts",
+   "simulated": 274.357549,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 15.97,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 17.500112,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-2x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-2x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 124.19,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s.",
+   "group": "Mixture of experts",
+   "simulated": 272.208386,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-2x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-2x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 14.62,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 14.055731,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-4x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-4x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "DeepSeek-V3.1, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 145.82,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. DeepSeek is approximated: ordinary attention sized to read about the same weights (128 heads of 96, 4 key-value heads). Its key-value cache is then about a third too large and its attention arithmetic about 40 percent too low. Read these figures as indicative only. DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s.",
+   "group": "Mixture of experts",
+   "simulated": 269.988092,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-deepseek-v3-1-4x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-deepseek-v3-1-4x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 20.44,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 19.834092,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 361.36,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 452.059474,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 17.22,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 15.523356,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-2x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-2x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 348.32,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s.",
+   "group": "Mixture of experts",
+   "simulated": 446.376508,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-2x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-2x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 15.2,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 12.751735,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-4x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-4x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over Thunderbolt 5",
+   "model": "Qwen3-235B-A22B, Q8_0",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 309.45,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. 7 ms of software time per hop, as in the studies. The link is taken at its nominal 80 Gbit/s.",
+   "group": "Mixture of experts",
+   "simulated": 440.675511,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-4x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-qwen3-235b-a22b-4x-prompt"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 142,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "A Czech review. Measured on the 256 GB version with the same chip. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 173.34619,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-gpt-oss-120b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-gpt-oss-120b-1x-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 3387,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "Simulated with a prompt of 4096 tokens: 4096 divided by the time to the first token. A Czech review. Measured on the 256 GB version with the same chip.",
+   "group": "Mixture of experts",
+   "simulated": 5873.778957,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-gpt-oss-120b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-gpt-oss-120b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, MLX",
+   "model": "Qwen3-235B-A22B, 4-bit",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 46,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "A Czech review. MLX, not llama.cpp. Simulated with device figures from llama.cpp. The published run used an MLX 4-bit file that took 133 GB of memory; the simulation reads the Q4_K_M file of 142 GB. With the smaller file the simulated speed would be somewhat higher. Measured on the 256 GB version with the same chip. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 54.899046,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-qwen3-235b-a22b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-qwen3-235b-a22b-1x-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, MLX",
+   "model": "Qwen3-235B-A22B, 4-bit",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 1656,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "Simulated with a prompt of 4096 tokens: 4096 divided by the time to the first token. A Czech review. MLX, not llama.cpp. Simulated with device figures from llama.cpp. The published run used an MLX 4-bit file that took 133 GB of memory; the simulation reads the Q4_K_M file of 142 GB. With the smaller file the simulated speed would be somewhat higher. Measured on the 256 GB version with the same chip.",
+   "group": "Mixture of experts",
+   "simulated": 1243.010349,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-qwen3-235b-a22b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-qwen3-235b-a22b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "Llama 3.3 70B, 4-bit",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 23,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "A Czech review. A dense control. Measured on the 256 GB version with the same chip. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 24.07564,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-llama-3-3-70b-dense-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-llama-3-3-70b-dense-1x-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp",
+   "model": "Llama 3.3 70B, 4-bit",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 509,
+   "used_for_calibration": false,
+   "sources": [
+    "vsesmart-m5ultra"
+   ],
+   "note": "Simulated with a prompt of 4096 tokens: 4096 divided by the time to the first token. A Czech review. A dense control. Measured on the 256 GB version with the same chip.",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 456.205894,
+   "run_dir": "checks/moe-vsesmart-m5ultra-m5ultra-llama-3-3-70b-dense-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-vsesmart-m5ultra-m5ultra-llama-3-3-70b-dense-1x-prompt"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp b11896",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 201.8,
+   "used_for_calibration": false,
+   "sources": [
+    "tristanbes-m5ultra"
+   ],
+   "note": "Measured on the 256 GB version with the same chip. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 248.612414,
+   "run_dir": "checks/moe-tristanbes-m5ultra-m5ultra-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-tristanbes-m5ultra-m5ultra-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "m5ultra"
+   ],
+   "setup": "1 × Mac Studio M5 Ultra, 512 GB, llama.cpp b11896",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 6597,
+   "used_for_calibration": false,
+   "sources": [
+    "tristanbes-m5ultra"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. Measured on the 256 GB version with the same chip.",
+   "group": "Mixture of experts",
+   "simulated": 10434.649488,
+   "run_dir": "checks/moe-tristanbes-m5ultra-m5ultra-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-tristanbes-m5ultra-m5ultra-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "m2ultra_7b"
+   ],
+   "setup": "1 × Apple M2 Ultra 192 GB, llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 116.08,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 130.35265,
+   "run_dir": "checks/moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-20b-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-20b-1x-decode"
+  },
+  {
+   "devices": [
+    "m2ultra_7b"
+   ],
+   "setup": "1 × Apple M2 Ultra 192 GB, llama.cpp",
+   "model": "gpt-oss-20b, MXFP4",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 2191.13,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "Simulated with a prompt of 2048 tokens: 2048 divided by the time to the first token.",
+   "group": "Mixture of experts",
+   "simulated": 2419.396657,
+   "run_dir": "checks/moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-20b-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-m2ultra-7b-gpt-oss-20b-1x-prompt"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp, experts of 26 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 26.18,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "A user's comment. 26 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 38.404151,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved26-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved26-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp, experts of 28 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 24.37,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "A user's comment. 28 of 36 layers' experts in main memory, ubatch 8192, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 36.266544,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved28-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved28-decode"
+  },
+  {
+   "devices": [
+    "rtx3090"
+   ],
+   "setup": "1 × Desktop with an RTX 3090 (24 GB), llama.cpp, experts of 32 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 20.26,
+   "used_for_calibration": false,
+   "sources": [
+    "llamacpp-gptoss"
+   ],
+   "note": "A user's comment. 32 of 36 layers' experts in main memory, ubatch 16384, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 32.633705,
+   "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved32-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved32-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 14.41,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "A dense control on the same cluster. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 13.09685,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-1x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-1x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 162.3,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. A dense control on the same cluster.",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 142.804787,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-1x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-1x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 13.68,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "A dense control on the same cluster. 7 ms of software time per hop, as in the studies. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 11.06113,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-2x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-2x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "2 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 149.5,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. A dense control on the same cluster. 7 ms of software time per hop, as in the studies.",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 141.196292,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-2x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-2x-prompt"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 12.0,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "A dense control on the same cluster. 7 ms of software time per hop, as in the studies. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 9.568322,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-4x-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-4x-decode"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "4 × Mac Studio M3 Ultra, 512 GB (no longer sold), llama.cpp RPC over 2.5 Gbit/s Ethernet",
+   "model": "Llama 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 139.73,
+   "used_for_calibration": false,
+   "sources": [
+    "beowulf-mac-17"
+   ],
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. A dense control on the same cluster. 7 ms of software time per hop, as in the studies.",
+   "group": "Ordinary 70B models from the mixture-of-experts sources",
+   "simulated": 138.60897,
+   "run_dir": "checks/moe-beowulf-mac-17-m3ultra-llama-70b-dense-4x-prompt",
+   "command": "uv run python experiments/devices_export.py --only moe-beowulf-mac-17-m3ultra-llama-70b-dense-4x-prompt"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp, experts of 28 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 21.96,
+   "used_for_calibration": false,
+   "sources": [
+    "zenn-4090"
+   ],
+   "note": "A blog post in Japanese, llama-server. 28 of 36 layers' experts in main memory. Memory kit not stated. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 37.020512,
+   "run_dir": "checks/moe-zenn-4090-rtx4090-gpt-oss-120b-1x-moved28-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-zenn-4090-rtx4090-gpt-oss-120b-1x-moved28-decode"
+  },
+  {
+   "devices": [
+    "rtx4090"
+   ],
+   "setup": "1 × Desktop with an RTX 4090 (24 GB), llama.cpp, experts of 36 layers in main memory",
+   "model": "gpt-oss-120b, MXFP4",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 17.77,
+   "used_for_calibration": false,
+   "sources": [
+    "zenn-4090"
+   ],
+   "note": "A blog post in Japanese, llama-server. 36 of 36 layers' experts in main memory. Memory kit not stated. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "group": "Mixture of experts",
+   "simulated": 30.081998,
+   "run_dir": "checks/moe-zenn-4090-rtx4090-gpt-oss-120b-1x-moved36-decode",
+   "command": "uv run python experiments/devices_export.py --only moe-zenn-4090-rtx4090-gpt-oss-120b-1x-moved36-decode"
   }
  ],
- "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. Of them, the 9 70B decode speeds that were not used for any device figure were off by 12 percent on average and by 54 percent at worst; 3 of these are also among those 25."
+ "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. Of them, leaving out the 4 decode speeds listed as ordinary 70B models from the mixture-of-experts sources, the 9 70B decode speeds that were not used for any device figure were off by 12 percent on average and by 54 percent at worst; 3 of these are also among those 25. Of the 48 published runs collected for the mixture-of-experts study, with such models or with ordinary 70B models published beside them, 14 are not among the rows: 9 run with exo, another program, whose way of dividing a model is not simulated; 2 of DeepSeek-R1 in a file of about 2 bits, whose tensor sizes were not collected; 1 over a network of unstated speed; 2 with a graphics card and a model that are not described here. The prompt speeds of 5 runs with experts in main memory are left out too: the program can then move a long prompt's experts to the card, which is not simulated."
 }

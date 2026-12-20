@@ -61,6 +61,6 @@ uv run python experiments/run_study.py r4-moe-gpt-oss r4-moe-qwen3 r4-moe-deepse
 uv run python experiments/devices_export.py --jobs 6      # 设备表和核对（含 moe_checks）；同样负载下约 35 分钟，最慢的是两项单卡 511 步生成
 ```
 
-已提交的结果：gpt-oss 和 DeepSeek 的运行来自 4441cad，之后在 6ec1ca3 的干净副本里只用 `--reaggregate` 重新汇总；Qwen3 的运行整组来自 6ec1ca3（该版本改了 RTX 5090 低速内存对照的 PCIe 速度，一个研究只记一个源码版本，所以整组重跑）。`devices.json` 在 6ec1ca3 上用 `--reuse` 写出，复用 4441cad 的核对运行（仿真器代码两版相同，且硬件、负载、放置、配置的哈希逐项一致）。
+已提交的结果：gpt-oss 和 DeepSeek 的运行来自 4441cad，Qwen3 的运行整组来自 6ec1ca3（该版本改了 RTX 5090 低速内存对照的 PCIe 速度，一个研究只记一个源码版本，所以整组重跑）。三个研究最后在 6d588af 的干净副本里只用 `--reaggregate` 重新汇总。`devices.json` 在 6d588af 上用 `--reuse` 写出，复用 4441cad 的核对运行（仿真器代码未变，且硬件、负载、放置、配置的哈希逐项一致）。
 
 已提交的 r2 结果分两段跑成，代码版本相同（a8eefa7 的干净副本）：第一段的进程在后台任务的 2 小时上限处停止（完成 71/489），第二段复用这 71 个已完成运行（记录从它们保存的 `manifest.json`、`summary.json`、`requests.csv` 组装，逐个核对过源码哈希；抽查 5 个重新仿真，逐字段一致）并跑完其余。之后只用 `--reaggregate` 按当前定义重新汇总，不重跑仿真。完整重跑 `r2-many-requests` 和 `r2-bus-speed` 约需 3 小时（12 进程；64 核机器上另有约 90 的负载时，单卡桌面机输出 256 的运行每个约 25–35 分钟），超过 2 小时上限，请放在不受限的终端里跑，或分批。
