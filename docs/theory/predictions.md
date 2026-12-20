@@ -1112,7 +1112,7 @@ $$D\le\min(E,\,nk)\;<\;\frac{e}{e-1}\,D(n)\approx1.58\,D(n)\qquad\text{（已证
 1. **「时延只限制每个用户，不限制总量」只在内存放得下足够多请求时成立。** 8×4090 只放得下 142 个请求；要填满 100 ms 的流水线，至少要 320 个。所以它的总速度从同一房间的 833 token/s（修正值 591）降到 30 ms 的 425（382）和 100 ms 的 161（160）。内存大的机器受影响小得多：4×Strix Halo 是 707、564、502（481、414、376）。
 2. **每个用户的速度有硬上限，加机器只会更慢。** 8 台时，单向时延超过约 15 ms 就不可能达到 5 token/s；4 台是 24 – 30 ms。1 token/s 在约 115 ms（8 台）和 225 ms（4 台）以内可行。
 3. **提示会占用上行带宽，这是粗略估算里漏掉的主要限制。** 每个输入或输出 token 都要经过每条链路，所以输入加输出不超过 1526 token/s（100 Mbit/s）。1000 输入、500 输出时，输出不超过 509 token/s，与机器多少、多快无关。
-4. **用电费用能否低于最便宜的 API 价格：** Mac mini 组可以（电费是价格的 0.10 – 0.25 倍），但每个用户只有约 1 token/s；Strix Halo 组也可以，范围是 0.14 – 0.90，取决于提示处理的真实速度；8 张 RTX 在同一房间可以（0.24 – 0.65），30 ms 时无法判断（0.78 – 1.31），100 ms 时不可以（1.15 – 2.41）。功率是假设值，见 17.6。
+4. **用电费用能否低于最便宜的 API 价格：** Mac mini 组可以。负载放满内存时，电费是价格的 0.10 – 0.25 倍，每个用户约 1 token/s；只放 18 个请求时约为 0.55 倍，每个用户约 3 token/s，首 token 在 30 s 内（30 ms，修正值，17.4）。Strix Halo 组也可以，范围是 0.14 – 0.90，取决于提示处理的真实速度；8 张 RTX 在同一房间可以（0.24 – 0.65），30 ms 时无法判断（0.78 – 1.31），100 ms 时不可以（1.15 – 2.41）。功率是假设值，见 17.6。
 5. **能效比不上数据中心。** 最好的 Mac mini 组每个输出 token 用 1.3 – 3.0 J（整机），公开的数据中心测量是 0.50 – 0.95 J（只算显卡，不含整机和机房，所以实际差距小于这两个数之比）。
 
 负责人的粗略数字（只算生成）方向正确：8×4090 在 10、30 ms 为 630、410，这里是 647、425；8×5090 在 30 ms 为 950，这里是 936；同一房间这里更高（833 对 690，1988 对 1350）。但它们不含提示和设备修正。
@@ -1154,7 +1154,18 @@ $T$ 不可能更小，**已证明**（逐项都是下界）。等号成立是**�
 
 - **总速度与每 token 用电基本不冲突。** 每台都按满载功率计时，每 token 用电就是 $S P/X$，与总速度严格反向（已证明）。按忙时计时，它等于 $S P_{\text{空闲}}/X+\sum_s(P_{\text{忙}}-P_{\text{空闲}})\,C_s(b)/b$：第一项随 $X$ 下降，第二项中 $C_s(b)/b$ 随 $b$ 不增，所以只要 $b$ 不减小，两者就一起变好（已证明）。边界上相邻两点偶尔是「$b$ 变小、组数变多」，这时用电会局部上升，空闲功率为满载的 10% 时最多升 12%。
 - **每用户速度与总速度只在机器成为瓶颈时冲突。** 机器有空闲时，多放请求不会让任何人变慢。
-- **首 token 时间与总速度冲突。** 一起到达的提示要排队，最后一个的等待时间约与请求数成正比。即使没有别人，1000 个 token 的提示在 30 ms 时也要 5.1 s（8 台，修正值 5.7 s），其中 4.6 s 只是在各条上行链路上逐段传输。把提示分段传输可以大幅缩短它；仿真器不分段。
+- **首 token 时间与总速度冲突。** 一起到达的提示要排队，最后一个的等待时间约与请求数成正比。全部请求同时到达、1000 入 500 出、30 ms、上行一次传一份时，各种首 token 上限下的最高总速度如下（近似，修正值，token/s；括号内为请求数和生成时每用户速度；`--first-token` 给出全部时延）。最后一列是电费等于最便宜 API 价格所需的总速度：
+
+| 末个首 token 不超过 | 10 s | 30 s | 60 s | 300 s | 电费持平 |
+|---|---|---|---|---|---|
+| 8×4090 | 20（7，3.0） | 98（38，3.0） | 181（80，3.0） | 246（144，2.7） | 323 |
+| 8×5090 | 21（7，3.1） | 101（38，3.1） | 185（80，3.1） | 371（318，2.6） | 420 |
+| 4×Strix Halo | 无 | 3（1，3.8） | 16（6，3.8） | 30（36，1.6） | 49 |
+| 4×M5 Pro | 16（4，4.4） | 53（18，3.5） | 63（36，2.2） | 97（150，1.0） | 29 |
+
+  两组 RTX 在 60 s 以内几乎相同，因为限制都是上行：请求数每多一个，就要多等 0.66 s。6 个点用回放核对：一次传一份时，总速度和首 token 与公式一致；算上其他请求的提示造成的停顿，最慢用户比表中低 3% – 28%（4×M5 Pro、18 个请求是 3.2 而不是 3.5）。上行被平分时，Mac mini 几乎不变，4090 的 80 个请求从 181 降到 117 token/s，首 token 从 58 s 变成 179 s。这是同时到达的情形；请求分散到达时等待更短，没有计算。
+
+  即使没有别人，1000 个 token 的提示在 30 ms 时也要 5.1 s（8 台，修正值 5.7 s），其中 4.6 s 只是在各条上行链路上逐段传输。把提示分段传输可以大幅缩短它；仿真器不分段。
 
 ### 17.5 边界怎样移动
 
@@ -1223,7 +1234,7 @@ Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢
 
 没有计算网络波动或机器离线；链越长越脆弱，这里的长流水线会受影响（第 6、13 节）。没有连续批处理：各组大小固定。没有降低隐状态的位数（8 位可使上行限制减半）。请求的专家选择假设为均匀独立，真实的一批不同主题的请求可能多读一些，界限见 16.5。没有计算硬件费用。没有计算 gpt-oss-120b。
 
-**界面说明（英文）**：*Many people can share one large model that is split over computers in different places. While one computer works on one request, the others work on other requests, so the delay between places mostly limits how fast each user gets an answer and not how much the group produces. This only works while the computers have memory for enough conversations. Groups of fast graphics cards run out of memory first, and far apart they stand idle much of the time. Small computers with a lot of memory keep most of their total speed, but each user then gets only about one token per second.*
+**界面说明（英文）**：*Many people can share one large model that is split over computers in different places. While one computer works on one request, the others work on other requests, so the delay between places mostly limits how fast each user gets an answer and not how much the group produces. This only works while the computers have memory for enough conversations. Groups of fast graphics cards run out of memory first, and far apart they stand idle much of the time. Small computers with a lot of memory keep most of their total speed, but each user then gets only about one token per second if the memory is full, and about three if fewer people share the group.*
 
 **界面说明，取舍（英文）**：*Each point is one way to run the same computers. Serving more people at once does not slow anyone down until the computers are busy all the time; from then on, a higher total speed means a slower answer for each user. Total speed and electricity per token hardly conflict: with every computer at full power, more tokens per second always means less electricity for each. A longer line of computers holds more conversations but makes every user wait for more hops, so beyond a certain number it is better to start a second group.*
 
