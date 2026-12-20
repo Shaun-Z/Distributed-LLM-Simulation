@@ -276,13 +276,16 @@ def series_info(key, support, checked=""):
                 + ("go one after the other." if tag in ("4090", "5090") else "share it equally."),
             ),
         }[kind]
-    return {
+    out = {
         "key": key,
         "label": label,
         "role": "candidate",
         "baseline_id": None,
         "definition": definition,
     }
+    if kind == "calc":  # the same computers as the runs with real prompts: the same color
+        out["like"] = f"prompt_{what}"
+    return out
 
 
 def coordinate(setting):
@@ -587,11 +590,13 @@ def upload_text(tag, effect):
 
 # Titles that state what the points show; they were written from the results.
 COST_TITLES = {
-    "m5pro": "electricity stays below the API price, also between regions",
-    "strix": "faster answers cost more electricity; whether it stays below the API price "
+    "m5pro": ", assumed power: electricity can stay below the API price, also between regions",
+    "strix": ": faster answers cost more electricity; whether it stays below the API price "
     "cannot be told",
-    "4090": "electricity is surely below the API price only in one room",
-    "5090": "electricity is surely below the API price only in one room",
+    "4090": ": electricity is surely below the API price only in one room, at 1 token/s or "
+    "more per user",
+    "5090": ": electricity is surely below the API price only in one room, at 1 token/s or "
+    "more per user",
 }
 TRADE = "faster for each user means less in total"
 BOUND_BY_DELAY = (
@@ -667,7 +672,7 @@ def charts(present, support, effect, placed):
         out.append(
             chart(
                 f"cost-{tag}",
-                f"{title}: {COST_TITLES[tag]}",
+                f"{title}{COST_TITLES[tag]}",
                 "user_tokens_per_s",
                 "usd_per_million_tokens_with_prompts",
                 delays,
@@ -772,8 +777,8 @@ def charts(present, support, effect, placed):
         (
             "far",
             FAR_MS,
-            f"With real prompts, {FAR_MS} ms apart: four Mac minis still cost less in "
-            "electricity than the API price",
+            f"With real prompts, {FAR_MS} ms apart: four Mac minis cost less in electricity "
+            "than the standard API price, not certainly less than the cheapest",
             f" The computers are {FAR_MS} ms apart (one way), with 100 Mbit/s upload. Only the "
             "Mac minis were run whole at this distance.",
         ),
@@ -803,6 +808,22 @@ def charts(present, support, effect, placed):
         )
         out[-1]["reading"] += f"{whole}{distance}{other}{owned}"
     return out
+
+
+def later_facts(rows):
+    """One line for each run that was chosen after the first results had been seen."""
+    return [
+        {
+            "label": "Run chosen after the first results",
+            "value": f"{setting['computers']} {U.BY_TAG[setting['machines']][1]}, "
+            f"{setting['delay_ms']:g} ms apart, {setting['groups']} batches of "
+            f"{setting['batch']} requests",
+            "note": "We added it after seeing the results, because no run with real prompts "
+            "existed at this delay.",
+        }
+        for setting, _ in rows
+        if setting.get("later")
+    ]
 
 
 def predictions(rows):
@@ -892,6 +913,9 @@ ASSUMPTIONS = [
     "Transfers over one upload at the same time share it equally unless stated otherwise.",
 ]
 LIMITATIONS = [
+    "The comparison with a data center is only roughly one of size: its figures come from other "
+    "requests, the model in 8 bits against our 4, the middle user against our slowest user, "
+    "and a building estimated from maximum powers.",
     "The electricity results compare with API prices that include hardware. They hold only for "
     "computers that are already owned: see the charts of hardware cost.",
     "No real system was run by us.",
@@ -938,7 +962,7 @@ WORDS = {
     "above": "above {}",
     "cannot tell": "not certain for {}",
     "speed not reached": "no tested setting reaches this speed",
-    "no cost figure": "speed reached, but no electricity figure to compare",
+    "no cost figure": "not run with real prompts, so no electricity figure",
 }
 
 
@@ -973,10 +997,12 @@ def verdict_facts(found):
                     for delay, d in sorted(delays.items())
                 ),
                 "note": 'Electricity alone against the price. "below": a whole run with real '
-                'prompts is below with both power figures and both device speeds. "not '
-                'certain": only some of these, or only a combined or calculated figure. The '
-                "cheapest price is a class in which a request may wait up to 10 minutes or be "
-                "refused.",
+                "prompts keeps the speed and is below the price with three figures, each for "
+                "calibrated and for slower devices: power as assumed while computing, the "
+                "high power figure while computing, and load power all the time. "
+                '"not certain": only some of these, or only a combined or calculated figure. '
+                "The cheapest price is a class in which a request may wait up to 10 minutes or "
+                "be refused.",
             }
         )
     return out
@@ -1013,10 +1039,10 @@ def prompt_key(setting):
 def verdicts(points):
     """For each set of computers, delay, speed per user and API price: is some setting below
     the price in electricity? "below" needs a whole simulated run with real prompts that keeps
-    the speed and stays below with the main figure and the upper limit, calibrated and slower
-    devices. "cannot tell": some figure of some point is below, but not all of that, or only a
-    combined or calculated point says so."""
-    cases = (("", ""), ("", "_slow"), ("_always", ""), ("_always", "_slow"))
+    the speed and stays below with all three figures (main, high power while computing, load
+    power all the time), on calibrated and on slower devices. "cannot tell": some figure of some
+    point is below, but not all of that, or only a combined or calculated point says so."""
+    cases = tuple((end, slow) for end in ("", "_high", "_always") for slow in ("", "_slow"))
     groups = {}
     for p in points:
         kind, what = p["series"].split("_", 1)
@@ -1091,6 +1117,7 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
                 f"{generation_agreement(rows, records):.1%}.",
             }
         )
+    fixed += later_facts(rows)
     found = verdicts(points)
     provenance = provenance | {"verdicts": found}
     fixed += verdict_facts(found)

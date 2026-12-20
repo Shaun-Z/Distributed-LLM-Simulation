@@ -67,7 +67,7 @@ uv run python experiments/devices_export.py --jobs 6      # 设备表和核对�
 
 ## 多请求混合专家模型研究（r5）
 
-定义在 `many_users.py`（一次运行）、`run_many_users.py`（运行全部设置）、`many_users_study.py`（汇总）。设置取自仿真前锁定的理论预测 `docs/theory/many_users_predictions.txt`（已持有上下文、只生成）和 `many_users_prompt_predictions.txt`（带提示词的整段运行）。功耗、价格、数据中心公开数据在 `hardware_sources.json` 的 `r5_sources`。单种子、确定性网络。
+定义在 `many_users.py`（一次运行）、`run_many_users.py`（运行全部设置）、`many_users_study.py`（汇总）。设置取自仿真前锁定的理论预测 `docs/theory/many_users_predictions.txt`（已持有上下文、只生成）和 `many_users_prompt_predictions.txt`（带提示词的整段运行）。看到第一批结果后追加的运行单独列在 `many_users_prompt_added.txt`，预测同样写在仿真之前，页面注明它是事后选的。功耗、价格、数据中心公开数据在 `hardware_sources.json` 的 `r5_sources`。单种子、确定性网络。
 
 ```sh
 uv run python experiments/run_many_users.py --pilot --jobs 6 --runs-dir runs/r5-pilot/runs --results-dir runs/r5-pilot/results   # 试跑

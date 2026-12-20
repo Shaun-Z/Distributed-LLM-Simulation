@@ -9,7 +9,8 @@
 The settings are the rows of the theorist's locked predictions: runs of generation from
 stored contexts (docs/theory/many_users_predictions.txt) and runs with prompts
 (many_users_prompt_predictions.txt), each simulated with the devices as calibrated and as slow
-as published runs. A trace is large, so a run keeps its figures and the digests of its inputs.
+as published runs. Runs with prompts chosen after the first results are in
+many_users_prompt_added.txt. A trace is large, so a run keeps its figures and the digests of its inputs.
 The settings named as best within a speed per user, and some runs with prompts, are also
 written out whole; some of those are replayed. ``--reuse`` keeps figures already made by the
 same source code. Each stage also holds the ones before it, so the page can be written after
@@ -40,6 +41,8 @@ STUDY = "r5-many-users"
 THEORY = ROOT / "docs" / "theory"
 GENERATION = THEORY / "many_users_predictions.txt"
 PROMPTS = THEORY / "many_users_prompt_predictions.txt"
+# Runs with prompts chosen after the first results, predicted before they were simulated.
+LATER = THEORY / "many_users_prompt_added.txt"
 # theorist's figures for the RTX runs that take hours each, and for short runs that check them
 CALCULATED = THEORY / "many_users_rtx_calculated.txt"
 # RTX runs with prompts are simulated up to this many batches: with more, one takes hours.
@@ -70,6 +73,11 @@ def table(path):
     """The rows of the first table of a predictions file."""
     lines = path.read_text().split("\n\n")[0].splitlines()
     return list(csv.DictReader(line for line in lines if line and not line.startswith("#")))
+
+
+def later_rows():
+    """The runs chosen after the first results, marked so that the page can say so."""
+    return [(setting | {"later": True}, predicted) for setting, predicted in prompt_rows(LATER)]
 
 
 def chain(computers):
@@ -331,7 +339,7 @@ def shown_first(rows, records):
 
 def only(name, runs_dir):
     """One run by its name, written whole, with its figures."""
-    rows = generation_rows() + prompt_rows()
+    rows = generation_rows() + prompt_rows() + later_rows()
     settings = [s for s, _ in rows] + [alone for _, alone in mix_settings(rows)]
     settings += [s | {"tail": LONG} for s in window_settings(generation_rows(), False)]
     found = {U.name_of(v): v for s in settings for v in U.variants(s)}
@@ -367,6 +375,8 @@ def main():
         return only(args.only, args.runs_dir.resolve())
     every = generation_rows()
     prompts = chosen_prompts(prompt_rows(), "apple" if args.pilot else args.stage)
+    if not args.pilot:
+        prompts += chosen_prompts(later_rows(), args.stage)
     if args.pilot:  # and the two runs with prompts that the answer rests on most
         first = [
             (s, p) for s, p in prompts if (s["machines"], s["groups"], s["batch"]) in FULL_PROMPTS
