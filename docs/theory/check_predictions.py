@@ -405,6 +405,18 @@ def part_a_calibration():
           125.1, rel=5e-4)  # fmt: skip
     check("one RTX 4090 re-reading, as in the committed table", C.limited_load(("reread", *job))[0],
           65.6, rel=1e-3)  # fmt: skip
+    measured = C.parallel_factors("desktop processor (285K)")[0]
+    check("desktop processor: arithmetic rate derived from the benchmark", C.DESKTOP.flops,
+          measured.flops, rel=0.01)  # fmt: skip
+    check("desktop processor: main memory derived from the benchmark", C.DESKTOP.mem_Bps,
+          measured.mem_Bps, rel=0.01)  # fmt: skip
+    gpu, link = C.device("RTX 4090 desktop"), C.bus("RTX 4090 desktop")
+    sizes = dict(prompt_length=256, output_tokens=65, batch=8, replay=False)
+    steps = [
+        P.lone_round(C.STUDY, gpu, C.DESKTOP, link, 50, 0, slow=a, slow_cpu=b, **sizes)["tpot_s"]
+        for a, b in ((1.0, None), (2.0, 1.0), (1.0, 2.0), (2.0, None))
+    ]
+    check("slowing the card and the processor adds up", steps[1] + steps[2] - steps[0], steps[3])
 
 
 def part_a_instability():

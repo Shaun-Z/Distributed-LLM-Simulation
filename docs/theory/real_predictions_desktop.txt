@@ -1,0 +1,70 @@
+Lone desktops with the processor of a Core Ultra 9 285K: 1.54 TFLOP/s, main memory 64 GB/s
+(derived from a published benchmark; docs/theory/predictions.md, section 15.8).
+Written on 2026-12-19, before any simulator run with this processor.
+
+one request, 70b, prompt 256, 64 decode steps: first token s / time per token s of one
+desktop alone, two sharing at 30 ms, how many times as fast, delay at which they are equal
+  RTX 3090 desktop: sharing 0.88 / 0.1333
+    main memory 50 GB/s: alone 1.05 / 0.3184 (29 layers on the processor), 2.39 times, equal at 123 ms
+    main memory 64 GB/s: alone 1.05 / 0.2571 (29 layers on the processor), 1.93 times, equal at 92 ms
+    main memory 80 GB/s: alone 1.05 / 0.2133 (29 layers on the processor), 1.60 times, equal at 70 ms
+    main memory 90 GB/s: alone 1.05 / 0.1939 (29 layers on the processor), 1.45 times, equal at 60 ms
+  RTX 4090 desktop: sharing 0.58 / 0.1255
+    main memory 50 GB/s: alone 0.75 / 0.3134 (29 layers on the processor), 2.50 times, equal at 124 ms
+    main memory 64 GB/s: alone 0.75 / 0.2521 (29 layers on the processor), 2.01 times, equal at 93 ms
+    main memory 80 GB/s: alone 0.75 / 0.2083 (29 layers on the processor), 1.66 times, equal at 71 ms
+    main memory 90 GB/s: alone 0.75 / 0.1889 (29 layers on the processor), 1.51 times, equal at 62 ms
+  RTX 5090 desktop: sharing 0.58 / 0.1049
+    main memory 50 GB/s: alone 0.26 / 0.1199 (re-reading), 1.14 times, equal at 38 ms
+    main memory 64 GB/s: alone 0.27 / 0.1090 (11 layers on the processor), 1.04 times, equal at 32 ms
+    main memory 80 GB/s: alone 0.27 / 0.0924 (11 layers on the processor), 0.88 times, equal at 24 ms
+    main memory 90 GB/s: alone 0.27 / 0.0850 (11 layers on the processor), 0.81 times, equal at 20 ms
+
+the same number of requests on both sides, 30 ms, prompt 256, tolerable limits: two
+desktops sharing over the same two alone. Each alone takes the faster of re-reading and
+letting the processor run some layers; in brackets, if it could also run two batches at
+once, which the simulator's default scheduler cannot do
+  (slowed: the card as named, the processor as measured on the 285K itself)
+  simulator | steps slowed as measured on an RTX 3090 | on an RTX 3060 || loads in the simulator: total token/s of two sharing, of one alone
+  RTX 3090 desktop, 65 out
+    2 requests: 1.80 (1.80) | 1.80 (1.80) | 1.80 (1.80) || 13.3 (1 x 2, 1.2 s, 0.133 s), 3.7 (1 x 1, 1.1 s, 0.257 s) processor
+    8 requests: 1.55 (1.55) | 2.28 (2.28) | 2.34 (2.34) || 41.2 (2 x 4, 4.0 s, 0.135 s), 13.3 (4 x 1, 2.5 s, 0.267 s) processor
+    16 requests: 1.45 (1.45) | 2.30 (1.93) | 2.27 (1.88) || 62.3 (4 x 4, 7.9 s, 0.138 s), 21.5 (8 x 1, 4.4 s, 0.310 s) processor
+    32 requests: 1.91 (1.49) | 1.81 (1.81) | 1.76 (1.76) || 83.6 (8 x 4, 15.7 s, 0.144 s), 21.9 (12 x 1, 6.3 s, 0.460 s) processor
+    64 requests: 1.63 (1.57) | 1.51 (1.51) | 1.49 (1.49) || 103.3 (12 x 5, 28.2 s, 0.150 s), 31.7 (32 x 1, 15.7 s, 0.781 s) re-reading
+    128 requests: 1.19 (1.19) | 1.13 (1.13) | 1.30 (1.30) || 103.3 (12 x 5, 28.2 s, 0.150 s), 43.5 (62 x 1, 29.9 s, 0.980 s) re-reading
+  RTX 3090 desktop, 256 out
+    2 requests: 1.89 (1.89) | 1.89 (1.89) | 1.89 (1.89) || 14.5 (1 x 2, 1.2 s, 0.133 s), 3.8 (1 x 1, 1.1 s, 0.257 s) processor
+    8 requests: 1.84 (1.84) | 2.75 (2.75) | 2.84 (2.84) || 53.3 (2 x 4, 4.0 s, 0.135 s), 14.5 (4 x 1, 2.5 s, 0.267 s) processor
+    16 requests: 1.98 (1.98) | 2.97 (2.45) | 2.90 (2.38) || 95.1 (4 x 4, 7.9 s, 0.138 s), 24.0 (7 x 1, 3.9 s, 0.278 s) processor
+    32 requests: 3.16 (2.34) | 3.02 (3.02) | 2.81 (2.80) || 156.2 (8 x 4, 15.7 s, 0.144 s), 24.7 (12 x 1, 6.3 s, 0.462 s) processor
+    64 requests: 3.28 (3.01) | 2.76 (2.76) | 2.51 (2.51) || 230.0 (12 x 5, 28.2 s, 0.151 s), 35.0 (32 x 1, 15.8 s, 0.855 s) re-reading
+    128 requests: 2.61 (2.61) | 2.38 (2.38) | 2.43 (2.43) || 230.0 (12 x 5, 28.2 s, 0.151 s), 44.1 (48 x 1, 23.4 s, 1.000 s) re-reading
+  RTX 4090 desktop, 65 out
+    2 requests: 1.89 (1.89) | 1.89 (1.89) | 1.89 (1.89) || 14.5 (1 x 2, 0.9 s, 0.125 s), 3.8 (1 x 1, 0.8 s, 0.252 s) processor
+    8 requests: 1.59 (1.59) | 2.40 (2.40) | 2.47 (2.47) || 45.8 (2 x 4, 3.2 s, 0.127 s), 14.4 (4 x 1, 1.3 s, 0.262 s) processor
+    16 requests: 1.46 (1.46) | 2.52 (2.10) | 2.48 (2.06) || 70.7 (4 x 4, 6.4 s, 0.130 s), 24.2 (8 x 1, 2.0 s, 0.305 s) processor
+    32 requests: 1.98 (1.49) | 1.99 (1.99) | 1.92 (1.92) || 97.1 (8 x 4, 12.7 s, 0.136 s), 24.6 (12 x 1, 2.7 s, 0.455 s) processor
+    64 requests: 1.59 (1.53) | 1.57 (1.57) | 1.55 (1.55) || 119.2 (16 x 4, 25.5 s, 0.148 s), 37.5 (32 x 1, 6.2 s, 0.771 s) re-reading
+    128 requests: 1.07 (1.07) | 1.01 (1.01) | 1.04 (1.04) || 125.1 (15 x 5, 29.6 s, 0.146 s), 58.6 (64 x 1, 11.8 s, 0.926 s) re-reading
+  RTX 4090 desktop, 256 out
+    2 requests: 1.98 (1.98) | 1.98 (1.98) | 1.98 (1.98) || 15.6 (1 x 2, 0.9 s, 0.126 s), 3.9 (1 x 1, 0.8 s, 0.252 s) processor
+    8 requests: 1.91 (1.91) | 2.90 (2.90) | 2.99 (2.99) || 57.5 (2 x 4, 3.2 s, 0.127 s), 15.0 (4 x 1, 1.3 s, 0.262 s) processor
+    16 requests: 2.06 (2.06) | 3.34 (2.77) | 3.25 (2.66) || 103.5 (4 x 4, 6.4 s, 0.130 s), 25.1 (7 x 1, 1.8 s, 0.273 s) processor
+    32 requests: 3.35 (2.45) | 3.29 (3.29) | 3.06 (3.06) || 172.6 (8 x 4, 12.7 s, 0.136 s), 25.8 (12 x 1, 2.7 s, 0.457 s) processor
+    64 requests: 3.50 (3.21) | 3.22 (3.22) | 2.94 (2.94) || 259.0 (16 x 4, 25.5 s, 0.148 s), 37.0 (32 x 1, 6.2 s, 0.845 s) re-reading
+    128 requests: 2.70 (2.70) | 2.50 (2.50) | 2.61 (2.61) || 277.1 (14 x 5, 27.6 s, 0.145 s), 51.4 (53 x 1, 10.0 s, 0.997 s) re-reading
+  RTX 5090 desktop, 65 out
+    2 requests: 0.95 (0.95) | 0.95 (0.95) | 0.95 (0.95) || 17.0 (1 x 2, 0.9 s, 0.105 s), 9.0 (1 x 1, 0.3 s, 0.109 s) processor
+    8 requests: 0.83 (0.83) | 0.97 (0.97) | 1.00 (1.00) || 51.8 (2 x 4, 3.2 s, 0.106 s), 31.3 (4 x 1, 0.8 s, 0.117 s) processor
+    16 requests: 0.75 (0.71) | 0.89 (0.89) | 0.92 (0.91) || 77.6 (4 x 4, 6.4 s, 0.109 s), 51.5 (8 x 1, 1.5 s, 0.135 s) re-reading
+    32 requests: 0.63 (0.63) | 0.61 (0.61) | 0.62 (0.62) || 105.0 (4 x 8, 12.4 s, 0.119 s), 83.0 (16 x 1, 2.9 s, 0.151 s) re-reading
+    64 requests: 0.54 (0.54) | 0.55 (0.55) | 0.59 (0.59) || 128.6 (8 x 8, 24.8 s, 0.121 s), 119.2 (32 x 1, 5.6 s, 0.184 s) re-reading
+    128 requests: 0.45 (0.45) | 0.44 (0.44) | 0.48 (0.48) || 131.8 (9 x 8, 27.9 s, 0.121 s), 147.8 (64 x 1, 11.2 s, 0.265 s) re-reading
+  RTX 5090 desktop, 256 out
+    2 requests: 1.02 (1.02) | 1.02 (1.02) | 1.02 (1.02) || 18.5 (1 x 2, 0.9 s, 0.105 s), 9.1 (1 x 1, 0.3 s, 0.109 s) processor
+    8 requests: 1.02 (1.02) | 1.21 (1.21) | 1.25 (1.25) || 67.5 (2 x 4, 3.2 s, 0.106 s), 33.2 (4 x 1, 0.8 s, 0.118 s) processor
+    16 requests: 1.08 (1.08) | 1.25 (1.25) | 1.30 (1.30) || 119.5 (4 x 4, 6.4 s, 0.109 s), 55.3 (7 x 1, 1.3 s, 0.122 s) processor
+    32 requests: 1.08 (1.08) | 1.00 (1.00) | 1.00 (1.00) || 194.7 (8 x 4, 12.8 s, 0.115 s), 89.8 (16 x 1, 2.9 s, 0.168 s) re-reading
+    64 requests: 1.11 (1.11) | 1.07 (1.07) | 1.13 (1.13) || 297.0 (9 x 7, 24.6 s, 0.116 s), 134.3 (32 x 1, 5.7 s, 0.217 s) re-reading
+    128 requests: 0.91 (0.91) | 0.87 (0.87) | 0.92 (0.92) || 313.3 (9 x 8, 27.9 s, 0.122 s), 172.0 (64 x 1, 11.3 s, 0.329 s) re-reading

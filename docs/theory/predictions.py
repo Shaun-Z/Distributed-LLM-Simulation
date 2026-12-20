@@ -1095,7 +1095,7 @@ def hybrid_round(
 
 def lone_round(
     m, gpu, cpu, bus_hop, resident, streamed, *, prompt_length, output_tokens, batch, groups=1,
-    replay=True, frees_prompt_kv=False, slow=1.0,
+    replay=True, frees_prompt_kv=False, slow=1.0, slow_cpu=None,
 ):  # fmt: skip
     """One round on a desktop that keeps ``resident`` layers on its GPU, streams ``streamed``
     more over the bus for every token and lets its CPU run the rest; the GPU processes the
@@ -1109,7 +1109,8 @@ def lone_round(
     ``need`` is the GPU memory in whole layers. The GPU writes the prompt's KV of the layers
     that the CPU runs later. The engine never frees KV, so that copy stays on the GPU for the
     whole round; ``frees_prompt_kv`` drops it after the hand-over, as a real program could.
-    ``slow`` multiplies the computing time of both processors after the prompt.
+    ``slow`` multiplies the computing time of both processors after the prompt, ``slow_cpu``
+    that of the CPU if it differs.
     """
     layers, weight = m.layers, m.layer_weight_bytes()
     on_cpu = layers - resident - streamed
@@ -1120,7 +1121,7 @@ def lone_round(
     latency, transfer = hop_time(streamed * weight, bus_hop)
     reload_s = latency * streamed * len(WEIGHT_NAMES) + transfer
 
-    later, host = slower(gpu, slow), slower(cpu, slow)
+    later, host = slower(gpu, slow), slower(cpu, slow if slow_cpu is None else slow_cpu)
 
     def decode(k):
         context = prompt_length + k
@@ -1178,10 +1179,11 @@ def bus_break_even(shared_rate, copies, batch, output_tokens, reread_bytes, prom
 def lone_best(
     m, gpu, cpu, bus_hop, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, groups=1,
     min_resident=36, max_batch=40, frees_prompt_kv=False,
-    slow=lambda batch: 1.0,
+    slow=lambda batch: 1.0, slow_cpu=None,
 ):  # fmt: skip
     """Largest total token/s of ``lone_round`` over resident and streamed layers and batch
     size. Returns None or (token/s, resident, streamed, batch, ttft_s, tpot_s)."""
+    slow_cpu = slow_cpu or slow
     best = None
     args = dict(
         prompt_length=prompt_length, output_tokens=output_tokens, groups=groups,
@@ -1195,7 +1197,7 @@ def lone_best(
             for streamed in range(m.layers - resident + 1):
                 r = lone_round(
                     m, gpu, cpu, bus_hop, resident, streamed, batch=batch, replay=False,
-                    slow=slow(batch), **args
+                    slow=slow(batch), slow_cpu=slow_cpu(batch), **args
                 )  # fmt: skip
                 if r["ttft_s"] > ttft_max_s:
                     break
@@ -1209,7 +1211,7 @@ def lone_best(
     if best is None:
         return None
     r = lone_round(m, gpu, cpu, bus_hop, best[1], best[2], batch=best[3],
-                   slow=slow(best[3]), **args)  # fmt: skip
+                   slow=slow(best[3]), slow_cpu=slow_cpu(best[3]), **args)  # fmt: skip
     return (r["run_tokens_per_s"], *best[1:4], r["ttft_s"], r["tpot_s"])
 
 
