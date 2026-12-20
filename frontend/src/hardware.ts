@@ -1,4 +1,4 @@
-import type { Question, Study } from "./study";
+import { quantity, type Question, type Study } from "./study";
 
 /** Worked out from a public benchmark of that device, its maker's specification, or neither. */
 export type Basis = "benchmark" | "specification" | "assumed";
@@ -58,20 +58,53 @@ export const figuresOf = (device: Device): DeviceFigure[] => [
   ...device.other,
 ];
 
-/** How far the simulation is above (+) or below (−) the measurement. */
-export const deviation = (c: Pick<Check, "measured" | "simulated">) =>
-  (c.simulated - c.measured) / c.measured;
-export function signedPercent(share: number): string {
-  const size = Number(Math.abs(100 * share).toPrecision(2));
-  return size < 0.1 ? "0%" : `${share < 0 ? "−" : "+"}${size}%`;
+/**
+ * How many times as fast as the measurement the simulation is. For a time, less is faster,
+ * so that "too fast" always means that the simulation is too optimistic.
+ */
+export const optimism = (c: Pick<Check, "measured" | "simulated" | "unit">) =>
+  c.unit === "s" ? c.measured / c.simulated : c.simulated / c.measured;
+/** Differences up to this share say nothing: testers differ by as much. */
+export const close = 0.05;
+const size = (ratio: number) => Math.max(ratio, 1 / ratio);
+const right = (ratio: number) => size(ratio) <= 1 + close;
+/** "1.31× too fast", "1.07× too slow" or "about right". */
+export const optimismText = (ratio: number): string =>
+  right(ratio)
+    ? "about right"
+    : `${quantity(size(ratio), "×")} too ${ratio > 1 ? "fast" : "slow"}`;
+/** From the slowest to the fastest of several. */
+export function optimismRange(checks: Check[]): string {
+  const all = checks.map(optimism);
+  const [low, high] = [Math.min(...all), Math.max(...all)];
+  const [from, to] = [low, high].map(optimismText);
+  if (from === to) return from;
+  if (!right(low) && !right(high) && low > 1 === high > 1) {
+    const [a, b] = [size(low), size(high)].sort((x, y) => x - y);
+    return `${quantity(a, "×")} to ${quantity(b, "×")} too ${low > 1 ? "fast" : "slow"}`;
+  }
+  return `${from} to ${to}`;
 }
-/** "off by +3%" for one, "between −12% and +9%" for several. */
-export function deviationRange(checks: Check[]): string {
-  const all = checks.map(deviation);
-  const ends = [Math.min(...all), Math.max(...all)].map(signedPercent);
-  return ends[0] === ends[1]
-    ? `off by ${ends[0]}`
-    : `off by between ${ends[0]} and ${ends[1]}`;
+export type CheckGroup = { title: string; checks: Check[] };
+/**
+ * Checks of the same metric on models of the same size belong together: a good fit in one
+ * says nothing about another. The worst comes first, both among the groups and inside them.
+ */
+export function checkGroups(checks: Check[]): CheckGroup[] {
+  const groups = new Map<string, Check[]>();
+  for (const c of checks) {
+    const parameters = /\b(\d+B)\b/.exec(c.model)?.[1];
+    const title = `${c.metric}, ${parameters ? `${parameters} model` : c.model}`;
+    groups.set(title, [...(groups.get(title) ?? []), c]);
+  }
+  const worst = (list: Check[]) =>
+    Math.max(...list.map((c) => size(optimism(c))));
+  return [...groups]
+    .map(([title, list]) => ({
+      title,
+      checks: list.sort((a, b) => size(optimism(b)) - size(optimism(a))),
+    }))
+    .sort((a, b) => worst(b.checks) - worst(a.checks));
 }
 
 export type Hardware = "public" | "synthetic";

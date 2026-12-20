@@ -1,18 +1,19 @@
 import { Link } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
 import {
-  deviation,
-  deviationRange,
+  checkGroups,
+  close,
   figuresOf,
+  optimism,
+  optimismRange,
+  optimismText,
   partFigures,
-  signedPercent,
   type Basis,
-  type Check,
+  type CheckGroup,
   type Device,
   type DeviceFigure,
   type DeviceFile,
   type Hardware,
-  type Source,
 } from "./hardware";
 import { quantity } from "./study";
 import { Badge, TableWrap, TermTip } from "./ui";
@@ -23,7 +24,8 @@ const few = 5;
 const bases: Record<Basis, { label: string; definition: string }> = {
   benchmark: {
     label: "from a public benchmark",
-    definition: "Measured by others on this kind of device and published.",
+    definition:
+      "Others measured this kind of device and published the result; the value was taken or worked out from it.",
   },
   specification: {
     label: "from the specification",
@@ -62,50 +64,70 @@ export function HardwareMark({ kind }: { kind: Hardware }) {
     </Badge>
   );
 }
-export function SourceLink({ source }: { source: Source }) {
-  return (
-    <>
-      <a href={source.url} target="_blank" rel="noopener noreferrer">
-        {source.title}
+const metrics: Record<string, string> = {
+  "Decode speed":
+    "Tokens per second once an answer has started. More is better.",
+  "Prompt speed":
+    "Tokens of the prompt read per second, before the answer starts. More is better.",
+  "Time per step":
+    "Time to write one more token of every answer that is worked on at once. Less is better.",
+  "Extra time per step":
+    "How much longer each token takes when the delay between the computers grows. Less is better.",
+};
+const numberOf = (id: string, file: DeviceFile) =>
+  Object.keys(file.sources).indexOf(id) + 1;
+/** "[1] [4]" beside a value: each leads to the page the value comes from. */
+function Refs({ ids, file }: { ids?: string[]; file: DeviceFile }) {
+  const sorted = [...new Set(ids)].sort(
+    (a, b) => numberOf(a, file) - numberOf(b, file),
+  );
+  return sorted.map((id) => {
+    const source = file.sources[id];
+    return source ? (
+      <a
+        key={id}
+        className="ref"
+        href={source.url}
+        title={source.title}
+        aria-label={`Source ${numberOf(id, file)}: ${source.title}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        [{numberOf(id, file)}]
       </a>
-      {source.note && <small>{source.note}</small>}
-    </>
-  );
+    ) : (
+      <span key={id}>Unknown source {id}</span>
+    );
+  });
 }
-/** "Memory bandwidth, compute" */
-const listed = (labels: string[]) =>
-  labels.map((l, i) => (i ? l.toLowerCase() : l)).join(", ");
-/** Each source once, with the figures of the row that rest on it. */
-function Sources({
-  figures,
-  sources,
-}: {
-  figures: { label?: string; of: { sources?: string[] } }[];
-  sources: DeviceFile["sources"];
-}) {
-  const used = [...new Set(figures.flatMap((f) => f.of.sources ?? []))];
-  if (!used.length) return <>None</>;
+/** What the numbers beside the values stand for, with how far to trust each. */
+function SourceList({ ids, file }: { ids: string[]; file: DeviceFile }) {
+  const used = Object.keys(file.sources).filter((id) => ids.includes(id));
+  if (!used.length) return null;
   return (
-    <ul className="sources">
-      {used.map((id) => {
-        const labels = figures
-          .filter((f) => f.of.sources?.includes(id) && f.label)
-          .map((f) => f.label!);
-        return (
+    <details>
+      <summary>
+        Sources ({used.length}), and what kind of page each one is
+      </summary>
+      <ul className="sources">
+        {used.map((id) => (
           <li key={id}>
-            {labels.length > 0 && <small>{listed(labels)}:</small>}
-            {sources[id] ? (
-              <SourceLink source={sources[id]} />
-            ) : (
-              `Unknown source ${id}`
-            )}
+            [{numberOf(id, file)}]{" "}
+            <a
+              href={file.sources[id].url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {file.sources[id].title}
+            </a>
+            {file.sources[id].note && `: ${file.sources[id].note}`}
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    </details>
   );
 }
-function Value({ of }: { of?: DeviceFigure | null }) {
+function Value({ of, file }: { of?: DeviceFigure | null; file: DeviceFile }) {
   if (!of) return <>N/A</>;
   return (
     <>
@@ -113,7 +135,10 @@ function Value({ of }: { of?: DeviceFigure | null }) {
       {of.nominal != null && (
         <small>maker states {quantity(of.nominal, of.unit)}</small>
       )}
-      <BasisMark basis={of.basis} note={of.note} />
+      <small className="origin">
+        <BasisMark basis={of.basis} note={of.note} />{" "}
+        <Refs ids={of.sources} file={file} />
+      </small>
     </>
   );
 }
@@ -125,6 +150,7 @@ function DeviceTable({
   devices: Device[];
   file: DeviceFile;
 }) {
+  const others = devices.some((d) => d.other.length > 0);
   return (
     <TableWrap>
       <table className="glance devices">
@@ -136,12 +162,12 @@ function DeviceTable({
                 {f.label}
               </th>
             ))}
-            <th scope="col">Sources</th>
+            {others && <th scope="col">Other</th>}
           </tr>
         </thead>
         <tbody>
-          {devices.flatMap((d) => [
-            ...d.parts.map((p, i) => (
+          {devices.flatMap((d) =>
+            d.parts.map((p, i) => (
               <tr key={d.key + p.label} className={i ? "part" : ""}>
                 <th scope="row">
                   {i === 0 && d.name}
@@ -149,34 +175,21 @@ function DeviceTable({
                 </th>
                 {partFigures.map((f) => (
                   <td key={f.key} data-label={f.label}>
-                    <Value of={p[f.key]} />
+                    <Value of={p[f.key]} file={file} />
                   </td>
                 ))}
-                <td data-label="Sources">
-                  <Sources
-                    figures={partFigures.flatMap((f) => {
-                      const of = p[f.key];
-                      return of ? [{ label: f.label, of }] : [];
-                    })}
-                    sources={file.sources}
-                  />
-                </td>
+                {others && i === 0 && (
+                  <td rowSpan={d.parts.length} data-label="Other">
+                    {d.other.map((o) => (
+                      <div key={o.label}>
+                        {o.label}: <Value of={o} file={file} />
+                      </div>
+                    ))}
+                  </td>
+                )}
               </tr>
             )),
-            ...d.other.map((o) => (
-              <tr key={d.key + o.label} className="part">
-                <th scope="row">
-                  <small>{o.label}</small>
-                </th>
-                <td colSpan={partFigures.length} data-label={o.label}>
-                  <Value of={o} />
-                </td>
-                <td data-label="Sources">
-                  <Sources figures={[{ of: o }]} sources={file.sources} />
-                </td>
-              </tr>
-            )),
-          ])}
+          )}
         </tbody>
       </table>
     </TableWrap>
@@ -210,7 +223,7 @@ export function Devices({
         {figures.length - assumed} from public sources
         {file.accessed && ` (read on ${file.accessed})`}, {assumed} assumed.
         Nothing was measured for this study. Point at the origin of a value to
-        see how it was worked out.
+        see how it was worked out; the numbers lead to the sources.
       </p>
       <DeviceTable devices={first} file={file} />
       {rest.length > 0 && (
@@ -222,11 +235,18 @@ export function Devices({
           <DeviceTable devices={rest} file={file} />
         </details>
       )}
+      <SourceList ids={figures.flatMap((f) => f.sources ?? [])} file={file} />
     </details>
   );
 }
 
-function CheckTable({ checks, file }: { checks: Check[]; file: DeviceFile }) {
+function CheckTable({
+  groups,
+  file,
+}: {
+  groups: CheckGroup[];
+  file: DeviceFile;
+}) {
   return (
     <TableWrap>
       <table className="glance">
@@ -235,49 +255,50 @@ function CheckTable({ checks, file }: { checks: Check[]; file: DeviceFile }) {
             <th scope="col">What was measured</th>
             <th scope="col">Published</th>
             <th scope="col">Simulated</th>
-            <th scope="col">
-              Simulation is off by
-              <small>+ is above the measurement</small>
-            </th>
-            <th scope="col">Source</th>
+            <th scope="col">The simulation is</th>
           </tr>
         </thead>
-        <tbody>
-          {checks.map((c, i) => (
-            <tr key={i}>
-              <th scope="row">
-                {c.setup}
-                <small>
-                  {c.metric}, {c.model}
-                </small>
-                {c.note && <small>{c.note}</small>}
+        {groups.map(({ title, checks }) => (
+          <tbody key={title}>
+            <tr className="check-group">
+              <th scope="rowgroup" colSpan={4}>
+                {title}
               </th>
-              <td data-label="Published">{quantity(c.measured, c.unit)}</td>
-              <td data-label="Simulated">
-                {c.run_id ? (
-                  <Link to={"/runs/" + c.run_id}>
-                    {quantity(c.simulated, c.unit)}
-                  </Link>
-                ) : (
-                  <>
-                    {quantity(c.simulated, c.unit)}
-                    <small>
-                      {c.command
-                        ? "run not stored here"
-                        : "calculated, not simulated"}
-                    </small>
-                  </>
-                )}
-              </td>
-              <td data-label="Simulation is off by">
-                <strong>{signedPercent(deviation(c))}</strong>
-              </td>
-              <td data-label="Source">
-                <Sources figures={[{ of: c }]} sources={file.sources} />
-              </td>
             </tr>
-          ))}
-        </tbody>
+            {checks.map((c, i) => (
+              <tr key={i}>
+                <th scope="row">
+                  {c.setup}
+                  <small>{c.model}</small>
+                  {c.note && <small>{c.note}</small>}
+                </th>
+                <td data-label="Published">
+                  {quantity(c.measured, c.unit)}{" "}
+                  <Refs ids={c.sources} file={file} />
+                </td>
+                <td data-label="Simulated">
+                  {c.run_id ? (
+                    <Link to={"/runs/" + c.run_id}>
+                      {quantity(c.simulated, c.unit)}
+                    </Link>
+                  ) : (
+                    <>
+                      {quantity(c.simulated, c.unit)}
+                      <small>
+                        {c.command
+                          ? "run not stored here"
+                          : "calculated, not simulated"}
+                      </small>
+                    </>
+                  )}
+                </td>
+                <td data-label="The simulation is">
+                  <strong>{optimismText(optimism(c))}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
     </TableWrap>
   );
@@ -285,47 +306,109 @@ function CheckTable({ checks, file }: { checks: Check[]; file: DeviceFile }) {
 
 /**
  * Only measurements that the device figures were not fitted to say how far to trust the
- * simulation, so they make the headline and the others stay apart.
+ * simulation, so they make the headline and the others stay apart. The worst misses are
+ * always in sight: an average would hide them.
  */
 export function Checks({ file }: { file: DeviceFile }) {
   const held = file.checks.filter((c) => !c.used_for_calibration);
   const fitted = file.checks.filter((c) => c.used_for_calibration);
   if (!file.checks.length) return null;
+  const groups = checkGroups(held);
+  const count = (is: (ratio: number) => boolean) =>
+    held.filter((c) => is(optimism(c))).length;
+  const [fast, slow] = [
+    count((r) => r > 1 + close),
+    count((r) => 1 / r > 1 + close),
+  ];
   return (
-    <details className="more" open={held.length > 0 && held.length <= few}>
-      <summary>
-        <h3>How close is the simulation to published measurements?</h3>
-      </summary>
-      <p>
-        {held.length ? (
-          <>
-            On{" "}
+    <section className="more checks">
+      <h3>How close is the simulation to published measurements?</h3>
+      {held.length ? (
+        <>
+          <p>
             <strong>
-              {held.length} published{" "}
-              {held.length === 1 ? "measurement" : "measurements"} not used for
-              calibration, the simulation is {deviationRange(held)}
-            </strong>
-            .
-          </>
-        ) : (
-          <>
-            <TriangleAlert size={14} aria-hidden /> <strong>Not known.</strong>{" "}
-            Every published measurement listed here was used to set the device
-            figures, so none is left to check them.
-          </>
-        )}
-      </p>
-      {held.length > 0 && <CheckTable checks={held} file={file} />}
+              Of {held.length} published{" "}
+              {held.length === 1 ? "measurement" : "measurements"} that the
+              device figures were not fitted to, the simulation is too fast on{" "}
+              {fast}, too slow on {slow} and about right on{" "}
+              {held.length - fast - slow}.
+            </strong>{" "}
+            About right means within {100 * close}%. Too fast means that real
+            machines were slower than simulated. The largest misses come first.
+          </p>
+          <TableWrap>
+            <table className="glance">
+              <thead>
+                <tr>
+                  <th scope="col">What was compared</th>
+                  <th scope="col">The simulation is</th>
+                  <th scope="col">Furthest off</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map(({ title, checks }) => (
+                  <tr key={title}>
+                    <th scope="row">
+                      {metrics[checks[0].metric] ? (
+                        <TermTip
+                          term={{
+                            term: checks[0].metric,
+                            definition: metrics[checks[0].metric],
+                          }}
+                        />
+                      ) : (
+                        checks[0].metric
+                      )}
+                      {title.slice(checks[0].metric.length)}
+                      <small>
+                        {checks.length}{" "}
+                        {checks.length === 1 ? "measurement" : "measurements"}
+                      </small>
+                    </th>
+                    <td data-label="The simulation is">
+                      <strong>{optimismRange(checks)}</strong>
+                    </td>
+                    <td data-label="Furthest off">
+                      {checks[0].setup}
+                      <small>
+                        published {quantity(checks[0].measured, checks[0].unit)}
+                        , simulated{" "}
+                        {quantity(checks[0].simulated, checks[0].unit)}
+                      </small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+          <details>
+            <summary>
+              {held.length === 1
+                ? "The measurement"
+                : `All ${held.length} measurements`}{" "}
+              not used for calibration
+            </summary>
+            <CheckTable groups={groups} file={file} />
+          </details>
+        </>
+      ) : (
+        <p>
+          <TriangleAlert size={14} aria-hidden /> <strong>Not known.</strong>{" "}
+          Every published measurement listed here was used to set the device
+          figures, so none is left to check them.
+        </p>
+      )}
       {fitted.length > 0 && (
         <details>
           <summary>
-            {fitted.length} more used for calibration: these agree because the
-            device figures were worked out from them, so they prove nothing (
-            {deviationRange(fitted)})
+            {fitted.length} more used for calibration: the figures of the
+            simulation were worked out from them, so their agreement proves
+            nothing ({optimismRange(fitted)})
           </summary>
-          <CheckTable checks={fitted} file={file} />
+          <CheckTable groups={checkGroups(fitted)} file={file} />
         </details>
       )}
-    </details>
+      <SourceList ids={file.checks.flatMap((c) => c.sources)} file={file} />
+    </section>
   );
 }

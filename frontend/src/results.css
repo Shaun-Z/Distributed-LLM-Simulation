@@ -939,9 +939,6 @@ details.warning-box {
   font-size: 14px;
   line-height: 1.55;
 }
-.basis {
-  display: block;
-}
 .basis.assumed {
   color: var(--fg);
 }
@@ -951,19 +948,41 @@ details.warning-box {
   vertical-align: -1px;
   color: var(--viz-startup);
 }
-.results .glance .sources {
-  margin: 0;
+.results .sources {
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.55;
 }
-.sources li + li {
-  margin-top: 6px;
+.ref {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.results .origin > .basis {
+  display: inline;
+}
+.results .checks .glance td {
+  min-width: 120px;
+}
+.checks > h3 {
+  margin-bottom: 6px;
+}
+.results .check-group > th {
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--fg-secondary);
 }
 .results .devices tr.part > * {
   padding-top: 0;
 }
-.results .devices tr:has(+ tr.part) > * {
+.results .devices tr:has(+ tr.part) > :not([rowspan]) {
   border-bottom: 0;
+}
+.results .devices tr:nth-last-child(2) > [rowspan="2"] {
+  border-bottom: 0;
+}
+.results .devices td > div + div {
+  margin-top: 6px;
 }

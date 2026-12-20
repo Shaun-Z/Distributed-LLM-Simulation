@@ -246,9 +246,12 @@ describe("results page", () => {
     expect(screen.getByText(/values for them/)).toHaveTextContent(
       "The simulation used 2 values for them: 1 from public sources, 1 assumed.",
     );
+    const [source] = screen.getAllByRole("link", { name: "Source 1: Thread" });
+    expect(source).toHaveTextContent("[1]");
+    expect(source).toHaveAttribute("href", "https://example.org/1");
     expect(
-      screen.getAllByText("one user's measurement")[0].previousElementSibling,
-    ).toHaveAttribute("href", "https://example.org/1");
+      screen.getAllByText(/: one user's measurement/)[0],
+    ).toHaveTextContent("[1] Thread: one user's measurement");
     // A measurement that the figures were fitted to is no test of them.
     expect(screen.getByText(/none is left to check them/)).toBeInTheDocument();
     expect(
@@ -266,10 +269,18 @@ describe("results page", () => {
     show(index, response);
     expect(
       await screen.findByText(
-        "1 published measurement not used for calibration, the simulation is off by −10%",
+        /Of 1 published measurement .* too fast on 0, too slow on 1 and about right on 0/,
       ),
     ).toBeVisible();
-    expect(screen.getByText("calculated, not simulated", { selector: "details[open] > .table-wrap small" })).toBeVisible(); // prettier-ignore
+    // The size of the miss is in sight without opening the list.
+    expect(
+      screen
+        .getAllByText("1.11× too slow")
+        .some((e) => e.closest("details") === null),
+    ).toBe(true);
+    expect(
+      screen.getAllByText("calculated, not simulated")[0].closest("details"),
+    ).not.toBeNull();
   });
   it("keeps the main evidence open and lists the rest", async () => {
     const index = catalog();
