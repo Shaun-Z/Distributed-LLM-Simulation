@@ -71,6 +71,13 @@ class _Run:
         self.replicas = indexed(execution.replicas, "replicas")
         self.resources = indexed(hardware.resources + execution.extra_resources, "resources")
         self.capacities = {r.id: r.capacity for r in self.resources.values()}
+        self.fifo = {r.id for r in self.resources.values() if r.policy == "fifo"}
+        require(
+            not self.fifo or config.network_mode == "fluid",
+            "UNSUPPORTED_POLICY",
+            min(self.fifo, default=""),
+            "fifo needs network_mode fluid; exclusive already holds a link for a whole transfer",
+        )
         self.states = {a.id: ActivityState(float(a.total_work)) for a in execution.activities}
         self.memory = MemoryManager(hardware)
         self.queue = EventQueue()
@@ -276,6 +283,7 @@ class _Run:
                     aid = event.activity_id
                     if self.states[aid].state == "STARTUP":
                         self.states[aid].state = "ACTIVE"
+                        self.states[aid].active_s = self.now
                         self.emit("PHASE_READY", aid)
             if not self.dispatch_closure():
                 return self.finish("TRUNCATED", "MAX_SAME_TIME_TRANSITIONS", self.snapshot())
@@ -452,6 +460,7 @@ class _Run:
                 s.extra_latency_s = sum(extra)
                 setup_s = a.setup_s + s.extra_latency_s
                 s.state = "STARTUP" if setup_s else "ACTIVE"
+                s.active_s = None if setup_s else self.now
                 self.ready_ids.remove(aid)
                 self.started.add(aid)
                 self.running.add(aid)
@@ -522,6 +531,27 @@ class _Run:
                     self.emit_allocation("FREED", rid)
                     self.memory.release(rid)
 
+    def first_in_line(self, flows):
+        """The flows that may send: first on every fifo resource they need.
+
+        The line is ordered by the end of the startup phase, then by start, then by plan
+        order. Nothing joins ahead of a flow, so one that is sending is never interrupted,
+        and the first flow overall is first everywhere, so lines cannot block each other.
+        """
+
+        def arrival(aid):
+            return self.states[aid].active_s, self.states[aid].start_s, self.position[aid]
+
+        first = {}
+        for aid in sorted(flows, key=arrival):
+            for rid in self.fifo & flows[aid].keys():
+                first.setdefault(rid, aid)
+        return {
+            aid: rows
+            for aid, rows in flows.items()
+            if all(first[rid] == aid for rid in self.fifo & rows.keys())
+        }
+
     def recompute_rates(self):
         flows = {
             aid: dict(self.activities[aid].rate_demands)
@@ -530,6 +560,8 @@ class _Run:
             and self.activities[aid].work_unit == "byte"
             and self.states[aid].remaining_work > 0
         }
+        if self.fifo:
+            flows = self.first_in_line(flows)
         rates = (
             weighted_max_min(
                 flows,
@@ -548,7 +580,8 @@ class _Run:
             s, a = self.states[aid], self.activities[aid]
             if s.state != "ACTIVE":
                 continue
-            rate = rates[aid] if a.work_unit == "byte" else 1.0
+            # Flows still waiting in a fifo line have no entry.
+            rate = rates.get(aid, 0.0) if a.work_unit == "byte" else 1.0
             s.generation += 1
             if rate != s.rate:
                 self.emit("RATE_CHANGED", aid, rate=rate, remaining_work=s.remaining_work)
@@ -599,6 +632,7 @@ class _Run:
         for rid, used in self.slot_used.items():
             assert 0 <= used <= self.capacities[rid]
         demand = defaultdict(float)
+        sending = Counter()
         for aid in self.running_in_plan_order():
             s = self.states[aid]
             a = self.activities[aid]
@@ -613,9 +647,11 @@ class _Run:
             if s.state == "ACTIVE":
                 for rid, coefficient in a.rate_demands:
                     demand[rid] += s.rate * coefficient
+                    sending[rid] += s.rate > 0
                 if a.total_work:
                     for rid, work in a.service_work:
                         demand[rid] += s.rate * work / a.total_work
+        assert all(sending[rid] <= 1 for rid in self.fifo)
         assert all(
             value <= self.capacities[rid] * (1 + 1e-9) + 1e-12 for rid, value in demand.items()
         )
@@ -798,6 +834,11 @@ class _Run:
                 "Whole-tensor validity; explicit legal routes; aligned integer physical storage.",
                 "Conservative exclusive reservations include startup; transfer fluid sharing uses byte-rate weighted max-min.",
                 "Kernel timings and hardware profiles require independent empirical calibration.",
+            )
+            + (
+                ("Transfers over fifo rates send one at a time, in the order their delay ends.",)
+                if self.fifo
+                else ()
             ),
         )
 

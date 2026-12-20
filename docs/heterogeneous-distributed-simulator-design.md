@@ -544,6 +544,12 @@ return x
 
 该算法不是任意加权吞吐最优或最小时延解；它实现指定公平策略。priority、带宽预约、背景负载和 half-duplex mode 可通过不同 arbiter 实现，不在 scheduler 内硬编码除法。
 
+### 10.3 排队发送（fifo）
+
+`policy: fifo` 的 byte/s 资源一次只让一个传输发送字节，其余传输速率为零。排队顺序是启动阶段（时延与 setup）结束的先后，相同时先开始的在前，再相同按计划中的顺序。启动阶段不占队列，因此多个传输可以同时在途。发送中的传输不会被打断；容量为零时它保留位置，恢复后继续。一个传输需要多条 fifo 资源时，排到每条队列的最前才发送；总顺序中的第一个在每条队列里都是第一个，所以不会互相等待成环。可以发送的传输之间仍按 10.2 分配其他资源。
+
+引擎先计时延、后计字节。同一条链路上时延相同且容量不变时，到达时刻与「先发送、再传播」完全相同。
+
 ## 11. 推荐代码架构：Python + NetworkX
 
 ### 11.1 技术选择
@@ -638,7 +644,7 @@ class ResourceSpec:
     kind: ResourceKind
     unit: str
     capacity: float  # parse storage/slots as exact integer values
-    policy: str = "exclusive"
+    policy: str = "exclusive"  # "fifo": see 10.3; "exclusive" and "shared" are labels
     process_id: str | None = None
 
 @dataclass(frozen=True)

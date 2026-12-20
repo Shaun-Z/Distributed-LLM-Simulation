@@ -39,6 +39,7 @@ class ActivityState:
     generation: int = 0
     ready_s: float | None = None
     start_s: float | None = None
+    active_s: float | None = None  # end of the startup phase
     end_s: float | None = None
     served: float = 0
     extra_latency_s: float = 0

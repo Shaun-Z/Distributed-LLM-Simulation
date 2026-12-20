@@ -32,6 +32,7 @@ ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、�
 2. Startup/传播为固定 phase，保守持有 slot/exclusive gate；传输在时延阶段也会挡住需要同一资源的独占计算：网络信道若声明了设备的内存带宽，该设备的计算要等传输结束才能开始，因此网络信道不应声明内存带宽。传输端到端流体服务，不模拟包、TCP、store-and-forward 协议或无线 MAC。多个 memory endpoint 的 staging 是多个独立 whole-tensor hop。
    - 信道时延默认固定。`latency_processes` 可给每条信道一条分段常量的额外时延轨迹（非负，加在声明的时延之上，多信道路由逐段相加），`markov_latency` 可预先生成随机轨迹。传输在开始时取值一次，中途变化不影响它，因此后出发的传输可能先到；模型没有按序交付，也不描述单个包的抖动。路由选择与静态下界仍只用声明的时延；`exclusive` 模式和路由 slot 会在整段时延内被占住。不启用时结果与配置哈希不变。
    - 启用带宽或时延轨迹时，运行不会生成 `bounds.json`。
+   - 同时的传输默认平分带宽。把一条链路资源（例如上行）设为 `policy: fifo` 后，传输逐个发送，先结束时延的先发，时延和每跳固定时间不占链路，可与容量轨迹和断线一起使用。只支持 `network_mode: fluid`，其他模式报错。`exclusive` 与 `shared` 两个值对运行没有影响。没有优先级或分段：小传输（如单个 token 的激活或 token 回传）会等在前面的大 prompt 之后；需要多条 fifo 资源的传输在等其中一条时，也会挡住另一条上排在它后面的传输。链路上各传输的时延不同，或容量随时间变化时，先计时延、后计字节的顺序只是「先发送、再传播」的近似。
 3. Replica 只表达不可变版本，禁止同活动输入/输出 allocation 重叠。当前没有一般 view/alias byte range；UMA 地址视图共享物理 pool，不能当成另一份容量。
 4. 显式 reload/offload 采用每次消费者读取后释放临时副本；不是自动 eviction、重计算或双缓冲最优策略。没有承诺任意 scheduler 的时间随内存预算单调。
 5. Transformer 是普通/GQA、合成成本、未融合 decoder 模型。KV 是初次 prefill 后逐 token 增量 block，保留至 run 结束。默认不含 embedding 与输出层（见下文 `vocab`），没有采样计算、动态 batch fusion、分页/共享前缀/COW 或真实模型权重加载。

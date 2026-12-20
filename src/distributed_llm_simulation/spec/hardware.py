@@ -13,7 +13,9 @@ class ResourceSpec(Spec):
     kind: Literal["storage", "rate", "slots"]
     unit: Literal["byte", "byte/s", "FLOP/s", "op/s", "count"]
     capacity: int | float
-    policy: Literal["exclusive", "shared"] = "exclusive"
+    # "fifo": transfers send their bytes over this rate one at a time, in the order in which
+    # their startup phase ends. The other two values are labels without effect on a run.
+    policy: Literal["exclusive", "shared", "fifo"] = "exclusive"
 
     @field_validator("capacity", mode="before")
     @classmethod
@@ -31,6 +33,12 @@ class ResourceSpec(Spec):
             )
         expected = {"storage": {"byte"}, "slots": {"count"}, "rate": {"byte/s", "FLOP/s", "op/s"}}
         require(self.unit in expected[self.kind], "INVALID_UNIT", self.id, self.unit)
+        require(
+            self.policy != "fifo" or self.unit == "byte/s",
+            "INVALID_POLICY",
+            self.id,
+            "fifo applies to byte/s rates only",
+        )
         return self
 
 
