@@ -18,6 +18,7 @@ import json
 import math
 import os
 import shutil
+import subprocess
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -604,6 +605,46 @@ def equal_numbers(spec, summaries):
     return out
 
 
+def faster_of(groups, summaries):
+    """One series for the faster of several ways: at every condition, the point of ``sources``
+    with the shortest time per token, listed under ``series``."""
+    out = []
+    for series, sources in groups:
+        found = {}
+        for summary in summaries:
+            tpot = summary["metrics"]["tpot_s"]["mean"]
+            if summary["series"] not in sources or tpot is None:
+                continue
+            key = tuple(sorted(summary["x"].items()))
+            if key not in found or tpot < found[key]["metrics"]["tpot_s"]["mean"]:
+                found[key] = summary
+        out += [summary | {"series": series} for summary in found.values()]
+    return out
+
+
+def add_calculated(values, points):
+    """Columns that are calculated, not simulated, beside the simulated points they correct.
+    ``values`` = {(series, output tokens, requests limit): {metric: value}} at the main
+    conditions; no chart of the simulated speeds draws them."""
+    for point in points:
+        x = point["x"]
+        key = (point["series"], x.get("output_tokens"), x.get("requests_limit"))
+        if key in values and x.get("measure") == "with prompts" and point["n_runs"]:
+            if all(x.get(k, v) == v for k, v in values["at"].items()):
+                for metric, value in values[key].items():
+                    point["metrics"][metric] = {**summarize([value]), "n": 0}
+
+
+def sort_by_time(series, summaries, at):
+    """Bar charts list their series in the study's order: fastest first at ``at``."""
+    times = {
+        s["series"]: s["metrics"]["tpot_s"]["mean"]
+        for s in summaries
+        if all(s["x"].get(k, v) == v for k, v in at.items())
+    }
+    return sorted(series, key=lambda entry: times.get(entry["key"]) or math.inf)
+
+
 def predictions(points, summaries):
     """Theory values next to each simulated point, with the relative gap printed."""
     out = []
@@ -691,6 +732,11 @@ def build_study(study_id, meta, points, tasks, records):
     else:
         derived = best_points(wanted, summaries, by, only, caps, scale)
     repeat = meta.pop("repeat", None)
+    if calculated := meta.pop("derived_calculated", None):
+        add_calculated(calculated, equal)
+    faster = faster_of(meta.pop("derived_faster", ()), summaries)
+    if at := meta.pop("sort_series_at", None):
+        meta["series"] = sort_by_time(meta["series"], spread(summaries + faster, repeat), at)
     return {
         "schema_version": 1,
         "id": study_id,
@@ -704,9 +750,45 @@ def build_study(study_id, meta, points, tasks, records):
             **records[0]["_provenance"],
             "source_dirty": dirty,
         },
-        "points": spread(summaries, repeat) + derived + equal,
+        "points": spread(summaries, repeat) + derived + equal + spread(faster, repeat),
         "predictions": spread(predictions(points, summaries), repeat),
     }
+
+
+def recorded(study, tasks):
+    """The run records of an existing study.json, to summarize them again without running."""
+    runs = {}
+    # Simulated points come before the derived ones, so the first entry of a run is its own.
+    for point in study["points"]:
+        for run in point["runs"]:
+            name = run["command"].split("--only ")[1]
+            runs.setdefault(name, (run, point["breakdown"]))
+    keys = ("source_revision", "source_sha256", "source_dirty")
+    provenance = {key: study["provenance"][key] for key in keys}
+    records = []
+    for _, point, seed, _ in tasks:
+        run, breakdown = runs[f"{point['series']}/{point['point_id']}-seed{seed}"]
+        records.append(
+            run | {"_provenance": provenance} | ({"breakdown": breakdown} if breakdown else {})
+        )
+    return records
+
+
+def revision():
+    """The committed version of the tree, with a mark if anything differs from it."""
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+    changed = git("status", "--porcelain", "--", "experiments/*.py", "experiments/*.json", "src")
+    return git("rev-parse", "HEAD"), bool(changed)
+
+
+def write_index(results):
+    available = {p.parent.name: json.loads(p.read_text()) for p in results.glob("*/study.json")}
+    status = "final" if all(s["status"] == "final" for s in available.values()) else "pilot"
+    index = studies.index(set(available), status)
+    (results / "index.json").write_text(json.dumps(index, indent=1) + "\n")
 
 
 def main():
@@ -714,6 +796,11 @@ def main():
     parser.add_argument("study", nargs="+", choices=[*sorted(studies.STUDIES), "all"])
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--only", help="<series>/<point>-seed<k>: regenerate just that run")
+    parser.add_argument(
+        "--reaggregate",
+        action="store_true",
+        help="rebuild study.json from the runs it already lists, with the current definitions",
+    )
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "experiments" / "results")
     args = parser.parse_args()
@@ -739,6 +826,28 @@ def main():
         if not chosen:
             parser.error("no run has that name")
         tasks = {names[0]: chosen}
+    if args.reaggregate:
+        aggregated, changed = revision()
+        for name in names:
+            target = results / name / "study.json"
+            old = json.loads(target.read_text())
+            study = build_study(name, *built[name], tasks[name], recorded(old, tasks[name]))
+            study["provenance"] |= {
+                "command": old["provenance"]["command"],
+                "aggregation_command": f"uv run python experiments/run_study.py {name} "
+                "--reaggregate",
+                "aggregation_revision": aggregated,
+                "aggregation_dirty": changed,
+            }
+            if changed:
+                study |= {
+                    "status": "pilot",
+                    "status_note": "Summarized again by uncommitted code.",
+                }
+            target.write_text(json.dumps(study, indent=1) + "\n")
+            print(target)
+        write_index(results)
+        return
     records, crashed = {}, set()
     started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
@@ -775,10 +884,7 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(study, indent=1) + "\n")
         print(target)
-    available = {p.parent.name: json.loads(p.read_text()) for p in results.glob("*/study.json")}
-    status = "final" if all(s["status"] == "final" for s in available.values()) else "pilot"
-    index = studies.index(set(available), status)
-    (results / "index.json").write_text(json.dumps(index, indent=1) + "\n")
+    write_index(results)
     if crashed:
         sys.exit(f"not written because a run crashed: {sorted(crashed)}")
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -57,6 +58,14 @@ ASSUMED_HOST = json.loads(Path(__file__).with_name("hardware_sources.json").read
     "discrete_host_assumed_before"
 ]
 TP_GROUPS = ("4m4", "2x4090")
+CALCULATED = Path(__file__).resolve().parents[1] / "docs/theory/real_predictions_limits.txt"
+ROOM_NOTE = (
+    " The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, "
+    "so its difference from the others is not delay alone."
+)
+LAUNCH_COMPONENT = (
+    "Fixed overhead for every operator a device starts: 2.3 to 17 microseconds, by device."
+)
 
 
 def _series():
@@ -153,6 +162,13 @@ def _series():
         )
     for tag in CARDS:
         name = f"RTX {tag}"
+        rows[f"one_{tag}"] = (
+            f"1 × {name} desktop alone, faster way",
+            "baseline",
+            None,
+            "One desktop, by whichever is faster here: running the layers that do not fit on "
+            "its processor, or re-reading them over PCIe for every token.",
+        )
         rows[f"cpu_assumed_{tag}"] = (
             f"1 × {name} desktop, the slower processor assumed before",
             "reference",
@@ -190,8 +206,15 @@ studies.SAME_DEVICES.update(
     | {f"apart_2x{tag}": f"best_{tag}" for tag in CARDS}
     | {f"cpu_assumed_{tag}": f"cpu_{tag}" for tag in CARDS}
     | {f"eq_apart_{tag}": f"eq_2x{tag}" for tag in CARDS}
+    | {f"one_{tag}": f"cpu_{tag}" for tag in CARDS}
 )
-studies.COMPARE_WITH.update({f"eq_2x{tag}": f"eq_apart_{tag}" for tag in CARDS})
+# Two shared desktops are held against the same desktops working alone, not against a Mac.
+studies.COMPARE_WITH.update(
+    {f"eq_2x{tag}": f"eq_apart_{tag}" for tag in CARDS}
+    | {f"share_2x{tag}": f"one_{tag}" for tag in CARDS}
+    | {f"best_2x{tag}": f"apart_2x{tag}" for tag in CARDS}
+)
+FASTER = [(f"one_{tag}", (f"cpu_{tag}", f"reread_{tag}")) for tag in CARDS]
 studies.VARIABLES.update(
     {
         "host_memory_GBps": (
@@ -345,6 +368,10 @@ def _meta(title, question, question_ids, points, charts, devices, *, metrics=Non
         assumptions=ASSUMPTIONS,
         limitations=LIMITATIONS,
     )
+    meta["breakdown_components"] = [
+        c | ({"definition": LAUNCH_COMPONENT} if c["key"] == "operator_launch_s" else {})
+        for c in meta["breakdown_components"]
+    ]
     meta.pop("synthetic_note", None)
     return meta, points
 
@@ -406,30 +433,40 @@ def one_request():
             )
     small = [f"share_{t}" for t in SMALL_GROUPS] + [f"alone_{t}" for t in LARGE]
     large = (
-        [f"share_{t}" for t in PAIRS] + [f"cpu_{t}" for t in CARDS] + ["alone_m5pro", "alone_strix"]
+        [f"share_{t}" for t in PAIRS] + [f"one_{t}" for t in CARDS] + ["alone_m5pro", "alone_strix"]
     )
     x = "one_way_latency_ms"
+    every = [*[f"share_{t}" for t in PAIRS], *[f"one_{t}" for t in CARDS],
+             *[f"alone_{t}" for t in LARGE], *[f"share_{t}" for t in SMALL_GROUPS]]  # fmt: skip
     charts = [
+        {
+            **studies.bars(
+                "all-at-30", "Time per token at 30 ms: every set-up side by side", x, every
+            ),
+            "reading": "Shorter is better; fastest at the top. Two machines or more are 30 ms "
+            "apart; a machine alone does not use the network.",
+            "where": {x: 30},
+        },
         studies.line(
             "token-small",
             "Time per token: small machines sharing, or one bigger machine",
-            "Lower is better. A single machine has no network, so its line is flat.",
+            "Lower is better. A single machine has no network, so its line is flat." + ROOM_NOTE,
             "tpot_s",
             x,
-            [*small, "tp_4m4", "tp_ideal_4m4"],
+            small,
         ),
         studies.line(
             "token-desktop",
             "Time per token: two desktops sharing, or one machine alone",
-            "Lower is better.",
+            "Lower is better." + ROOM_NOTE,
             "tpot_s",
             x,
-            [*large, "tp_2x4090", "tp_ideal_2x4090"],
+            large,
         ),
         studies.line(
             "first-small",
             "Time to first token: small machines or one bigger machine",
-            "Lower is better.",
+            "Lower is better." + ROOM_NOTE,
             "ttft_s",
             x,
             small,
@@ -437,27 +474,34 @@ def one_request():
         studies.line(
             "first-desktop",
             "Time to first token: two desktops or one machine",
-            "Lower is better.",
+            "Lower is better." + ROOM_NOTE,
             "ttft_s",
             x,
             large,
         ),
-        studies.line(
-            "lone-desktop",
-            "One desktop: the rest on the processor, or re-read over PCIe",
-            "Lower is better.",
-            "tpot_s",
-            x,
-            [f"{s}_{t}" for t in CARDS for s in ("cpu", "reread")],
-        ),
         {
             **studies.bars(
-                "breakdown",
-                "Where the time of each token goes, 30 ms apart",
+                "lone-desktop",
+                "One desktop: the rest on the processor, or re-read over PCIe",
                 x,
-                [f"share_{t}" for t in GROUPS],
+                [f"{s}_{t}" for t in CARDS for s in ("cpu", "reread")],
             ),
             "where": {x: 30},
+        },
+        {
+            **studies.bars(
+                "tensor-parallel",
+                "Splitting every layer across machines in one room",
+                x,
+                [
+                    *[f"{s}_{t}" for t in TP_GROUPS for s in ("tp", "tp_ideal", "share")],
+                    "alone_m5pro",
+                ],
+            ),
+            "reading": "Shorter is better. Tensor parallel exchanges results twice per layer, "
+            "so the software time of every exchange adds up; sharing by layers (pipeline) "
+            "crosses the network once per machine and token.",
+            "where": {x: SAME_ROOM_MS},
         },
     ]
     meta, points = _meta(
@@ -473,8 +517,12 @@ def one_request():
     meta["repeat"] = {
         "variable": x,
         "values": list(DELAYS_MS),
-        "series": [s for s in {p["series"] for p in points} if not s.startswith(("share", "tp"))],
+        "series": [s for s in {p["series"] for p in points} if not s.startswith(("share", "tp"))]
+        + [name for name, _ in FASTER],
     }
+    meta["derived_faster"] = FASTER
+    meta["series"] += [studies.series_entry(name) for name, _ in FASTER]
+    meta["sort_series_at"] = {x: 30}
     meta["primary_baseline"] = "alone_m5pro"
     return meta, points
 
@@ -702,6 +750,10 @@ def many_requests():
         *[place | {"except": ("best_5090", "apart_2x5090")} for place in others],
         {"one_way_latency_ms": 100, "host_memory_GBps": HOST_GBPS_MAIN},
     ]
+    meta["metrics"] = [*meta["metrics"], *CALCULATED_METRICS]
+    meta["derived_calculated"] = calculated_speedups()
+    meta["metrics"] = [*meta["metrics"], *CALCULATED_METRICS]
+    meta["derived_calculated"] = calculated_speedups()
     meta["derived_equal"] = {
         "pairs": [(f"eq_2x{t}", f"eq_apart_{t}", sources(f"2x{t}"), sources(t)) for t in CARDS],
         "limits": TOTALS,
@@ -756,7 +808,7 @@ def long_prompt():
                 )
             )
     small = [f"share_{t}" for t in SMALL_GROUPS] + [f"alone_{t}" for t in LARGE]
-    large = [f"share_{t}" for t in PAIRS] + [f"cpu_{t}" for t in CARDS] + ["alone_m5pro"]
+    large = [f"share_{t}" for t in PAIRS] + [f"one_{t}" for t in CARDS] + ["alone_m5pro"]
     charts = [
         studies.line(
             f"{metric}-{name}",
@@ -783,6 +835,9 @@ def long_prompt():
         charts,
         [k for k, _, _ in GROUPS.values()] + [k for k, _ in LARGE.values()],
     )
+    meta["fixed"] = [f for f in meta["fixed"] if f["label"] != "Prompt"]
+    meta["derived_faster"] = FASTER
+    meta["series"] += [studies.series_entry(name) for name, _ in FASTER]
     meta["primary_baseline"] = "alone_m5pro"
     return meta, points
 
@@ -806,12 +861,14 @@ def larger_model():
             "token",
             "Time per token of a 405B model shared between machines",
             "Lower is better. None of these machines can hold the model alone. 1 s is the "
-            "tolerable limit.",
+            "tolerable limit." + ROOM_NOTE,
             "tpot_s",
             x,
             series,
         ),
-        studies.line("first", "Time to first token", "Lower is better.", "ttft_s", x, series),
+        studies.line(
+            "first", "Time to first token", "Lower is better." + ROOM_NOTE, "ttft_s", x, series
+        ),
     ]
     meta, points = _meta(
         "A model that no single machine holds",
@@ -833,8 +890,39 @@ def larger_model():
         "Published model files of this size at this quantization take 4.78 bits per element, "
         "not the 4.5 assumed here: about 6 percent more to read, a further optimism.",
     ]
-    meta["primary_baseline"] = "larger_5m5pro"
+    # None of the set-ups is a baseline: no single machine holds this model.
+    meta.pop("primary_baseline", None)
     return meta, points
+
+
+CALCULATED_METRICS = [
+    {
+        "key": f"speedup_slowed_{card}",
+        "label": f"Sharing gain with big batches slowed as on an RTX {card} (calculated)",
+        "unit": "×",
+        "better": "higher",
+        "definition": "Not simulated. The same comparison calculated with every step of a "
+        "batch lengthened as a published batched benchmark of that card measured "
+        "(docs/theory/predictions.md, section 15.7). The simulated gain assumes no such slowing.",
+    }
+    for card in ("3090", "3060")
+]
+
+
+def calculated_speedups():
+    """The theorist's table: {(series, output tokens, limit): {metric: gain}}."""
+    out = {"at": {"one_way_latency_ms": 30, "host_memory_GBps": HOST_GBPS_MAIN}}
+    card = output = None
+    for line in CALCULATED.read_text().splitlines():
+        if found := re.match(r"\s+RTX (\d{4}) desktop, (\d+) out", line):
+            card, output = found[1], int(found[2])
+        elif card and (found := re.match(r"\s+at most (\d+) requests: (.*?)\|\|", line)):
+            cells = [float(c.split()[0]) for c in found[2].split("|")]
+            out[f"eq_2x{card}", output, int(found[1])] = {
+                "speedup_slowed_3090": cells[1],
+                "speedup_slowed_3060": cells[2],
+            }
+    return out
 
 
 def bus_speed():

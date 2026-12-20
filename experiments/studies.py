@@ -2223,12 +2223,13 @@ def index(available, status):
         "R1": [
             ("r1-one-request", c)
             for c in (
-                "token-small",
+                "all-at-30",
                 "token-desktop",
+                "token-small",
                 "first-small",
                 "first-desktop",
                 "lone-desktop",
-                "breakdown",
+                "tensor-parallel",
             )
         ]
         + [("r1-host-memory", "token"), ("r1-host-memory", "first")]
@@ -2333,8 +2334,7 @@ def index(available, status):
     }
     # The one chart per question that carries the answer; the rest start folded.
     main = {
-        ("R1", "r1-one-request", "token-small"),
-        ("R1", "r1-one-request", "token-desktop"),
+        ("R1", "r1-one-request", "all-at-30"),
         ("R2", "r2-many-requests", "speedup-65"),
         ("R2", "r2-many-requests", "speedup-256"),
         ("R3", "r1-larger-model", "token"),

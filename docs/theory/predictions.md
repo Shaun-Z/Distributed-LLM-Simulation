@@ -709,7 +709,7 @@ $W_c = 16.8$ GB，$a = 16384$ B，$B$ 是上行 12.5 MB/s。每个 prompt token 
 写于 2026-12-19，没有看过仿真器对这些设备的任何结果。四张数值表：`docs/theory/real_predictions.txt`（先提交，保持原样；`uv run python docs/theory/calibration.py`）和 `docs/theory/real_predictions_added.txt`（同日在来源核对之后、对应的正式仿真之前补充；同一命令加 `--added`，约 10 分钟），`docs/theory/real_predictions_desktop.txt`（改用有公开来源的台式机 CPU，由提交 a4ceea7 的 `--desktop` 生成），以及 `docs/theory/real_predictions_limits.txt`（在前一张上补了批大小限制、实际条数和批 256 的系数，共有的数值完全相同；现在的 `--desktop`，约 5 分钟）。15.5 和 15.8 列出补充时改了什么。**单台台式机以 15.8 为主结果**；15.5 和 15.7 中用 1 TFLOP/s、60 GB/s 的数只用来检验先前的预测。
 
 **结论（都依赖下面的校准和假设）**
-1. **小设备协作不如买一台内存更大的小主机。** 单台 Mac mini M5 Pro 64 GB 每 token 0.138 s。两台 M6 32 GB 协作要 0.330 s，三台 Orin NX 要 0.61 到 0.81 s，四台 M4 16 GB 要 0.550 s（单向 30 ms）。多请求时也是单台更高。
+1. **小设备协作不如买一台内存更大的小主机。** 单台 Mac mini M5 Pro 64 GB 每 token 0.138 s。两台 M6 32 GB 协作要 0.330 s，三台 Orin NX 要 0.61 到 0.81 s，四台 M4 16 GB 要 0.550 s（单向 30 ms）。主要原因不是网络：每个 token 都要依次读完全部权重，而小设备的内存慢 1.8 到 5.1 倍，所以即使网络时间为零也慢 1.8 到 5 倍（15.9）。多请求时也是单台更高。
 2. **两台 RTX 4090 或 3090 协作，单个请求约比单台快一倍**（2.01 和 1.93 倍；主存在 50 到 90 GB/s 之间时为 1.5 到 2.5 倍）。但它只比一台 M5 Pro 快 10%（4090）或 3%（3090）；单向时延超过 36 ms 或 32 ms 就慢于后者，这两个交点与主存无关。
 3. **多请求时，4090 的优势取决于请求数和输出长度**（范围含批处理修正，15.8）。两台电脑合计最多 64 条请求时，协作是两台各自独立的 1.5 到 2.5 倍（65 个 token）或 1.9 到 3.5 倍（256 个）。请求不限时，65 个 token 约等于 1（0.93 到 1.04），两边没有实质差别；256 个为 2.5 到 2.7 倍。总线若为 26 GB/s，后两个数降为约 0.8 和 2.0 到 2.3。3090 请求不限时为 1.1 到 1.3 和 2.4 到 2.6 倍。
 4. **RTX 5090 上协作基本没有价值。** 单个请求只快 4%，主存达到 80 GB/s 时单台更快。多请求时（按请求数比较，或都不限），65 个 token 为 0.4 到 1.0 倍，256 个为 0.8 到 1.3 倍。
@@ -876,7 +876,27 @@ M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一
 
 **可检验预测**：(1) 表中各设备单个请求的首 token 和每 token 时间，相对误差应小于 1%；(2) 最优负载和总吞吐，以及协作的倍数 1.19 / 2.61（3090）、0.95 / 2.70（4090）、0.39 / 0.78（5090）；(3) 两台 4090 与一台 M5 Pro 的交点在单向 36 ms，与单台 4090 的交点在 101 ms（主存 60 GB/s）或 93 ms（15.8）；(4) 405B 的每 token 时间对单向时延是直线，斜率等于台数，五台 M5 Pro 在 34 ms 处越过 1 s；(5) 批限 8 和 16 的倍数是 15.7 箭头左边的值，15.8 的倍数是每格的第一个值。修正后的值仿真器不会给出，只能与真实系统比较。
 
-**界面说明（英文）**：*These devices use speeds worked out from published benchmarks of a 7B model. Tested on 25 published 70B results that were not used for this, the predicted generation speed was off by 9 percent on average and by 53 percent at worst. The main finding is that one computer with enough memory beats several small ones: a single 64 GB Mac mini answers faster than two, three or four small devices sharing the model, because it has no network to cross. Two desktops with RTX 4090 cards answer one request about twice as fast as one of them alone (1.5 to 2.5 times, depending on that desktop's main memory), but only 10 percent faster than that Mac mini. With RTX 5090 cards, sharing brings little or nothing.*
+### 15.9 与正式结果的比较（2026-12-20，看到结果之后写）
+
+正式结果 `r1-one-request`、`r1-larger-model`、`r1-host-memory`（提交 a8eefa7，94 个运行）。命令：`uv run python docs/theory/compare_real.py`。这里比较的是理论和仿真，不说明仿真与真实设备是否一致。
+
+- **预测与仿真一致**：首 token 和每 token 时间的最大差异为 0.39%（单台 4090，主存 90 GB/s；用表中舍入后的数算是 0.40%）。不含由 CPU 承担一部分层的台式机时，最大差异为 0.02%。
+- **0.39% 的来源**：主要是 CPU 启动一个算子的固定开销。预测用 5 µs，仿真中 CPU 沿用显卡的 2.3 µs，29 层乘 9 个算子共差 0.70 ms，占 0.37%；其余 0.02% 是因为预测取 64 步、运行取 8 步。两项都改成与仿真相同后，差异小于 0.001%。两个值都是假设，这个差别不影响任何结论。
+- **张量并行的首 token 比公式高 36% 到 95%**：差距来自传输项。公式假设每条消息独占链路，两个方向同时传。仿真中各设备步调错开：两台时，同一方向的两条消息总是重叠，分享同一条上行链路，另一方向空着，所以 640 次传输每次都用了约两倍时间，差距等于传输项的 0.98 倍。四台时只有一部分重叠，为 0.77 到 0.81 倍。每 token 时间只差 0.4% 以内，因为那时传的字节很少。真实程序若让设备同步收发，首 token 会接近公式值；即使如此（两台 4090 为 5.6 s，流水并行为 0.22 s），张量并行仍慢得多。
+- **每 token 时间花在哪里**（30 ms，仿真）：
+
+| | 合计 | 读内存 | 距离时延 | 每跳 7 ms 软件 | 传字节 | 算子启动 |
+|---|---|---|---|---|---|---|
+| 4 × M4 16 GB | 0.550 s | 0.386（70%） | 0.120（22%） | 0.028（5%） | 0.004（1%） | 0.012（2%） |
+| 3 × Orin NX 16 GB | 0.808 s | 0.682（84%） | 0.090（11%） | 0.021（3%） | 0.003（0.3%） | 0.012（1.5%） |
+| 2 × M6 32 GB | 0.329 s | 0.242（73%） | 0.060（18%） | 0.014（4%） | 0.001（0.4%） | 0.012（4%） |
+| 1 × M5 Pro 64 GB | 0.138 s | 0.133（96%） | 0 | 0 | 0 | 0.005（4%） |
+| 2 × RTX 4090 | 0.125 s | 0.049（39%） | 0.060（48%） | 0.014（11%） | 0.001（1%） | 0.002（1%） |
+
+  小设备协作的瓶颈是读内存，不是网络：去掉全部网络时间后，三组仍为 0.398、0.694、0.254 s，是一台 M5 Pro 的 2.9、5.0、1.8 倍。两台台式机则相反，网络占一半以上。时延到 100 ms 时，四台 M4 的网络时间也会超过一半。
+- **尚未比较**：多请求和总线速度（`r2-*`）还在运行；prompt 1024 的结果没有事先的预测，不算盲测。
+
+**界面说明（英文）**：*These devices use speeds worked out from published benchmarks of a 7B model. Tested on 25 published 70B results that were not used for this, the predicted generation speed was off by 9 percent on average and by 53 percent at worst. The main finding is that one computer with enough memory beats several small ones: a single 64 GB Mac mini answers faster than two, three or four small devices sharing the model. The main reason is memory speed, not the network. Every token requires reading the whole model from memory, one device after the other, and that Mac mini reads about 2 to 5 times as fast as the small devices. Even without any network delay they would be slower. Two desktops with RTX 4090 cards answer one request about twice as fast as one of them alone (1.5 to 2.5 times, depending on that desktop's main memory), but only 10 percent faster than that Mac mini. With RTX 5090 cards, sharing brings little or nothing.*
 
 **界面说明，多请求（英文）**：*Two RTX 4090 desktops sharing the model serve up to 64 simultaneous requests about 1.5 to 3.5 times as fast as the same two working separately. With more requests and short answers the two ways are about equal, because a lone desktop can then spread the cost of re-reading the model over a large batch. The simulator is too optimistic about large batches. Correcting for published measurements lowers the totals by up to about a third. It leaves that case about equal and does not change which side wins in the others.*
 
