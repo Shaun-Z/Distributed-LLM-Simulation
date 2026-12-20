@@ -181,6 +181,94 @@ describe("results page", () => {
     ).toBeNull();
     expect(screen.queryByText(/Example data/)).toBeNull();
   });
+  it("tells real products from assumed devices and how close the simulation is", async () => {
+    const index = catalog();
+    const [first, second] = index.index!.questions;
+    first.group = "Real";
+    second.group = "Sensitivity analysis";
+    index.index!.glossary.push({
+      term: "Desktop",
+      definition: "Assumed figures.",
+      questions: ["Q2"],
+    });
+    const from = (value: number, unit: string) => ({
+      value,
+      unit,
+      basis: "benchmark" as const,
+      sources: ["thread"],
+      nominal: 120,
+    });
+    const row = {
+      devices: ["mini"],
+      setup: "One Mac mini",
+      model: "7B",
+      metric: "Decode speed",
+      unit: "token/s",
+      sources: ["thread"],
+      used_for_calibration: true,
+    };
+    index.devices = {
+      sources: {
+        thread: { title: "Thread", url: "https://example.org/1", note: "one user's measurement" }, // prettier-ignore
+      },
+      devices: [
+        {
+          key: "mini",
+          name: "Mac mini",
+          parts: [
+            {
+              label: "Whole device",
+              memory: { value: 12, unit: "GiB", basis: "assumed", note: "4 left to the system." }, // prettier-ignore
+              bandwidth: from(100, "GB/s"),
+            },
+          ],
+          other: [],
+        },
+      ],
+      checks: [{ ...row, measured: 20, simulated: 20 }],
+    };
+    const response = study();
+    response.study.synthetic_hardware = false;
+    response.study.hardware_basis = {
+      kind: "public_benchmarks",
+      note: "From published benchmarks.",
+      devices: ["mini"],
+    };
+    const { unmount } = show(index, response);
+    expect(
+      await screen.findByText("Which devices are these? (1 real product)"),
+    ).toBeVisible();
+    expect(screen.queryByText(/Simulated on synthetic hardware/)).toBeNull();
+    expect(screen.getByText("12 GiB")).toBeVisible();
+    expect(screen.getByText("maker states 120 GB/s")).toBeVisible();
+    expect(screen.getByText(/values for them/)).toHaveTextContent(
+      "The simulation used 2 values for them: 1 from public sources, 1 assumed.",
+    );
+    expect(
+      screen.getAllByText("one user's measurement")[0].previousElementSibling,
+    ).toHaveAttribute("href", "https://example.org/1");
+    // A measurement that the figures were fitted to is no test of them.
+    expect(screen.getByText(/none is left to check them/)).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText("Terms used on this page")).queryByText(
+        "Desktop",
+      ),
+    ).toBeNull();
+    expect(
+      within(
+        screen.getByLabelText("Terms used in Sensitivity analysis"),
+      ).getByText("Desktop"),
+    ).toBeVisible();
+    unmount();
+    index.devices.checks.push({ ...row, used_for_calibration: false, measured: 10, simulated: 9 }); // prettier-ignore
+    show(index, response);
+    expect(
+      await screen.findByText(
+        "1 published measurement not used for calibration, the simulation is off by −10%",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("calculated, not simulated", { selector: "details[open] > .table-wrap small" })).toBeVisible(); // prettier-ignore
+  });
   it("keeps the main evidence open and lists the rest", async () => {
     const index = catalog();
     const response = study();

@@ -160,6 +160,8 @@ export type Place = {
   seed?: number | null;
   /** The study counts this many equal machines that work apart; the run simulates one. */
   machines?: number | null;
+  /** Where the device figures come from, if they stand for real products. */
+  hardware_note?: string | null;
 };
 export type Fact = { label: string; value: unknown; unit?: string | null };
 export type TimeSplit = {

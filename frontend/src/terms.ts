@@ -88,6 +88,11 @@ export const simulatorTerms: Record<string, Term> = {
     definition:
       "Share of the run in which one activity held this resource to itself, so anything else that needed it had to wait. This includes the activity's fixed start-up delay, when no work is flowing.",
   },
+  publicHardware: {
+    term: "Real products, public figures",
+    definition:
+      "The device speeds were worked out from published benchmarks and specifications of real products. The result is still simulated: nothing was measured for it, and some values, such as the network, are assumed.",
+  },
   synthetic: {
     term: "Synthetic hardware",
     definition:

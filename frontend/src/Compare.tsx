@@ -167,6 +167,9 @@ export function Compare() {
   const partly = data.filter((d) => loadOf(d).partly);
   const baseLoad = base && loadOf(base).text;
   const assumed = data.filter((d) => d.manifest.synthetic_hardware).length;
+  const real = data.filter(
+    (d) => !d.manifest.synthetic_hardware && d.study?.hardware_note,
+  ).length;
   const random = data.filter((d) => d.manifest.model_level === "D").length;
   const unfinished = data.filter((d) => d.summary.status !== "SUCCESS").length;
   return (
@@ -199,6 +202,21 @@ export function Compare() {
         <>
           <ErrorBox error={results.find((r) => r.error)?.error} />
           <div className="remarks">
+            {real > 0 && (
+              <p>
+                <TriangleAlert size={15} />
+                <span>
+                  <strong>
+                    Simulated with{" "}
+                    <TermTip term="publicHardware">
+                      public figures of real products
+                    </TermTip>
+                    {real < data.length && ` (${real} of ${data.length} runs)`}.
+                  </strong>{" "}
+                  These are results of a model, not measurements.
+                </span>
+              </p>
+            )}
             {assumed > 0 && (
               <p>
                 <TriangleAlert size={15} />

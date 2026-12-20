@@ -258,6 +258,31 @@ describe("run overview", () => {
         .nextElementSibling,
     ).toHaveTextContent("1,000 B");
   });
+  it("does not pass public figures off as a measurement", () => {
+    const base = detail("a");
+    show(
+      <RunOverview
+        detail={{
+          ...base,
+          manifest: { ...base.manifest, synthetic_hardware: false },
+          study: {
+            id: "real",
+            title: "Real",
+            series: "One",
+            point: 0,
+            where: [],
+            hardware_note: "Speeds from published benchmarks.",
+          } as unknown as Detail["study"],
+        }}
+        onTrace={() => {}}
+      />,
+      [],
+    );
+    expect(screen.queryByText(/The hardware is synthetic/)).toBeNull();
+    expect(
+      screen.getByText(/nothing was measured for this run/),
+    ).toHaveTextContent("Speeds from published benchmarks.");
+  });
   it("takes the usual median and calls a batch a batch", () => {
     expect(median([4, 1, 3, 2])).toBe(2.5);
     expect(median([3, 1, 2])).toBe(2);

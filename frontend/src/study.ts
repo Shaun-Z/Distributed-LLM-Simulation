@@ -1,3 +1,4 @@
+import type { DeviceFile, Origin } from "./hardware";
 /** Types of the study files and the rules that turn points into verdicts. */
 export type Outcome = "favourable" | "unfavourable" | "mixed" | "open";
 export type Scale = "log" | "linear" | "category";
@@ -87,6 +88,8 @@ export type Study = {
   status_note?: string | null;
   synthetic_hardware: boolean;
   synthetic_note?: string | null;
+  /** Set if the devices stand for real products. */
+  hardware_basis?: { kind: string; note: string; devices: string[] } | null;
   sample_unit?: string | null;
   provenance: Record<string, unknown>;
   variables: Variable[];
@@ -95,7 +98,11 @@ export type Study = {
   primary_baseline?: string | null;
   thresholds: Threshold[];
   threshold_statistic: string;
-  fixed: { label: string; value: string | number; unit?: string | null }[];
+  fixed: ({
+    label: string;
+    value: string | number;
+    unit?: string | null;
+  } & Origin)[];
   assumptions: string[];
   limitations: string[];
   charts: ChartInfo[];
@@ -112,6 +119,7 @@ export type StudyResponse = { study: Study; warnings: string[] };
 export type Question = {
   id: string;
   label: string;
+  group?: string | null;
   question: string;
   answer?: string | null;
   outcome: Outcome;
@@ -123,7 +131,13 @@ export type Question = {
   assumptions: string[];
   limitations: string[];
 };
-export type Term = { term: string; name?: string | null; definition: string };
+export type Term = {
+  term: string;
+  name?: string | null;
+  definition: string;
+  /** Where the word has this meaning, if not on the whole page. */
+  questions?: string[] | null;
+};
 export type StudyIndex = {
   status: "example" | "pilot" | "final";
   question: string;
@@ -136,6 +150,7 @@ export type StudyIndex = {
 export type StudyCatalog = {
   directory: string;
   index: StudyIndex | null;
+  devices?: DeviceFile | null;
   studies: string[];
   problems: { file: string; message: string }[];
 };

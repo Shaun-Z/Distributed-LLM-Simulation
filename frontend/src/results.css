@@ -903,3 +903,63 @@ details.warning-box {
 .levels dd {
   margin: 0;
 }
+
+/* Real products, where their figures come from, and how close the simulation is. */
+.group {
+  margin: 44px 0 0;
+  padding-top: 20px;
+  border-top: 2px solid var(--border);
+}
+.group > h2 {
+  font-size: 20px;
+}
+.group > p {
+  margin: 8px 0 18px;
+  max-width: 62em;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-secondary);
+}
+.group-name {
+  padding: 18px 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-secondary);
+  border-bottom: 1px solid var(--line);
+}
+.certainty > .badge {
+  flex: none;
+}
+.more > p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.basis {
+  display: block;
+}
+.basis.assumed {
+  color: var(--fg);
+}
+.basis svg {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--viz-startup);
+}
+.results .glance .sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sources li + li {
+  margin-top: 6px;
+}
+.results .devices tr.part > * {
+  padding-top: 0;
+}
+.results .devices tr:has(+ tr.part) > * {
+  border-bottom: 0;
+}

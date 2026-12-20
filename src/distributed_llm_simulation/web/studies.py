@@ -21,6 +21,7 @@ Outcome = Literal["favourable", "unfavourable", "mixed", "open"]
 Status = Literal["example", "pilot", "final"]
 Scale = Literal["log", "linear", "category"]
 Coordinate = dict[str, float | int | str]
+PART_FIGURES = ("memory", "bandwidth", "compute")
 
 
 class Entry(BaseModel):
@@ -64,10 +65,17 @@ class Threshold(Entry):
     limits: list[Limit]
 
 
+# Worked out from a public benchmark of that device, its maker's specification, or neither.
+Basis = Literal["benchmark", "specification", "assumed"]
+
+
 class Fact(Entry):
     label: str
     value: str | float | int
     unit: str | None = None
+    basis: Basis | None = None
+    sources: list[str] = Field(default_factory=list)
+    note: str | None = None
 
 
 class Interval(Entry):
@@ -141,6 +149,14 @@ class ChartInfo(Entry):
     y_scale: Literal["log", "linear"] = "linear"
 
 
+class HardwareBasis(Entry):
+    """Where the device figures of a study come from, if they stand for real products."""
+
+    kind: Literal["public_benchmarks"]
+    note: str
+    devices: list[str] = Field(default_factory=list)
+
+
 class Study(Entry):
     schema_version: Literal[1]
     id: str
@@ -151,6 +167,7 @@ class Study(Entry):
     status_note: str | None = None
     synthetic_hardware: bool
     synthetic_note: str | None = None
+    hardware_basis: HardwareBasis | None = None
     sample_unit: str | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
     variables: list[Variable]
@@ -188,6 +205,8 @@ class Explanation(Entry):
 class Question(Entry):
     id: str
     label: str
+    # A heading over this question and the ones after it that name the same group.
+    group: str | None = None
     question: str
     answer: str | None = None
     outcome: Outcome = "open"
@@ -203,6 +222,8 @@ class Term(Entry):
     term: str
     name: str | None = None
     definition: str
+    # Where the word has this meaning, if not on the whole page.
+    questions: list[str] | None = None
 
 
 class StudyIndex(Entry):
@@ -216,6 +237,69 @@ class StudyIndex(Entry):
     glossary: list[Term] = Field(default_factory=list)
 
 
+class Source(Entry):
+    title: str
+    # Shown as a link, so nothing that a browser would run.
+    url: str = Field(pattern=r"^https?://")
+    # How far it can be trusted, for example "one user's measurement".
+    note: str | None = None
+
+
+class Figure(Entry):
+    value: float
+    unit: str
+    basis: Basis
+    sources: list[str] = Field(default_factory=list)
+    note: str | None = None
+    # What the maker states, in the same unit, if the simulation uses another value.
+    nominal: float | None = None
+
+
+class NamedFigure(Figure):
+    label: str
+
+
+class DevicePart(Entry):
+    label: str
+    memory: Figure | None = None
+    bandwidth: Figure | None = None
+    compute: Figure | None = None
+
+
+class Device(Entry):
+    key: str
+    name: str
+    parts: list[DevicePart]
+    other: list[NamedFigure] = Field(default_factory=list)
+
+
+class Check(Entry):
+    """A published measurement beside the simulation of the same setup."""
+
+    devices: list[str]
+    setup: str
+    model: str
+    metric: str
+    unit: str
+    measured: float = Field(gt=0)
+    simulated: float
+    # Such a pair agrees because the device figures were chosen to make it agree.
+    used_for_calibration: bool
+    sources: list[str] = Field(min_length=1)
+    note: str | None = None
+    run_dir: str | None = None
+    command: str | None = None
+    run_id: str | None = None
+
+
+class DeviceFile(Entry):
+    schema_version: Literal[1]
+    accessed: str | None = None
+    sources: dict[str, Source]
+    devices: list[Device]
+    checks: list[Check] = Field(default_factory=list)
+
+
 class StudyProblem(BaseModel):
     file: str
     message: str
@@ -224,6 +308,7 @@ class StudyProblem(BaseModel):
 class StudyCatalogResponse(BaseModel):
     directory: str
     index: StudyIndex | None
+    devices: DeviceFile | None
     studies: list[str]
     problems: list[StudyProblem]
 
@@ -394,6 +479,31 @@ def check_point(point, better=None):
     return found
 
 
+def check_devices(file):
+    """Figures without the origin they claim, and names that lead nowhere."""
+    found, known = [], {d.key for d in file.devices}
+    figures = [
+        (f"{device.key}, {name}", figure)
+        for device in file.devices
+        for name, figure in [
+            *((f"{p.label} {k}", getattr(p, k)) for p in device.parts for k in PART_FIGURES),
+            *((o.label, o) for o in device.other),
+        ]
+        if figure is not None
+    ]
+    for name, figure in figures:
+        if figure.basis == "assumed" and not figure.note:
+            found.append(f"{name}: assumed without a reason")
+        if figure.basis != "assumed" and not figure.sources:
+            found.append(f"{name}: no source for a {figure.basis} figure")
+    checks = [(f"check of {c.setup}", c) for c in file.checks]
+    for name, entry in figures + checks:
+        found += [f"{name}: unknown source '{s}'" for s in entry.sources if s not in file.sources]
+    for name, check in checks:
+        found += [f"{name}: unknown device '{d}'" for d in check.devices if d not in known]
+    return found
+
+
 class StudyStore:
     def __init__(self, directory, runs):
         self.root, self.runs = Path(directory).resolve(), runs
@@ -416,9 +526,32 @@ class StudyStore:
                 index = StudyIndex.model_validate_json(path.read_text())
             except (ValueError, OSError) as error:
                 problems.append(StudyProblem(file=path.name, message=explain(error)))
+        devices, path = None, self.root / "devices.json"
+        if path.is_file():
+            try:
+                devices = DeviceFile.model_validate_json(path.read_text())
+            except (ValueError, OSError) as error:
+                problems.append(StudyProblem(file=path.name, message=explain(error)))
+        if devices:
+            problems += [
+                StudyProblem(file=path.name, message=message) for message in check_devices(devices)
+            ]
+            for check in devices.checks:
+                check.run_id = self.runs.locate(check.run_dir)
         return StudyCatalogResponse(
-            directory=str(self.root), index=index, studies=list(self.paths()), problems=problems
+            directory=str(self.root),
+            index=index,
+            devices=devices,
+            studies=list(self.paths()),
+            problems=problems,
         )
+
+    def known_devices(self):
+        path = self.root / "devices.json"
+        try:
+            return {d.key for d in DeviceFile.model_validate_json(path.read_text()).devices}
+        except (ValueError, OSError):
+            return set()  # The catalog reports what is wrong with the file.
 
     def read(self, sid, path):
         stamp = path.stat().st_mtime_ns, path.stat().st_size
@@ -459,6 +592,9 @@ class StudyStore:
                                 "series": series.get(point.series, point.series),
                                 "where": where,
                                 "seed": run.seed,
+                                "hardware_note": study.hardware_basis.note
+                                if study.hardware_basis
+                                else None,
                                 "machines": machines if machines and machines > 1 else None,
                             },
                         )
@@ -472,6 +608,18 @@ class StudyStore:
         warnings = check_references(study) + check_charts(study)
         if study.id != sid:
             warnings.append(f"The file declares id '{study.id}' but is stored as '{sid}'")
+        basis = study.hardware_basis
+        if study.synthetic_hardware == bool(basis):
+            warnings.append(
+                "The study has real products as hardware but calls it synthetic"
+                if basis
+                else "The study does not say where its hardware figures come from"
+            )
+        if basis:
+            known = self.known_devices()
+            warnings += [
+                f"The device '{d}' is not described" for d in basis.devices if d not in known
+            ]
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)

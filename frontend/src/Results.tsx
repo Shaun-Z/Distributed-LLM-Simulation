@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -84,6 +91,8 @@ import {
   SeriesMark,
   VerdictMap,
 } from "./StudyCharts";
+import { BasisMark, Checks, Devices, HardwareMark } from "./Devices";
+import { devicesOf, hardwareOf, type DeviceFile } from "./hardware";
 import "./results.css";
 
 const outcomes: Record<Outcome, { label: string; icon: ReactNode }> = {
@@ -96,7 +105,7 @@ const outcomes: Record<Outcome, { label: string; icon: ReactNode }> = {
 const standards = {
   high: "Simulation and independent estimates agree, and the speeds that matter were measured on real devices.",
   medium:
-    "Simulation and independent estimates agree, or their difference is explained. The hardware speeds are assumed.",
+    "Simulation and independent estimates agree, or their difference is explained. The hardware speeds were not measured for this study.",
   low: "There are too few runs to decide, or simulation and estimates differ without an explanation, or there is only a calculation and no simulation.",
 };
 const confidences = {
@@ -218,7 +227,7 @@ export function Results() {
 
   if (catalog.error) return <ErrorBox error={catalog.error} />;
   if (!ready) return <Loading what="the study results" />;
-  const { index, directory, problems } = catalog.data!;
+  const { index, directory, problems, devices } = catalog.data!;
   const failures = [
     ...problems.map((p) => `${p.file}: ${p.message}`),
     ...found.flatMap((r, i) =>
@@ -226,7 +235,11 @@ export function Results() {
     ),
   ];
   const studies = loaded.map((r) => r.study);
-  const terms = index?.glossary ?? [];
+  const glossary = index?.glossary ?? [];
+  const terms = glossary.filter((t) => !t.questions);
+  /** Words that mean something else, or nothing, in the other answers. */
+  const local = (q: Question) =>
+    glossary.filter((t) => t.questions?.includes(q.id));
   const cited = new Set(
     index?.questions.flatMap((q) => q.evidence.map((e) => e.study)),
   );
@@ -283,6 +296,17 @@ export function Results() {
     (studies.some((s) => s.synthetic_hardware)
       ? "All hardware figures are assumed, not measured."
       : null);
+  const real = (index?.questions ?? []).filter((q) =>
+    hardwareOf(q, studies).has("public"),
+  );
+  const named = (questions: Question[]) =>
+    questions.map((q) => q.id).join(", ");
+  const mixed = studies.some((s) => s.hardware_basis);
+  /** The first question of each named group, where its heading stands. */
+  const opens = (q: Question) => {
+    const i = index!.questions.indexOf(q);
+    return q.group && q.group !== index!.questions[i - 1]?.group;
+  };
   return (
     <div className="results">
       {statuses.has("example") && (
@@ -331,7 +355,31 @@ export function Results() {
             )}
           </div>
         )}
-        {synthetic && (
+        {mixed && (
+          <p className="synthetic">
+            <TriangleAlert size={15} />
+            <span>
+              <strong>Simulated, not measured. </strong>
+              {real.length > 0 && (
+                <>
+                  {named(real)} {real.length === 1 ? "uses" : "use"}{" "}
+                  <TermTip term="publicHardware">
+                    public figures of real products
+                  </TermTip>
+                  .{" "}
+                </>
+              )}
+              {synthetic && (
+                <>
+                  Where a part is marked{" "}
+                  <TermTip term="synthetic">synthetic hardware</TermTip>, all
+                  device and network figures are assumed.
+                </>
+              )}
+            </span>
+          </p>
+        )}
+        {synthetic && !mixed && (
           <p className="synthetic">
             <TriangleAlert size={15} />
             <span>
@@ -345,40 +393,31 @@ export function Results() {
       {index && index.questions.length > 0 && (
         <nav className="scoreboard" aria-label="Questions and answers">
           {index.questions.map((q) => (
-            <a href={"#" + q.id} key={q.id}>
-              <span className="q-id">{q.id}</span>
-              <span className="q-label">
-                <strong>
-                  {q.label}. {q.question}
-                </strong>
-                {q.answer && (
-                  <>
-                    <b>{sentences(q.answer)[0]}</b>{" "}
-                    {sentences(q.answer)[1].join(" ")}
-                  </>
-                )}
-              </span>
-              <span className="q-tags">
-                <OutcomeTag of={q} />
-                {q.answer && <small>{confidences[q.confidence]}</small>}
-              </span>
-            </a>
+            <Fragment key={q.id}>
+              {opens(q) && <h2 className="group-name">{q.group}</h2>}
+              <a href={"#" + q.id}>
+                <span className="q-id">{q.id}</span>
+                <span className="q-label">
+                  <strong>
+                    {q.label}. {q.question}
+                  </strong>
+                  {q.answer && (
+                    <>
+                      <b>{sentences(q.answer)[0]}</b>{" "}
+                      {sentences(q.answer)[1].join(" ")}
+                    </>
+                  )}
+                </span>
+                <span className="q-tags">
+                  <OutcomeTag of={q} />
+                  {q.answer && <small>{confidences[q.confidence]}</small>}
+                </span>
+              </a>
+            </Fragment>
           ))}
         </nav>
       )}
-      {terms.length > 0 && (
-        <dl className="glossary" aria-label="Terms used on this page">
-          {terms.map((t) => (
-            <div key={t.term}>
-              <dt>
-                {t.term}
-                {t.name && <span> {t.name}</span>}
-              </dt>
-              <dd>{t.definition}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Glossary terms={terms} label="Terms used on this page" />
       {index?.questions.some((q) => q.answer) && (
         <dl className="glossary" aria-label="How sure an answer is">
           {(["high", "medium", "low"] as const).map((level) => (
@@ -404,14 +443,31 @@ export function Results() {
         />
       )}
       {index?.questions.map((q) => (
-        <QuestionSection
-          key={q.id}
-          question={q}
-          questions={index.questions}
-          place={places[q.id]}
-          loaded={loaded}
-          {...shared}
-        />
+        <Fragment key={q.id}>
+          {opens(q) && (
+            <header className="group">
+              <h2>{q.group}</h2>
+              {mixed &&
+                synthetic &&
+                hardwareOf(q, studies).has("synthetic") && <p>{synthetic}</p>}
+              <Glossary
+                terms={glossary.filter((t) => t.questions?.includes(q.id))}
+                label={`Terms used in ${q.group}`}
+              />
+            </header>
+          )}
+          <QuestionSection
+            question={q}
+            questions={index.questions}
+            place={places[q.id]}
+            loaded={loaded}
+            mixed={mixed}
+            devices={devices}
+            checks={q === real[0]}
+            {...shared}
+            terms={[...local(q), ...terms]}
+          />
+        </Fragment>
       ))}
       {uncited.length > 0 && (
         <section className="question">
@@ -434,6 +490,23 @@ export function Results() {
         </section>
       )}
     </div>
+  );
+}
+
+function Glossary({ terms, label }: { terms: Term[]; label: string }) {
+  if (!terms.length) return null;
+  return (
+    <dl className="glossary" aria-label={label}>
+      {terms.map((t) => (
+        <div key={t.term}>
+          <dt>
+            {t.term}
+            {t.name && <span> {t.name}</span>}
+          </dt>
+          <dd>{t.definition}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -563,13 +636,23 @@ function QuestionSection({
   questions,
   place,
   loaded,
+  mixed,
+  devices,
+  checks,
   ...shared
 }: {
   question: Question;
   questions: Question[];
   place: Layout;
   loaded: StudyResponse[];
+  /** The page has both kinds of hardware, so each answer says which one it rests on. */
+  mixed: boolean;
+  devices?: DeviceFile | null;
+  /** The comparison with measurements is shown once, under the first answer it concerns. */
+  checks: boolean;
 } & Shared) {
+  const all = loaded.map((r) => r.study);
+  const used = devices && devicesOf(q, all, devices);
   const find = (f: Placed) => {
     const response = loaded.find((r) => r.study.id === f.study)!;
     return {
@@ -622,6 +705,10 @@ function QuestionSection({
         ) && <Outdated />}
       <div className="certainty">
         <OutcomeTag of={q} />
+        {mixed &&
+          [...hardwareOf(q, all)].map((kind) => (
+            <HardwareMark kind={kind} key={kind} />
+          ))}
         {q.answer && (
           <p>
             <strong>
@@ -656,6 +743,8 @@ function QuestionSection({
           {...shared}
         />
       ))}
+      {used && <Devices {...used} file={devices} />}
+      {devices && checks && <Checks file={devices} />}
       {q.explanations.length > 0 && (
         <details className="why">
           <summary>Why is that?</summary>
@@ -1070,11 +1159,18 @@ function Figure({
       <details>
         <summary>How this was produced</summary>
         <dl className="setup">
+          {study.hardware_basis && (
+            <div>
+              <dt>Device figures</dt>
+              <dd>{study.hardware_basis.note}</dd>
+            </div>
+          )}
           {study.fixed.map((f) => (
             <div key={f.label}>
               <dt>{f.label}</dt>
               <dd>
                 {f.value} {f.unit}
+                {f.basis && <BasisMark basis={f.basis} note={f.note} />}
               </dd>
             </div>
           ))}

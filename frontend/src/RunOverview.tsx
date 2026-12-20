@@ -249,6 +249,12 @@ export function RunOverview({
                 not measured.
               </li>
             )}
+            {!d.manifest.synthetic_hardware && place?.hardware_note && (
+              <li>
+                The devices stand for real products, but nothing was measured
+                for this run. {place.hardware_note}
+              </li>
+            )}
             {assumed.map((a) => (
               <li key={a}>{plainAssumptions[a] ?? a}</li>
             ))}

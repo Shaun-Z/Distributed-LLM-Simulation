@@ -79,6 +79,77 @@ def test_points_lead_to_stored_runs_only(studies):
     assert body["study"]["points"][0]["metrics"]["tpot_s"]["p95"] is None
 
 
+FIGURE = {"value": 100, "unit": "GB/s", "basis": "benchmark", "sources": ["thread"]}
+DEVICES = {
+    "schema_version": 1,
+    "sources": {"thread": {"title": "Thread", "url": "https://example.org/1"}},
+    "devices": [
+        {"key": "mini", "name": "Mac mini", "parts": [{"label": "All", "bandwidth": FIGURE}]}
+    ],
+    "checks": [
+        {
+            "devices": ["mini"],
+            "setup": "One",
+            "model": "7B",
+            "metric": "Decode speed",
+            "unit": "token/s",
+            "measured": 20,
+            "simulated": 19,
+            "used_for_calibration": False,
+            "sources": ["thread"],
+            "run_dir": "studies/latency/seed0",
+        }
+    ],
+}
+
+
+def test_devices_lead_to_their_sources_and_runs(studies):
+    client, root, write = studies
+    assert client.get("/api/studies").json()["devices"] is None
+    (root / "devices.json").write_text(json.dumps(DEVICES))
+    body = client.get("/api/studies").json()
+    assert body["problems"] == []
+    (check,) = body["devices"]["checks"]
+    assert client.get("/api/runs/" + check["run_id"]).status_code == 200
+
+    study = copy.deepcopy(STUDY)
+    study["synthetic_hardware"] = False
+    write(study)
+    (warning,) = client.get("/api/studies/latency").json()["warnings"]
+    assert "where its hardware figures come from" in warning
+    basis = {"kind": "public_benchmarks", "note": "From a thread.", "devices": ["mini", "lost"]}
+    write(study | {"hardware_basis": basis})
+    (warning,) = client.get("/api/studies/latency").json()["warnings"]
+    assert "'lost' is not described" in warning
+    assert client.get("/api/runs").json()[0]["study"]["hardware_note"] == "From a thread."
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda f: f.update(basis="assumed"), "assumed without a reason"),
+        (lambda f: f.update(sources=[]), "no source for a benchmark figure"),
+        (lambda f: f.update(sources=["lost"]), "unknown source 'lost'"),
+    ],
+)
+def test_figures_have_to_say_where_they_come_from(studies, change, message):
+    client, root, _ = studies
+    file = copy.deepcopy(DEVICES)
+    change(file["devices"][0]["parts"][0]["bandwidth"])
+    (root / "devices.json").write_text(json.dumps(file))
+    body = client.get("/api/studies").json()
+    assert body["devices"] and message in body["problems"][0]["message"]
+
+
+def test_a_source_is_an_ordinary_link(studies):
+    client, root, _ = studies
+    file = copy.deepcopy(DEVICES)
+    file["sources"]["thread"]["url"] = "javascript:alert(1)"
+    (root / "devices.json").write_text(json.dumps(file))
+    body = client.get("/api/studies").json()
+    assert body["devices"] is None and "devices.json" in body["problems"][0]["file"]
+
+
 def test_a_run_says_if_it_stands_for_several_machines(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

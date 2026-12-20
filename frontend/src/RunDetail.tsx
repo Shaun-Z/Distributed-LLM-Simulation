@@ -34,6 +34,7 @@ import {
 import { bytes, duration, number, percent } from "./format";
 import { Graphs } from "./Graphs";
 import { RunOverview } from "./RunOverview";
+import { HardwareMark } from "./Devices";
 import { placeText, requestName } from "./runs";
 import { simulatorTerms } from "./terms";
 import { ResourceChart, ResourceStrips, TimelineChart } from "./Charts";
@@ -187,6 +188,9 @@ export function RunDetail() {
           <Badge tone="warning">
             <TermTip term="synthetic">Synthetic hardware</TermTip>
           </Badge>
+        )}
+        {!d.manifest.synthetic_hardware && d.study?.hardware_note && (
+          <HardwareMark kind="public" />
         )}
         {model && (
           <Badge>
