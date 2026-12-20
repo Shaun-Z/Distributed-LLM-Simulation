@@ -13,6 +13,7 @@ import {
   judge,
   liftOver,
   loadBehind,
+  markOf,
   logTicks,
   offAxis,
   order,
@@ -23,10 +24,10 @@ import {
   referenceText,
   required,
   seriesColors,
-  scaled,
   separateCases,
   shareOfRuns,
   typical,
+  withMark,
   type ChartInfo,
   type Look,
   type Point,
@@ -1027,9 +1028,14 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             study.series.findIndex((s) => s.key === b.series),
       );
   }, [study, chart, points]);
+  // A second time has no share of the first one.
+  const marked = study.metrics.find((m) => m.key === chart.mark);
+  const marks =
+    !!marked && !share && rows.some((p) => markOf(p, chart) !== null);
   const option = useMemo(() => {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
+    const mark = (p: Point) => (marks ? markOf(p, chart) : null);
     const several = new Set(rows.map((p) => p.series)).size > 1;
     // What is the same for every bar stands above the chart, not at each of them.
     const varies =
@@ -1040,19 +1046,11 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       Math.max(0, p.breakdown?.[key] ?? 0);
     const total = (p: Point) =>
       parts.reduce((sum, part) => sum + value(p, part.key), 0);
-    const longest = Math.max(...rows.map(total)) || 1;
-    const named = (p?: Point) =>
-      study.series.find((s) => s.key === p?.series)?.label ?? "";
-    /** A calculated bar under the simulated one it comes from does not repeat its name. */
-    const short = (p: Point, i: number) => {
-      const before = named(rows[i - 1]) + ": ";
-      return scaled(p) && named(p).startsWith(before)
-        ? "↳ " + named(p).slice(before.length)
-        : label(p);
-    };
+    const reach = (p: Point) => Math.max(total(p), mark(p) ?? 0);
+    const longest = Math.max(...rows.map(reach)) || 1;
     const label = (p: Point) =>
       [
-        several && named(p),
+        several && study.series.find((s) => s.key === p.series)?.label,
         varies &&
           p.x[chart.x] !== undefined &&
           coordinate(p.x[chart.x], variable.unit),
@@ -1064,7 +1062,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
       grid: {
         left: several ? (narrow ? 118 : 230) : 90,
-        right: narrow ? 62 : 80,
+        right: narrow ? 62 : marks ? 130 : 80,
         top: 30,
         bottom: 46,
       },
@@ -1083,7 +1081,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
               (part) =>
                 `<b>${text(quantity(p.breakdown?.[part.key], "s"))}</b> ${p.breakdown?.[part.key] == null ? "" : `(${((value(p, part.key) / all) * 100).toFixed(0)}%) `}${text(part.label)}`,
             )
-            .join("<br/>")}`;
+            .join(
+              "<br/>",
+            )}${mark(p) === null ? "" : `<br/>${text(marked!.label)}: <b>${text(quantity(mark(p), "s"))}</b>`}`;
         },
       },
       xAxis: {
@@ -1106,7 +1106,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       yAxis: {
         type: "category",
         inverse: true,
-        data: rows.map(short),
+        data: rows.map(label),
         name: varies ? variable.label + (several ? " of each option" : "") : "",
         nameLocation: "start",
         nameGap: 12,
@@ -1139,37 +1139,61 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
                 : value(p, part.key)),
             point: p,
             // The gap between parts would cover a part of a few pixels.
-            itemStyle: {
-              borderWidth:
-                value(p, part.key) / (share ? total(p) : longest) <
-                (narrow ? 0.03 : 0.006)
-                  ? 0
-                  : 1,
-              opacity: scaled(p) ? 0.5 : 1,
-            },
+            itemStyle:
+              value(p, part.key) / (share ? total(p) : longest) <
+              (narrow ? 0.03 : 0.006)
+                ? { borderWidth: 0 }
+                : { borderWidth: 1 },
           })),
         })),
         {
           // Of its own: a part that is missing from a bar would take the label with it.
           name: "Total",
-          type: "bar",
-          stack: "token",
+          type: "line",
           silent: true,
-          data: rows.map((p) => ({
-            value: 0,
-            point: p,
-          })),
+          lineStyle: { width: 0 },
+          symbolSize: 0.1,
+          showAllSymbol: true,
+          data: rows.map((p, i) => [share ? 100 : (1 - 1e-9) * reach(p), i]),
           label: {
             show: true,
             position: "right",
             color: palette.text,
-            formatter: (item: any) =>
-              quantity(total(rows[item.dataIndex]), "s"),
+            formatter: (item: any) => {
+              const p = rows[item.dataIndex];
+              return withMark(total(p), mark(p), narrow ? "\n" : " ");
+            },
+          },
+        },
+        {
+          // A line from the end of the bar to the marked time, with a tick at its end.
+          name: marked?.label,
+          type: "custom",
+          silent: true,
+          z: 5,
+          data: rows.flatMap((p, i) =>
+            mark(p) === null ? [] : [[total(p), i, mark(p)!]],
+          ),
+          renderItem: (_: unknown, api: any) => {
+            const [from, y] = api.coord([api.value(0), api.value(1)]);
+            const [to] = api.coord([api.value(2), api.value(1)]);
+            const line = (shape: object, lineWidth: number) => ({
+              type: "line",
+              shape,
+              style: { stroke: palette.text, lineWidth },
+            });
+            return {
+              type: "group",
+              children: [
+                line({ x1: from, y1: y, x2: to, y2: y }, 1),
+                line({ x1: to, y1: y - 9, x2: to, y2: y + 9 }, 3),
+              ],
+            };
           },
         },
       ],
     } as EChartsOption;
-  }, [study, chart, rows, share, theme, narrow]);
+  }, [study, chart, rows, share, theme, narrow, marks]);
   if (!rows.length)
     return <p className="hint">No breakdown was recorded for these points.</p>;
   return (
@@ -1190,10 +1214,10 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             {part.label}
           </span>
         ))}
-        {rows.some(scaled) && (
-          <span>
-            <i className="swatch paler" />
-            Paler: calculated from the bar above, not simulated
+        {marks && (
+          <span title={marked!.definition ?? undefined}>
+            <i className="tick" />
+            {marked!.label}: value in brackets
           </span>
         )}
         <div className="segmented">
@@ -1237,6 +1261,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
               <dd>{part.definition}</dd>
             </div>
           ))}
+        {marks && marked!.definition && (
+          <div>
+            <dt>{marked!.label}</dt>
+            <dd>{marked!.definition}</dd>
+          </div>
+        )}
       </dl>
     </>
   );

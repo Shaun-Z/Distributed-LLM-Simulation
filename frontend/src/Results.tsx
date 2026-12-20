@@ -93,7 +93,6 @@ import {
   type Term,
   type Threshold,
   type Verdict,
-  scaled,
 } from "./study";
 import {
   BreakdownChart,
@@ -1799,20 +1798,16 @@ function Command({ value }: { value: string }) {
 
 /** Values without a run rest on a formula and its assumptions, so these are written out. */
 function HowCalculated({ study, points }: { study: Study; points: Point[] }) {
-  const metrics = study.metrics.filter((m) =>
-    points.some((p) => !scaled(p) && calculated(p, m.key)),
+  const metrics = study.metrics.filter(
+    (m) => m.definition && points.some((p) => calculated(p, m.key)),
   );
-  const series = study.series.filter((s) =>
-    points.some((p) => p.series === s.key && scaled(p)),
-  );
-  const notes = [...metrics, ...series].filter((n) => n.definition);
-  if (!notes.length) return null;
+  if (!metrics.length) return null;
   return (
     <details className="how-calculated">
       <summary>How the calculated values were worked out</summary>
-      {notes.map((n) => (
-        <p key={n.key}>
-          <strong>{n.label}:</strong> {n.definition}
+      {metrics.map((m) => (
+        <p key={m.key}>
+          <strong>{m.label}:</strong> {m.definition}
         </p>
       ))}
     </details>
@@ -1858,12 +1853,6 @@ function PointPanel({
           <h4>{info?.label ?? point.series}</h4>
           <p>{where || "Does not depend on the variables in this chart"}</p>
           {load && <p>Load: {load}</p>}
-          {scaled(point) && (
-            <p>
-              <strong>Not simulated.</strong> Calculated from the simulated run
-              below; the page of that run shows its own times.
-            </p>
-          )}
         </div>
         <button
           className="icon-button"
@@ -1965,11 +1954,7 @@ function PointPanel({
                 {study.metrics.map((m) => (
                   <td key={m.key}>
                     {calculated(point, m.key) ? (
-                      <span className="muted">
-                        {typeof r["simulated_" + m.key] === "number"
-                          ? `${quantity(r["simulated_" + m.key] as number, m.unit)} simulated`
-                          : "Calculated, no run"}
-                      </span>
+                      <span className="muted">Calculated, no run</span>
                     ) : (
                       quantity(r[m.key], m.unit)
                     )}
@@ -1982,8 +1967,7 @@ function PointPanel({
                       to={"/runs/" + r.run_id}
                       state={{ from: figure }}
                     >
-                      {scaled(point) ? "Open the simulated run" : "Open run"}{" "}
-                      <ArrowUpRight size={14} />
+                      Open run <ArrowUpRight size={14} />
                     </Link>
                   ) : (
                     <span className="muted">Not stored here</span>

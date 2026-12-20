@@ -150,6 +150,7 @@ class ChartInfo(Entry):
     reading: str | None = None
     kind: Literal["line", "breakdown", "heatmap", "ranking"]
     metric: str | None = None
+    mark: str | None = None  # A second time, marked on the bars of a breakdown.
     x: str
     y: str | None = None
     where: Coordinate = Field(default_factory=dict)
@@ -379,6 +380,8 @@ def check_references(study):
             need("variable", chart.y, variables, where)
         if chart.kind != "breakdown":
             need("metric", chart.metric, metrics, where)
+        if chart.mark:
+            need("metric", chart.mark, metrics, where)
         for key in chart.where:
             need("variable", key, variables, where)
         for key in chart.series or ():
@@ -413,6 +416,8 @@ def check_charts(study):
             found.append(
                 f"Chart '{chart.id}' is no line chart, so its reference lines are not shown"
             )
+        if chart.mark and chart.kind != "breakdown":
+            found.append(f"Chart '{chart.id}' is no breakdown, so its mark is not shown")
         axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
         if chart.kind == "ranking":
             axes = []  # One bar for each series.
@@ -600,9 +605,6 @@ class StudyStore:
                     for key, value in point.x.items()
                 ]
                 for run in point.runs:
-                    # A calculated series names the simulated run that it was scaled from.
-                    if getattr(run, "device_time_factor", None) is not None:
-                        continue
                     if run.run_dir in found and found[run.run_dir]["id"] == sid:
                         # A run that serves several points is not described by where they differ.
                         place = found[run.run_dir]

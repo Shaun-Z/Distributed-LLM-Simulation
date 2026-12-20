@@ -319,9 +319,12 @@
 .figure > details > summary {
   font-size: 13px;
 }
-.swatch.paler {
-  background: var(--fg-secondary);
-  opacity: 0.5;
+.tick {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-right: 3px solid var(--fg);
+  background: linear-gradient(var(--fg), var(--fg)) center / 100% 1px no-repeat;
 }
 .how-calculated {
   margin-top: 14px;

@@ -14,6 +14,7 @@ import {
   loadBehind,
   judge,
   liftOver,
+  markOf,
   order,
   partColor,
   predictionGap,
@@ -33,6 +34,7 @@ import {
   swapped,
   shareInterval,
   withOverrides,
+  withMark,
   type ChartInfo,
   type Point,
   type Question,
@@ -953,5 +955,13 @@ describe("number wording", () => {
     expect(delayParts(study, at, 0.037)).toBe("30 ms network + 7 ms software");
     expect(delayParts(study, at, 0.03)).toBeNull();
     expect(delayParts({ ...study, fixed: [] }, at, 0.03)).toBeNull();
+  });
+  it("puts the marked time of a bar in brackets", () => {
+    const chart = { mark: "slow" } as ChartInfo;
+    const own = { metrics: { slow: { n: 0, p50: 0.0303 } } } as unknown as Point; // prettier-ignore
+    expect(withMark(0.0179, markOf(own, chart))).toBe("17.9 ms (30.3 ms)");
+    const bare = { metrics: {} } as unknown as Point;
+    expect(withMark(0.0179, markOf(bare, chart))).toBe("17.9 ms");
+    expect(markOf(own, {} as ChartInfo)).toBeNull();
   });
 });

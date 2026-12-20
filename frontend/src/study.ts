@@ -79,6 +79,8 @@ export type ChartInfo = {
   reading?: string | null;
   kind: "line" | "breakdown" | "heatmap" | "ranking";
   metric?: string | null;
+  /** A second time to mark on the bars of a breakdown. */
+  mark?: string | null;
   x: string;
   y?: string | null;
   where: Coordinate;
@@ -229,12 +231,8 @@ export const hasTail = (points: Point[], metric: string) =>
 /** A value that was worked out from the results, so there is no run that produced it. */
 export const calculated = (point: Point, metric: string) =>
   point.n_runs > 0 &&
-  (scaled(point) || point.metrics[metric]?.n === 0) &&
+  point.metrics[metric]?.n === 0 &&
   typical(point, metric) !== null;
-/** Nothing here was simulated: its runs are those of another series, with times lengthened. */
-export const scaled = (point: Point) =>
-  point.runs.length > 0 &&
-  point.runs.every((r) => typeof r.device_time_factor === "number");
 
 /** How far above its bar a number stands, in pixels, so that no line runs through it. */
 export function liftOver(
@@ -564,8 +562,6 @@ export function againstBaselines(
   const info = study.metrics.find((m) => m.key === metric);
   const value = compared(point, metric, by);
   if (!info || value === null || own?.role === "baseline") return [];
-  // The baselines are simulated without that correction, so the two sides would not be equal.
-  if (scaled(point)) return [];
   const main = mainBaseline(study, point.series);
   return study.series
     .filter((s) => s.role === "baseline")
@@ -1002,6 +998,12 @@ export function partColor(
       : "#8b9cad"
     : seriesColors[theme][index];
 }
+/** The marked time of a bar, if it lies beyond its end: "17.9 ms (30.3 ms)". */
+export const markOf = (point: Point, chart: ChartInfo) =>
+  chart.mark ? typical(point, chart.mark) : null;
+export const withMark = (total: number, mark: number | null, gap = " ") =>
+  quantity(total, "s") +
+  (mark === null ? "" : `${gap}(${quantity(mark, "s")})`);
 /** Best first; what has no value, or no run behind it, comes last. */
 export function ranked(points: Point[], metric: Study["metrics"][number]) {
   const value = (p: Point) => (p.n_runs ? typical(p, metric.key) : null);

@@ -379,30 +379,6 @@ describe("results page", () => {
       }),
     ).toBeInTheDocument();
   });
-  it("does not pass off a scaled value as the result of a run", async () => {
-    const response = study();
-    const [point] = response.study.points;
-    response.study.series.find((s) => s.key === point.series)!.definition =
-      "Device time multiplied by 2.";
-    point.metrics.tpot_s = { n: 1, p50: 0.8 };
-    point.runs = [
-      {
-        ...point.runs[0],
-        tpot_s: 0.8,
-        simulated_tpot_s: 0.4,
-        device_time_factor: 2,
-      },
-    ];
-    show(catalog(), response);
-    fireEvent.click(await screen.findByRole("button", { name: /^20 ms/ }));
-    const panel = within(
-      screen.getByRole("region", { name: "Selected point" }),
-    );
-    expect(panel.getByText("Not simulated.")).toBeVisible();
-    expect(panel.getByText("400 ms simulated")).toBeVisible();
-    expect(panel.queryByRole("link", { name: "Open run" })).toBeNull();
-    expect(panel.getByText(/Device time multiplied by 2/)).toBeInTheDocument();
-  });
   it("says that a calculated value has no run", async () => {
     const response = study();
     const [point] = response.study.points;
