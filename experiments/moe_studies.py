@@ -600,12 +600,20 @@ def _study(model, title, question, extra_assumptions=()):
             [*cards, *lone_cards, tag_of_series["m5ultra", 1]],
         ),
         studies.line(
-            "first",
-            "Time to first token",
+            "first-small",
+            "Time to first token, small machines sharing or one machine",
             "Lower is better." + R.ROOM_NOTE,
             "ttft_s",
             X,
-            [*groups, *(k for k in ranked if k not in slow)],
+            [*small, *lone_small],
+        ),
+        studies.line(
+            "first-desktop",
+            "Time to first token, desktops sharing or one machine",
+            "Lower is better." + R.ROOM_NOTE,
+            "ttft_s",
+            X,
+            [*cards, *lone_cards, tag_of_series["m5ultra", 1]],
         ),
         {
             **studies.bars(
@@ -683,9 +691,9 @@ def _study(model, title, question, extra_assumptions=()):
     for part in meta["breakdown_components"]:
         if part["key"] == "software_s":
             part = part | {
-                "definition": f"{R.SOFTWARE_MS} ms that the program adds to every hop between "
-                f"computers ({FAST_SOFTWARE_MS} ms where the series says so), from one "
-                "published cluster run."
+                "definition": "Time that the program adds to every hop between computers, on top "
+                "of the delay of the distance. The usual value comes from one published cluster "
+                "run; set-ups with another value name it."
             }
         parts.append(part)
         if part["key"] == "arithmetic_s":

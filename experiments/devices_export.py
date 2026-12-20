@@ -205,17 +205,35 @@ MOE_MODELS = {
     ("Llama 3.3 70B (dense)", "4-bit"): "70b-q4km",
 }
 MOE_NETWORKS = {"2.5 Gbit/s Ethernet switch": 2500, "Thunderbolt 5, TCP": 80000}  # Mbit/s
-MOE_SOURCES = {
-    "ai-benchmarks-42": "geerlingguy/ai-benchmarks, Mac Studio M3 Ultra (issue 42)",
-    "ai-benchmarks-21": "geerlingguy/ai-benchmarks, Framework Desktop (issue 21)",
-    "beowulf-mac-17": "geerlingguy/beowulf-ai-cluster, Mac Studio cluster (issue 17)",
-    "beowulf-strix-2": "geerlingguy/beowulf-ai-cluster, Framework cluster (issue 2)",
-    "llamacpp-gptoss": "Running gpt-oss with llama.cpp (discussion 15396)",
-    "exo-day2": "exo blog, a cluster of eight Mac mini M4 Pro",
-    "balpars": "One model on two machines, a blog post",
-    "vsesmart-m5ultra": "vsesmart.cz review of the Mac Studio M5 Ultra",
-    "tristanbes-m5ultra": "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
-    "zenn-4090": "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
+MOE_SOURCES = {  # key: (title, what kind of page it is)
+    "ai-benchmarks-42": ("geerlingguy/ai-benchmarks, Mac Studio M3 Ultra (issue 42)", "one tester"),
+    "ai-benchmarks-21": ("geerlingguy/ai-benchmarks, Framework Desktop (issue 21)", "one tester"),
+    "beowulf-mac-17": (
+        "geerlingguy/beowulf-ai-cluster, Mac Studio cluster (issue 17)",
+        "one tester's runs on a cluster and on one of its machines",
+    ),
+    "beowulf-strix-2": (
+        "geerlingguy/beowulf-ai-cluster, Framework cluster (issue 2)",
+        "one tester",
+    ),
+    "llamacpp-gptoss": (
+        "Running gpt-oss with llama.cpp (discussion 15396)",
+        "a guide by llama.cpp's author, with users' results in the comments",
+    ),
+    "exo-day2": ("exo blog, a cluster of eight Mac mini M4 Pro", "the program maker's blog"),
+    "balpars": ("One model on two machines, a blog post", "one user's blog post"),
+    "vsesmart-m5ultra": (
+        "vsesmart.cz review of the Mac Studio M5 Ultra",
+        "one review on a Czech news site",
+    ),
+    "tristanbes-m5ultra": (
+        "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
+        "one user's published data set",
+    ),
+    "zenn-4090": (
+        "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
+        "one user's blog post",
+    ),
 }
 
 
@@ -259,7 +277,8 @@ def moe_skip_note():
         "such models or with ordinary 70B models published beside them, "
         f"{len(runs) - reasons.count(None)} are not among the rows: {listed}. "
         f"The prompt speeds of {prompts} runs with experts in main memory are left out too: the "
-        "program can then move a long prompt's experts to the card, which is not simulated."
+        "program can then move a long prompt's experts to the card, which is not simulated. One "
+        "run gives up to two measurements, of generation and of the prompt."
     )
 
 
@@ -291,8 +310,8 @@ def moe_cases():
         notes = [found.get("note")]
         if offload and found["source"] == "llamacpp-gptoss":
             notes.append(
-                "The five runs of this machine used different buffer sizes; only those with "
-                "24 to 26 layers in main memory are comparable."
+                "The five runs of this machine raised the batch setting (ubatch) along with "
+                "the layers in main memory; only those with 25 and 26 layers share one."
             )
         if found["model"].startswith("DeepSeek"):
             notes.append(moe_studies.DEEPSEEK_NOTE)
@@ -1048,6 +1067,44 @@ def checks_note(checks):
     )
 
 
+# The desktops that the mixture-of-experts study also runs with more main memory.
+LARGE_MEMORY_KEYS = tuple(moe_studies.SOURCE_KEYS[t] for t in moe_studies.LARGE_MEMORY_TAGS)
+
+
+def large_memory_parts(host):
+    """The main memory of those desktops as that study runs it: not a second product."""
+    speed = moe_studies.SLOW_MEMORY_BPS / 1e9
+    return [
+        {
+            "label": "Main memory with 192 GB installed (mixture-of-experts study only)",
+            "memory": figure(
+                moe_studies.LARGE_MEMORY_BYTES / 2**30,
+                "GiB",
+                "assumed",
+                note="192 GB installed is assumed: no published run of such a desktop is used.",
+            ),
+            "bandwidth": figure(
+                host["memory_GBps"]["value"],
+                "GB/s",
+                "assumed",
+                note="Assumed to be as fast as with 64 GB, though it takes four memory modules.",
+            ),
+        },
+        {
+            "label": "The same at the four-module rate (mixture-of-experts study only)",
+            "bandwidth": figure(
+                round(speed, 1),
+                "GB/s",
+                "assumed",
+                sources=["amd-9950x-memory"],
+                note="The speed above times 3600/5600, AMD's stated rates for four and two "
+                "memory modules on its Ryzen 9 9950X. The desktop here has an Intel processor. "
+                "Copies over PCIe are then held to this speed too.",
+            ),
+        },
+    ]
+
+
 def devices_table():
     data = R.load_sources()
     table, host = data["devices"], data["discrete_host"]
@@ -1067,6 +1124,8 @@ def devices_table():
                     "compute": sourced(host["cpu_TFLOPs"], "TFLOP/s"),
                 },
             ]  # fmt: skip
+            if key in LARGE_MEMORY_KEYS:
+                parts += large_memory_parts(host)
             other.append(
                 {"label": "PCIe", **figure(pcie["value"], "GB/s", BASIS.get(pcie["basis"], "assumed"),
                                            sources=[pcie["source"]], note=pcie["note"])}
@@ -1159,13 +1218,20 @@ def main():
         return
     data = R.load_sources()
     urls = data["moe_checks"]["sources"]
+    listed = {entry["url"]: key for key, entry in data["sources"].items()}
+    same = {key: listed[url] for key, url in urls.items() if url in listed}
+    for entry in checks:
+        entry["sources"] = list(dict.fromkeys(same.get(key, key) for key in entry["sources"]))
     cited = {key for entry in checks for key in entry["sources"]}
     sources = data["sources"] | {
-        key: {"title": MOE_SOURCES[key], "url": url} for key, url in urls.items() if key in cited
+        key: {"title": MOE_SOURCES[key][0], "url": url, "note": MOE_SOURCES[key][1]}
+        for key, url in urls.items()
+        if key in cited and key not in data["sources"]
     }
+    read = dict.fromkeys((data["accessed"], data["moe_checks"]["accessed"]))
     out = {
         "schema_version": 1,
-        "accessed": data["accessed"],
+        "accessed": " and ".join(read),
         "sources": sources,
         "devices": devices_table(),
         "checks": checks,

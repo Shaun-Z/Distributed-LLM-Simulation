@@ -2283,7 +2283,14 @@ def index(available, status):
         "R4": [
             (f"r4-moe-{model}", chart)
             for model in ("gpt-oss", "qwen3")
-            for chart in ("all-at-30", "token-small", "token-desktop", "same-room", "first")
+            for chart in (
+                "all-at-30",
+                "token-small",
+                "token-desktop",
+                "same-room",
+                "first-small",
+                "first-desktop",
+            )
         ]
         + [
             ("r4-moe-gpt-oss", "software"),

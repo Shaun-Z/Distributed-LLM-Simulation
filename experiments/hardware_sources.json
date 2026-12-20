@@ -83,9 +83,9 @@
       "note": "vendor blog, not reproduced"
     },
     "cluster": {
-      "title": "Framework Desktop cluster running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
+      "title": "Framework Desktop and a cluster of them running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
       "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
-      "note": "one published cluster"
+      "note": "one tester's runs, on one machine and on a cluster"
     },
     "ai-benchmarks-42": {
       "title": "Mac Studio M3 Ultra 512 GB with llama.cpp (geerlingguy/ai-benchmarks, issue 42)",
