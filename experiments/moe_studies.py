@@ -47,9 +47,9 @@ CALCULATED_METRIC = {
     "Why published runs are slower is not established.",
 }
 MARK_NOTE = (
-    " The mark beside each bar is the calculated time per token with devices as slow as in "
-    "published results; take one set-up as faster than another only if both the bars and the "
-    "marks say so."
+    " The mark on each bar, and the value in brackets, is the calculated time per token with "
+    "devices as slow as in published results; take one set-up as faster than another only if "
+    "both the bars and the marks say so."
 )
 
 _OSS = {
@@ -552,7 +552,18 @@ def _study(model, title, question, extra_assumptions=()):
     # The slower-memory controls are bars only: the line charts have enough lines.
     slow = {tag_of_series[t, 1] for t in LONE[model] if t in SLOW_MEMORY_TAGS}
     lone_cards = [k for k in lone_cards if k not in slow]
-    sharing = "Lower is better. A machine alone does not use the network, so its line is flat."
+    sharing = (
+        "Lower is better. A machine alone does not use the network, so its line is flat. The "
+        "lines are simulated; published machines were up to 1.7 times slower (see the marks in "
+        "the bar charts)."
+    )
+    # A group of desktops, or of machines that are also shown alone, is compared with one of them.
+    for (tag, count), key in tag_of_series.items():
+        alone = next((t for t in (tag, f"{tag}m") if t in LONE[model]), None)
+        if count > 1 and alone:
+            for series in (key, f"{key}_{FAST_SOFTWARE_MS}ms"):
+                if series in studies.SERIES:
+                    studies.COMPARE_WITH[series] = tag_of_series[alone, 1]
     charts = [
         {
             **studies.bars(
@@ -600,6 +611,7 @@ def _study(model, title, question, extra_assumptions=()):
             "reading": "Shorter is better. In one room a group and one machine are often "
             "closer than the error of this calculation." + MARK_NOTE,
             "mark": CALCULATED,
+            "sort": "value",  # the series are declared in their order at 30 ms
             "where": {X: R.SAME_ROOM_MS},
         },
     ]
@@ -616,6 +628,7 @@ def _study(model, title, question, extra_assumptions=()):
                 "took; other published clusters suggest 2 to 5 ms. Each group is shown with "
                 "both." + MARK_NOTE,
                 "mark": CALCULATED,
+                "sort": "value",
                 "where": {X: R.SAME_ROOM_MS},
             }
         )

@@ -748,7 +748,8 @@ def add_calculated_time(point, summary):
     if tpot is not None and parts:
         network = sum(parts.get(key, 0.0) for key in NETWORK_PARTS)
         values = [tpot + (factor - 1) * (tpot - network)]
-    summary["metrics"]["tpot_calculated_s"] = summarize(values)
+    # n = 0: no run stands behind the number itself.
+    summary["metrics"]["tpot_calculated_s"] = {**summarize(values), "n": 0}
 
 
 def build_study(study_id, meta, points, tasks, records):
