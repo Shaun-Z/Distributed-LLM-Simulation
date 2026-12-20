@@ -1,0 +1,359 @@
+self-checks passed
+
+published speeds, not used for any device figure: predicted / published token/s;
+"device time x" is what all the time outside the network would have to be multiplied by
+  M3 Ultra, gpt-oss-20b: generation 134.5 / 115.29 = 1.17, device time x 1.17, missing per layer +52 us; prompt 3102 / 2464 = 1.26
+  M3 Ultra, gpt-oss-120b: generation 93.6 / 78.41 = 1.19, device time x 1.19, missing per layer +57 us; prompt 2068 / 1286 = 1.61
+  M3 Ultra, Qwen3-235B-A22B: generation 28.5 / 26.39 = 1.08, device time x 1.08, missing per layer +29 us; prompt 452 / 349 = 1.29
+  M3 Ultra, DeepSeek-R1 Q4: generation 23.2 / 19.89 = 1.17, device time x 1.17, missing per layer +117 us; prompt 274 / 166 = 1.66
+  M2 Ultra, gpt-oss-20b: generation 130.3 / 116.08 = 1.12, device time x 1.12, missing per layer +39 us; prompt 2419 / 2191 = 1.10
+  M2 Ultra, gpt-oss-120b: generation 90.5 / 79.68 = 1.14, device time x 1.14, missing per layer +42 us; prompt 1613 / 1245 = 1.30
+  M5 Ultra, gpt-oss-20b: generation 248.6 / 201.8 = 1.23, device time x 1.23, missing per layer +39 us
+  M5 Ultra, build not stated, gpt-oss-120b: generation 173.3 / 142.0 = 1.22, device time x 1.22, missing per layer +35 us
+  M5 Ultra, MLX, Qwen3-235B-A22B: generation 54.9 / 46.0 = 1.19, device time x 1.19, missing per layer +37 us
+  RTX 3090, gpt-oss-20b: generation 229.6 / 161.77 = 1.42, device time x 1.42, missing per layer +76 us; prompt 11039 / 5171 = 2.13
+  RTX 4090, gpt-oss-20b: generation 268.1 / 221.95 = 1.21, device time x 1.21, missing per layer +32 us; prompt 30824 / 8022 = 3.84
+  RTX 5090, gpt-oss-20b: generation 424.0 / 282.51 = 1.50, device time x 1.50, missing per layer +49 us; prompt 30174 / 9848 = 3.06
+  M3 Ultra, another run, Qwen3-235B Q8: generation 19.8 / 20.44 = 0.97, device time x 0.97, missing per layer -16 us; prompt 452 / 361 = 1.25
+  Strix Halo, Vulkan, gpt-oss-20b: generation 48.7 / 45.01 = 1.08, device time x 1.08, missing per layer +70 us; prompt 2127 / 564 = 3.77
+  Strix Halo, Vulkan, gpt-oss-120b: generation 35.6 / 33.12 = 1.07, device time x 1.07, missing per layer +58 us; prompt 1418 / 217 = 6.54
+  4 x Strix Halo, RPC, gpt-oss-120b: generation 17.8 / 24.09 = 0.74, device time x 0.48, missing per layer -406 us; prompt 1316 / 199 = 6.60
+  4 x Strix Halo, RPC, DeepSeek-R1 Q2: generation 10.7 / 8.25 = 1.30, device time x 1.43, missing per layer +457 us; prompt 185 / 27 = 6.88
+  RTX 3090, gpt-oss-120b, experts of 24 layers in main memory: 40.8 / 27.53 = 1.48; time of the experts there x 1.59
+  RTX 3090, gpt-oss-120b, experts of 25 layers in main memory: 39.6 / 26.9 = 1.47; time of the experts there x 1.57
+  RTX 3090, gpt-oss-120b, experts of 26 layers in main memory: 38.4 / 26.18 = 1.47; time of the experts there x 1.56
+  RTX 3090, gpt-oss-120b, experts of 28 layers in main memory: 36.3 / 24.37 = 1.49; time of the experts there x 1.58
+  RTX 3090, gpt-oss-120b, experts of 32 layers in main memory: 32.6 / 20.26 = 1.61; time of the experts there x 1.70
+    each further layer adds 1.66 ms, predicted 0.83 ms (least squares over 5 points)
+  what each crossing between machines costs, n machines having n crossings (the study charges 7 ms plus delay):
+    Llama 3B (dense), M3 Ultra, 2.5 Gbit/s Ethernet: 2 machines +2.4 ms, 4 machines +2.8 ms
+    Llama 70B (dense), M3 Ultra, 2.5 Gbit/s Ethernet: 2 machines +1.9 ms, 4 machines +3.5 ms
+    DeepSeek-R1 Q4, M3 Ultra, 2.5 Gbit/s Ethernet: 2 machines +3.8 ms, 4 machines +3.7 ms
+    Qwen3-235B Q8, M3 Ultra, Thunderbolt 5 (TCP): 2 machines +4.6 ms, 4 machines +4.2 ms
+    DeepSeek-V3.1 Q4, M3 Ultra, Thunderbolt 5 (TCP): 2 machines -2.4 ms, 4 machines +0.2 ms
+    gpt-oss-120b, Strix Halo, Ethernet: 4 machines +2.8 ms
+  8 x Mac mini M4 Pro (network not stated), time per token s:
+    70B: 0.257 published, 0.171 on the devices, so 10.8 ms for each of 8 crossings
+    DeepSeek V3: 0.186 published; 0.093 on the devices; with the same crossings 0.179, 0.96 of the published time
+
+gpt-oss-120b: 59.0 GiB stored, one request, prompt 256, 64 steps
+  first token s / time per token s (token/s); in brackets the time per token if the devices
+  need 0.97 to 1.5 times as long, the range of the published results, or 1.47 to 1.61 times with experts in main memory
+  Mac mini M5 Pro 64 GB alone: does not fit
+  Jetson AGX Orin 64 GB alone (1.0 GiB free): 0.41 / 0.0278 (36.0) [0.027 to 0.042]; memory 80%, launch 20%
+  Strix Halo 128 GB alone (51.0 GiB free): 0.31 / 0.0215 (46.5) [0.021 to 0.032]; memory 77%, launch 23%
+  Mac mini M5 Pro 64 GB, 60 GiB usable alone (1.0 GiB free): 0.22 / 0.0147 (68.2) [0.014 to 0.022]; memory 84%, launch 16%
+  RTX 3090 desktop alone, experts of 23 layers in main memory (1.4 GiB free): 0.80 / 0.0238 (42.1) [0.035 to 0.038]; main memory 80%, memory 14%, launch 4%, bus 1%
+  RTX 4090 desktop alone, experts of 23 layers in main memory (1.4 GiB free): 0.80 / 0.0231 (43.2) [0.034 to 0.037]; main memory 82%, memory 13%, launch 4%, bus 1%
+  RTX 5090 desktop alone, experts of 18 layers in main memory (1.5 GiB free): 0.62 / 0.0179 (56.0) [0.026 to 0.029]; main memory 84%, memory 11%, launch 5%, bus 1%
+  Mac Studio M5 Ultra 512 GB alone (421.0 GiB free): 0.06 / 0.0058 (172.9) [0.006 to 0.009]; memory 53%, launch 47%
+  Mac Studio M3 Ultra 512 GB alone (421.0 GiB free): 0.12 / 0.0113 (88.3) [0.011 to 0.017]; launch 52%, memory 48%
+  6 x Mac mini M4 16 GB (1.8 GiB free)
+      0.2 ms: 0.91 / 0.0843 (11.9) [0.083 to 0.105]; network 52%, memory 42%, launch 6%
+        5 ms: 1.47 / 0.1152 (8.7) [0.114 to 0.136]; network 65%, memory 31%, launch 5%
+       30 ms: 1.62 / 0.2652 (3.8) [0.264 to 0.286]; network 85%, memory 13%, launch 2%
+      100 ms: 2.04 / 0.6852 (1.5) [0.684 to 0.706]; network 94%, memory 5%, launch 1%
+    0.2 s per token up to 19 ms (if x 1.5: 16), 1 s up to 153 ms
+    0.2 ms with 3 ms of software time per crossing: 0.88 / 0.0603
+  6 x Jetson Orin NX 16 GB (3.8 GiB free)
+      0.2 ms: 1.25 / 0.1119 (8.9) [0.110 to 0.146]; memory 56%, network 39%, launch 5%
+        5 ms: 1.81 / 0.1428 (7.0) [0.141 to 0.177]; network 52%, memory 44%, launch 4%
+       30 ms: 1.96 / 0.2928 (3.4) [0.291 to 0.327]; network 77%, memory 22%, launch 2%
+      100 ms: 2.38 / 0.7128 (1.4) [0.711 to 0.747]; network 90%, memory 9%, launch 1%
+    0.2 s per token up to 15 ms (if x 1.5: 9), 1 s up to 148 ms
+    0.2 ms with 3 ms of software time per crossing: 1.22 / 0.0879
+  3 x Mac mini M6 32 GB (4.1 GiB free)
+      0.2 ms: 0.46 / 0.0496 (20.2) [0.049 to 0.063]; memory 45%, network 44%, launch 11%
+        5 ms: 0.68 / 0.0648 (15.4) [0.064 to 0.079]; network 57%, memory 34%, launch 9%
+       30 ms: 0.76 / 0.1398 (7.2) [0.139 to 0.154]; network 80%, memory 16%, launch 4%
+      100 ms: 0.97 / 0.3498 (2.9) [0.349 to 0.364]; network 92%, memory 6%, launch 2%
+    0.2 s per token up to 50 ms (if x 1.5: 46), 1 s up to 317 ms
+    0.2 ms with 3 ms of software time per crossing: 0.44 / 0.0376
+  2 x Mac mini M5 Pro 64 GB (26.5 GiB free)
+      0.2 ms: 0.25 / 0.0291 (34.4) [0.029 to 0.036]; network 50%, memory 42%, launch 8%
+        5 ms: 0.37 / 0.0391 (25.6) [0.039 to 0.046]; network 63%, memory 31%, launch 6%
+       30 ms: 0.42 / 0.0891 (11.2) [0.089 to 0.096]; network 84%, memory 14%, launch 3%
+      100 ms: 0.56 / 0.2291 (4.4) [0.229 to 0.236]; network 94%, memory 5%, launch 1%
+    0.2 s per token up to 86 ms (if x 1.5: 82), 1 s up to 486 ms
+    0.2 ms with 3 ms of software time per crossing: 0.24 / 0.0211
+  2 x Jetson AGX Orin 64 GB (30.5 GiB free)
+      0.2 ms: 0.43 / 0.0422 (23.7) [0.041 to 0.056]; memory 53%, network 34%, launch 13%
+        5 ms: 0.55 / 0.0522 (19.2) [0.051 to 0.066]; network 47%, memory 43%, launch 11%
+       30 ms: 0.60 / 0.1022 (9.8) [0.101 to 0.116]; network 73%, memory 22%, launch 5%
+      100 ms: 0.74 / 0.2422 (4.1) [0.241 to 0.256]; network 89%, memory 9%, launch 2%
+    0.2 s per token up to 79 ms (if x 1.5: 72), 1 s up to 479 ms
+    0.2 ms with 3 ms of software time per crossing: 0.43 / 0.0342
+  2 x Strix Halo 128 GB (80.5 GiB free)
+      0.2 ms: 0.33 / 0.0360 (27.8) [0.035 to 0.047]; memory 46%, network 40%, launch 14%
+        5 ms: 0.45 / 0.0460 (21.8) [0.045 to 0.057]; network 53%, memory 36%, launch 11%
+       30 ms: 0.50 / 0.0960 (10.4) [0.095 to 0.107]; network 78%, memory 17%, launch 5%
+      100 ms: 0.64 / 0.2360 (4.2) [0.235 to 0.247]; network 91%, memory 7%, launch 2%
+    0.2 s per token up to 82 ms (if x 1.5: 77), 1 s up to 482 ms
+    0.2 ms with 3 ms of software time per crossing: 0.32 / 0.0280
+  2 x RTX 3090 desktop, experts of 8 layers in main memory (0.3 GiB free)
+      0.2 ms: 0.37 / 0.0267 (37.4) [0.032 to 0.034]; network 54%, main memory 25%, memory 17%, launch 4%
+        5 ms: 0.48 / 0.0367 (27.2) [0.042 to 0.044]; network 67%, main memory 18%, memory 12%, launch 3%
+       30 ms: 0.53 / 0.0867 (11.5) [0.092 to 0.094]; network 86%, main memory 8%, memory 5%, launch 1%
+      100 ms: 0.67 / 0.2267 (4.4) [0.232 to 0.234]; network 95%, main memory 3%, memory 2%
+    0.2 s per token up to 87 ms (if x 1.61: 83), 1 s up to 487 ms
+    0.2 ms with 3 ms of software time per crossing: 0.36 / 0.0187
+  3 x RTX 3090 desktop (3.6 GiB free)
+      0.2 ms: 0.14 / 0.0278 (35.9) [0.028 to 0.031]; network 78%, memory 19%, launch 3%
+        5 ms: 0.37 / 0.0431 (23.2) [0.043 to 0.046]; network 86%, memory 12%, launch 2%
+       30 ms: 0.44 / 0.1181 (8.5) [0.118 to 0.121]; network 95%, memory 4%, launch 1%
+      100 ms: 0.65 / 0.3281 (3.0) [0.328 to 0.331]; network 98%, memory 2%
+    0.2 s per token up to 58 ms (if x 1.5: 57), 1 s up to 324 ms
+    0.2 ms with 3 ms of software time per crossing: 0.13 / 0.0158
+  2 x RTX 4090 desktop, experts of 8 layers in main memory (0.3 GiB free)
+      0.2 ms: 0.36 / 0.0259 (38.6) [0.031 to 0.033]; network 56%, main memory 26%, memory 15%, launch 3%
+        5 ms: 0.47 / 0.0359 (27.8) [0.041 to 0.043]; network 68%, main memory 18%, memory 11%, launch 2%
+       30 ms: 0.52 / 0.0859 (11.6) [0.091 to 0.093]; network 87%, main memory 8%, memory 5%, launch 1%
+      100 ms: 0.66 / 0.2259 (4.4) [0.231 to 0.233]; network 95%, main memory 3%, memory 2%
+    0.2 s per token up to 87 ms (if x 1.61: 84), 1 s up to 487 ms
+    0.2 ms with 3 ms of software time per crossing: 0.35 / 0.0179
+  3 x RTX 4090 desktop (3.6 GiB free)
+      0.2 ms: 0.13 / 0.0270 (37.1) [0.027 to 0.030]; network 81%, memory 17%, launch 3%
+        5 ms: 0.35 / 0.0422 (23.7) [0.042 to 0.045]; network 88%, memory 11%, launch 2%
+       30 ms: 0.43 / 0.1172 (8.5) [0.117 to 0.120]; network 96%, memory 4%, launch 1%
+      100 ms: 0.64 / 0.3272 (3.1) [0.327 to 0.330]; network 98%, memory 1%
+    0.2 s per token up to 58 ms (if x 1.5: 57), 1 s up to 325 ms
+    0.2 ms with 3 ms of software time per crossing: 0.12 / 0.0150
+  2 x RTX 5090 desktop (2.0 GiB free)
+      0.2 ms: 0.07 / 0.0178 (56.2) [0.018 to 0.019]; network 81%, memory 14%, launch 4%
+        5 ms: 0.19 / 0.0278 (36.0) [0.028 to 0.029]; network 88%, memory 9%, launch 3%
+       30 ms: 0.24 / 0.0778 (12.9) [0.078 to 0.079]; network 96%, memory 3%, launch 1%
+      100 ms: 0.38 / 0.2178 (4.6) [0.218 to 0.219]; network 98%, memory 1%
+    0.2 s per token up to 91 ms (if x 1.5: 90), 1 s up to 491 ms
+    0.2 ms with 3 ms of software time per crossing: 0.07 / 0.0098
+
+Qwen3-235B-A22B: 132.3 GiB stored, one request, prompt 256, 64 steps
+  first token s / time per token s (token/s); in brackets the time per token if the devices
+  need 0.97 to 1.5 times as long, the range of the published results, or 1.47 to 1.61 times with experts in main memory
+  Mac mini M5 Pro 64 GB alone: does not fit
+  Jetson AGX Orin 64 GB alone: does not fit
+  Strix Halo 128 GB alone: does not fit
+  Mac mini M5 Pro 64 GB, 60 GiB usable alone: does not fit
+  RTX 3090 desktop alone: does not fit
+  RTX 4090 desktop alone: does not fit
+  RTX 5090 desktop alone: does not fit
+  Mac Studio M5 Ultra 512 GB alone (347.6 GiB free): 0.17 / 0.0183 (54.8) [0.018 to 0.027]; memory 61%, launch 39%
+  Mac Studio M3 Ultra 512 GB alone (347.6 GiB free): 0.56 / 0.0352 (28.4) [0.034 to 0.053]; memory 57%, launch 43%
+  11 x Jetson Orin NX 16 GB (1.1 GiB free)
+      0.2 ms: 2.92 / 0.3234 (3.1) [0.316 to 0.445]; memory 71%, network 25%, launch 4%
+        5 ms: 4.48 / 0.3821 (2.6) [0.375 to 0.504]; memory 60%, network 36%, launch 4%
+       30 ms: 4.75 / 0.6571 (1.5) [0.650 to 0.779]; network 63%, memory 35%, launch 2%
+      100 ms: 5.52 / 1.4271 (0.7) [1.420 to 1.549]; network 83%, memory 16%, launch 1%
+    0.2 s per token up to no ms (if x 1.5: no), 1 s up to 62 ms
+    0.2 ms with 3 ms of software time per crossing: 2.87 / 0.2794
+  6 x Mac mini M6 32 GB (1.3 GiB free)
+      0.2 ms: 1.08 / 0.1392 (7.2) [0.136 to 0.187]; memory 58%, network 31%, launch 10%
+        5 ms: 1.87 / 0.1710 (5.8) [0.168 to 0.219]; memory 48%, network 44%, launch 8%
+       30 ms: 2.02 / 0.3210 (3.1) [0.318 to 0.369]; network 70%, memory 25%, launch 4%
+      100 ms: 2.44 / 0.7410 (1.3) [0.738 to 0.789]; network 87%, memory 11%, launch 2%
+    0.2 s per token up to 10 ms (if x 1.5: 2), 1 s up to 144 ms
+    0.2 ms with 3 ms of software time per crossing: 1.06 / 0.1152
+  3 x Mac mini M5 Pro 64 GB (10.9 GiB free)
+      0.2 ms: 0.67 / 0.0726 (13.8) [0.071 to 0.098]; memory 61%, network 30%, launch 9%
+        5 ms: 0.98 / 0.0882 (11.3) [0.087 to 0.114]; memory 51%, network 42%, launch 7%
+       30 ms: 1.06 / 0.1632 (6.1) [0.162 to 0.189]; network 69%, memory 27%, launch 4%
+      100 ms: 1.27 / 0.3732 (2.7) [0.372 to 0.399]; network 86%, memory 12%, launch 2%
+    0.2 s per token up to 43 ms (if x 1.5: 34), 1 s up to 309 ms
+    0.2 ms with 3 ms of software time per crossing: 0.65 / 0.0606
+  3 x Jetson AGX Orin 64 GB (14.9 GiB free)
+      0.2 ms: 1.01 / 0.1171 (8.5) [0.114 to 0.165]; memory 69%, network 19%, launch 12%
+        5 ms: 1.32 / 0.1326 (7.5) [0.130 to 0.180]; memory 61%, network 28%, launch 11%
+       30 ms: 1.40 / 0.2076 (4.8) [0.205 to 0.255]; network 54%, memory 39%, launch 7%
+      100 ms: 1.61 / 0.4176 (2.4) [0.415 to 0.465]; network 77%, memory 19%, launch 3%
+    0.2 s per token up to 28 ms (if x 1.5: 12), 1 s up to 295 ms
+    0.2 ms with 3 ms of software time per crossing: 1.00 / 0.1051
+  2 x Strix Halo 128 GB (43.7 GiB free)
+      0.2 ms: 0.85 / 0.0877 (11.4) [0.085 to 0.124]; memory 69%, network 16%, launch 15%
+        5 ms: 1.01 / 0.0979 (10.2) [0.096 to 0.134]; memory 62%, network 25%, launch 13%
+       30 ms: 1.06 / 0.1479 (6.8) [0.146 to 0.184]; network 50%, memory 41%, launch 9%
+      100 ms: 1.20 / 0.2879 (3.5) [0.286 to 0.324]; network 75%, memory 21%, launch 4%
+    0.2 s per token up to 56 ms (if x 1.5: 38), 1 s up to 456 ms
+    0.2 ms with 3 ms of software time per crossing: 0.84 / 0.0797
+  2 x RTX 3090 desktop, experts of 64 layers in main memory (0.8 GiB free)
+      0.2 ms: 3.36 / 0.1198 (8.4) [0.169 to 0.184]; main memory 76%, network 12%, memory 9%, launch 2%, bus 1%
+        5 ms: 3.52 / 0.1299 (7.7) [0.179 to 0.194]; main memory 70%, network 19%, memory 8%, launch 2%, bus 1%
+       30 ms: 3.57 / 0.1799 (5.6) [0.229 to 0.244]; main memory 51%, network 41%, memory 6%, launch 2%
+      100 ms: 3.71 / 0.3199 (3.1) [0.369 to 0.384]; network 67%, main memory 29%, memory 3%, launch 1%
+    0.2 s per token up to 40 ms (if x 1.61: 8), 1 s up to 440 ms
+    0.2 ms with 3 ms of software time per crossing: 3.35 / 0.1118
+  6 x RTX 3090 desktop (1.1 GiB free)
+      0.2 ms: 0.35 / 0.0649 (15.4) [0.064 to 0.075]; network 67%, memory 29%, launch 4%
+        5 ms: 1.13 / 0.0966 (10.4) [0.096 to 0.107]; network 78%, memory 19%, launch 3%
+       30 ms: 1.28 / 0.2466 (4.1) [0.246 to 0.257]; network 91%, memory 8%, launch 1%
+      100 ms: 1.70 / 0.6666 (1.5) [0.666 to 0.677]; network 97%, memory 3%
+    0.2 s per token up to 23 ms (if x 1.5: 21), 1 s up to 156 ms
+    0.2 ms with 3 ms of software time per crossing: 0.32 / 0.0409
+  2 x RTX 4090 desktop, experts of 64 layers in main memory (0.8 GiB free)
+      0.2 ms: 3.33 / 0.1179 (8.5) [0.167 to 0.181]; main memory 78%, network 12%, memory 8%, launch 2%, bus 1%
+        5 ms: 3.49 / 0.1281 (7.8) [0.177 to 0.191]; main memory 71%, network 19%, memory 7%, launch 2%, bus 1%
+       30 ms: 3.54 / 0.1781 (5.6) [0.227 to 0.241]; main memory 51%, network 42%, memory 5%, launch 1%
+      100 ms: 3.68 / 0.3181 (3.1) [0.367 to 0.381]; network 67%, main memory 29%, memory 3%, launch 1%
+    0.2 s per token up to 41 ms (if x 1.61: 10), 1 s up to 441 ms
+    0.2 ms with 3 ms of software time per crossing: 3.32 / 0.1099
+  6 x RTX 4090 desktop (1.1 GiB free)
+      0.2 ms: 0.32 / 0.0618 (16.2) [0.061 to 0.071]; network 70%, memory 26%, launch 3%
+        5 ms: 1.10 / 0.0936 (10.7) [0.093 to 0.103]; network 80%, memory 17%, launch 2%
+       30 ms: 1.25 / 0.2436 (4.1) [0.243 to 0.253]; network 93%, memory 7%, launch 1%
+      100 ms: 1.67 / 0.6636 (1.5) [0.663 to 0.673]; network 97%, memory 2%
+    0.2 s per token up to 23 ms (if x 1.5: 22), 1 s up to 157 ms
+    0.2 ms with 3 ms of software time per crossing: 0.29 / 0.0378
+  2 x RTX 5090 desktop, experts of 52 layers in main memory (0.6 GiB free)
+      0.2 ms: 2.71 / 0.0976 (10.2) [0.137 to 0.148]; main memory 76%, network 15%, memory 6%, launch 2%, bus 1%
+        5 ms: 2.87 / 0.1078 (9.3) [0.147 to 0.158]; main memory 69%, network 23%, memory 6%, launch 2%
+       30 ms: 2.92 / 0.1578 (6.3) [0.197 to 0.208]; network 47%, main memory 47%, memory 4%, launch 1%
+      100 ms: 3.06 / 0.2978 (3.4) [0.337 to 0.348]; network 72%, main memory 25%, memory 2%, launch 1%
+    0.2 s per token up to 51 ms (if x 1.61: 26), 1 s up to 451 ms
+    0.2 ms with 3 ms of software time per crossing: 2.70 / 0.0896
+  5 x RTX 5090 desktop (4.9 GiB free)
+      0.2 ms: 0.21 / 0.0476 (21.0) [0.047 to 0.053]; network 76%, memory 20%, launch 4%
+        5 ms: 0.84 / 0.0740 (13.5) [0.074 to 0.080]; network 85%, memory 13%, launch 3%
+       30 ms: 0.97 / 0.1990 (5.0) [0.199 to 0.205]; network 94%, memory 5%, launch 1%
+      100 ms: 1.32 / 0.5490 (1.8) [0.549 to 0.555]; network 98%, memory 2%
+    0.2 s per token up to 31 ms (if x 1.5: 30), 1 s up to 191 ms
+    0.2 ms with 3 ms of software time per crossing: 0.19 / 0.0276
+
+DeepSeek-V3/R1: 376.1 GiB stored, one request, prompt 256, 64 steps
+  first token s / time per token s (token/s); in brackets the time per token if the devices
+  need 0.97 to 1.5 times as long, the range of the published results, or 1.47 to 1.61 times with experts in main memory
+  Mac mini M5 Pro 64 GB alone: does not fit
+  Jetson AGX Orin 64 GB alone: does not fit
+  Strix Halo 128 GB alone: does not fit
+  Mac mini M5 Pro 64 GB, 60 GiB usable alone: does not fit
+  RTX 3090 desktop alone: does not fit
+  RTX 4090 desktop alone: does not fit
+  RTX 5090 desktop alone: does not fit
+  Mac Studio M5 Ultra 512 GB alone (103.9 GiB free): 0.36 / 0.0232 (43.0) [0.023 to 0.035]; memory 80%, launch 20%
+  Mac Studio M3 Ultra 512 GB alone (103.9 GiB free): 0.93 / 0.0432 (23.2) [0.042 to 0.065]; memory 77%, launch 23%
+  8 x Mac mini M5 Pro 64 GB (4.4 GiB free)
+      0.2 ms: 1.69 / 0.1369 (7.3) [0.135 to 0.176]; memory 54%, network 43%, launch 3%
+        5 ms: 3.58 / 0.1825 (5.5) [0.180 to 0.222]; network 57%, memory 41%, launch 2%
+       30 ms: 3.78 / 0.3825 (2.6) [0.380 to 0.422]; network 79%, memory 19%, launch 1%
+      100 ms: 4.34 / 0.9425 (1.1) [0.940 to 0.982]; network 92%, memory 8%
+    0.2 s per token up to 8 ms (if x 1.5: 3), 1 s up to 108 ms
+    0.2 ms with 3 ms of software time per crossing: 1.66 / 0.1049
+  7 x Jetson AGX Orin 64 GB (2.0 GiB free)
+      0.2 ms: 2.81 / 0.1956 (5.1) [0.191 to 0.268]; memory 69%, network 26%, launch 5%
+        5 ms: 4.43 / 0.2354 (4.2) [0.231 to 0.308]; memory 57%, network 39%, launch 4%
+       30 ms: 4.60 / 0.4104 (2.4) [0.406 to 0.483]; network 65%, memory 33%, launch 2%
+      100 ms: 5.09 / 0.9004 (1.1) [0.896 to 0.973]; network 84%, memory 15%, launch 1%
+    0.2 s per token up to 1 ms (if x 1.5: no), 1 s up to 115 ms
+    0.2 ms with 3 ms of software time per crossing: 2.78 / 0.1676
+  4 x Strix Halo 128 GB (12.6 GiB free)
+      0.2 ms: 2.04 / 0.1383 (7.2) [0.135 to 0.193]; memory 73%, network 21%, launch 6%
+        5 ms: 2.86 / 0.1606 (6.2) [0.157 to 0.215]; memory 63%, network 32%, launch 5%
+       30 ms: 2.96 / 0.2606 (3.8) [0.257 to 0.315]; network 58%, memory 39%, launch 3%
+      100 ms: 3.24 / 0.5406 (1.8) [0.537 to 0.595]; network 80%, memory 19%, launch 2%
+    0.2 s per token up to 16 ms (if x 1.5: 2), 1 s up to 216 ms
+    0.2 ms with 3 ms of software time per crossing: 2.03 / 0.1223
+  6 x RTX 3090 desktop, experts of 40 layers in main memory (2.6 GiB free)
+      0.2 ms: 5.14 / 0.1980 (5.1) [0.270 to 0.292]; main memory 67%, network 22%, memory 10%, launch 1%
+        5 ms: 6.49 / 0.2319 (4.3) [0.304 to 0.326]; main memory 57%, network 34%, memory 8%, launch 1%
+       30 ms: 6.64 / 0.3819 (2.6) [0.454 to 0.476]; network 60%, main memory 35%, memory 5%
+      100 ms: 7.06 / 0.8019 (1.2) [0.874 to 0.896]; network 81%, main memory 17%, memory 2%
+    0.2 s per token up to 1 ms (if x 1.61: no), 1 s up to 134 ms
+    0.2 ms with 3 ms of software time per crossing: 5.12 / 0.1740
+  6 x RTX 4090 desktop, experts of 40 layers in main memory (2.6 GiB free)
+      0.2 ms: 5.08 / 0.1952 (5.1) [0.266 to 0.287]; main memory 68%, network 22%, memory 8%, launch 1%
+        5 ms: 6.43 / 0.2291 (4.4) [0.300 to 0.321]; main memory 58%, network 34%, memory 7%, launch 1%
+       30 ms: 6.58 / 0.3791 (2.6) [0.450 to 0.471]; network 60%, main memory 35%, memory 4%
+      100 ms: 7.00 / 0.7991 (1.3) [0.870 to 0.891]; network 81%, main memory 17%, memory 2%
+    0.2 s per token up to 1 ms (if x 1.61: no), 1 s up to 134 ms
+    0.2 ms with 3 ms of software time per crossing: 5.05 / 0.1712
+  5 x RTX 5090 desktop, experts of 38 layers in main memory (4.0 GiB free)
+      0.2 ms: 4.74 / 0.1744 (5.7) [0.239 to 0.259]; main memory 72%, network 21%, memory 6%, launch 1%
+        5 ms: 5.82 / 0.2025 (4.9) [0.267 to 0.287]; main memory 62%, network 32%, memory 5%, launch 1%
+       30 ms: 5.94 / 0.3275 (3.1) [0.392 to 0.412]; network 58%, main memory 39%, memory 3%
+      100 ms: 6.29 / 0.6775 (1.5) [0.742 to 0.762]; network 80%, main memory 19%, memory 1%
+    0.2 s per token up to 5 ms (if x 1.61: no), 1 s up to 165 ms
+    0.2 ms with 3 ms of software time per crossing: 4.72 / 0.1544
+
+a lone desktop with 192 GB of main memory (184 GiB usable) at the same 64 GB/s, ASSUMED
+  gpt-oss-120b, RTX 3090 desktop: 0.80 / 0.0238 [0.035 to 0.038]; main memory 80%, memory 14%, launch 4%, bus 1%
+  gpt-oss-120b, RTX 4090 desktop: 0.80 / 0.0231 [0.034 to 0.037]; main memory 82%, memory 13%, launch 4%, bus 1%
+  gpt-oss-120b, RTX 5090 desktop: 0.62 / 0.0179 [0.026 to 0.029]; main memory 84%, memory 11%, launch 5%, bus 1%
+  Qwen3-235B-A22B, RTX 3090 desktop: 4.11 / 0.1263 [0.186 to 0.203]; main memory 91%, memory 6%, launch 2%, bus 1%
+  Qwen3-235B-A22B, RTX 4090 desktop: 4.08 / 0.1248 [0.183 to 0.201]; main memory 92%, memory 6%, launch 2%, bus 1%
+  Qwen3-235B-A22B, RTX 5090 desktop: 3.76 / 0.1134 [0.167 to 0.183]; main memory 93%, memory 4%, launch 2%, bus 1%
+
+sharing gpt-oss-120b against one machine: one-way delay (ms) at which they are equally fast (negative: one machine
+  is always faster), with 7 ms / 3 ms of software time per crossing; after the bar the same with all device times
+  as much longer as in the slowest published result
+  3 x Mac mini M6 32 GB against one Jetson AGX Orin 64 GB: -7.1 / -3.1 | -7.1 / -3.1
+  3 x Mac mini M6 32 GB against one Strix Halo 128 GB: -9.1 / -5.1 | -10.2 / -6.2
+  3 x Mac mini M6 32 GB against one Mac mini M5 Pro 64 GB, 60 GiB usable: -11.4 / -7.4 | -13.6 / -9.6
+  3 x Mac mini M6 32 GB against one RTX 3090 desktop: -8.4 / -4.4 | -8.2 / -4.2
+  3 x Mac mini M6 32 GB against one RTX 4090 desktop: -8.6 / -4.6 | -8.5 / -4.5
+  3 x Mac mini M6 32 GB against one RTX 5090 desktop: -10.4 / -6.4 | -11.4 / -7.4
+  3 x Mac mini M6 32 GB against one Mac Studio M5 Ultra 512 GB: -14.4 / -10.4 | -18.1 / -14.1
+  2 x Mac mini M5 Pro 64 GB against one Jetson AGX Orin 64 GB: -0.5 / 3.5 | 2.8 / 6.8
+  2 x Mac mini M5 Pro 64 GB against one Strix Halo 128 GB: -3.6 / 0.4 | -1.9 / 2.1
+  2 x Mac mini M5 Pro 64 GB against one Mac mini M5 Pro 64 GB, 60 GiB usable: -7.0 / -3.0 | -7.0 / -3.0
+  2 x Mac mini M5 Pro 64 GB against one RTX 3090 desktop: -2.5 / 1.5 | 1.1 / 5.1
+  2 x Mac mini M5 Pro 64 GB against one RTX 4090 desktop: -2.8 / 1.2 | 0.6 / 4.6
+  2 x Mac mini M5 Pro 64 GB against one RTX 5090 desktop: -5.4 / -1.4 | -3.6 / 0.4
+  2 x Mac mini M5 Pro 64 GB against one Mac Studio M5 Ultra 512 GB: -11.5 / -7.5 | -13.7 / -9.7
+  2 x Strix Halo 128 GB against one Jetson AGX Orin 64 GB: -3.9 / 0.1 | -2.3 / 1.7
+  2 x Strix Halo 128 GB against one Strix Halo 128 GB: -7.0 / -3.0 | -7.0 / -3.0
+  2 x Strix Halo 128 GB against one Mac mini M5 Pro 64 GB, 60 GiB usable: -10.4 / -6.4 | -12.2 / -8.2
+  2 x Strix Halo 128 GB against one RTX 3090 desktop: -5.9 / -1.9 | -4.0 / -0.0
+  2 x Strix Halo 128 GB against one RTX 4090 desktop: -6.2 / -2.2 | -4.5 / -0.5
+  2 x Strix Halo 128 GB against one RTX 5090 desktop: -8.9 / -4.9 | -8.8 / -4.8
+  2 x Strix Halo 128 GB against one Mac Studio M5 Ultra 512 GB: -14.9 / -10.9 | -18.8 / -14.8
+  2 x Jetson AGX Orin 64 GB against one Jetson AGX Orin 64 GB: -7.0 / -3.0 | -7.0 / -3.0
+  2 x Jetson AGX Orin 64 GB against one Strix Halo 128 GB: -10.1 / -6.1 | -11.7 / -7.7
+  2 x Jetson AGX Orin 64 GB against one Mac mini M5 Pro 64 GB, 60 GiB usable: -13.6 / -9.6 | -16.8 / -12.8
+  2 x Jetson AGX Orin 64 GB against one RTX 3090 desktop: -9.0 / -5.0 | -8.7 / -4.7
+  2 x Jetson AGX Orin 64 GB against one RTX 4090 desktop: -9.3 / -5.3 | -9.2 / -5.2
+  2 x Jetson AGX Orin 64 GB against one RTX 5090 desktop: -12.0 / -8.0 | -13.5 / -9.5
+  2 x Jetson AGX Orin 64 GB against one Mac Studio M5 Ultra 512 GB: -18.0 / -14.0 | -23.5 / -19.5
+  3 x RTX 3090 desktop against one Jetson AGX Orin 64 GB: 0.2 / 4.2 | 3.8 / 7.8
+  3 x RTX 3090 desktop against one Strix Halo 128 GB: -1.9 / 2.1 | 0.7 / 4.7
+  3 x RTX 3090 desktop against one Mac mini M5 Pro 64 GB, 60 GiB usable: -4.2 / -0.2 | -2.8 / 1.2
+  3 x RTX 3090 desktop against one RTX 3090 desktop: -1.2 / 2.8 | 2.7 / 6.7
+  3 x RTX 3090 desktop against one RTX 4090 desktop: -1.4 / 2.6 | 2.3 / 6.3
+  3 x RTX 3090 desktop against one RTX 5090 desktop: -3.1 / 0.9 | -0.5 / 3.5
+  3 x RTX 3090 desktop against one Mac Studio M5 Ultra 512 GB: -7.2 / -3.2 | -7.2 / -3.2
+  3 x RTX 4090 desktop against one Jetson AGX Orin 64 GB: 0.5 / 4.5 | 4.2 / 8.2
+  3 x RTX 4090 desktop against one Strix Halo 128 GB: -1.6 / 2.4 | 1.1 / 5.1
+  3 x RTX 4090 desktop against one Mac mini M5 Pro 64 GB, 60 GiB usable: -3.9 / 0.1 | -2.3 / 1.7
+  3 x RTX 4090 desktop against one RTX 3090 desktop: -0.9 / 3.1 | 3.1 / 7.1
+  3 x RTX 4090 desktop against one RTX 4090 desktop: -1.1 / 2.9 | 2.8 / 6.8
+  3 x RTX 4090 desktop against one RTX 5090 desktop: -2.8 / 1.2 | -0.1 / 3.9
+  3 x RTX 4090 desktop against one Mac Studio M5 Ultra 512 GB: -6.9 / -2.9 | -6.8 / -2.8
+  2 x RTX 5090 desktop against one Jetson AGX Orin 64 GB: 5.2 / 9.2 | 11.3 / 15.3
+  2 x RTX 5090 desktop against one Strix Halo 128 GB: 2.1 / 6.1 | 6.6 / 10.6
+  2 x RTX 5090 desktop against one Mac mini M5 Pro 64 GB, 60 GiB usable: -1.4 / 2.6 | 1.5 / 5.5
+  2 x RTX 5090 desktop against one RTX 3090 desktop: 3.2 / 7.2 | 9.6 / 13.6
+  2 x RTX 5090 desktop against one RTX 4090 desktop: 2.9 / 6.9 | 9.1 / 13.1
+  2 x RTX 5090 desktop against one RTX 5090 desktop: 0.2 / 4.2 | 4.8 / 8.8
+  2 x RTX 5090 desktop against one Mac Studio M5 Ultra 512 GB: -5.8 / -1.8 | -5.2 / -1.2
+  2 x RTX 3090 desktop against one Jetson AGX Orin 64 GB: 0.7 / 4.7 | 3.9 / 7.9
+  2 x RTX 3090 desktop against one Strix Halo 128 GB: -2.4 / 1.6 | -0.8 / 3.2
+  2 x RTX 3090 desktop against one Mac mini M5 Pro 64 GB, 60 GiB usable: -5.8 / -1.8 | -5.9 / -1.9
+  2 x RTX 3090 desktop against one RTX 3090 desktop: -1.3 / 2.7 | 2.2 / 6.2
+  2 x RTX 3090 desktop against one RTX 4090 desktop: -1.6 / 2.4 | 1.7 / 5.7
+  2 x RTX 3090 desktop against one RTX 5090 desktop: -4.2 / -0.2 | -2.5 / 1.5
+  2 x RTX 3090 desktop against one Mac Studio M5 Ultra 512 GB: -10.3 / -6.3 | -12.6 / -8.6
+  2 x RTX 4090 desktop against one Jetson AGX Orin 64 GB: 1.1 / 5.1 | 4.6 / 8.6
+  2 x RTX 4090 desktop against one Strix Halo 128 GB: -2.0 / 2.0 | -0.1 / 3.9
+  2 x RTX 4090 desktop against one Mac mini M5 Pro 64 GB, 60 GiB usable: -5.4 / -1.4 | -5.3 / -1.3
+  2 x RTX 4090 desktop against one RTX 3090 desktop: -0.9 / 3.1 | 2.9 / 6.9
+  2 x RTX 4090 desktop against one RTX 4090 desktop: -1.2 / 2.8 | 2.4 / 6.4
+  2 x RTX 4090 desktop against one RTX 5090 desktop: -3.8 / 0.2 | -1.9 / 2.1
+  2 x RTX 4090 desktop against one Mac Studio M5 Ultra 512 GB: -9.9 / -5.9 | -11.9 / -7.9
+
+experts read per layer by one step, uniform choice (an upper bound), and bytes read
+per generated token over those of a dense model with the same stored weights
+  gpt-oss-120b: 1: 4.0 of 128, 5.6%; 4: 15.3 of 128, 14.2%; 16: 51.0 of 128, 41.4%; 64: 111.2 of 128, 87.2%
+  Qwen3-235B-A22B: 1: 8.0 of 128, 9.1%; 4: 29.1 of 128, 25.1%; 16: 82.4 of 128, 65.5%; 64: 125.9 of 128, 98.4%
+  DeepSeek-V3/R1: 1: 8.0 of 256, 5.4%; 4: 30.5 of 256, 14.0%; 16: 102.0 of 256, 41.2%; 64: 222.4 of 256, 87.2%
+  how many times less a step reads than that dense model: gpt-oss-120b 1: 17.7, 4: 7.0, 16: 2.4, 64: 1.1; Qwen3-235B-A22B 1: 11.0, 4: 4.0, 16: 1.5, 64: 1.0; DeepSeek-V3/R1 1: 18.7, 4: 7.2, 16: 2.4, 64: 1.1
+  a dense model as large as Qwen3-235B-A22B on 2 x Strix Halo at 30 ms: 0.75 s per token
+  the same with popularity proportional to 1 / rank^s, 128 experts, 4 per token
+    s = 0.0: 1: 4.0, 4: 15.3, 16: 51.0, 64: 111.2
+    s = 0.5: 1: 4.0, 4: 14.9, 16: 47.2, 64: 102.6
+    s = 1.0: 1: 4.0, 4: 12.3, 16: 33.5, 64: 75.1
