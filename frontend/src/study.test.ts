@@ -626,6 +626,19 @@ describe("number wording", () => {
       new Set(Object.values(looks).map((l) => `${l.slot}/${l.variant}`)).size,
     ).toBe(4);
   });
+  it("tells more devices apart than there are colors", () => {
+    const keys = [..."abcdefghijkl"];
+    const looks = seriesLooks([
+      {
+        id: "s",
+        series: keys.map((key) => ({ key })),
+        charts: [],
+      } as unknown as Study,
+    ]);
+    expect(
+      new Set(Object.values(looks).map((l) => `${l.slot}/${l.variant}`)).size,
+    ).toBe(keys.length);
+  });
   it("keeps colors apart within a question before reusing one", () => {
     const study = (id: string, keys: string[]) =>
       ({ id, series: keys.map((key) => ({ key })) }) as unknown as Study;

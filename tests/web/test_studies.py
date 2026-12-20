@@ -120,8 +120,22 @@ def test_devices_lead_to_their_sources_and_runs(studies):
     basis = {"kind": "public_benchmarks", "note": "From a thread.", "devices": ["mini", "lost"]}
     write(study | {"hardware_basis": basis})
     (warning,) = client.get("/api/studies/latency").json()["warnings"]
-    assert "'lost' is not described" in warning
+    assert "does not describe: 'lost'" in warning
     assert client.get("/api/runs").json()[0]["study"]["hardware_note"] == "From a thread."
+
+
+def test_a_run_of_several_points_is_described_by_what_they_share(studies):
+    client, root, write = studies
+    study = copy.deepcopy(STUDY)
+    again = copy.deepcopy(study["points"][0])
+    (key, value), *_ = again["x"].items()
+    again["x"][key] = value + 1
+    write(study)
+    before = client.get("/api/runs").json()[0]["study"]["where"]
+    write(study | {"points": [*study["points"], again]})
+    after = client.get("/api/runs").json()[0]["study"]["where"]
+    assert len(after) == len(before) - 1
+    assert all(w in before and w["value"] != value for w in after)
 
 
 @pytest.mark.parametrize(

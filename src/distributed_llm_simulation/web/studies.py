@@ -579,7 +579,11 @@ class StudyStore:
                     for key, value in point.x.items()
                 ]
                 for run in point.runs:
-                    if run.run_dir:
+                    if run.run_dir in found and found[run.run_dir]["id"] == sid:
+                        # A run that serves several points is not described by where they differ.
+                        place = found[run.run_dir]
+                        place["where"] = [w for w in place["where"] if w in where]
+                    elif run.run_dir:
                         # Equal machines that work apart: one was simulated, the study counts all.
                         machines = getattr(run, "devices_apart", None)
                         found.setdefault(
@@ -617,9 +621,9 @@ class StudyStore:
             )
         if basis:
             known = self.known_devices()
-            warnings += [
-                f"The device '{d}' is not described" for d in basis.devices if d not in known
-            ]
+            lost = [f"'{d}'" for d in basis.devices if d not in known]
+            if lost:
+                warnings.append(f"devices.json does not describe: {', '.join(lost)}")
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)

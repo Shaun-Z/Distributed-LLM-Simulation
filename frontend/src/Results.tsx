@@ -44,6 +44,7 @@ import {
   causeIn,
   overtaking,
   reach,
+  sameRuns,
   studyTarget,
   readingWithoutLimits,
   seriesLooks,
@@ -299,8 +300,7 @@ export function Results() {
   const real = (index?.questions ?? []).filter((q) =>
     hardwareOf(q, studies).has("public"),
   );
-  const named = (questions: Question[]) =>
-    questions.map((q) => q.id).join(", ");
+  const named = (questions: Question[]) => listed(questions.map((q) => q.id));
   const mixed = studies.some((s) => s.hardware_basis);
   /** The first question of each named group, where its heading stands. */
   const opens = (q: Question) => {
@@ -983,8 +983,9 @@ function Figure({
       {warnings.length > 0 && (
         <details className="warning-box">
           <summary>
-            This study contradicts its own runs in {warnings.length}{" "}
-            {warnings.length === 1 ? "place" : "places"}
+            {warnings.length}{" "}
+            {warnings.length === 1 ? "problem was" : "problems were"} found in
+            the data of this study
           </summary>
           <ul>
             {warnings.map((w) => (
@@ -1272,6 +1273,10 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
             Number(a.baseline.key === mainBaseline(study, key)) ||
           weakest(a.ratios) - weakest(b.ratios),
       );
+  // Baselines next to devices that are there for reference leave nothing to compare.
+  const versusColumn =
+    baselines.length > 0 &&
+    rows.some((s) => s.role === "candidate" || comparisons(s.key).length > 0);
   const variable = study.variables.find((v) => v.key === chart.x);
   // Only a line runs through the tested points, so only there is something between them.
   const line = chart.kind === "line" && variable;
@@ -1357,7 +1362,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 </small>
               </th>
             ))}
-            {baselines.length > 0 && (
+            {versusColumn && (
               <th scope="col">
                 {metric.label} against{" "}
                 {baselines.length === 1
@@ -1378,6 +1383,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           {rows.map((s) => {
             const own = points.filter((p) => p.series === s.key);
             const compared = comparisons(s.key);
+            const same = line && own.length > 1 && sameRuns(own);
             return (
               <tr key={s.key}>
                 <th scope="row">
@@ -1385,7 +1391,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                   {s.label}
                 </th>
                 {checked.map((t) => {
-                  const part = reaches(s.key, t);
+                  const part = same ? null : reaches(s.key, t);
                   if (part)
                     return (
                       <td key={t.id} data-label={t.label}>
@@ -1398,7 +1404,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                     found.filter((v) => v.state === state);
                   const misses = of("misses"),
                     unknown = of("unknown");
-                  const single = own.length === 1;
+                  const single = own.length === 1 || same;
                   const answer = {
                     meets: "Yes",
                     misses: "No",
@@ -1423,10 +1429,15 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                           {causes(unknown)}
                         </small>
                       )}
+                      {same && (
+                        <small>
+                          does not depend on the {lower(line.label)}
+                        </small>
+                      )}
                     </td>
                   );
                 })}
-                {baselines.length > 0 && (
+                {versusColumn && (
                   <td data-label={`${metric.label} against a baseline`}>
                     {s.role === "baseline" ? (
                       "Baseline"

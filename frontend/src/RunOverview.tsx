@@ -240,7 +240,7 @@ export function RunOverview({
         </Card>
         <Card
           title="What this result assumes"
-          subtitle="It holds within this model and for these assumed speeds."
+          subtitle="It holds within this model and for these speeds."
         >
           <ul className="assumptions">
             {d.manifest.synthetic_hardware && (

@@ -109,5 +109,5 @@ export const plainAssumptions: Record<string, string> = {
   "Conservative exclusive reservations include startup; transfer fluid sharing uses byte-rate weighted max-min.":
     "What is reserved for one activity stays reserved during its fixed start-up delay too, which makes the model conservative. Transfers that share a link split its bandwidth fairly; packets and TCP are not simulated.",
   "Kernel timings and hardware profiles require independent empirical calibration.":
-    "Computing times and device speeds have not been checked against real devices. So the result is not a prediction for real hardware.",
+    "The times of this run have not been checked against a real system. So the result is not a prediction for real hardware.",
 };

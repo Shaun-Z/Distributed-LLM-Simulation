@@ -702,6 +702,11 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
     const several = new Set(rows.map((p) => p.series)).size > 1;
+    // What is the same for every bar stands above the chart, not at each of them.
+    const varies =
+      !several ||
+      typeof chart.where[chart.x] !== "number" ||
+      new Set(rows.map((p) => p.x[chart.x])).size > 1;
     const value = (p: Point, key: string) =>
       Math.max(0, p.breakdown?.[key] ?? 0);
     const total = (p: Point) =>
@@ -709,7 +714,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     const label = (p: Point) =>
       [
         several && study.series.find((s) => s.key === p.series)?.label,
-        p.x[chart.x] !== undefined && coordinate(p.x[chart.x], variable.unit),
+        varies &&
+          p.x[chart.x] !== undefined &&
+          coordinate(p.x[chart.x], variable.unit),
       ]
         .filter(Boolean)
         .join(", ") || p.series;
@@ -759,7 +766,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
         type: "category",
         inverse: true,
         data: rows.map(label),
-        name: variable.label + (several ? " of each option" : ""),
+        name: varies ? variable.label + (several ? " of each option" : "") : "",
         nameLocation: "start",
         nameGap: 12,
         nameTextStyle: { color: palette.text, fontSize: 12, align: "left" },

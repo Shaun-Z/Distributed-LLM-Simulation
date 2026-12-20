@@ -103,7 +103,12 @@ def setup_facts(hardware, workload, placement, config):
             if config.get(key)
         ]
         facts += [
-            ("One-way delay between hosts", spread([delay for delay, _ in links]), "s"),
+            # Profiles add the software time of a transfer to the delay of the network.
+            (
+                "Fixed delay between hosts, network and software",
+                spread([delay for delay, _ in links]),
+                "s",
+            ),
             ("Bandwidth between hosts", spread([rate for _, rate in links]), "bit/s"),
             (
                 "Network over time",

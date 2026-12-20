@@ -907,6 +907,11 @@ export function partColor(
       : "#8b9cad"
     : seriesColors[theme][index];
 }
+/** The variable has no effect: every point stands for the same simulated runs. */
+export const sameRuns = (points: Point[]) => {
+  const runs = points.map((p) => p.runs.map((r) => r.run_dir ?? "").join());
+  return /[^,]/.test(runs[0]) && runs.every((r) => r === runs[0]);
+};
 /**
  * The requests that the runs of a point had to serve, if the runs say so and agree. Runs
  * of machines that work apart give the load of each one.
@@ -1028,12 +1033,25 @@ export function seriesLooks(
     uses[best] +=
       1 + charts.filter((c) => c.some((k) => named(k) === name)).length;
   }
-  return Object.fromEntries(
+  const looks = Object.fromEntries(
     all.map((key) => [
       key,
       { slot: slots.get(named(key))!, variant: variant.get(key)! },
     ]),
   );
+  // More devices in a chart than colors: those that share one differ by their pattern.
+  all.forEach((key, i) => {
+    const earlier = new Set(all.slice(0, i));
+    const taken = charts
+      .filter((chart) => chart.includes(key))
+      .flat()
+      .filter((k) => earlier.has(k) && looks[k].slot === looks[key].slot)
+      .map((k) => looks[k].variant);
+    if (!taken.includes(looks[key].variant)) return;
+    const free = [...Array(patterns).keys()].find((v) => !taken.includes(v));
+    if (free !== undefined) looks[key].variant = free;
+  });
+  return looks;
 }
 
 /**

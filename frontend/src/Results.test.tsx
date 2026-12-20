@@ -587,6 +587,44 @@ describe("results page", () => {
       "original Interactive limits",
     );
   });
+  it("gives no range of a variable that changes nothing", async () => {
+    const response = study();
+    const [point] = response.study.points;
+    response.study.charts = [
+      { ...response.study.charts![0], kind: "line", y: null },
+    ];
+    response.study.points = [20, 90].map((latency_ms) => ({
+      ...point,
+      x: { latency_ms, rate: 100 },
+      runs: [{ ...run, run_dir: "studies/latency/one" }],
+    }));
+    show(catalog(), response);
+    expect(
+      await screen.findByText(/does not depend on the latency/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Yes")).toBeInTheDocument();
+    expect(screen.queryByText("At every tested point")).toBeNull();
+  });
+  it("compares nothing where a chart only has baselines and references", async () => {
+    const alone = (role: "candidate" | "reference") => {
+      const response = study();
+      response.study.series[0].role = role;
+      response.study.points[1] = {
+        ...response.study.points[0],
+        series: "single",
+        x: { latency_ms: 50, rate: 100 },
+      };
+      return response;
+    };
+    show(catalog(), alone("reference"));
+    expect(await screen.findByText(/all limits hold/)).toBeInTheDocument();
+    expect(screen.queryByText(/TPOT against/)).toBeNull();
+    cleanup();
+    show(catalog(), alone("candidate"));
+    expect(
+      await screen.findByText("No baseline at the same conditions"),
+    ).toBeInTheDocument();
+  });
   it("marks example data and its contradictions", async () => {
     const response = study();
     response.study.status = "example";
@@ -597,7 +635,7 @@ describe("results page", () => {
     ).toBeVisible();
     expect(screen.getByText("EXAMPLE DATA")).toBeInTheDocument();
     expect(
-      screen.getByText(/contradicts its own runs in 1 place/),
+      screen.getByText(/1 problem was found in the data of this study/),
     ).toBeVisible();
   });
   it("names a study that cannot be read", async () => {
