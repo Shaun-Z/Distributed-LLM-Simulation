@@ -411,6 +411,7 @@ describe("run overview", () => {
           ],
         },
       ],
+      charts: [],
       breakdown_components: [],
       fixed: [
         { label: "Model", value: "M, 36 layers", note: "4 of 128 experts." },
@@ -483,6 +484,88 @@ describe("run overview", () => {
     expect(await screen.findByText(/have no value/)).toBeVisible();
     expect(screen.queryByText("6.35 s")).toBeNull();
     expect(screen.queryByText(/Time to first token \(TTFT\)/)).toBeNull();
+  });
+  it("takes the figures of a run on slower devices and says what it is", async () => {
+    const slow = detail("s1", {
+      study: {
+        id: "many",
+        title: "Many",
+        status: "pilot",
+        series: "Four",
+        point: 0,
+        where: [],
+        slow: true,
+      },
+      setup: [{ label: "Prompt tokens per request", value: 1 }],
+      tokens: {
+        requests: 2,
+        batch_size: 1,
+        delivered_tokens: 16,
+        ttft_s: { n: 2, p50: 1, max: 1 },
+        tpot_s: { n: 2, p50: 0.5, max: 0.5 },
+      },
+    });
+    const metric = (key: string, label: string) => ({
+      key,
+      label,
+      unit: "token/s",
+      better: "higher",
+      definition: key === "total_slow" ? "Every step takes longer." : null,
+    });
+    const study = {
+      id: "many",
+      metrics: [
+        metric("speed", "Speed per user"),
+        metric("total", "Total speed"),
+        metric("speed_slow", "Speed per user, slower"),
+        metric("total_slow", "Total speed, slower"),
+      ],
+      thresholds: [
+        { id: "t", label: "Talk", limits: [{ metric: "speed", min: 5 }] },
+      ],
+      breakdown_components: [],
+      fixed: [],
+      charts: [
+        {
+          id: "c",
+          kind: "tradeoff",
+          x: "speed",
+          metric: "total",
+          slow: { x: "speed_slow", metric: "total_slow" },
+          where: {},
+        },
+      ],
+      points: [
+        {
+          series: "four",
+          x: {},
+          n_runs: 1,
+          n_success: 1,
+          n_failed: 0,
+          stochastic: false,
+          metrics: {},
+          runs: [{ status: "SUCCESS", run_id: null, speed: 6, total: 60 }],
+          slow_runs: [
+            { status: "SUCCESS", run_id: "s1", speed_slow: 4, total_slow: 40 },
+          ],
+        },
+      ],
+    };
+    show(<RunOverview detail={slow} onTrace={() => {}} />, [
+      { id: "many", study, warnings: [] } as unknown as Detail,
+    ]);
+    expect(
+      await screen.findByText(
+        /Speed per user 4 tokens\/s \(at least 5 tokens\/s\)/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/This run has slower devices/)).toBeVisible();
+    expect(screen.getByText(/Every step takes longer/)).toBeVisible();
+    expect(screen.getByText(/In the charts of the study/)).toHaveTextContent(
+      "Total speed 40 tokens/s",
+    );
+    expect(screen.getByText(/The prompt has one token only/)).toBeVisible();
+    expect(screen.queryByText(/No limits to check/)).toBeNull();
   });
   it("puts the failure before any number", () => {
     const failed = detail("failed", {

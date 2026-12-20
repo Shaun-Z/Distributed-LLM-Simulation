@@ -286,7 +286,8 @@ def test_a_tradeoff_leads_to_the_runs_on_slower_devices(studies, tradeoff):
     point = body["study"]["points"][0]
     assert point["runs"][0]["run_id"] is None
     assert point["slow_runs"][0]["run_id"] is not None
-    assert client.get("/api/runs").json()[0]["study"]["series"] == "Pipeline"
+    place = client.get("/api/runs").json()[0]["study"]
+    assert place["series"] == "Pipeline" and place["slow"] is True
 
 
 @pytest.mark.parametrize(
@@ -298,6 +299,7 @@ def test_a_tradeoff_leads_to_the_runs_on_slower_devices(studies, tradeoff):
         (lambda s: s["points"][0].update(limited_by_slow="rain"), "undeclared limiter 'rain'"),
         (lambda s: s["points"][0]["slow_runs"][0].update(speed_slow=3.0), "p50 is 4 but"),
         (lambda s: s["points"][1].update(runs=[RUN], n_runs=1), "called published but"),
+        (lambda s: s["points"][0].update(basis="calculated"), "called calculated but"),
         (lambda s: s["points"].append(s["points"][0]), "several points at the same place"),
         (lambda s: s["charts"][0]["reference_lines"][0].update(y=1), "needs one position"),
         (

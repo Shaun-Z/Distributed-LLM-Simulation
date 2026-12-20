@@ -122,8 +122,8 @@ class Point(Entry):
     # What keeps the setting from being faster: keys of the study's limiters.
     limited_by: str | None = None
     limited_by_slow: str | None = None
-    # Figures from a publication have no run.
-    basis: Literal["published"] | None = None
+    # Figures from a publication or worked out with a formula have no run.
+    basis: Literal["published", "calculated"] | None = None
 
 
 class Prediction(Entry):
@@ -499,8 +499,8 @@ def check_breakdown(study, point):
 def check_point(point, better=None):
     """Compare the published summary with the individual runs listed beside it."""
     name, found = describe(point), []
-    if point.basis == "published" and point.runs:
-        found.append(f"{name}: called published but lists runs")
+    if point.basis and (point.runs or point.slow_runs):
+        found.append(f"{name}: called {point.basis} but lists runs")
     succeeded = [r for r in point.runs if r.status == "SUCCESS"]
     if point.n_success + point.n_failed != point.n_runs:
         found.append(f"{name}: successful and failed runs do not add up to {point.n_runs}")
@@ -655,7 +655,8 @@ class StudyStore:
                     }
                     for key, value in point.x.items()
                 ]
-                for run in (*point.runs, *(point.slow_runs or ())):
+                slower = point.slow_runs or ()
+                for run in (*point.runs, *slower):
                     if run.run_dir in found and found[run.run_dir]["id"] == sid:
                         # A run that serves several points is not described by where they differ.
                         place = found[run.run_dir]
@@ -677,6 +678,7 @@ class StudyStore:
                                 if study.hardware_basis
                                 else None,
                                 "machines": machines if machines and machines > 1 else None,
+                                "slow": any(run is r for r in slower),
                             },
                         )
         return found

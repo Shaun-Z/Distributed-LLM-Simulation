@@ -7,6 +7,7 @@ import { api } from "./api";
 import type { Detail } from "./types";
 import {
   calculated,
+  chartPoints,
   delayParts,
   judge,
   partColor,
@@ -60,15 +61,18 @@ function ownPoint(
   d: Detail,
 ) {
   const shared = study.points[place.point];
-  const run = shared?.runs.find((r) => r.run_id === d.id);
+  const runs = place.slow ? shared?.slow_runs : shared?.runs;
+  const run = runs?.find((r) => r.run_id === d.id);
   if (!shared || !run) return null;
   const metrics = Object.fromEntries(
     study.metrics.map((m) => {
-      const value = (run as Record<string, unknown>)[m.key];
+      // A run on slower devices stores the same figures under names of their own.
+      const key = place.slow ? m.key + "_slow" : m.key;
+      const value = (run as Record<string, unknown>)[key];
       // A time calculated for the point belongs to its only run.
       const given =
-        shared.n_runs === 1 && calculated(shared, m.key)
-          ? shared.metrics[m.key]
+        shared.n_runs === 1 && calculated(shared, key)
+          ? shared.metrics[key]
           : null;
       return [m.key, typeof value === "number" ? { n: 1, p50: value } : given];
     }),
@@ -84,6 +88,29 @@ function ownPoint(
     runs: [run],
   };
   return { point, shared };
+}
+
+/** The metrics on the axes of charts of two metrics, without those that have a limit. */
+function chartedOf(
+  study: Study,
+  { point, shared }: Record<"point" | "shared", Point>,
+) {
+  const keys = study.charts
+    .filter(
+      (c) => c.kind === "tradeoff" && chartPoints(study, c).includes(shared),
+    )
+    .flatMap((c) => [c.x, c.metric]);
+  const limited = study.thresholds.flatMap((t) =>
+    t.limits.map((l) => l.metric),
+  );
+  return study.metrics.flatMap((info) => {
+    const value = point.metrics[info.key]?.p50;
+    return value != null &&
+      keys.includes(info.key) &&
+      !limited.includes(info.key)
+      ? [{ info, value }]
+      : [];
+  });
 }
 
 export function RunOverview({
@@ -157,6 +184,14 @@ export function RunOverview({
     !ok &&
     !judged(key) &&
     !!study?.thresholds.some((t) => t.limits.some((l) => l.metric === key));
+  // What the charts of the study show of this run, if the page does not say it otherwise.
+  const charted = study && own ? chartedOf(study, own) : [];
+  const slower =
+    place?.slow &&
+    study?.charts
+      .flatMap((c) => study.metrics.filter((s) => s.key === c.slow?.metric))
+      .find((s) => s.definition);
+  const prompt = d.setup?.find((f) => f.label === "Prompt tokens per request");
   const cards = (["ttft_s", "tpot_s"] as const).filter((key) => !unjudged(key));
   const perToken = !!detailed?.length || split?.scope === "token";
   return (
@@ -178,6 +213,16 @@ export function RunOverview({
               times. This page shows this machine only; for “{place.series}” the
               study counts the requests in progress and the total speeds of all{" "}
               {place.machines} together.
+            </span>
+          </p>
+        )}
+        {place?.slow && (
+          <p className="limits-note one-of">
+            <TriangleAlert size={15} />
+            <span>
+              <strong>This run has slower devices.</strong>{" "}
+              {slower && slower.definition + " "}
+              The study shows it under “With slower devices”.
             </span>
           </p>
         )}
@@ -232,6 +277,31 @@ export function RunOverview({
             </>
           )}
         </div>
+        {d.tokens && prompt && [prompt.value].flat().every((n) => n === 1) && (
+          <p className="hint">
+            The prompt has one token only, so the time to first token leaves out
+            how long a real prompt takes to read.
+          </p>
+        )}
+        {charted.length > 0 && (
+          <p className="hint">
+            In the charts of the study:{" "}
+            {charted.map(({ info, value }, i) => (
+              <span key={info.key}>
+                {i > 0 && "; "}
+                {info.definition ? (
+                  <TermTip
+                    term={{ term: info.label, definition: info.definition }}
+                  />
+                ) : (
+                  info.label
+                )}{" "}
+                {quantity(value, info.unit)}
+              </span>
+            ))}
+            .
+          </p>
+        )}
         {place && <ErrorBox error={studyQuery.error} />}
         {own ? (
           <Limits

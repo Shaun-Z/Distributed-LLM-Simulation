@@ -8,6 +8,7 @@ export const placeText = (place: Place) =>
       (w) => `${w.label} ${coordinate(w.value, w.unit ?? "")}`,
     ),
     place.seed != null && `seed ${place.seed}`,
+    place.slow && "with slower devices",
     place.machines && `1 of ${place.machines} equal machines simulated`,
   ]
     .filter(Boolean)
@@ -140,7 +141,9 @@ export function loadOf(run: Detail): { text: string; partly: boolean } {
   return {
     text: [
       asWork(asked, batch),
-      prompt ? `${prompt} prompt tokens` : "prompt length not recorded",
+      prompt
+        ? `${prompt} prompt token${prompt === "1" ? "" : "s"}`
+        : "prompt length not recorded",
       output
         ? `${output} output tokens`
         : plural(run.tokens!.delivered_tokens, "output token"),
