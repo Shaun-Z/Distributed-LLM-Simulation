@@ -5,6 +5,7 @@
     uv run python docs/theory/many_users.py --points   # predictions for the simulator
     uv run python docs/theory/many_users.py --mixed    # the same for runs with prompts
     uv run python docs/theory/many_users.py --cost     # electricity of those runs, two ways
+    uv run python docs/theory/many_users.py --long     # runs too long to simulate, as CSV
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
     uv run python docs/theory/many_users.py --check    # self-checks only
 
@@ -424,6 +425,47 @@ def money():
                 )
 
 
+LOAD_RANGE = {R4090: (420, 550), R5090: (500, 750)}  # low and high watts under load, assumed
+# (name, groups, batch, output tokens): runs at 30 ms that are too long to simulate, and short
+# ones in the same regime that the simulator can check
+LONG = (
+    *((R4090, g, b, 500) for g, b in ((38, 1), (80, 1), (48, 3))),
+    *((R5090, g, b, 500) for g, b in ((80, 1), (53, 6))),
+    (R4090, 48, 3, 25),
+    (R4090, 48, 3, 50),
+    (R5090, 53, 6, 25),
+)
+
+
+def long_runs():
+    """CSV of calculated whole runs with prompts of 1000 tokens, uploads in turn, 30 ms. Costs
+    are USD per million output tokens; see ``money`` for the two ways to count power."""
+    print(
+        "computers,delay_ms,groups,batch,prompt,output,generation_factor,prompt_factor,uploads,"
+        "run_total,last_first_token_s,user,usd,usd_extra,usd_low,usd_high,usd_always"
+    )
+    count = 8
+    for name, g, b, m in LONG:
+        for factors in ((1.0, 1.0), SLOW[name]):
+            s = Split(name, count, slow=factors)
+            times = s.burst(net(30), b, g, 1000, m, in_turn=True)
+            end, tokens = max(x[-1] for x in times), g * b * m
+            busy = sum(s.step(1000, 1000, b))
+            busy = g * (busy + sum(sum(s.step(1, 1000 + k, b)) for k in range(1, m)))
+            idle, load, (low, high) = IDLE[name], WATTS[name], LOAD_RANGE[name]
+            joules = [count * idle * end + (w - idle) * busy for w in (load, low, high)]
+            joules.insert(1, (load - idle) * busy)
+            joules.append(count * load * end)
+            user = min((m - 1) / (x[-1] - x[0]) for x in times)
+            values = [tokens / end, max(x[0] for x in times), user]
+            values += [j / tokens / 3.6 * KWH_USD for j in joules]
+            cells = ",".join(f"{v:.4g}" for v in values)
+            print(
+                f"{count} x {name},30,{g},{b},1000,{m},{factors[0]},{factors[1]},in_turn,{cells}",
+                flush=True,
+            )
+
+
 def analysis():
     print("Best total token/s at 5, 2 and 1 token/s per user (generation only), and as published")
     for name, count in GROUPS:
@@ -569,6 +611,8 @@ def check():
 def main():
     if "--check" in sys.argv:
         check()
+    elif "--long" in sys.argv:
+        long_runs()
     elif "--cost" in sys.argv:
         money()
     elif "--mixed" in sys.argv:
