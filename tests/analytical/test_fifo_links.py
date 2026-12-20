@@ -90,6 +90,13 @@ def test_changing_bandwidth_applies_to_the_one_that_sends():
     assert ends(run(flows, processes=down)) == {"a": 3, "b": 4}
 
 
+def test_link_down_at_the_start_keeps_the_order_of_arrival():
+    # Both arrive while the link is down until t=2; the plan lists the later one first.
+    flows = [flow("late", 100, 1), flow("early", 100, 0.5)]
+    result = run(flows, processes=trace((0, 0), (2, 100)))
+    assert ends(result) == {"late": 4, "early": 3}
+
+
 def test_link_that_stays_down_is_reported():
     result = run([flow("a", 100), flow("b", 100)], processes=trace((0, 100), (0.5, 0)))
     assert (result.status, result.failure_reason) == ("NO_PROGRESS", "PERMANENT_ZERO_CAPACITY")
@@ -116,6 +123,26 @@ def test_a_transfer_waits_until_it_is_first_in_every_line():
     # y could send at once but stands behind xy, which waits for x.
     result = run_flows(flows, hardware=network(resources=[link("x"), link("y")]))
     assert ends(result) == {"x": 2, "xy": 3, "y": 4}
+
+
+def test_first_in_line_keeps_its_place_while_something_else_slows_it():
+    links = [link("up"), link("down", "shared")]
+    slow = (CapacityProcess(resource_id="down", points=((0, 25),)),)
+    flows = [
+        flow("first", 100, demands=(("up", 1), ("down", 1))),
+        flow("second", 100, demands=(("up", 1),)),
+    ]
+    # first gets 25 byte/s from the download. The other 75 byte/s of the upload stay idle.
+    result = run_flows(flows, hardware=network(resources=links), processes=slow)
+    assert ends(result) == {"first": 4, "second": 5}
+    # The same if its own maximum rate is the limit.
+    capped = [flow("first", 100).model_copy(update={"max_rate": 25}), flow("second", 100)]
+    assert ends(run(capped)) == {"first": 4, "second": 5}
+    # If the download never comes back, second does not start although its link is free.
+    gone = (CapacityProcess(resource_id="down", points=((0, 0),)),)
+    result = run_flows(flows, hardware=network(resources=links), processes=gone)
+    assert (result.status, result.failure_reason) == ("NO_PROGRESS", "PERMANENT_ZERO_CAPACITY")
+    assert [r["served_work"] for r in result.timeline] == [0, 0]
 
 
 def test_unsupported_uses_are_rejected():
