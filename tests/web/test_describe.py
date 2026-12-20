@@ -195,6 +195,49 @@ def test_the_faster_side_of_a_link_is_not_left_out():
     }
 
 
+@pytest.mark.parametrize(
+    "fifo, expected",
+    [
+        ((), "share the bandwidth"),
+        (
+            ("a/up", "b/up"),
+            "one transfer at a time on the upload links; others share the bandwidth",
+        ),
+        (("a/up",), "one transfer at a time on 1 link; others share the bandwidth"),
+        (("c/up",), "share the bandwidth"),  # No transfer of the run can use this one.
+    ],
+)
+def test_links_that_send_one_transfer_at_a_time_are_named(fifo, expected):
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    rate = next(r for r in hardware.resources if r.kind == "rate" and r.unit == "byte/s")
+    sides = [
+        rate.model_copy(update={"id": name, "policy": "fifo" if name in fifo else "shared"})
+        for name in ("a/up", "b/up", "c/up", "a/down", "b/down")
+    ]
+    hosts = {n.id: n.host_id for n in hardware.nodes}
+    first = hosts["gpu0"]
+    channels = []
+    for c in hardware.channels:
+        if c.kind == "network":
+            src, dst = ("a", "b") if hosts[c.src] == first else ("b", "a")
+            c = c.model_copy(
+                update={"resource_demands": ((f"{src}/up", 1.0), (f"{dst}/down", 1.0))}
+            )
+        channels.append(c)
+    sided = hardware.model_copy(
+        update={"resources": (*hardware.resources, *sides), "channels": tuple(channels)}
+    )
+    workload = {"name": "w", "operators": [], "requests": [{"id": "r", "arrival_s": 0}]}
+    placement = {"op_compute": [["a", "gpu0"], ["b", "gpu1"]]}
+
+    def said(mode):
+        facts = setup_facts(sided, workload, placement, {"network_mode": mode})
+        return next(f["value"] for f in facts if f["label"] == "Links used by several transfers")
+
+    assert said("fluid") == expected
+    assert said("exclusive") == "one transfer at a time"
+
+
 def test_time_split_adds_up_to_the_token_time(client):
     (row,) = client.get("/api/runs").json()
     detail = client.get("/api/runs/" + row["id"]).json()

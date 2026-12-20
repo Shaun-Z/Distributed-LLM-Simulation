@@ -94,10 +94,35 @@ def setup_facts(hardware, workload, placement, config):
         for c in between
     ]
 
-    def direction(name):
+    def side(name):
         # Profiles with an upload and a download side name their resources "<host>/up".
-        found = {r for c in between for r, _ in c.resource_demands if r.endswith("/" + name)}
-        return spread([8 * rates[r] for r in found if r in rates])
+        return {r for c in between for r, _ in c.resource_demands if r.endswith("/" + name)}
+
+    def direction(name):
+        return spread([8 * rates[r] for r in side(name) if r in rates])
+
+    def taking_turns():
+        # Some links can send one transfer after the other while the rest divide their rate.
+        fifo = {r.id for r in hardware.resources if r.policy == "fifo"}
+        queued = {
+            r
+            for c in hardware.channels
+            if {nodes[c.src].host_id, nodes[c.dst].host_id} <= hosts
+            for r, _ in c.resource_demands
+            if r in fifo
+        }
+        if config.get("network_mode") != "fluid":
+            return "one transfer at a time"
+        if not queued:
+            return "share the bandwidth"
+        named = {
+            "the upload links": side("up"),
+            "the download links": side("down"),
+            "the upload and download links": side("up") | side("down"),
+        }
+        count = f"{len(queued)} link{'s' * (len(queued) != 1)}"
+        where = next((name for name, links in named.items() if links == queued), count)
+        return f"one transfer at a time on {where}; others share the bandwidth"
 
     devices = " + ".join(f"{n} {kind.upper()}" for kind, n in sorted(kinds.items()))
     facts = [
@@ -176,13 +201,7 @@ def setup_facts(hardware, workload, placement, config):
         facts.append(("Requests per batch", spread(batches), ""))
     facts += [
         ("Arithmetic in the workload", sum(o["flops"] for o in workload["operators"]), "FLOP"),
-        (
-            "Links used by several transfers",
-            "share the bandwidth"
-            if config.get("network_mode") == "fluid"
-            else "one transfer at a time",
-            None,
-        ),
+        ("Links used by several transfers", taking_turns(), None),
         ("Scheduler", config.get("scheduler"), None),
         ("Seed", config.get("seed"), ""),
     ]

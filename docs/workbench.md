@@ -115,6 +115,7 @@ Job states (`queued`, `running`, `finished`, `failed`, `cancelled`, `interrupted
 
 ## Curve interpretation and limits
 
+- A rate resource with `policy: fifo` in the hardware profile sends one transfer at a time, also with the `fluid` network mode. The overview then names these links ("one transfer at a time on the upload links; others share the bandwidth"). In the timeline the bar of a transfer includes the wait for its turn, with a rate of zero; this is not a dropped link, and the time split counts it as moving data because another transfer is using the link.
 - Memory is reconstructed from aligned ALLOCATED/FREED events by allocation ID and canonical physical pool. Shared UMA views do not add capacity. Persistent weights, outputs, and KV may remain resident at run end.
 - Service rates combine RATE_CHANGED/ACTIVITY_FINISHED events with execution demand coefficients. Fixed-kernel declared IO is included as normalized service; unmodeled physical IO is not inferred. Dashed lines show capacity, while the CSV table separately reports slot/gate reservations.
 - Requests for a time window preserve the immediately preceding value. Downsampling retains the first, lowest, highest and last point of equal time slices, so instantaneous peaks stay visible and a curve is inexact only within one slice (1/500 of the window by default). Summary metrics are never computed from downsampled curves.

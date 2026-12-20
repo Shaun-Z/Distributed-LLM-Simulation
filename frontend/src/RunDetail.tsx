@@ -274,7 +274,14 @@ export function RunDetail() {
       {tab === "timeline" && (
         <Card
           title="Execution timeline"
-          subtitle="A replay of recorded simulation time, not live execution progress."
+          subtitle={
+            "A replay of recorded simulation time, not live execution progress." +
+            (d.setup?.some((f) =>
+              String(f.value).startsWith("one transfer at a time on "),
+            )
+              ? " Some links of this run send one transfer at a time: the bar of a transfer includes the wait for its turn, during which none of its bytes move."
+              : "")
+          }
           actions={
             <div className="legend-inline">
               <span className="dot teal" /> Compute{" "}

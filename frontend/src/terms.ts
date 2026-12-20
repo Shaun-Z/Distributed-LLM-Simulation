@@ -34,7 +34,7 @@ export const simulatorTerms: Record<string, Term> = {
     term: "Model B",
     name: "Constant network, shared links",
     definition:
-      "Transfers on the same link split its bandwidth. Link speeds never change.",
+      "Transfers on the same link split its bandwidth, except on links set to send one transfer at a time; the run page lists those as “Links used by several transfers”. Link speeds never change.",
   },
   C: {
     term: "Model C",
@@ -56,7 +56,7 @@ export const simulatorTerms: Record<string, Term> = {
   fluid: {
     term: "fluid",
     definition:
-      "Transfers on the same link split its bandwidth continuously (max-min fair), and a transfer's fixed delay does not occupy the link. Packets and TCP are not simulated.",
+      "Transfers on the same link split its bandwidth continuously (max-min fair), except on links that the hardware profile sets to one transfer at a time. A transfer's fixed delay does not occupy the link. Packets and TCP are not simulated.",
   },
   fifo: {
     term: "fifo",
@@ -108,6 +108,8 @@ export const plainAssumptions: Record<string, string> = {
     "A step can use data only after all of it has arrived, and data moves only over the links that were set up for it. Memory is counted in whole blocks.",
   "Conservative exclusive reservations include startup; transfer fluid sharing uses byte-rate weighted max-min.":
     "What is reserved for one activity stays reserved during its fixed start-up delay too, which makes the model conservative. Transfers that share a link split its bandwidth fairly; packets and TCP are not simulated.",
+  "Transfers over fifo rates send one at a time, in the order their delay ends.":
+    "Some links are set to send one transfer at a time instead: each transfer waits for its turn, in the order in which their fixed delays end.",
   "Kernel timings and hardware profiles require independent empirical calibration.":
     "The times of this run have not been checked against a real system. So the result is not a prediction for real hardware.",
 };
