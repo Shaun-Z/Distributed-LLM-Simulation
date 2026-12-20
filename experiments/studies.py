@@ -2240,8 +2240,8 @@ def index(available, status):
         ],
         "R2": [
             ("r2-many-requests", f"{chart}-{output}")
-            for chart in ("speedup", "total-all")
             for output in (65, 256)
+            for chart in ("speedup", "total-all")
         ]
         + [
             ("r2-many-requests", f"{chart}-{output}")
@@ -2337,13 +2337,11 @@ def index(available, status):
             ),
         ],
     }
-    # The one chart per question that carries the answer; the rest start folded.
+    # The charts per question that carry the answer, two at most; the rest start folded.
     main = {
         ("R1", "r1-one-request", "all-at-30"),
         ("R2", "r2-many-requests", "speedup-65"),
-        ("R2", "r2-many-requests", "speedup-256"),
         ("R2", "r2-many-requests", "total-all-65"),
-        ("R2", "r2-many-requests", "total-all-256"),
         ("R3", "r1-larger-model", "token"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),

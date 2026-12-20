@@ -123,18 +123,18 @@
     },
     {
      "study": "r2-many-requests",
-     "chart": "speedup-256",
-     "main": true
-    },
-    {
-     "study": "r2-many-requests",
      "chart": "total-all-65",
      "main": true
     },
     {
      "study": "r2-many-requests",
+     "chart": "speedup-256",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
      "chart": "total-all-256",
-     "main": true
+     "main": false
     },
     {
      "study": "r2-many-requests",
