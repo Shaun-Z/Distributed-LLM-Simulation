@@ -815,8 +815,6 @@ def many_requests():
     ]
     meta["metrics"] = [*meta["metrics"], *CALCULATED_METRICS]
     meta["derived_calculated"] = calculated_speedups()
-    meta["metrics"] = [*meta["metrics"], *CALCULATED_METRICS]
-    meta["derived_calculated"] = calculated_speedups()
     meta["derived_equal"] = {
         "pairs": [(f"eq_2x{t}", f"eq_apart_{t}", sources(f"2x{t}"), sources(t)) for t in CARDS],
         "limits": TOTALS,
@@ -831,6 +829,8 @@ def many_requests():
         "A desktop on its own serves one batch at a time, by whichever way is faster: "
         "re-reading over PCIe or running the rest on its processor.",
         "Two on their own are one simulated desktop with half of the requests, doubled.",
+        "The total speed counts the time to process the prompts as well as to generate.",
+        NX_NOTE.split(" Scaling", 1)[0],
     ]
     meta["primary_baseline"] = "best_m5pro"
     return meta, points
@@ -1160,7 +1160,8 @@ def equal_charts():
 
 BATCH_LIMIT_NOTE = (
     " A sharing pair holds several batches at once and a lone desktop one, so a batch limit "
-    "favours sharing; the charts with a limit on requests compare like with like."
+    "favours sharing. The charts with a limit on requests give both sides the same limit, but "
+    "the numbers actually served can differ: see the charts of requests served."
 )
 
 STUDIES = {

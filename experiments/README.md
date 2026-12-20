@@ -50,3 +50,5 @@ uv run python experiments/devices_export.py --jobs 8          # devices.json：�
 ```
 
 这两组研究和上面的研究一样，正式数据要在已提交版本的干净副本里生成（`git clone` 或 `git worktree add`，`--runs-dir`、`--results-dir` 指回主工作区）。单卡桌面机的长运行在写出 `manifest.json`、`summary.json`、`requests.csv` 后删除 trace，界面上没有回放链接；用记录的 `--only` 命令可重新生成完整运行。
+
+已提交的 r2 结果分两段跑成，代码版本相同（a8eefa7 的干净副本）：第一段的进程在后台任务的 2 小时上限处停止（完成 71/489），第二段复用这 71 个已完成运行（记录从它们保存的 `manifest.json`、`summary.json`、`requests.csv` 组装，逐个核对过源码哈希；抽查 5 个重新仿真，逐字段一致）并跑完其余。之后只用 `--reaggregate` 按当前定义重新汇总，不重跑仿真。完整重跑 `r2-many-requests` 和 `r2-bus-speed` 约需 3 小时（12 进程；64 核机器上另有约 90 的负载时，单卡桌面机输出 256 的运行每个约 25–35 分钟），超过 2 小时上限，请放在不受限的终端里跑，或分批。
