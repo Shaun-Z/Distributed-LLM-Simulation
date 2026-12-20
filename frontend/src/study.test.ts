@@ -12,6 +12,7 @@ import {
   studyTarget,
   loadBehind,
   judge,
+  liftOver,
   order,
   partColor,
   predictionGap,
@@ -930,5 +931,12 @@ describe("number wording", () => {
     expect(ratioText(4, "s")).toBe("4× faster");
     expect(ratioText(0.5, "s")).toBe("2× slower");
     expect(ratioText(1, "s")).toBe("about the same");
+  });
+  it("moves the number of a bar over a line that would strike it through", () => {
+    const pixel = (v: number) => v * 100;
+    expect(liftOver(1, [], pixel)).toBe(5);
+    expect(liftOver(1, [1.1], pixel)).toBeCloseTo(15);
+    expect(liftOver(1, [1.2, 1.1], pixel)).toBeCloseTo(25);
+    expect(liftOver(1, [0.9, 2], pixel)).toBe(5);
   });
 });

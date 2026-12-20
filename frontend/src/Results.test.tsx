@@ -387,6 +387,7 @@ describe("results page", () => {
       label: "Slowed",
       unit: "×",
       better: "higher",
+      definition: "Worked out with a formula.",
     });
     point.metrics.slowed = { n: 0, p50: 1.8 };
     show(catalog(), response);
@@ -395,6 +396,10 @@ describe("results page", () => {
       screen.getByRole("region", { name: "Selected point" }),
     );
     expect(panel.getByText("Calculated, no run")).toBeVisible();
+    fireEvent.click(
+      panel.getByText("How the calculated values were worked out"),
+    );
+    expect(panel.getByText(/Worked out with a formula/)).toBeVisible();
     expect(panel.queryByText("N/A")).toBeNull();
   });
   it("keeps the main evidence open and lists the rest", async () => {

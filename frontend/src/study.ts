@@ -232,6 +232,21 @@ export const calculated = (point: Point, metric: string) =>
   point.metrics[metric]?.n === 0 &&
   typical(point, metric) !== null;
 
+/** How far above its bar a number stands, in pixels, so that no line runs through it. */
+export function liftOver(
+  value: number,
+  lines: number[],
+  pixel: (v: number) => number,
+) {
+  let distance = 5;
+  for (const y of [...lines].sort((a, b) => a - b)) {
+    const gap = pixel(y) - pixel(value);
+    if (y >= value && gap > distance - 3 && gap < distance + 16)
+      distance = gap + 5;
+  }
+  return distance;
+}
+
 /** A share of the runs has an interval, but no median and no tail. */
 export function shareOfRuns(point: Point, metric: string) {
   const s = point.metrics[metric];

@@ -1209,6 +1209,7 @@ function Figure({
       <details>
         <summary>All values in this chart ({points.length} points)</summary>
         <ValueTable {...props} metric={chart.metric} />
+        <HowCalculated study={study} points={points} />
       </details>
       <details>
         <summary>How this was produced</summary>
@@ -1795,6 +1796,24 @@ function Command({ value }: { value: string }) {
   );
 }
 
+/** Values without a run rest on a formula and its assumptions, so these are written out. */
+function HowCalculated({ study, points }: { study: Study; points: Point[] }) {
+  const metrics = study.metrics.filter(
+    (m) => m.definition && points.some((p) => calculated(p, m.key)),
+  );
+  if (!metrics.length) return null;
+  return (
+    <details className="how-calculated">
+      <summary>How the calculated values were worked out</summary>
+      {metrics.map((m) => (
+        <p key={m.key}>
+          <strong>{m.label}:</strong> {m.definition}
+        </p>
+      ))}
+    </details>
+  );
+}
+
 /** Everything behind one point: what was measured, by which runs, and how to repeat it. */
 function PointPanel({
   study,
@@ -1908,6 +1927,7 @@ function PointPanel({
           );
         })}
       </dl>
+      <HowCalculated study={study} points={[point]} />
       <TableWrap>
         <table className="values">
           <thead>

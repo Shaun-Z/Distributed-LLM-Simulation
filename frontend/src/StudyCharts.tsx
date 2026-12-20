@@ -11,6 +11,7 @@ import {
   drawnAsBars,
   fits,
   judge,
+  liftOver,
   loadBehind,
   logTicks,
   offAxis,
@@ -561,6 +562,23 @@ export function SweepChart({
         ? ([Math.min(...all) / 1.6, Math.max(...all) * 1.6] as const)
         : null;
     const ticks = range && { customValues: logTicks(...range) };
+    if (bars) {
+      // A number above its bar moves over a line that would otherwise strike it through.
+      const across = [
+        ...points
+          .filter((p) => p.x[chart.x] === undefined && !offAxis(study, chart, p))
+          .map((p) => typical(p, metric.key)),
+        ...inside.map((l) => l.value),
+        ...references.map((l) => l.y),
+      ].filter((v) => v !== null);
+      for (const bar of lines.flatMap((l) => (l.type === "bar" ? l.data : [])))
+        if (bar.label)
+          bar.label.distance = liftOver(bar.value[1], across, (v) =>
+            range
+              ? (Math.log(v) * 260) / Math.log(range[1] / range[0])
+              : (v * 240) / Math.max(...all),
+          );
+    }
     const pad = xs.length > 1 && !category ? (right / left) ** 0.06 : 1.5;
     const axisText = { color: palette.text, fontSize: 12 };
     // Values close together keep their tick, but only as many labels as can be read.
@@ -683,7 +701,7 @@ export function SweepChart({
                 // A name left out would leave its values without a meaning.
                 interval: 0,
                 ...(narrow
-                  ? { width: 220 / xs.length, overflow: "break" as const }
+                  ? { width: 220 / xs.length - 8, overflow: "break" as const }
                   : {}),
               }
             : {
