@@ -431,14 +431,16 @@
    "label": "8 RTX 4090 desktops, calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price."
+   "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price.",
+   "like": "prompt_8x4090"
   },
   {
    "key": "calc_8x5090",
    "label": "8 RTX 5090 desktops, calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price."
+   "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price.",
+   "like": "prompt_8x5090"
   },
   {
    "key": "context_8x4090",
@@ -487,7 +489,7 @@
    "label": "4 Mac minis M5 Pro 64 GB, prompt cost calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "4 Mac minis M5 Pro 64 GB in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 30, 100 ms one-way delay; at other delays this is assumed from those."
+   "definition": "4 Mac minis M5 Pro 64 GB in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those."
   },
   {
    "key": "split_4xstrix",
@@ -668,49 +670,54 @@
    "note": "6 runs of the same batches with 25 or 50 answer tokens instead of 500, transfers one after the other. They test mostly the reading of prompts; the long generation after it rests on the runs of generation at 30 ms, which agree with the calculation within 0.1%."
   },
   {
+   "label": "Run chosen after the first results",
+   "value": "4 Mac minis M5 Pro 64 GB, 10 ms apart, 9 batches of 4 requests",
+   "note": "We added it after seeing the results, because no run with real prompts existed at this delay."
+  },
+  {
    "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 5 token/s per user",
    "value": "0.2 ms: not certain for either price; 10 ms: not certain for either price; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 1 token/s per user",
-   "value": "0.2 ms: below both prices; 10 ms: not certain for either price; 30 ms: below both prices; 100 ms: below both prices",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: below both prices; 30 ms: below both prices; 100 ms: not certain for the cheapest price, below the standard price",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 5 token/s per user",
-   "value": "0.2 ms: speed reached, but no electricity figure to compare; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not run with real prompts, so no electricity figure; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 1 token/s per user",
-   "value": "0.2 ms: speed reached, but no electricity figure to compare; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not run with real prompts, so no electricity figure; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 4090 desktops, at least 5 token/s per user",
-   "value": "0.2 ms: not certain for either price; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not certain for either price; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 4090 desktops, at least 1 token/s per user",
-   "value": "0.2 ms: below both prices; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 5090 desktops, at least 5 token/s per user",
-   "value": "0.2 ms: not certain for either price; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not certain for either price; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 5090 desktops, at least 1 token/s per user",
-   "value": "0.2 ms: below both prices; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Combined cost against runs with real prompts, where it is shown",
    "value": "-2.9% to +2.6%",
-   "note": "The combined figure minus that of the whole run, in 16 runs."
+   "note": "The combined figure minus that of the whole run, in 18 runs."
   },
   {
    "label": "Combined cost against runs with real prompts, where it is left out",
@@ -730,6 +737,7 @@
   "Network is a fluid model with fixed bandwidth; no packets, no losses, no other traffic. Transfers over one upload at the same time share it equally unless stated otherwise."
  ],
  "limitations": [
+  "The comparison with a data center is only roughly one of size: its figures come from other requests, the model in 8 bits against our 4, the middle user against our slowest user, and a building estimated from maximum powers.",
   "The electricity results compare with API prices that include hardware. They hold only for computers that are already owned: see the charts of hardware cost.",
   "No real system was run by us.",
   "Power of the computers rests on few published readings; for the RTX desktops and the Mac mini no reading under a language model at the wall was found.",
@@ -758,7 +766,7 @@
   },
   {
    "id": "cost-4090",
-   "title": "8 RTX 4090 desktops: electricity is surely below the API price only in one room",
+   "title": "8 RTX 4090 desktops: electricity is surely below the API price only in one room, at 1 token/s or more per user",
    "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most 5%, so the gaps between the curves are mostly the delay.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -859,7 +867,7 @@
   },
   {
    "id": "cost-5090",
-   "title": "8 RTX 5090 desktops: electricity is surely below the API price only in one room",
+   "title": "8 RTX 5090 desktops: electricity is surely below the API price only in one room, at 1 token/s or more per user",
    "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1059,8 +1067,8 @@
   },
   {
    "id": "cost-m5pro",
-   "title": "4 Mac minis M5 Pro 64 GB: electricity stays below the API price, also between regions",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 30, 100 ms one-way delay; at other delays this is assumed from those. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
+   "title": "4 Mac minis M5 Pro 64 GB, assumed power: electricity can stay below the API price, also between regions",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1387,7 +1395,7 @@
   },
   {
    "id": "cost-far",
-   "title": "With real prompts, 100 ms apart: four Mac minis still cost less in electricity than the API price",
+   "title": "With real prompts, 100 ms apart: four Mac minis cost less in electricity than the standard API price, not certainly less than the cheapest",
    "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 100 ms apart (one way), with 100 Mbit/s upload. Only the Mac minis were run whole at this distance. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1506,7 +1514,7 @@
  },
  "provenance": {
   "command": "uv run python experiments/run_many_users.py --stage rtx",
-  "source_revision": "9c8342bf6aa407c8fb4924cfa0ab349a3e02b0fa",
+  "source_revision": "e745cfae4217a1670b408b0223ee97ec44d9c52c",
   "source_sha256": "47d37c75d15a04ae00d68819b90306a487042a80f586b15dbdab9a7c53d5f570",
   "source_dirty": false,
   "replayed": [
@@ -1651,7 +1659,7 @@
     "user_tokens_per_s_at_least": 1,
     "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
     "usd_per_million_answer_tokens": 0.584,
-    "verdict": "cannot tell"
+    "verdict": "below"
    },
    {
     "computers": "4xm5pro",
@@ -1659,63 +1667,63 @@
     "user_tokens_per_s_at_least": 1,
     "price": "Standard API price",
     "usd_per_million_answer_tokens": 0.73,
+    "verdict": "below"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 30.0,
+    "user_tokens_per_s_at_least": 5,
+    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+    "usd_per_million_answer_tokens": 0.584,
+    "verdict": "speed not reached"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 30.0,
+    "user_tokens_per_s_at_least": 5,
+    "price": "Standard API price",
+    "usd_per_million_answer_tokens": 0.73,
+    "verdict": "speed not reached"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 30.0,
+    "user_tokens_per_s_at_least": 1,
+    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+    "usd_per_million_answer_tokens": 0.584,
+    "verdict": "below"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 30.0,
+    "user_tokens_per_s_at_least": 1,
+    "price": "Standard API price",
+    "usd_per_million_answer_tokens": 0.73,
+    "verdict": "below"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 100.0,
+    "user_tokens_per_s_at_least": 5,
+    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+    "usd_per_million_answer_tokens": 0.584,
+    "verdict": "speed not reached"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 100.0,
+    "user_tokens_per_s_at_least": 5,
+    "price": "Standard API price",
+    "usd_per_million_answer_tokens": 0.73,
+    "verdict": "speed not reached"
+   },
+   {
+    "computers": "4xm5pro",
+    "one_way_latency_ms": 100.0,
+    "user_tokens_per_s_at_least": 1,
+    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+    "usd_per_million_answer_tokens": 0.584,
     "verdict": "cannot tell"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 30.0,
-    "user_tokens_per_s_at_least": 5,
-    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-    "usd_per_million_answer_tokens": 0.584,
-    "verdict": "speed not reached"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 30.0,
-    "user_tokens_per_s_at_least": 5,
-    "price": "Standard API price",
-    "usd_per_million_answer_tokens": 0.73,
-    "verdict": "speed not reached"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 30.0,
-    "user_tokens_per_s_at_least": 1,
-    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-    "usd_per_million_answer_tokens": 0.584,
-    "verdict": "below"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 30.0,
-    "user_tokens_per_s_at_least": 1,
-    "price": "Standard API price",
-    "usd_per_million_answer_tokens": 0.73,
-    "verdict": "below"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 100.0,
-    "user_tokens_per_s_at_least": 5,
-    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-    "usd_per_million_answer_tokens": 0.584,
-    "verdict": "speed not reached"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 100.0,
-    "user_tokens_per_s_at_least": 5,
-    "price": "Standard API price",
-    "usd_per_million_answer_tokens": 0.73,
-    "verdict": "speed not reached"
-   },
-   {
-    "computers": "4xm5pro",
-    "one_way_latency_ms": 100.0,
-    "user_tokens_per_s_at_least": 1,
-    "price": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-    "usd_per_million_answer_tokens": 0.584,
-    "verdict": "below"
    },
    {
     "computers": "4xm5pro",
@@ -2222,6 +2230,14 @@
    "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-slow": [
     -0.024592611945103537,
     1.1627260602985459
+   ],
+   "4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared": [
+    0.0018627147126555332,
+    0.2643710043276928
+   ],
+   "4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared-slow": [
+    0.003137837098245333,
+    0.3265752539396747
    ]
   }
  },
@@ -51375,6 +51391,404 @@
    "limited_by_slow": "delay"
   },
   {
+   "series": "prompt_4xm5pro",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 2.906809635640469,
+     "p50": 2.906809635640469,
+     "p95": null,
+     "min": 2.906809635640469,
+     "max": 2.906809635640469,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 94.37386398273745,
+     "p50": 94.37386398273745,
+     "p95": null,
+     "min": 94.37386398273745,
+     "max": 94.37386398273745,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 39.917801597108955,
+     "p50": 39.917801597108955,
+     "p95": null,
+     "min": 39.917801597108955,
+     "max": 39.917801597108955,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.9560841527244581,
+     "p50": 0.9560841527244581,
+     "p95": null,
+     "min": 0.9560841527244581,
+     "max": 0.9560841527244581,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.8854431257989726,
+     "p50": 0.8854431257989726,
+     "p95": null,
+     "min": 0.8854431257989726,
+     "max": 0.8854431257989726,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.18548032562854488,
+     "p50": 0.18548032562854488,
+     "p95": null,
+     "min": 0.18548032562854488,
+     "max": 0.18548032562854488,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.17177596640500067,
+     "p50": 0.17177596640500067,
+     "p95": null,
+     "min": 0.17177596640500067,
+     "max": 0.17177596640500067,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.1241317661981875,
+     "p50": 0.1241317661981875,
+     "p95": null,
+     "min": 0.1241317661981875,
+     "max": 0.1241317661981875,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.29795268458420016,
+     "p50": 0.29795268458420016,
+     "p95": null,
+     "min": 0.29795268458420016,
+     "max": 0.29795268458420016,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.20556538835316293,
+     "p50": 0.20556538835316293,
+     "p95": null,
+     "min": 0.20556538835316293,
+     "max": 0.20556538835316293,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 1.208330999010606,
+     "p50": 1.208330999010606,
+     "p95": null,
+     "min": 1.208330999010606,
+     "max": 1.208330999010606,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.7249985994063636,
+     "p50": 0.7249985994063636,
+     "p95": null,
+     "min": 0.7249985994063636,
+     "max": 0.7249985994063636,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.18548032562854488,
+     "p50": 0.18548032562854488,
+     "p95": null,
+     "min": 0.18548032562854488,
+     "max": 0.18548032562854488,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.17177596640500067,
+     "p50": 0.17177596640500067,
+     "p95": null,
+     "min": 0.17177596640500067,
+     "max": 0.17177596640500067,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.1241317661981875,
+     "p50": 0.1241317661981875,
+     "p95": null,
+     "min": 0.1241317661981875,
+     "max": 0.1241317661981875,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.29795268458420016,
+     "p50": 0.29795268458420016,
+     "p95": null,
+     "min": 0.29795268458420016,
+     "max": 0.29795268458420016,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.20556538835316293,
+     "p50": 0.20556538835316293,
+     "p95": null,
+     "min": 0.20556538835316293,
+     "max": 0.20556538835316293,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 1.9186311569177643,
+     "p50": 1.9186311569177643,
+     "p95": null,
+     "min": 1.9186311569177643,
+     "max": 1.9186311569177643,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 62.89297712833318,
+     "p50": 62.89297712833318,
+     "p95": null,
+     "min": 62.89297712833318,
+     "max": 62.89297712833318,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 60.05411651984328,
+     "p50": 60.05411651984328,
+     "p95": null,
+     "min": 60.05411651984328,
+     "max": 60.05411651984328,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 1.45735478506884,
+     "p50": 1.45735478506884,
+     "p95": null,
+     "min": 1.45735478506884,
+     "max": 1.45735478506884,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.3513546087206392,
+     "p50": 1.3513546087206392,
+     "p95": null,
+     "min": 1.3513546087206392,
+     "max": 1.3513546087206392,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.28272682830335494,
+     "p50": 0.28272682830335494,
+     "p95": null,
+     "min": 0.28272682830335494,
+     "max": 0.28272682830335494,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.262162794091804,
+     "p50": 0.262162794091804,
+     "p95": null,
+     "min": 0.262162794091804,
+     "max": 0.262162794091804,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.18909725898485352,
+     "p50": 0.18909725898485352,
+     "p95": null,
+     "min": 0.18909725898485352,
+     "max": 0.18909725898485352,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.4543810387206077,
+     "p50": 0.4543810387206077,
+     "p95": null,
+     "min": 0.4543810387206077,
+     "max": 0.4543810387206077,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.3084605131732639,
+     "p50": 0.3084605131732639,
+     "p95": null,
+     "min": 0.3084605131732639,
+     "max": 0.3084605131732639,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 1.8131573754898567,
+     "p50": 1.8131573754898567,
+     "p95": null,
+     "min": 1.8131573754898567,
+     "max": 1.8131573754898567,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 1.0878944252939142,
+     "p50": 1.0878944252939142,
+     "p95": null,
+     "min": 1.0878944252939142,
+     "max": 1.0878944252939142,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.28272682830335494,
+     "p50": 0.28272682830335494,
+     "p95": null,
+     "min": 0.28272682830335494,
+     "max": 0.28272682830335494,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.262162794091804,
+     "p50": 0.262162794091804,
+     "p95": null,
+     "min": 0.262162794091804,
+     "max": 0.262162794091804,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.18909725898485352,
+     "p50": 0.18909725898485352,
+     "p95": null,
+     "min": 0.18909725898485352,
+     "max": 0.18909725898485352,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.4543810387206077,
+     "p50": 0.4543810387206077,
+     "p95": null,
+     "min": 0.4543810387206077,
+     "max": 0.4543810387206077,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.3084605131732639,
+     "p50": 0.3084605131732639,
+     "p95": null,
+     "min": 0.3084605131732639,
+     "max": 0.3084605131732639,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 10796,
+     "p50": 10796,
+     "p95": null,
+     "min": 10796,
+     "max": 10796,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r5-many-users/full/4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 10.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared"
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "675af0a3cf1d6a7b1392094aee51e235bc9a3d74a5708c5df4351481b96dd3b4",
+      "workload": "f56dba1dd5a944f3ada8bd815e32270b05c302e80332a5c65bbfe5792ceeda4e",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.9075058237931674,
+     "busiest_upload_share": 0.18542286878845543,
+     "user_tokens_per_s": 2.906809635640469,
+     "run_tokens_per_s": 94.37386398273745,
+     "ttft_s": 39.917801597108955,
+     "kwh_per_million_tokens_whole_run": 0.9560841527244581,
+     "kwh_per_million_tokens_whole_run_extra": 0.8854431257989726,
+     "usd_per_million_tokens_whole_run": 0.18548032562854488,
+     "usd_per_million_tokens_whole_run_extra": 0.17177596640500067,
+     "usd_per_million_tokens_whole_run_low": 0.1241317661981875,
+     "usd_per_million_tokens_whole_run_high": 0.29795268458420016,
+     "usd_per_million_tokens_whole_run_always": 0.20556538835316293,
+     "hardware_usd_per_million_tokens_3y": 1.208330999010606,
+     "hardware_usd_per_million_tokens_5y": 0.7249985994063636,
+     "usd_per_million_tokens_with_prompts": 0.18548032562854488,
+     "usd_per_million_tokens_with_prompts_extra": 0.17177596640500067,
+     "usd_per_million_tokens_with_prompts_low": 0.1241317661981875,
+     "usd_per_million_tokens_with_prompts_high": 0.29795268458420016,
+     "usd_per_million_tokens_with_prompts_always": 0.20556538835316293
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r5-many-users/full/4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared-slow",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d10-u100-c1500-g9-b4-t500-p1000-shared-slow",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 10.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared",
+      "prompt_factor": 1.7,
+      "slow": true
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "11686b83e9b037008aac84c0a9122fced47eb214b342ed7de67997efc2800390",
+      "workload": "e0d136811284162a8922c2a56d654f77895eaa7086c6f9cffe29d5a7723d14af",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.9224704805536248,
+     "busiest_upload_share": 0.12357018938974827,
+     "user_tokens_per_s_slow": 1.9186311569177643,
+     "run_tokens_per_s_slow": 62.89297712833318,
+     "ttft_s_slow": 60.05411651984328,
+     "kwh_per_million_tokens_whole_run_slow": 1.45735478506884,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.3513546087206392,
+     "usd_per_million_tokens_whole_run_slow": 0.28272682830335494,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.262162794091804,
+     "usd_per_million_tokens_whole_run_low_slow": 0.18909725898485352,
+     "usd_per_million_tokens_whole_run_high_slow": 0.4543810387206077,
+     "usd_per_million_tokens_whole_run_always_slow": 0.3084605131732639,
+     "hardware_usd_per_million_tokens_3y_slow": 1.8131573754898567,
+     "hardware_usd_per_million_tokens_5y_slow": 1.0878944252939142,
+     "usd_per_million_tokens_with_prompts_slow": 0.28272682830335494,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.262162794091804,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.18909725898485352,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.4543810387206077,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3084605131732639
+    }
+   ],
+   "limited_by": "computing",
+   "limited_by_slow": "computing"
+  },
+  {
    "series": "calc_8x4090",
    "x": {
     "one_way_latency_ms": 30.0,
@@ -62993,6 +63407,114 @@
     "uploads": "in turn"
    },
    "value": 3.739,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "run_tokens_per_s",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 94.38,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 39.92,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "user_tokens_per_s",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 2.907,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "run_tokens_per_s_slow",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 62.9,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "ttft_s_slow",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 60.06,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/many_users.py"
+  },
+  {
+   "series": "prompt_4xm5pro",
+   "metric": "user_tokens_per_s_slow",
+   "x": {
+    "one_way_latency_ms": 10.0,
+    "concurrent_requests": 36,
+    "batch_size": 4,
+    "groups": 9,
+    "computers": 4,
+    "context_tokens": 1500,
+    "upload_mbps": 100,
+    "uploads": "shared"
+   },
+   "value": 1.919,
    "source": "theorist",
    "label": "Analytical prediction",
    "formula_ref": "docs/theory/many_users.py"
