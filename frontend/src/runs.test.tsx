@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { groupRuns } from "./Experiments";
 import { Compare } from "./Compare";
 import { RunOverview } from "./RunOverview";
-import { median, shortLoad } from "./runs";
+import { median, oneToken, shortLoad, tooShortToSee } from "./runs";
 import { ThemeProvider } from "./theme";
 import type { Detail, Run } from "./types";
 
@@ -29,6 +29,26 @@ const run = (directory: string, extra: Partial<Run> = {}) =>
     modified_at: 0,
     ...extra,
   }) as Run;
+
+describe("timeline of a run", () => {
+  const request = { request_id: "r", ttft_s: 0.5, itl_s: [0.25, 1], delivered_tokens: 3 }; // prettier-ignore
+  const run = (...requests: object[]) =>
+    ({ llm_metrics: { requests } }) as unknown as Detail;
+  it("finds the second token of a single request only", () => {
+    expect(oneToken(run(request), [{ arrival_s: 1 }])).toEqual(["1.5", "1.75"]);
+    expect(oneToken(run(request, request), [{ arrival_s: 1 }])).toBeNull();
+    expect(oneToken(run({ ...request, itl_s: [] }), [{ arrival_s: 1 }])).toBeNull(); // prettier-ignore
+    expect(oneToken(run(request))).toBeNull();
+    expect(oneToken({}, [{ arrival_s: 0 }])).toBeNull();
+  });
+  it("notices steps that are too short for their length to show", () => {
+    const step = (start_s: number, finish_s: number | null) => ({ start_s, finish_s }); // prettier-ignore
+    expect(tooShortToSee([step(0, 1), step(1, 2)])).toBe(false);
+    expect(tooShortToSee([step(0, 1), step(1, 1.001)])).toBe(true);
+    expect(tooShortToSee([step(0, null)])).toBe(false);
+    expect(tooShortToSee([])).toBe(false);
+  });
+});
 
 describe("run list groups", () => {
   it("keeps single experiments first and folds a study into one group", () => {
@@ -392,6 +412,10 @@ describe("run overview", () => {
         },
       ],
       breakdown_components: [],
+      fixed: [
+        { label: "Model", value: "M, 36 layers", note: "4 of 128 experts." },
+        { label: "Prompt", value: 256, unit: "tokens" },
+      ],
       points: [
         {
           series: "two",
@@ -415,6 +439,9 @@ describe("run overview", () => {
         /Longest wait 9.97 s \(at most 10 s\) and Time per token 194 ms \(at most 200 ms\)/,
       ),
     ).toBeVisible();
+    expect(
+      screen.getByText("Model in this study").parentElement,
+    ).toHaveTextContent("M, 36 layers4 of 128 experts.");
     const [wait, token] = ["9.97 s", "194 ms"].map(
       (value) => screen.getByText(value, { selector: "strong" }).parentElement!,
     );

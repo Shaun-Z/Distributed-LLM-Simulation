@@ -151,7 +151,24 @@ def setup_facts(hardware, workload, placement, config):
     ]
     weights, prompts = sequence_load(workload.get("tensors", ()))
     if weights:
-        facts.append(("Model weights", weights, "byte"))
+        facts.append(("Model weights", weights, "memory byte"))
+        # Where a desktop's processor computes the part that does not fit on the graphics card.
+        on = dict(placement["op_compute"])
+        own = [
+            o
+            for o in workload["operators"]
+            if getattr(nodes.get(on.get(o["id"])), "device_type", None) == "cpu"
+        ]
+        kept = {name for o in own for name in o["inputs"] if name.startswith("weights/")}
+        if kept and len(kinds) > 1:
+            size = sum(t["storage_bytes"] for t in workload["tensors"] if t["id"] in kept)
+            facts.append(("Weights kept in main memory for the processor", size, "memory byte"))
+            # Of a mixture of experts it reads only a few. The first step reads the prompt.
+            second = [b for o in own if "/step1/" in o["id"] for _, b in o.get("read_bytes", ())]
+            if second and batches == [1]:
+                facts.append(
+                    ("Read by the processor for the second token", sum(second), "memory byte")
+                )
     if prompts:
         facts.append(("Prompt tokens per request", prompts, ""))
     if any(tokens):

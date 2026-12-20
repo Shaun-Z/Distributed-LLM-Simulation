@@ -468,6 +468,8 @@ export function TimelineChart({
   selected,
   onSelect,
   cursor,
+  from,
+  to,
 }: {
   rows: TimelineRow[];
   specs: Specs;
@@ -475,6 +477,9 @@ export function TimelineChart({
   selected: string;
   onSelect: (id: string) => void;
   cursor?: number;
+  /** The chosen time, which the axis covers. Without it, it begins at zero. */
+  from?: number;
+  to?: number;
 }) {
   const { theme } = useTheme();
   const option = useMemo(() => {
@@ -562,6 +567,24 @@ export function TimelineChart({
         formatter: (p: any) =>
           `${echarts.format.encodeHTML(String(p.value[4]))}<br/>${duration(p.value[1])} → ${duration(p.value[2])}<br/>${echarts.format.encodeHTML(String(p.value[3]))}`,
       },
+      // By default a bar that reaches beyond the shown time would be left out altogether.
+      dataZoom: (base.dataZoom as object[]).map((zoom) => ({
+        ...zoom,
+        filterMode: "weakFilter",
+      })) as EChartsOption["dataZoom"],
+      xAxis: {
+        ...(base.xAxis as object),
+        // An end before the start is a time still being typed.
+        ...(from !== undefined && to !== undefined && to <= from
+          ? {}
+          : { min: from, max: to }),
+        axisLabel: {
+          ...(base.xAxis as { axisLabel: object }).axisLabel,
+          // The limits are no round numbers and would run into the next label.
+          showMinLabel: from === undefined,
+          showMaxLabel: to === undefined,
+        },
+      },
       yAxis: {
         type: "category",
         data: lanes,
@@ -574,6 +597,8 @@ export function TimelineChart({
       series: [
         {
           type: "custom",
+          // Drawn in slices, a long run would look for seconds as if it ended early.
+          progressive: 0,
           renderItem: (params: any, api: any) => {
             const start = api.coord([api.value(1), api.value(0)]),
               end = api.coord([api.value(2), api.value(0)]);
@@ -635,7 +660,7 @@ export function TimelineChart({
       ],
     };
     return { opt, lanes };
-  }, [rows, specs, critical, selected, cursor, theme]);
+  }, [rows, specs, critical, selected, cursor, theme, from, to]);
   return rows.length ? (
     <Chart
       option={option.opt}

@@ -35,7 +35,7 @@ import { bytes, duration, number, percent } from "./format";
 import { Graphs } from "./Graphs";
 import { RunOverview } from "./RunOverview";
 import { HardwareMark } from "./Devices";
-import { placeText, requestName } from "./runs";
+import { oneToken, placeText, requestName, tooShortToSee } from "./runs";
 import { simulatorTerms } from "./terms";
 import { ResourceChart, ResourceStrips, TimelineChart } from "./Charts";
 
@@ -155,6 +155,7 @@ export function RunDetail() {
   const from = (state as { from?: string } | null)?.from;
   const back = from ?? (d.study && "study-" + d.study.id);
   const batch = d.tokens?.batch_size ?? 1;
+  const token = oneToken(d, specs.data?.workload.requests);
   const busy = d.resources.filter((r) =>
     [r.service_integral, r.slot_utilization, r.exclusive_gate_fraction].some(
       (v) => Number(v) > 0,
@@ -372,14 +373,35 @@ export function RunDetail() {
           ) : (
             specs.data &&
             timeline.data && (
-              <TimelineChart
-                rows={timeline.data}
-                specs={specs.data}
-                selected={selected}
-                onSelect={setSelected}
-                critical={path ? d.critical_path!.activity_ids : none}
-                cursor={cursor}
-              />
+              <>
+                {(tooShortToSee(timeline.data) || token) && (
+                  <p className="strip-note timeline-note">
+                    {tooShortToSee(timeline.data) &&
+                      "Very short steps are drawn wider than they are, so a row can look busy all the time when it is not. Choose a shorter time to see the gaps. "}
+                    {token && (
+                      <button
+                        aria-pressed={start === token[0] && end === token[1]}
+                        onClick={() => {
+                          setStart(token[0]);
+                          setEnd(token[1]);
+                        }}
+                      >
+                        Show only the second token
+                      </button>
+                    )}
+                  </p>
+                )}
+                <TimelineChart
+                  rows={timeline.data}
+                  specs={specs.data}
+                  selected={selected}
+                  onSelect={setSelected}
+                  critical={path ? d.critical_path!.activity_ids : none}
+                  cursor={cursor}
+                  from={start === "" ? undefined : Number(start)}
+                  to={end === "" ? undefined : Number(end)}
+                />
+              </>
             )
           )}
           {selected && (

@@ -2199,6 +2199,13 @@ a:focus-visible {
   line-height: 1.6;
   color: var(--muted);
 }
+.timeline-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 16px;
+}
 .strip-note summary {
   cursor: pointer;
 }

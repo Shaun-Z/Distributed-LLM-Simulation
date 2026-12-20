@@ -80,6 +80,36 @@ export const latencies = (d: Pick<Detail, "requests">) =>
     .map((r) => r.latency_s)
     .filter((v) => v !== "" && v != null)
     .map(Number);
+/**
+ * The time from the first token of a run to the second, as limits for its timeline. Null
+ * with several requests, whose tokens overlap. Rounded inwards, to leave out the neighbors.
+ */
+export function oneToken(
+  run: Pick<Detail, "llm_metrics">,
+  arrivals: { arrival_s: number }[] = [],
+): [string, string] | null {
+  const [one, ...more] = run.llm_metrics?.requests ?? [];
+  if (!one || more.length || arrivals.length !== 1) return null;
+  if (one.ttft_s == null || !one.itl_s.length) return null;
+  const from = arrivals[0].arrival_s + one.ttft_s;
+  const [a, b] = [
+    Math.ceil(from * 1e6) / 1e6,
+    Math.floor((from + one.itl_s[0]) * 1e6) / 1e6,
+  ];
+  return b > a ? [String(a), String(b)] : null;
+}
+/** Whether a timeline this long has steps that would be narrower than about two pixels. */
+export function tooShortToSee(
+  rows: { start_s?: number | null; finish_s?: number | null }[],
+) {
+  const done = rows.filter((r) => r.start_s != null && r.finish_s != null);
+  let [first, last] = [Infinity, -Infinity];
+  for (const r of done) {
+    first = Math.min(first, r.start_s!);
+    last = Math.max(last, r.finish_s!);
+  }
+  return done.some((r) => r.finish_s! - r.start_s! < (last - first) / 450);
+}
 /** What one latency of a run belongs to. */
 export const latencyUnit = (tokens?: { batch_size?: number } | null) =>
   (tokens?.batch_size ?? 1) > 1 ? "batches" : "requests";

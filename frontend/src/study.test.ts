@@ -194,7 +194,7 @@ describe("what lies between tested points", () => {
     );
     expect(found).toEqual({
       headline: "Up to 1 ms, cannot tell at 9 ms",
-      detail: "unfinished runs at 9 ms",
+      detail: "undecided at 9 ms because of unfinished runs",
     });
   });
   it("does not turn a doubt into a miss", () => {
@@ -251,6 +251,14 @@ describe("what lies between tested points", () => {
     );
     const missed = judge(at("pipeline", 100, 0.18, 0.21), limit, both);
     expect([missed.state, missed.because]).toEqual(["unknown", ["TPOT"]]);
+    expect(missed.reason).toBe(
+      "The simulated 180 ms is within the limit, but Slow is 210 ms",
+    );
+    const three = [at("pipeline", 100, 0.1, 0.12), at("pipeline", 200, 0.18, 0.21), at("pipeline", 300, 0.3, 0.4)]; // prettier-ignore
+    expect(reach(both, three, delay, limit)).toEqual({
+      headline: "Up to 100 ms, cannot tell at 200 ms",
+      detail: "undecided at 200 ms and fails at 300 ms because of TPOT",
+    });
     // A baseline: one crossing for each time, between the same tested points.
     expect(turn(own, at("single", undefined, 0.2, 0.2))).toEqual({
       headline: "faster than Single up to about 130 to 150 ms, then slower",
@@ -267,7 +275,7 @@ describe("what lies between tested points", () => {
     expect(standingText([0.5, 1.1, 2], "s", "Single", [0.5, 0.8, 2])).toEqual({
       headline:
         "faster than Single at 1, slower at 1 and cannot tell at 1 of 3 tested points",
-      range: "2× slower to 2× faster",
+      range: "2× slower to 2× faster at the 2 points that are decided",
     });
   });
   it("says where a series falls behind a baseline", () => {

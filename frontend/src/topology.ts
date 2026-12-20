@@ -20,7 +20,8 @@ export type Link = {
   path: [number, number, number, number];
   at: [number, number];
 };
-const node = { width: 150, height: 56 };
+// A capacity in two units takes two lines above the name.
+const node = { width: 150, height: 72 };
 const pad = 18;
 const head = 34;
 

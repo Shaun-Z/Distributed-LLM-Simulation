@@ -365,7 +365,13 @@ export function judge(
     if (!absent.length && unsure.length)
       return {
         state: "unknown",
-        reason: `${unsure.map(name).join("; ")}: holds as simulated, not with the slower calculated time`,
+        reason: unsure
+          .map((limit) => {
+            const second = { ...limit, metric: secondOf(study, limit.metric)! };
+            const unit = info(limit)?.unit;
+            return `The simulated ${quantity(typical(point, limit.metric), unit)} is within the limit, but ${name(second)} is ${quantity(typical(point, second.metric), unit)}`;
+          })
+          .join("; "),
         because: unsure.map(name),
       };
     return absent.length
@@ -742,7 +748,7 @@ function unsettledText(
         .map(({ side, k }, i) => `${beside(side, unit, i ? "" : than)} at ${k}`)
         .join(", ") +
       ` and cannot tell at ${n - sure.length} of ${n} tested points`,
-    range: rangeText(sure, unit),
+    range: `${rangeText(sure, unit)} ${sure.length === 1 ? "at the 1 point that is decided" : `at the ${sure.length} points that are decided`}`,
   };
 }
 /**
@@ -898,6 +904,14 @@ export function reach(
     return { ...v, verdict: { ...verdict, because } };
   });
   const states = found.map((f) => f.verdict.state);
+  /** Too few runs are a reason of their own; two disagreeing times need the word. */
+  const undecided = (open: typeof found) => {
+    const why = listed(open.flatMap((f) => f.verdict.because));
+    const places = listed(open.map((f) => at(f.x)));
+    return open.some((f) => f.verdict.share)
+      ? `${why} at ${places}`
+      : `undecided at ${places} because of ${why}`;
+  };
   const range = `tested from ${at(found[0].x)} to ${at(found.at(-1)!.x)}`;
   if (states.every((s) => s === "meets"))
     return { headline: "At every tested point", detail: range };
@@ -909,7 +923,7 @@ export function reach(
   if (!states.includes("meets")) {
     const misses = found.filter((f) => f.verdict.state === "misses");
     const open = found.filter((f) => f.verdict.state === "unknown");
-    const unclear = `${listed(open.flatMap((f) => f.verdict.because))} at ${open.map((f) => at(f.x)).join(", ")}`;
+    const unclear = undecided(open);
     return {
       headline: "At no tested point for certain",
       detail: misses.length
@@ -987,6 +1001,19 @@ export function reach(
       detail: `interpolated ${between.replace("between", "between the tested")}${rangeReason(x, ahead.length > 0)}; ${why}`,
     };
   }
+  const open = path.filter((f) => f.verdict.state === "unknown");
+  if (miss && open.length && !open.some((f) => f.verdict.share)) {
+    const [one, other] = [open, [miss]].map((of) =>
+      listed(of.flatMap((f) => f.verdict.because)),
+    );
+    return {
+      headline: `${rising ? "Up to" : "From"} ${at(last.x)}, cannot tell at ${at(open[0].x)}`,
+      detail:
+        one === other
+          ? `undecided at ${listed(open.map((f) => at(f.x)))} and fails at ${at(miss.x)} because of ${one}`
+          : `${undecided(open)}; fails at ${at(miss.x)} because of ${other}`,
+    };
+  }
   return {
     headline:
       `${rising ? "Up to" : "From"} ${at(last.x)}, ` +
@@ -994,8 +1021,7 @@ export function reach(
     detail: [
       tally(next),
       next !== miss &&
-        listed(next.verdict.because) +
-          (next.verdict.share ? "" : ` at ${at(next.x)}`),
+        (next.verdict.share ? listed(next.verdict.because) : undecided(open)),
       next !== miss && miss && (tally(miss) ?? `not at ${at(miss.x)}`),
       why,
     ]

@@ -276,6 +276,8 @@ describe("results page", () => {
     ).toBeVisible();
     unmount();
     index.devices.checks_note = "Another test used formulas.";
+    // A group of checks named like another question is linked with it both ways.
+    index.devices.checks.push({ ...row, group: "Benefit", used_for_calibration: false, measured: 10, simulated: 10 }); // prettier-ignore
     index.devices.checks.push({ ...row, used_for_calibration: false, measured: 10, simulated: 9 }); // prettier-ignore
     show(index, response);
     expect(
@@ -283,6 +285,9 @@ describe("results page", () => {
         /Of 1 published measurement .* too fast on 0, too slow on 1 and about right on 0/,
       ),
     ).toBeVisible();
+    const back = screen.getByRole("link", { name: "Back to Q2" });
+    expect(back).toHaveAttribute("href", "/#Q2");
+    expect(back.closest("tr")).toHaveAttribute("id", "checks-benefit");
     expect(screen.getByText("Another test used formulas.")).toBeVisible();
     // The size of the miss is in sight without opening the list.
     expect(

@@ -85,6 +85,7 @@ def test_setup_describes_only_what_was_used(client):
     model = TransformerConfig(decode_steps=3)
     assert setup["Prompt tokens per request"] == [model.prompt_length] * 2
     assert setup["Model weights"] > 0
+    assert "Weights kept in main memory for the processor" not in setup
 
 
 @pytest.mark.parametrize("batch, prompt", [(1, 64), (3, 64), (1, 100)])
@@ -123,6 +124,44 @@ def test_a_changing_delay_is_not_called_constant(processes, expected):
     assert found["Tokens generated per request"] == [2, 2]
     # One batch to the engine, eight requests to its users.
     assert found["Requests per batch"] == [8, 8] and found["Requests"] == 8
+
+
+def test_the_part_of_the_model_on_the_processor_is_named():
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    cpu = next(n.id for n in hardware.nodes if n.device_type == "cpu")
+    sizes = {"weights/a": 5, "weights/b": 7}
+    read = {0: 6, 1: 2}
+    workload = {
+        "name": "w",
+        "operators": [
+            {
+                "id": f"r/step{step}/{name}",
+                "flops": 0,
+                "inputs": ["x", f"weights/{name}"],
+                "read_bytes": [["m", size]],
+            }
+            for step, size in read.items()
+            for name in "ab"
+        ],
+        "tensors": [{"id": name, "storage_bytes": size} for name, size in sizes.items()],
+        "requests": [{"id": "r", "arrival_s": 0}],
+    }
+    stored = "Weights kept in main memory for the processor"
+    moved = "Read by the processor for the second token"
+
+    def found(b):
+        on = {"a": "gpu0", "b": b}
+        placed = [[o["id"], on[o["id"][-1]]] for o in workload["operators"]]
+        facts = setup_facts(hardware, workload, {"op_compute": placed}, {})
+        return {f["label"]: f["value"] for f in facts}
+
+    assert found(cpu)["Model weights"] == 12
+    # Stored once for both steps; only the second step reads for a single token.
+    assert found(cpu)[stored] == 7 and found(cpu)[moved] == 2
+    assert not {stored, moved} & set(found("gpu0"))
+    # A step of a batch reads for several tokens.
+    workload["requests"][0]["markers"] = [["batch_8", "r"]]
+    assert found(cpu)[stored] == 7 and moved not in found(cpu)
 
 
 def test_the_faster_side_of_a_link_is_not_left_out():

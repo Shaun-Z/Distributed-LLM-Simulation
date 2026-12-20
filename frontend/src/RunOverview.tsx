@@ -11,6 +11,8 @@ import {
   judge,
   partColor,
   quantity,
+  secondOf,
+  sentences,
   type Metric as StudyMetric,
   type Point,
   type Study,
@@ -100,6 +102,8 @@ export function RunOverview({
     enabled: !!place,
   });
   const study = studyQuery.data?.study;
+  // The files of a run hold its operators, not the settings the model was built from.
+  const modelOf = study?.fixed.find((f) => f.label === "Model");
   const own = study && place ? ownPoint(study, place, d) : null;
   const m = d.summary.metrics ?? {};
   const assumed = d.summary.assumptions ?? [];
@@ -270,6 +274,15 @@ export function RunOverview({
         <Card title="What was simulated">
           {d.setup ? (
             <dl className="facts">
+              {modelOf && (
+                <div>
+                  <dt>Model in this study</dt>
+                  <dd>
+                    {String(modelOf.value)}
+                    {modelOf.note && <small>{modelOf.note}</small>}
+                  </dd>
+                </div>
+              )}
               {d.setup.map((f) => (
                 <div key={f.label}>
                   <dt>{f.label}</dt>
@@ -649,6 +662,11 @@ function Limits({
   const metric = (key: string): StudyMetric | undefined =>
     study.metrics.find((m) => m.key === key);
   const judged = (key: string) => point.metrics[key]?.p50;
+  const second = metric(secondOf(study, "tpot_s") ?? "");
+  const doubted =
+    second?.definition &&
+    judged(second.key) != null &&
+    thresholds.some((t) => judge(point, t, study).state === "unknown");
   return (
     <div className="run-limits">
       {thresholds.map((t) => {
@@ -675,6 +693,13 @@ function Limits({
           </div>
         );
       })}
+      {doubted && (
+        <p className="limits-note">
+          <span>
+            <strong>{second.label}.</strong> {sentences(second.definition!)[0]}
+          </span>
+        </p>
+      )}
       {random && (
         <p className="limits-note">
           <TriangleAlert size={15} />

@@ -308,7 +308,20 @@ function CheckTable({
  * simulation, so they make the headline and the others stay apart. The worst misses are
  * always in sight: an average would hide them.
  */
-export function Checks({ file }: { file: DeviceFile }) {
+export const checksId = (group: string) =>
+  "checks-" + group.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+/** Whether a group of the published measurements carries this name. */
+export const hasChecks = (file: DeviceFile, group: string) =>
+  file.checks.some((c) => !c.used_for_calibration && c.group === group);
+
+export function Checks({
+  file,
+  questions = [],
+}: {
+  file: DeviceFile;
+  /** A group named like a question leads back to it. */
+  questions?: { id: string; label: string }[];
+}) {
   const held = file.checks.filter((c) => !c.used_for_calibration);
   const fitted = file.checks.filter((c) => c.used_for_calibration);
   if (!file.checks.length) return null;
@@ -364,9 +377,16 @@ export function Checks({ file }: { file: DeviceFile }) {
               {sections.map(({ name, groups: own }) => (
                 <tbody key={name}>
                   {name && (
-                    <tr className="check-group kind">
+                    <tr className="check-group kind" id={checksId(name)}>
                       <th scope="rowgroup" colSpan={3}>
-                        {name}
+                        {name}{" "}
+                        {questions
+                          .filter((q) => q.label === name)
+                          .map((q) => (
+                            <Link to={"#" + q.id} key={q.id}>
+                              Back to {q.id}
+                            </Link>
+                          ))}
                       </th>
                     </tr>
                   )}

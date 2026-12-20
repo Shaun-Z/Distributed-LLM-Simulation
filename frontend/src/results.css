@@ -541,6 +541,9 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.part-definitions .full-row {
+  grid-column: 1 / -1;
+}
 .part-definitions dt,
 .setup dt,
 .point-metrics dt {

@@ -1222,7 +1222,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
         {marks && (
           <span title={marked!.definition ?? undefined}>
             <i className="tick" />
-            {marked!.label}: value in brackets
+            {marked!.label}: value in brackets, not an error bar
+          </span>
+        )}
+        {marked && share && (
+          <span>
+            The marks and the values in brackets are in the Time view.
           </span>
         )}
         <div className="segmented">
@@ -1267,7 +1272,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             </div>
           ))}
         {marks && marked!.definition && (
-          <div>
+          <div className="full-row">
             <dt>{marked!.label}</dt>
             <dd>{marked!.definition}</dd>
           </div>

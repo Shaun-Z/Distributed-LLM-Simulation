@@ -104,7 +104,14 @@ import {
   SeriesMark,
   VerdictMap,
 } from "./StudyCharts";
-import { BasisMark, Checks, Devices, HardwareMark } from "./Devices";
+import {
+  BasisMark,
+  Checks,
+  Devices,
+  HardwareMark,
+  checksId,
+  hasChecks,
+} from "./Devices";
 import { devicesOf, hardwareOf, type DeviceFile } from "./hardware";
 import "./results.css";
 
@@ -754,6 +761,14 @@ function QuestionSection({
               .
             </strong>{" "}
             {q.confidence_note ?? "No reason was recorded."}
+            {devices && !checks && hasChecks(devices, q.label) && (
+              <>
+                {" "}
+                <Link to={"#" + checksId(q.label)}>
+                  Compare with the published measurements
+                </Link>
+              </>
+            )}
           </p>
         )}
       </div>
@@ -787,7 +802,7 @@ function QuestionSection({
             />
           ))}
           {used && <Devices {...used} file={devices} />}
-          {devices && checks && <Checks file={devices} />}
+          {devices && checks && <Checks file={devices} questions={questions} />}
           {q.explanations.length > 0 && (
             <details className="why">
               <summary>Why is that?</summary>
@@ -1539,7 +1554,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                         {unknown.length > 0 && (
                           <small>
                             {!single && `${unknown.length} cannot tell: `}
-                            {causes(unknown)}
+                            {single && !own[0].stochastic
+                              ? unknown[0].reason
+                              : causes(unknown)}
                           </small>
                         )}
                         {same && (
