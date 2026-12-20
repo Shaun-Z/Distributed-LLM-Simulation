@@ -248,8 +248,9 @@ studies.VARIABLES.update(
         "host_memory_GBps": (
             "Main-memory speed of the desktop",
             "GB/s",
-            f"Speed at which its processor reads model weights. {HOST_GBPS_MAIN} GB/s is "
-            "worked out from one public run; the other values show how much it matters.",
+            "Speed at which its processor reads model weights; copies over PCIe cannot be "
+            f"faster. {HOST_GBPS_MAIN} GB/s is worked out from one public run; the other values "
+            "show how much it matters.",
         ),
         "batch_limit": (
             "Largest batch allowed",
@@ -609,9 +610,10 @@ def host_memory():
     series = [f"{s}_{t}" for s in ("one", "cpu_assumed") for t in CARDS]
     reading = (
         " Each desktop uses the faster of its two ways at every speed: the processor runs the "
-        "layers that do not fit, or they are re-read over PCIe, which is faster only for the "
-        "RTX 5090 at 50 GB/s. The single points are the slower processor assumed before, "
-        "processor way only."
+        "layers that do not fit, or they are re-read over PCIe. The second wins only for the "
+        "RTX 5090 at 50 GB/s, by less than 1 percent: there its bus is faster than the main "
+        "memory, which limits the copy. The single points are the slower processor assumed "
+        "before, processor way only."
     )
     charts = [
         studies.line(

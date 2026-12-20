@@ -98,10 +98,13 @@ def device_class(key, table=None, host_memory_GBps=None, cpu_TFLOPs=None):
         "launch_s": device.launch_s,
     }
     if entry["kind"] == "discrete":
+        host_Bps = (host_memory_GBps or host["memory_GBps"]["value"]) * 1e9
         fields |= {
             "host_memory_bytes": int(host["usable_memory_GiB"]["value"] * GIB),
-            "host_memory_Bps": (host_memory_GBps or host["memory_GBps"]["value"]) * 1e9,
-            "pcie_Bps": entry["pcie_GBps"]["value"] * 1e9,
+            "host_memory_Bps": host_Bps,
+            # A copy over the bus cannot outrun the main memory it reads from. Only the
+            # RTX 5090's link, against a slow memory, is faster than that.
+            "pcie_Bps": min(entry["pcie_GBps"]["value"] * 1e9, host_Bps),
             "cpu_flops": (cpu_TFLOPs or host["cpu_TFLOPs"]["value"]) * 1e12,
         }
     return DeviceClass(**fields)
