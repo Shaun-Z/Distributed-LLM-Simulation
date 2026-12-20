@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Parameter } from "./NewExperiment";
 import { Explained, Status, ErrorBox, Loading, Metric } from "./ui";
@@ -57,3 +57,16 @@ it("leaves the weight width to dtype when the field is empty", () => {
   fireEvent.change(field, { target: { value: "" } });
   expect(change).toHaveBeenLastCalledWith(null);
 });
+
+it.each(["head_dim", "expert_bits", "output_bits"])(
+  "offers a number and no raw JSON for an empty %s",
+  (name) => {
+    const change = vi.fn();
+    const { container } = render(
+      <Parameter name={name} value={null} onChange={change} />,
+    );
+    const field = within(container).getByRole("spinbutton");
+    fireEvent.change(field, { target: { value: "64" } });
+    expect(change).toHaveBeenLastCalledWith(64);
+  },
+);

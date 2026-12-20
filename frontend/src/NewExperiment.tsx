@@ -751,6 +751,40 @@ export function NewExperiment() {
     </>
   );
 }
+/** Numbers that may stay empty. Null has no type, so the form has to know them by name. */
+const optional: Record<string, { label: string; empty: string; max?: number }> =
+  {
+    weight_bits: {
+      label: "Stored bits per weight",
+      empty: "Same as dtype",
+      max: 64,
+    },
+    expert_bits: {
+      label: "Stored bits per expert weight",
+      empty: "Same as other weights",
+      max: 64,
+    },
+    output_bits: {
+      label: "Stored bits of the output layer",
+      empty: "Same as other weights",
+      max: 64,
+    },
+    head_dim: {
+      label: "Width of one attention head",
+      empty: "hidden / heads",
+    },
+  };
+const named: Record<string, string> = {
+  fuse_stages:
+    "One operator per stage: needed for experts, a vocabulary, and when several requests run at once",
+  experts: "Experts per layer (0: no mixture of experts)",
+  experts_per_token: "Experts each token uses",
+  expert_intermediate: "Width of one expert",
+  shared_experts: "Experts that every token uses",
+  dense_layers: "First layers without experts",
+  vocab: "Vocabulary entries (0: leaves out input and output layer)",
+};
+
 export function Parameter({
   name,
   value,
@@ -760,13 +794,11 @@ export function Parameter({
   value: unknown;
   onChange: (value: unknown) => void;
 }) {
-  const label = name.replaceAll("_", " ");
+  const label = named[name] ?? name.replaceAll("_", " ");
   if (typeof value === "boolean")
     return (
       <label className="field-label">
-        {name === "fuse_stages"
-          ? "One operator per stage: needed when several requests run at once"
-          : label}
+        {label}
         <select
           value={String(value)}
           onChange={(e) => onChange(e.target.value === "true")}
@@ -776,17 +808,18 @@ export function Parameter({
         </select>
       </label>
     );
-  if (name === "weight_bits")
+  const number = optional[name];
+  if (number)
     return (
       <label className="field-label">
-        Stored bits per weight
+        {number.label}
         <input
           type="number"
           min="0"
-          max="64"
-          step="any"
-          aria-label="Stored bits per weight"
-          placeholder="Same as dtype"
+          max={number.max}
+          step={number.max ? "any" : 1}
+          aria-label={number.label}
+          placeholder={number.empty}
           value={value === null ? "" : String(value)}
           onChange={(e) =>
             onChange(e.target.value === "" ? null : Number(e.target.value))
