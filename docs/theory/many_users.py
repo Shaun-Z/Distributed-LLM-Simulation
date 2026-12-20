@@ -4,6 +4,7 @@
     uv run python docs/theory/many_users.py            # analysis
     uv run python docs/theory/many_users.py --points   # predictions for the simulator
     uv run python docs/theory/many_users.py --mixed    # the same for runs with prompts
+    uv run python docs/theory/many_users.py --cost     # electricity of those runs, two ways
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
     uv run python docs/theory/many_users.py --check    # self-checks only
 
@@ -302,7 +303,8 @@ PROMPT_RUNS = (
 # experiments/hardware_sources.json, r5_sources: watts of a computer under load (assumed there),
 # USD per kWh, and USD per million input and output tokens at the cheapest price found.
 WATTS = {R4090: 500, R5090: 650, STRIX: 150, PRO: 90}
-KWH_USD = 0.17
+IDLE = {R4090: 70, R5090: 80, STRIX: 12.5, PRO: 6}
+KWH_USD = 0.194
 PRICE = (0.072, 0.44)
 
 
@@ -390,6 +392,35 @@ def mixed():
                     f"{count} x {name},{d},{g},{b},{factors[0]},{factors[1]},"
                     f"{'in_turn' if in_turn else 'shared'},{total:.4g},{first:.4g},{user:.4g},{why}",
                     flush=True,
+                )
+
+
+def money():
+    """Electricity of the runs of ``mixed``, USD per million output tokens, two ways: load power
+    all the time, and idle power with load power only while a computer computes. Then the sum of
+    a generation run and one prompt pass of one request, as experiments/many_users_study.py
+    combines them, over the second figure."""
+    income = (1000 * PRICE[0] + 500 * PRICE[1]) / 500
+    print(f"cheapest API price {income:.3f}, electricity {KWH_USD} USD/kWh")
+    print("setting, factors, uploads: always at load power, by time computing, combined/that - 1")
+    for name, count, d, g, b, _ in MIXED:
+        idle, load, tokens = IDLE[name], WATTS[name], g * b * 500
+        for factors in ((1.0, 1.0), SLOW[name]):
+            s = Split(name, count, slow=factors)
+            busy = sum(s.step(1000, 1000, b))
+            busy += sum(sum(s.step(1, 1000 + k, b)) for k in range(1, 500))
+            t, _ = s.period(net(d), b, g, 1250)
+            joules = count * idle * t + (load - idle) * g * sum(s.step(1, 1250, b))
+            joules = joules / (g * b) + load * sum(s.step(1000, 1000, 1)) / 500
+            for in_turn in (True, False):
+                times = s.burst(net(d), b, g, 1000, 500, in_turn=in_turn)
+                end = max(x[-1] for x in times)
+                whole = (count * idle * end + (load - idle) * g * busy) / tokens
+                cost = [x / 3.6 * KWH_USD for x in (count * load * end / tokens, whole)]
+                print(
+                    f"  {count} x {name} {d} ms {g} x {b}, {factors}, "
+                    f"{'in turn' if in_turn else 'shared'}: {cost[0]:.3f} {cost[1]:.3f} "
+                    f"{joules / whole - 1:+.0%}"
                 )
 
 
@@ -538,6 +569,8 @@ def check():
 def main():
     if "--check" in sys.argv:
         check()
+    elif "--cost" in sys.argv:
+        money()
     elif "--mixed" in sys.argv:
         mixed()
     elif "--first-token" in sys.argv:

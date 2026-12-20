@@ -1112,7 +1112,7 @@ $$D\le\min(E,\,nk)\;<\;\frac{e}{e-1}\,D(n)\approx1.58\,D(n)\qquad\text{（已证
 1. **「时延只限制每个用户，不限制总量」只在内存放得下足够多请求时成立。** 8×4090 只放得下 142 个请求；要填满 100 ms 的流水线，至少要 320 个。所以它的总速度从同一房间的 833 token/s（修正值 591）降到 30 ms 的 425（382）和 100 ms 的 161（160）。内存大的机器受影响小得多：4×Strix Halo 是 707、564、502（481、414、376）。
 2. **每个用户的速度有硬上限，加机器只会更慢。** 8 台时，单向时延超过约 15 ms 就不可能达到 5 token/s；4 台是 24 – 30 ms。1 token/s 在约 115 ms（8 台）和 225 ms（4 台）以内可行。
 3. **提示会占用上行带宽，这是粗略估算里漏掉的主要限制。** 每个输入或输出 token 都要经过每条链路，所以输入加输出不超过 1526 token/s（100 Mbit/s）。1000 输入、500 输出时，输出不超过 509 token/s，与机器多少、多快无关。
-4. **用电费用能否低于最便宜的 API 价格：** Mac mini 组可以。负载放满内存时，电费是价格的 0.10 – 0.25 倍，每个用户约 1 token/s；只放 18 个请求时约为 0.55 倍，每个用户约 3 token/s，首 token 在 30 s 内（30 ms，修正值，17.4）。Strix Halo 组也可以，范围是 0.14 – 0.90，取决于提示处理的真实速度；8 张 RTX 在同一房间可以（0.24 – 0.65），30 ms 时无法判断（0.78 – 1.31），100 ms 时不可以（1.15 – 2.41）。功率是假设值，见 17.6。
+4. **用电费用能否低于最便宜的 API 价格**（电价 0.194 美元/kWh，提示计入，功率部分是假设值，见 17.6）：Mac mini 组可以。负载放满内存时，电费是价格的 0.12 – 0.28 倍，每个用户约 1 token/s；只放 18 个请求时是 0.57 – 0.63 倍，每个用户约 3 token/s，首 token 在 30 s 内（30 ms，修正值，17.4）。RTX 组在同一房间可以；30 ms 时取决于等待时怎样计功率，5090 组为 0.74 – 1.29，4090 组为 1.04 – 1.50（修正值）；100 ms 时 4090 组不可以。Strix Halo 组未定，取决于提示处理的真实速度。
 5. **能效比不上数据中心。** 最好的 Mac mini 组每个输出 token 用 1.3 – 3.0 J（整机），公开的数据中心测量是 0.50 – 0.95 J（只算显卡，不含整机和机房，所以实际差距小于这两个数之比）。
 
 负责人的粗略数字（只算生成）方向正确：8×4090 在 10、30 ms 为 630、410，这里是 647、425；8×5090 在 30 ms 为 950，这里是 936；同一房间这里更高（833 对 690，1988 对 1350）。但它们不含提示和设备修正。
@@ -1154,14 +1154,14 @@ $T$ 不可能更小，**已证明**（逐项都是下界）。等号成立是**�
 
 - **总速度与每 token 用电基本不冲突。** 每台都按满载功率计时，每 token 用电就是 $S P/X$，与总速度严格反向（已证明）。按忙时计时，它等于 $S P_{\text{空闲}}/X+\sum_s(P_{\text{忙}}-P_{\text{空闲}})\,C_s(b)/b$：第一项随 $X$ 下降，第二项中 $C_s(b)/b$ 随 $b$ 不增，所以只要 $b$ 不减小，两者就一起变好（已证明）。边界上相邻两点偶尔是「$b$ 变小、组数变多」，这时用电会局部上升，空闲功率为满载的 10% 时最多升 12%。
 - **每用户速度与总速度只在机器成为瓶颈时冲突。** 机器有空闲时，多放请求不会让任何人变慢。
-- **首 token 时间与总速度冲突。** 一起到达的提示要排队，最后一个的等待时间约与请求数成正比。全部请求同时到达、1000 入 500 出、30 ms、上行一次传一份时，各种首 token 上限下的最高总速度如下（近似，修正值，token/s；括号内为请求数和生成时每用户速度；`--first-token` 给出全部时延）。最后一列是电费等于最便宜 API 价格所需的总速度：
+- **首 token 时间与总速度冲突。** 一起到达的提示要排队，最后一个的等待时间约与请求数成正比。全部请求同时到达、1000 入 500 出、30 ms、上行一次传一份时，各种首 token 上限下的最高总速度如下（近似，修正值，token/s；括号内为请求数和生成时每用户速度；`--first-token` 给出全部时延）。最后一列是每台始终按满载功率计时，电费等于最便宜 API 价格所需的总速度：
 
 | 末个首 token 不超过 | 10 s | 30 s | 60 s | 300 s | 电费持平 |
 |---|---|---|---|---|---|
-| 8×4090 | 20（7，3.0） | 98（38，3.0） | 181（80，3.0） | 246（144，2.7） | 323 |
-| 8×5090 | 21（7，3.1） | 101（38，3.1） | 185（80，3.1） | 371（318，2.6） | 420 |
-| 4×Strix Halo | 无 | 3（1，3.8） | 16（6，3.8） | 30（36，1.6） | 49 |
-| 4×M5 Pro | 16（4，4.4） | 53（18，3.5） | 63（36，2.2） | 97（150，1.0） | 29 |
+| 8×4090 | 20（7，3.0） | 98（38，3.0） | 181（80，3.0） | 246（144，2.7） | 369 |
+| 8×5090 | 21（7，3.1） | 101（38，3.1） | 185（80，3.1） | 371（318，2.6） | 480 |
+| 4×Strix Halo | 无 | 3（1，3.8） | 16（6，3.8） | 30（36，1.6） | 55 |
+| 4×M5 Pro | 16（4，4.4） | 53（18，3.5） | 63（36，2.2） | 97（150，1.0） | 33 |
 
   两组 RTX 在 60 s 以内几乎相同，因为限制都是上行：请求数每多一个，就要多等 0.66 s。6 个点用回放核对：一次传一份时，总速度和首 token 与公式一致；算上其他请求的提示造成的停顿，最慢用户比表中低 3% – 28%（4×M5 Pro、18 个请求是 3.2 而不是 3.5）。上行被平分时，Mac mini 几乎不变，4090 的 80 个请求从 181 降到 117 token/s，首 token 从 58 s 变成 179 s。这是同时到达的情形；请求分散到达时等待更短，没有计算。
 
@@ -1180,16 +1180,21 @@ $T$ 不可能更小，**已证明**（逐项都是下界）。等号成立是**�
 
 全部请求同时到达、先处理提示再生成时，$X\approx Nm/(T_{\text{末}}+mT)$（近似，函数 `job`；12 个设置与回放相差 2% 以内）。$T_{\text{末}}$ 为最后一个首 token 的时间。条件是**每条上行链路一次只传一份提示**。仿真器让同时的传输平分带宽，那样所有提示几乎同时传完，后面的机器一直在等：4090 组、30 ms、1792 入 256 出时，总速度从 129 降到 43 token/s，最后一个首 token 从 137 s 变成 581 s。这是一条可以直接用在真实系统里的建议。
 
-1000 入、500 出，每台按满载功率计（500、650、150、90 W，`experiments/hardware_sources.json` 的假设值），电价 0.17 美元/kWh。比值是电费除以同样请求的最便宜 API 价格。「低」为修正值加上 `job` 的先后次序，「高」为仿真设备速度下的已证明上界：
+1000 入、500 出，满载功率为 500、650、150、90 W，空闲功率为 70、80、12.5、6 W（`experiments/hardware_sources.json` 的假设值），电价 0.194 美元/kWh，最便宜的 API 价格折合每百万输出 token 0.584 美元。负载放满内存、30 ms 时，电费除以 API 价格有两种算法：
 
-| 30 ms | 输出 token/s，低 – 高 | kWh/百万输出 token | 电费 ÷ API 价格 |
+| 30 ms | 输出 token/s，低 – 高 | 始终按满载功率 | 只在计算时按满载功率 |
 |---|---|---|---|
-| 8×4090 | 246 – 413 | 4.5 – 2.7 | 1.31 – 0.78 |
-| 8×5090 | 371 – 509 | 3.9 – 2.8 | 1.13 – 0.83 |
-| 4×Strix Halo | 54 – 316 | 3.1 – 0.53 | 0.90 – 0.15 |
-| 4×M5 Pro | 125 – 236 | 0.80 – 0.42 | 0.23 – 0.12 |
+| 8×4090 | 246 – 413 | 1.50 – 0.89 | 1.04 – 0.73 |
+| 8×5090 | 371 – 509 | 1.29 – 0.94 | 0.74 – 0.51 |
+| 4×Strix Halo | 54 – 316 | 1.03 – 0.18 | 0.85 – 0.23 |
+| 4×M5 Pro | 125 – 236 | 0.27 – 0.14 | 0.20 – 0.13 |
+| 4×M5 Pro，9×2 | 53 – 67 | 0.63 – 0.50 | 0.57 – 0.38 |
 
-Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢 6.9 倍。硬件费用没有计入。低端的负载都放满内存，每用户 0.3 – 2.7 token/s，首 token 要等几分钟以上，所以这一列说明的是批量任务，不是对话。
+前四行前两列的「低」为修正值加上 `job` 的先后次序，「高」为仿真设备速度下的已证明上界。最后一列和最后一行是整次运行的回放（`--cost`，上行依次传输），分别用修正值和仿真设备速度。Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢 6.9 倍。硬件费用没有计入。放满内存时每用户 0.3 – 2.7 token/s，首 token 要等几分钟以上，那是批量任务，不是对话。
+
+**哪一种功率算法更接近实际**：实验用的是第二种。一张 4090 的公开测量支持它：利用率 33%、51%、80%、99% 时，显卡平均功率是 129、183、263、358 W（vLLM，来源见 17.8），大致与忙时成正比。但那是一张卡、gpt-oss-20b，其他机器没有这样的数据；第一种算法可作为上限。两种算法只对 30 ms 以上的 RTX 组差别很大，因为它们大部分时间在等。
+
+**把「只算生成的运行」与「一遍提示的计算用电」相加，会低估 RTX 组**：它漏掉了传输提示时全组的等待。30 ms 时，与整次运行相比，Mac mini 和 Strix Halo 组最多低 3%，RTX 组依次传输时低 4% – 16%，平分上行时低 12% – 46%。所以这两组的费用应取自含提示的整次运行。
 
 ### 17.7 推测解码（只有计算，没有仿真）
 
@@ -1232,17 +1237,16 @@ Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢
 
 **含提示的运行**另锁定在 `many_users_prompt_predictions.txt`（2026-12-20 写下，晚于第一张表，早于任何含提示的运行；`--mixed` 重新生成）。19 个设置，每个给出两种设备速度和两种上行方式：依次传输（新的仿真选项）和平分。可检验的规律：4090、5090 组在 30 ms 时，依次传输的总速度是平分的 1.3 – 2.8 倍；Mac mini 和 Strix Halo 组的差别不超过 1.1%。
 
-**哪个输入会推翻电费结论（30 ms，1000 入 500 出，每次只改一个输入，以修正值为起点）**：
+**哪个输入会推翻电费结论（30 ms，1000 入 500 出，每次只改一个输入，以修正值为起点，始终按满载功率计）**：
 
-| 组与负载 | 总功率或电价升高，或 API 价格降低 | 生成再慢 | 提示再慢 |
+| 组与负载 | 功率或电价升高，或 API 价格降低 | 生成再慢 | 提示再慢 |
 |---|---|---|---|
-| 4×M5 Pro，9×2（首 token 30 s） | 1.8 倍（每台 163 W；Apple 的最大值是 145 W） | 2.0 倍 | 6.4 倍 |
-| 4×M5 Pro，不限首 token | 4.3 倍 | 9.4 倍 | 10 倍 |
-| 4×Strix Halo，不限首 token | 1.11 倍（每台 166 W） | 1.6 倍 | 1.14 倍 |
+| 4×M5 Pro，9×2（首 token 30 s） | 1.6 倍（每台 143 W；只在计算时按满载计是 158 W；Apple 的最大值是 145 W） | 1.7 倍 | 4.9 倍 |
+| 4×M5 Pro，不限首 token | 3.8 倍 | 8.1 倍 | 8.7 倍 |
 
-Strix Halo 在首 token 不超过 300 s 时本来就不达标（30 对 49 token/s）；提示要比公开的 Vulkan 结果快约 2.4 倍才会达标。
+Strix Halo 在起点上就不确定：不限首 token 时是 1.03（只在计算时按满载计是 0.85）；首 token 不超过 300 s 时不达标（30 对 55 token/s），提示要比公开的 Vulkan 结果快约 3 倍才会达标。
 
-**隐状态改为 8 位（30 ms，只有计算，不限首 token）**：电费与最便宜 API 价格之比，5090 组从 1.13 降到 0.82（仿真设备速度下 1.02 降到 0.72），结论由无法判断变成低于价格；4090 组从 1.31 降到 1.07（1.20 降到 0.96），仍无法判断。对回答质量的影响不在模型内。
+**隐状态改为 8 位（30 ms，只有计算，不限首 token，始终按满载功率计）**：电费与最便宜 API 价格之比，5090 组从 1.29 降到 0.94（仿真设备速度下 1.16 降到 0.82），4090 组从 1.50 降到 1.22（1.37 降到 1.10）。对回答质量的影响不在模型内。
 
 ### 17.10 没有做的
 
@@ -1252,4 +1256,4 @@ Strix Halo 在首 token 不超过 300 s 时本来就不达标（30 对 49 token/
 
 **界面说明，取舍（英文）**：*Each point is one way to run the same computers. Serving more people at once does not slow anyone down until the computers are busy all the time; from then on, a higher total speed means a slower answer for each user. Total speed and electricity per token hardly conflict: with every computer at full power, more tokens per second always means less electricity for each. A longer line of computers holds more conversations but makes every user wait for more hops, so beyond a certain number it is better to start a second group.*
 
-**界面说明，与数据中心比较（英文）**：*Costing less than the price of a data-center service and being as efficient as a data center are different claims. By these calculations, four small computers with low power use need less money for electricity than the cheapest published price for the same model. They still use more electricity per token than published data-center measurements. Desktops with large graphics cards are close to the price in one place and above it when they are far apart. The power figures are partly assumed and the cost of the computers is not included.*
+**界面说明，与数据中心比较（英文）**：*Costing less than the price of a data-center service and being as efficient as a data center are different claims. By these calculations, four small computers with low power use need less money for electricity than the cheapest published price for the same model. They still use more electricity per token than published data-center measurements. Desktops with large graphics cards are below the price in one room; at 30 ms the result depends on how much power they draw while they wait, and at 100 ms they lose about four fifths of their speed. The power figures are partly assumed and the cost of the computers is not included.*
