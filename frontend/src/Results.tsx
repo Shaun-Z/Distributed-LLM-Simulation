@@ -43,6 +43,7 @@ import {
   offAxis,
   causeIn,
   overtaking,
+  ranked,
   reach,
   referenceText,
   sameRuns,
@@ -89,6 +90,7 @@ import {
 import {
   BreakdownChart,
   PointMark,
+  RankingChart,
   SweepChart,
   SeriesMark,
   VerdictMap,
@@ -1055,6 +1057,8 @@ function Figure({
           </>
         ) : chart.kind === "breakdown" ? (
           <BreakdownChart {...props} />
+        ) : chart.kind === "ranking" ? (
+          <RankingChart {...props} />
         ) : (
           <VerdictMap {...props} />
         )}
@@ -1234,7 +1238,13 @@ type FigureProps = {
 function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
-  const rows = study.series.filter(
+  const rows = (
+    chart.kind === "ranking"
+      ? ranked(points, metric).flatMap(
+          (p) => study.series.find((s) => s.key === p.series) ?? [],
+        )
+      : study.series
+  ).filter(
     (s) =>
       points.some((p) => p.series === s.key) &&
       // Nothing but "Baseline" could be said of it.
@@ -1394,7 +1404,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
             return (
               <tr key={s.key}>
                 <th scope="row">
-                  <SeriesMark series={s.key} slots={slots} />
+                  {chart.kind !== "ranking" && (
+                    <SeriesMark series={s.key} slots={slots} />
+                  )}
                   {s.label}
                 </th>
                 {checked.map((t) => {

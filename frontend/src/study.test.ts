@@ -16,6 +16,7 @@ import {
   partColor,
   predictionGap,
   quantity,
+  ranked,
   limitSentence,
   logTicks,
   rangeText,
@@ -706,6 +707,26 @@ describe("number wording", () => {
       )[0].baseline.key;
     expect(first(null)).toBe("strong");
     expect(first("weak")).toBe("weak");
+  });
+  it("ranks the best first and what found nothing last", () => {
+    const point = (series: string, p50: number | null, n_runs = 1) =>
+      ({
+        series,
+        n_runs,
+        metrics: { m: { n: n_runs, p50 } },
+      }) as unknown as Point;
+    const points = [
+      point("nothing", 0, 0),
+      point("low", 2),
+      point("unfinished", null),
+      point("high", 9),
+    ];
+    const order = (better: "lower" | "higher") =>
+      ranked(points, { key: "m", label: "M", unit: "s", better }).map(
+        (p) => p.series,
+      );
+    expect(order("higher")).toEqual(["high", "low", "nothing", "unfinished"]);
+    expect(order("lower")).toEqual(["low", "high", "nothing", "unfinished"]);
   });
   it("shows a setting as it was set", () => {
     expect(coordinate(1024, "token")).toBe("1,024 tokens");

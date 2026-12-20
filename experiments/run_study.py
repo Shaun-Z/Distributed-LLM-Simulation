@@ -475,7 +475,9 @@ def best_points(derived, summaries, by=None, only=None, caps=(None,), scale=None
             ]
             if factor := (scale or {}).get(series):
                 runs = [
-                    r | {key: r[key] * factor for key in ("tokens_per_s", "run_tokens_per_s")}
+                    r
+                    | {key: r[key] * factor for key in ("tokens_per_s", "run_tokens_per_s")}
+                    | {"devices_apart": factor * r["devices_apart"]}
                     for r in runs
                 ]
             if per_device:  # one of the unconnected devices, not all of them together
@@ -566,7 +568,8 @@ def equal_numbers(spec, summaries):
                     metrics = {m: summarize([]) for m in (*LOAD_METRICS, "requests_served")}
                     if best:
                         best = best | {
-                            key: copies * best[key] for key in ("tokens_per_s", "run_tokens_per_s")
+                            key: copies * best[key]
+                            for key in ("tokens_per_s", "run_tokens_per_s", "devices_apart")
                         }
                         best["requests_served"] = (
                             copies * best["batch_size"] * best["requests_in_flight"]

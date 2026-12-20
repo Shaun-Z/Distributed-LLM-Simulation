@@ -148,7 +148,7 @@ class ChartInfo(Entry):
     id: str
     title: str
     reading: str | None = None
-    kind: Literal["line", "breakdown", "heatmap"]
+    kind: Literal["line", "breakdown", "heatmap", "ranking"]
     metric: str | None = None
     x: str
     y: str | None = None
@@ -412,11 +412,16 @@ def check_charts(study):
                 f"Chart '{chart.id}' is no line chart, so its reference lines are not shown"
             )
         axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
+        if chart.kind == "ranking":
+            axes = []  # One bar for each series.
         seen = set()
         for point in study.points:
             fixed = all(point.x.get(k, v) == v for k, v in chart.where.items())
             if not fixed or chart.series and point.series not in chart.series:
                 continue
+            if chart.kind == "ranking" and point.stochastic:
+                found.append(f"Chart '{chart.id}' is a ranking, which hides how far runs vary")
+                break
             position = (point.series, *(point.x.get(a) for a in axes))
             if position in seen:
                 found.append(

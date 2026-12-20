@@ -77,7 +77,7 @@ export type ChartInfo = {
   id: string;
   title: string;
   reading?: string | null;
-  kind: "line" | "breakdown" | "heatmap";
+  kind: "line" | "breakdown" | "heatmap" | "ranking";
   metric?: string | null;
   x: string;
   y?: string | null;
@@ -928,6 +928,17 @@ export function partColor(
       ? "#7d8fa1"
       : "#8b9cad"
     : seriesColors[theme][index];
+}
+/** Best first; what has no value, or no run behind it, comes last. */
+export function ranked(points: Point[], metric: Study["metrics"][number]) {
+  const value = (p: Point) => (p.n_runs ? typical(p, metric.key) : null);
+  const sign = metric.better === "lower" ? 1 : -1;
+  return [...points].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    return x === null || y === null
+      ? Number(x === null) - Number(y === null)
+      : sign * (x - y);
+  });
 }
 /** The variable has no effect: every point stands for the same simulated runs. */
 export const sameRuns = (points: Point[]) => {

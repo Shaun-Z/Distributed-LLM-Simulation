@@ -199,6 +199,15 @@ def test_a_run_says_if_it_stands_for_several_machines(studies):
             ),
             "reference lines are not shown",
         ),
+        (lambda s: s["charts"][0].update(kind="ranking"), "hides how far runs vary"),
+        (
+            lambda s: (
+                s["charts"][0].update(kind="ranking"),
+                [p.update(stochastic=False) for p in s["points"]],
+                s["points"].append(s["points"][0] | {"x": {"latency_ms": 99}}),
+            ),
+            "several points at the same place",
+        ),
         (lambda s: s.update(id="renamed"), "declares id 'renamed'"),
         (lambda s: s.update(primary_baseline="pipeline"), "undeclared baseline 'pipeline'"),
         (lambda s: s["series"][0].update(compare_with="other"), "undeclared baseline 'other'"),

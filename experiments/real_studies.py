@@ -701,6 +701,31 @@ def many_requests():
         + ["best_m5pro"]
     )
     charts = equal_charts()
+    for output in (65, 256):
+        charts.append(
+            {
+                **studies.line(
+                    f"total-all-{output}",
+                    f"Total speed at 30 ms: every set-up side by side, {output} output tokens",
+                    "Longer is better. Two machines or more are 30 ms apart. Each at its own "
+                    "best batch, with no limit on the number of requests; limits: first token "
+                    "within 30 s, 1 s per token. A sharing pair holds several batches at once "
+                    "and a lone desktop one. Larger batches are less trustworthy." + FASTER_NOTE,
+                    "run_tokens_per_s",
+                    "output_tokens",
+                    list(dict.fromkeys(small + desktop)),
+                ),
+                "kind": "ranking",
+                "where": {
+                    "limit_level": "Tolerable",
+                    "output_tokens": output,
+                    "measure": "with prompts",
+                    "batch_limit": "any",
+                    "one_way_latency_ms": 30,
+                    "host_memory_GBps": HOST_GBPS_MAIN,
+                },
+            }
+        )
     for level, short in (("Tolerable", ""), ("Interactive", "-interactive")):
         limits = "first token within 30 s, 1 s per token"
         if level == "Interactive":

@@ -644,6 +644,35 @@ describe("results page", () => {
       ]);
     },
   );
+  it("ranks set-ups and says which of them found nothing", async () => {
+    const response = study();
+    const [point] = response.study.points;
+    response.study.metrics[0] = {
+      ...response.study.metrics[0],
+      unit: "token/s",
+      better: "higher",
+    };
+    response.study.charts = [
+      { ...response.study.charts![0], kind: "ranking", y: null },
+    ];
+    response.study.points = [
+      { ...point, n_runs: 0, runs: [], metrics: { tpot_s: { n: 0, mean: 0 } } },
+      { ...point, series: "single", metrics: { tpot_s: { n: 1, p50: 12 } } },
+    ];
+    show(catalog(), response);
+    expect(
+      await screen.findByText("Baseline: what it has to beat"),
+    ).toBeInTheDocument();
+    const { yAxis, xAxis, series } = drawn.option;
+    expect(yAxis.data).toEqual(["Single", "Pipeline"]);
+    expect(xAxis.name).toBe("TPOT (tokens/s)");
+    const words = (dataIndex: number) =>
+      series[0].label.formatter({ dataIndex });
+    expect([words(0), words(1)]).toEqual([
+      "12 tokens/s",
+      "none within the limits",
+    ]);
+  });
   it("compares nothing where a chart only has baselines and references", async () => {
     const alone = (role: "candidate" | "reference") => {
       const response = study();

@@ -18,6 +18,7 @@ import {
   partColor,
   plural,
   quantity,
+  ranked,
   referenceText,
   required,
   seriesColors,
@@ -729,6 +730,175 @@ export function SweepChart({
           Outside this chart: {l.label} limit, {quantity(l.value, metric.unit)}.
         </p>
       ))}
+    </>
+  );
+}
+
+/** What a bar stands for; fourteen devices cannot be told apart by color. */
+const roleOf = (study: Study, key: string) => {
+  const role = study.series.find((s) => s.key === key)?.role;
+  return role === "candidate" || role === "baseline" ? role : "reference";
+};
+const roles = {
+  candidate: "Candidate: what is being assessed",
+  baseline: "Baseline: what it has to beat",
+  reference: "For reference",
+};
+/** One metric, one bar for each series, the best at the top. */
+export function RankingChart({
+  study,
+  chart,
+  points,
+  selected,
+  onSelect,
+}: ChartProps) {
+  const { theme } = useTheme();
+  const narrow = useNarrow();
+  const palette = palettes[theme];
+  const metric = study.metrics.find((m) => m.key === chart.metric)!;
+  const rows = useMemo(() => ranked(points, metric), [points, metric]);
+  const fill = {
+    candidate: palette.accent,
+    baseline: theme === "dark" ? "#7d8fa1" : "#8b9cad",
+    reference: "transparent",
+  };
+  const used = (Object.keys(roles) as (keyof typeof roles)[]).filter((role) =>
+    points.some((p) => roleOf(study, p.series) === role),
+  );
+  const option = useMemo(() => {
+    const name = (p: Point) =>
+      study.series.find((s) => s.key === p.series)?.label ?? p.series;
+    const value = (p: Point) => (p.n_runs ? typical(p, metric.key) : null);
+    const words = (p: Point) =>
+      !p.n_runs
+        ? "none within the limits"
+        : value(p) === null
+          ? "no finished run"
+          : quantity(value(p), metric.unit);
+    const longest = Math.max(...rows.map((p) => value(p) ?? 0)) || 1;
+    // Units written as words take too much room at every tick.
+    const apart = metric.unit.length > 1 && metric.unit !== "share";
+    return {
+      animation: false,
+      textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
+      grid: {
+        left: narrow ? 118 : 250,
+        right: narrow ? 84 : 110,
+        top: 10,
+        bottom: 46,
+      },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        confine: true,
+        extraCssText: "max-width:100%;white-space:normal;",
+        backgroundColor: palette.tooltip,
+        borderColor: palette.border,
+        textStyle: { color: palette.text },
+        formatter: (found: any) => {
+          const p = rows[found[0]?.dataIndex];
+          const load = p && loadBehind(p);
+          return p
+            ? `${text(name(p))}<br/><b>${text(words(p))}</b>${load ? ` ${text(`with ${load}`)}` : ""}`
+            : "";
+        },
+      },
+      xAxis: {
+        type: "value",
+        min: 0,
+        // The longest bar fills the plot; its value has a margin of its own.
+        max: longest,
+        name: metric.label + (apart ? ` (${plural(metric.unit)})` : ""),
+        nameLocation: "middle",
+        nameGap: 28,
+        nameTextStyle: { color: palette.text, fontSize: 12 },
+        splitNumber: narrow ? 2 : 5,
+        axisLabel: {
+          color: palette.text,
+          hideOverlap: true,
+          showMaxLabel: false,
+          formatter: (v: number) => quantity(v, apart ? "" : metric.unit),
+        },
+        splitLine: { showMaxLine: false, lineStyle: { color: palette.grid } },
+      },
+      yAxis: {
+        type: "category",
+        inverse: true,
+        data: rows.map(name),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: palette.border } },
+        axisLabel: {
+          color: palette.text,
+          interval: 0,
+          width: narrow ? 106 : 235,
+          overflow: "break",
+        },
+      },
+      series: [
+        {
+          name: metric.label,
+          type: "bar",
+          barMaxWidth: 22,
+          data: rows.map((p) => {
+            const role = roleOf(study, p.series);
+            return {
+              // Without a value there is no bar, but the words still need a place.
+              value: value(p) ?? 0,
+              point: p,
+              itemStyle: {
+                color: fill[role],
+                borderColor:
+                  p === selected || role === "reference"
+                    ? palette.text
+                    : fill[role],
+                // Nothing to outline where there is no value.
+                borderWidth: value(p) === null ? 0 : p === selected ? 2 : 1,
+                borderRadius: [0, 4, 4, 0],
+              },
+            };
+          }),
+          label: {
+            show: true,
+            position: "right",
+            color: palette.text,
+            width: narrow ? 78 : undefined,
+            overflow: "break",
+            formatter: (item: any) => words(rows[item.dataIndex]),
+          },
+        },
+      ],
+    } as EChartsOption;
+  }, [study, rows, metric, palette, theme, narrow, selected]);
+  return (
+    <>
+      {used.length > 1 && (
+        <div className="chart-key">
+          {used.map((role) => (
+            <span key={role}>
+              <i
+                className="swatch"
+                style={{
+                  background: fill[role],
+                  border:
+                    role === "reference"
+                      ? `1px solid ${palette.text}`
+                      : undefined,
+                }}
+              />
+              {roles[role]}
+            </span>
+          ))}
+        </div>
+      )}
+      <Chart
+        option={option}
+        height={rows.length * (narrow ? 52 : 36) + 56}
+        label={`${chart.title}. The same values are in the table below.`}
+        onClick={(data) => {
+          const hit = (data as { point?: Point } | undefined)?.point;
+          if (hit) onSelect(hit);
+        }}
+      />
     </>
   );
 }
