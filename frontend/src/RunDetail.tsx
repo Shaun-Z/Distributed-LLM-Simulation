@@ -65,16 +65,24 @@ export function RunDetail() {
     [resource, setResource] = useState(""),
     [path, setPath] = useState(false),
     [allResources, setAllResources] = useState(false),
+    [whole, setWhole] = useState(false),
     [error, setError] = useState<unknown>(null);
   const detail = useQuery({
     queryKey: ["run", id],
     queryFn: () => api<Detail>("/runs/" + id),
   });
   const specs = useQuery({
+    queryKey: ["specs", id, "brief"],
+    queryFn: () => api<Specs>("/runs/" + id + "/specs?brief=true"),
+    // Only these tabs need it, and none of them needs every operator.
+    enabled: ["graphs", "timeline", "resources", "configuration"].includes(tab),
+  });
+  // With every operator and step: hundreds of megabytes for a long run of a real model.
+  const full = useQuery({
     queryKey: ["specs", id],
     queryFn: () => api<Specs>("/runs/" + id + "/specs"),
-    // Large for a real model, and only these tabs need it.
-    enabled: ["graphs", "timeline", "resources", "configuration"].includes(tab),
+    enabled: whole,
+    retry: false,
   });
   const query = new URLSearchParams();
   if (search) query.set("search", search);
@@ -110,6 +118,7 @@ export function RunDetail() {
   }, [playing, finish]);
   useEffect(() => {
     setTab("overview");
+    setWhole(false);
     setSelected("");
     setSearch("");
     setStart("");
@@ -127,19 +136,21 @@ export function RunDetail() {
     }
   }
   function selectActivity(identifier: string) {
+    // The brief form does not list every replica of a step.
+    const execution = (full.data ?? specs.data)?.execution;
     const replicas = new Set(
-      (specs.data?.execution?.replicas ?? [])
+      (execution?.replicas ?? [])
         .filter((r) => r.tensor_id === identifier)
         .map((r) => r.id),
     );
     const a =
-      specs.data?.execution?.activities.find(
+      execution?.activities.find(
         (a) =>
           a.id === identifier ||
           a.op_id === identifier ||
           a.tensor_id === identifier,
       ) ??
-      specs.data?.execution?.activities.find((a) =>
+      execution?.activities.find((a) =>
         [...a.input_replica_ids, ...a.output_replica_ids].some((id) =>
           replicas.has(id),
         ),
@@ -266,7 +277,15 @@ export function RunDetail() {
             title="Resource and dependency graphs"
             subtitle="Select a node to inspect its identity, costs, and relationships."
           >
-            <Graphs specs={specs.data} onActivity={selectActivity} />
+            <Graphs
+              specs={specs.data}
+              onActivity={selectActivity}
+              full={{
+                data: full.data,
+                error: full.error,
+                ask: () => setWhole(true),
+              }}
+            />
           </Card>
         ) : (
           <ErrorBox error={specs.error} />
@@ -422,9 +441,9 @@ export function RunDetail() {
               </div>
               <JsonView
                 value={{
-                  activity: specs.data?.execution?.activities.find(
-                    (a) => a.id === selected,
-                  ),
+                  activity: (
+                    full.data ?? specs.data
+                  )?.execution?.activities.find((a) => a.id === selected),
                   timing: timeline.data?.find(
                     (a) => a.activity_id === selected,
                   ),
@@ -599,9 +618,17 @@ export function RunDetail() {
                   <summary>Hardware</summary>
                   <JsonView value={specs.data.hardware} />
                 </details>
-                <details>
+                <details
+                  onToggle={(e) => e.currentTarget.open && setWhole(true)}
+                >
                   <summary>Workload</summary>
-                  <JsonView value={specs.data.workload} />
+                  {full.data ? (
+                    <JsonView value={full.data.workload} />
+                  ) : full.error ? (
+                    <ErrorBox error={full.error} />
+                  ) : (
+                    <Loading />
+                  )}
                 </details>
               </>
             ) : (

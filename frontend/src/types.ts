@@ -70,6 +70,8 @@ export type Activity = {
   rate_demands: [string, number][];
   setup_s: number;
   total_work: number;
+  /** How many entries of long lists the brief form does not give. */
+  left_out?: Record<string, number>;
 };
 export type Specs = {
   hardware: {

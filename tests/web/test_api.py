@@ -19,7 +19,7 @@ from distributed_llm_simulation.web.drafts import (
     parse_draft,
     profile_directory,
 )
-from distributed_llm_simulation.web.results import RunStore, envelope
+from distributed_llm_simulation.web.results import RunStore, envelope, shortened
 
 
 @pytest.fixture
@@ -99,6 +99,20 @@ def test_validation_missing_routes_and_invalid_yaml(client):
     )
 
 
+def test_a_shortened_plan_says_what_it_left_out():
+    step = {"id": "a", "input_replica_ids": [f"r{i}" for i in range(50)], "setup_s": 1}
+    plan = {
+        "activities": [step, {"id": "b", "output_replica_ids": ["r7"]}],
+        "replicas": [{"id": f"r{i}"} for i in range(50)],
+    }
+    short = shortened(plan, keep=3)
+    assert short["activities"][0]["input_replica_ids"] == ["r0", "r1", "r2"]
+    assert short["activities"][0]["left_out"] == {"input_replica_ids": 47}
+    assert "left_out" not in short["activities"][1]
+    assert [r["id"] for r in short["replicas"]] == ["r0", "r1", "r2", "r7"]
+    assert len(step["input_replica_ids"]) == 50
+
+
 def test_worker_cli_equivalence_and_artifacts(client, tmp_path):
     draft = template(client)
     response = client.post("/api/jobs", json=draft)
@@ -116,6 +130,20 @@ def test_worker_cli_equivalence_and_artifacts(client, tmp_path):
     assert client.get(f"/api/runs/{rid}/draft").status_code == 200
     assert client.get("/api/jobs/" + job["id"] + "/draft").json()["hardware"]
     assert client.get(f"/api/runs/{rid}/specs").json()["execution"]["activities"]
+    brief = client.get(f"/api/runs/{rid}/specs?brief=true").json()
+    assert brief["workload"]["requests"] and not brief["workload"]["operators"]
+    assert brief["hardware"]["nodes"] and brief["execution"]["activities"]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("distributed_llm_simulation.web.results.LARGEST_GRAPHS", 10)
+        refused = client.get(f"/api/runs/{rid}/specs")
+        assert refused.status_code == 413 and "too large" in refused.json()["detail"]
+        assert client.get(f"/api/runs/{rid}/specs?brief=true").status_code == 200
+    workload = next(tmp_path.rglob("workload.json"))
+    text = workload.read_text()
+    workload.write_text(text + " " * 16_000_000)
+    refused = client.get(f"/api/runs/{rid}/draft")
+    assert refused.status_code == 413 and "too large to edit" in refused.json()["detail"]
+    workload.write_text(text)
     assert len(client.get(f"/api/runs/{rid}/timeline?request=r0").json()) == 3
     trace = client.get(f"/api/runs/{rid}/trace?offset=1&limit=2").json()
     assert len(trace["rows"]) == 2 and trace["total"] > 2

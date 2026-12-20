@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -33,7 +33,7 @@ from .drafts import (
     wire,
 )
 from .jobs import JobManager
-from .results import RunStore
+from .results import RunStore, TooLarge
 from .studies import StudyCatalogResponse, StudyResponse, StudyStore, studies_directory
 
 
@@ -60,8 +60,6 @@ def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
             from urllib.parse import urlsplit
 
             if urlsplit(origin).netloc != request.headers.get("host"):
-                from fastapi.responses import JSONResponse
-
                 return JSONResponse(
                     {"detail": "Cross-origin mutations are not allowed."}, status_code=403
                 )
@@ -70,8 +68,6 @@ def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
     @app.exception_handler(FileNotFoundError)
     @app.exception_handler(KeyError)
     async def missing(request, error):
-        from fastapi.responses import JSONResponse
-
         return JSONResponse(
             {
                 "detail": "A required artifact is missing."
@@ -81,12 +77,14 @@ def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
             status_code=404,
         )
 
+    @app.exception_handler(TooLarge)
+    async def too_large(request, error):
+        return JSONResponse({"detail": str(error)}, status_code=413)
+
     @app.exception_handler(ValueError)
     @app.exception_handler(TypeError)
     @app.exception_handler(yaml.YAMLError)
     async def invalid(request, error):
-        from fastapi.responses import JSONResponse
-
         details = (
             error.errors(include_context=False, include_input=False)
             if isinstance(error, ValidationError)
@@ -180,8 +178,9 @@ def create_app(runs_dir="runs", profiles_dir=None, studies_dir=None):
         return store.draft(rid)
 
     @app.get("/api/runs/{rid}/specs")
-    def specs(rid: str):
-        return wire(store.specs(rid))
+    def specs(rid: str, brief: bool = False):
+        # Sent as it is: checking every value again takes longer than reading the files.
+        return JSONResponse(wire(store.specs(rid, brief)))
 
     @app.get("/api/runs/{rid}/timeline")
     def timeline(

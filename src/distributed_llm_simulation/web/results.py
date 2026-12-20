@@ -10,6 +10,8 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from ..spec import HardwareSpec
 from ..spec.schema import parse_spec
 from .describe import (
@@ -112,6 +114,34 @@ def artifact_folders(root):
         artifacts = {e.name: e for e in found if e.name in FILES}
         if MARKERS.intersection(artifacts):
             yield folder, artifacts
+
+
+class TooLarge(Exception):
+    """A view that a browser could not hold."""
+
+
+# Size of the stored workload and execution plan. Runs up to it open within about 20 seconds.
+LARGEST_GRAPHS = 100e6
+
+
+def shortened(execution, keep=5):
+    """The execution plan with long lists cut, and how many entries each one lost.
+
+    A step that writes a cache lists thousands of replicas and predecessors, which make up
+    nearly all of the file.
+    """
+    activities, used = [], set()
+    for activity in execution["activities"]:
+        lists = {k: v for k, v in activity.items() if isinstance(v, list) and len(v) > keep}
+        row = activity | {k: v[:keep] for k, v in lists.items()}
+        if lists:
+            row["left_out"] = {k: len(v) - keep for k, v in lists.items()}
+        used.update(row.get("input_replica_ids", ()), row.get("output_replica_ids", ()))
+        activities.append(row)
+    return {
+        "activities": activities,
+        "replicas": [r for r in execution.get("replicas", ()) if r["id"] in used],
+    }
 
 
 def workload_name(directory):
@@ -249,11 +279,18 @@ class RunStore:
         hardware = d / "hardware.resolved.yaml"
         if not hardware.is_file():
             hardware = d / "hardware.json"
-        return Draft(
-            label=f"Copy of {d.name}",
-            hardware=hardware.read_text(),
-            **{key: (d / f"{key}.json").read_text() for key in ("workload", "placement", "config")},
-        )
+        texts = {
+            key: (d / f"{key}.json").read_text() for key in ("workload", "placement", "config")
+        }
+        try:
+            return Draft(label=f"Copy of {d.name}", hardware=hardware.read_text(), **texts)
+        except ValidationError as error:
+            if any(e["type"] != "string_too_long" for e in error.errors()):
+                raise
+            raise TooLarge(
+                "The configuration of this run is too large to edit here. "
+                "Its files can be downloaded under Configuration."
+            ) from error
 
     def detail(self, rid):
         d = self.directory(rid)
@@ -329,15 +366,46 @@ class RunStore:
         execution = read_json(d, "execution.json") if down else None
         return down, resources_of(execution["activities"]) if execution else None
 
-    def specs(self, rid):
+    def specs(self, rid, brief=False):
+        """The resolved inputs of a run and its execution plan.
+
+        The brief form leaves out operators and tensors and shortens the execution plan. It
+        is what the timeline and the resource curves need, also for a run whose graphs are
+        too large for a browser.
+        """
         d = self.directory(rid)
-        return {
-            **{
-                name: stored_spec(d, name, model).model_dump(mode="json")
-                for name, model in SECTIONS.items()
-            },
-            "execution": read_json(d, "execution.json"),
+        if not brief:
+            size = sum(
+                (d / name).stat().st_size
+                for name in ("workload.json", "execution.json")
+                if (d / name).is_file()
+            )
+            if size > LARGEST_GRAPHS:
+                raise TooLarge(
+                    f"The graphs of this run are too large for a browser ({size / 1e6:.0f} MB). "
+                    "Its other views work, and its files can be downloaded under Configuration."
+                )
+        found = {
+            name: stored_spec(d, name, model).model_dump(mode="json")
+            for name, model in SECTIONS.items()
+            if not (brief and name == "workload")
         }
+        execution = read_json(d, "execution.json")
+        if brief:
+            if not (d / "workload.json").is_file():
+                raise FileNotFoundError("workload.json")
+            # The plan repeats the requests, which saves reading hundreds of megabytes.
+            requests = (execution or {}).get("requests")
+            if requests is None:
+                requests = read_json(d, "workload.json")["requests"]
+            found["workload"] = {
+                "name": workload_name(d),
+                "requests": [{k: r.get(k) for k in ("id", "arrival_s")} for r in requests],
+                "operators": [],
+                "tensors": [],
+            }
+            execution = execution and shortened(execution)
+        return found | {"execution": execution}
 
     def timeline(self, rid, start=None, end=None, request=None, search=""):
         d = self.directory(rid)

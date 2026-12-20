@@ -17,26 +17,32 @@ import dagre from "@dagrejs/dagre";
 import "@xyflow/react/dist/style.css";
 import type { Specs } from "./types";
 import { bytes, fact } from "./format";
-import { JsonView } from "./ui";
+import { ErrorBox, JsonView, Loading } from "./ui";
 import { palettes, useTheme } from "./theme";
 import { hostOf, topology, type Link } from "./topology";
 
 type Entity = { id: string; label: string; kind: string; data: unknown };
 export function Graphs({
-  specs,
+  specs: brief,
   onActivity,
+  full,
 }: {
   specs: Specs;
   onActivity?: (id: string) => void;
+  /** The operators and steps, if `specs` leaves them out; they are asked for when needed. */
+  full?: { data?: Specs; error: unknown; ask: () => void };
 }) {
   const { theme } = useTheme();
   const palette = palettes[theme];
   const [mode, setMode] = useState("hardware");
+  const specs = full?.data ?? brief;
+  const lacking = !!full && !full.data && mode !== "hardware";
   const [search, setSearch] = useState("");
   const [tensors, setTensors] = useState(false);
   const [selected, setSelected] = useState<Entity | null>(null);
   const graph = useMemo(() => {
-    if (mode === "hardware") return hardwareGraph(specs, search, palette);
+    if (mode === "hardware" || lacking)
+      return hardwareGraph(specs, search, palette);
     let entities: Entity[] = [];
     let edges: Edge[] = [];
     if (mode === "workload") {
@@ -176,7 +182,7 @@ export function Graphs({
       total: matches.length,
       note: "",
     };
-  }, [specs, mode, search, tensors, palette]);
+  }, [specs, mode, lacking, search, tensors, palette]);
   const nodes = useMemo(
     () => graph.nodes.map((n) => ({ ...n, selected: selected?.id === n.id })),
     [graph.nodes, selected?.id],
@@ -199,6 +205,7 @@ export function Graphs({
               className={mode === m ? "selected" : ""}
               onClick={() => {
                 setMode(m);
+                if (m !== "hardware") full?.ask();
                 setSelected(null);
               }}
             >
@@ -233,90 +240,93 @@ export function Graphs({
           rest.
         </div>
       )}
-      <div className={"graph-layout " + (selected ? "has-inspector" : "")}>
-        <div className="graph-canvas">
-          <ReactFlow
-            key={mode + search + tensors}
-            nodes={nodes}
-            edges={edges}
-            edgeTypes={edgeTypes}
-            onEdgeClick={(_, edge) => {
-              if (edge.data)
-                setSelected({
-                  id: edge.id,
-                  label: String(edge.data.title ?? edge.id),
-                  kind: "edge",
-                  data: edge.data.inspect ?? edge.data,
-                });
-            }}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            deleteKeyCode={null}
-            fitView
-            fitViewOptions={{
-              padding: 0.2,
-              minZoom: mode === "hardware" ? 0.05 : 0.8,
-              maxZoom: 1,
-              ...(mode !== "hardware" && graph.nodes.length > 8
-                ? { nodes: graph.nodes.slice(0, 1) }
-                : {}),
-            }}
-            minZoom={0.05}
-            maxZoom={2}
-            colorMode={theme}
-            onPaneClick={() => setSelected(null)}
-            onNodeClick={(_, n) =>
-              setSelected(graph.entities.find((e) => e.id === n.id) ?? null)
-            }
-          >
-            <Background
-              color={palette.graphGrid}
-              bgColor={palette.graphCanvas}
-              gap={24}
-            />
-            <Panel position="top-left">
-              <ViewButtons firstId={graph.nodes[0]?.id} />
-            </Panel>
-            <Controls showInteractive={false} />
-            {mode !== "hardware" && (
-              <MiniMap
-                pannable
-                zoomable
-                style={{ width: 140, height: 95 }}
-                nodeColor={palette.graphComputeBorder}
-                maskColor={palette.graphMask}
+      {lacking && (full.error ? <ErrorBox error={full.error} /> : <Loading />)}
+      {!lacking && (
+        <div className={"graph-layout " + (selected ? "has-inspector" : "")}>
+          <div className="graph-canvas">
+            <ReactFlow
+              key={mode + search + tensors}
+              nodes={nodes}
+              edges={edges}
+              edgeTypes={edgeTypes}
+              onEdgeClick={(_, edge) => {
+                if (edge.data)
+                  setSelected({
+                    id: edge.id,
+                    label: String(edge.data.title ?? edge.id),
+                    kind: "edge",
+                    data: edge.data.inspect ?? edge.data,
+                  });
+              }}
+              nodesDraggable={false}
+              nodesConnectable={false}
+              deleteKeyCode={null}
+              fitView
+              fitViewOptions={{
+                padding: 0.2,
+                minZoom: mode === "hardware" ? 0.05 : 0.8,
+                maxZoom: 1,
+                ...(mode !== "hardware" && graph.nodes.length > 8
+                  ? { nodes: graph.nodes.slice(0, 1) }
+                  : {}),
+              }}
+              minZoom={0.05}
+              maxZoom={2}
+              colorMode={theme}
+              onPaneClick={() => setSelected(null)}
+              onNodeClick={(_, n) =>
+                setSelected(graph.entities.find((e) => e.id === n.id) ?? null)
+              }
+            >
+              <Background
+                color={palette.graphGrid}
+                bgColor={palette.graphCanvas}
+                gap={24}
               />
-            )}
-          </ReactFlow>
-          <div className="graph-caption">
-            {graph.note ||
-              `${graph.nodes.length} nodes · ${graph.edges.length} edges`}
-            {" · scroll to zoom"}
-          </div>
-        </div>
-        {selected && (
-          <aside className="inspector">
-            <div className="eyebrow">
-              Selected {selected.kind === "edge" ? "link" : "node"}
+              <Panel position="top-left">
+                <ViewButtons firstId={graph.nodes[0]?.id} />
+              </Panel>
+              <Controls showInteractive={false} />
+              {mode !== "hardware" && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  style={{ width: 140, height: 95 }}
+                  nodeColor={palette.graphComputeBorder}
+                  maskColor={palette.graphMask}
+                />
+              )}
+            </ReactFlow>
+            <div className="graph-caption">
+              {graph.note ||
+                `${graph.nodes.length} nodes · ${graph.edges.length} edges`}
+              {" · scroll to zoom"}
             </div>
-            <h3>{selected.label}</h3>
-            {onActivity && mode !== "hardware" && (
-              <button
-                onClick={() =>
-                  onActivity(
-                    mode === "execution"
-                      ? selected.id
-                      : (selected.data as { id: string }).id,
-                  )
-                }
-              >
-                Find in timeline →
-              </button>
-            )}
-            <JsonView value={selected.data} />
-          </aside>
-        )}
-      </div>
+          </div>
+          {selected && (
+            <aside className="inspector">
+              <div className="eyebrow">
+                Selected {selected.kind === "edge" ? "link" : "node"}
+              </div>
+              <h3>{selected.label}</h3>
+              {onActivity && mode !== "hardware" && (
+                <button
+                  onClick={() =>
+                    onActivity(
+                      mode === "execution"
+                        ? selected.id
+                        : (selected.data as { id: string }).id,
+                    )
+                  }
+                >
+                  Find in timeline →
+                </button>
+              )}
+              <JsonView value={selected.data} />
+            </aside>
+          )}
+        </div>
+      )}
     </>
   );
 }
