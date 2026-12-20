@@ -160,6 +160,8 @@ for _tag in SLOW_MEMORY_TAGS:
         DEVICE_CLASSES[_name.removesuffix("_slow")],
         name=_name,
         host_memory_Bps=SLOW_MEMORY_BPS,
+        # A copy to or from the card cannot be faster than the memory it reads.
+        pcie_Bps=min(DEVICE_CLASSES[_name.removesuffix("_slow")].pcie_Bps, SLOW_MEMORY_BPS),
     )
 # The device of the source table each of the added classes stands for.
 SOURCE_KEYS = {"m5pro60": "mac_m5pro_64"} | {t: f"rtx{t[:4]}" for t in MORE_MEMORY_TAGS}
@@ -651,7 +653,8 @@ def _study(model, title, question, extra_assumptions=()):
                 ),
                 "reading": "Not part of the ranking above: macOS keeps 8 GiB of the 64 by the "
                 "rule of this page, and the model then does not fit. With the limit raised to "
-                "60 GiB one M5 Pro holds it with about 1 GiB to spare.",
+                "60 GiB one M5 Pro holds it with about 1 GiB to spare." + MARK_NOTE,
+                "mark": CALCULATED,
                 "where": {X: R.SAME_ROOM_MS},
             }
         )

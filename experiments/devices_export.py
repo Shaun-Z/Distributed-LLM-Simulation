@@ -219,6 +219,51 @@ MOE_SOURCES = {
 }
 
 
+def moe_skipped(found):
+    """Why a published run of "moe_checks" is not simulated, or None if it is."""
+    if found["software"].startswith("exo"):
+        return "exo"
+    if not any(found["hardware"].startswith(name) for name in MOE_DEVICES):
+        return "device"
+    if (found["model"], found["quantization"]) not in MOE_MODELS:
+        return "model"
+    if found["machines"] > 1 and found["network"] not in MOE_NETWORKS:
+        return "network"
+    return None
+
+
+MOE_SKIP_REASONS = {
+    "exo": "run with exo, another program, whose way of dividing a model is not simulated",
+    "model": "of DeepSeek-R1 in a file of about 2 bits, whose tensor sizes were not collected",
+    "network": "over a network of unstated speed",
+    "device": "with a graphics card and a model that are not described here",
+}
+
+
+def moe_skip_note():
+    runs = R.load_sources()["moe_checks"]["measurements"]
+    reasons = [moe_skipped(found) for found in runs]
+    listed = "; ".join(
+        f"{reasons.count(key)} {text}" for key, text in MOE_SKIP_REASONS.items() if key in reasons
+    )
+    prompts = sum(
+        reason is None and bool(found["prompt_tok_s"]) and moe_offload(found) > 0
+        for found, reason in zip(runs, reasons, strict=True)
+    )
+    return (
+        f"Of the {len(runs)} published runs collected with mixture-of-experts models and their "
+        f"dense controls, {len(runs) - reasons.count(None)} are not among the rows: {listed}. "
+        f"The prompt speeds of {prompts} runs with experts in main memory are left out too: the "
+        "program can then move a long prompt's experts to the card, which is not simulated."
+    )
+
+
+def moe_offload(found):
+    """Layers whose experts a published run kept in main memory."""
+    moved = re.search(r"(\d+) of \d+ layers' experts in main memory", found.get("note") or "")
+    return int(moved.group(1)) if moved else 0
+
+
 def moe_cases():
     data = R.load_sources()["moe_checks"]
     names = {key: entry["name"] for key, entry in R.load_sources()["devices"].items()}
@@ -228,13 +273,10 @@ def moe_cases():
         device = next((v for k, v in MOE_DEVICES.items() if found["hardware"].startswith(k)), None)
         model = MOE_MODELS.get((found["model"], found["quantization"]))
         count, network = found["machines"], found["network"]
-        if not device or not model or found["software"].startswith("exo"):
-            continue
-        if count > 1 and network not in MOE_NETWORKS:
+        if moe_skipped(found):
             continue
         dense = model.startswith("70b")
-        moved = re.search(r"(\d+) of \d+ layers' experts in main memory", found.get("note") or "")
-        offload = int(moved.group(1)) if moved else 0
+        offload = moe_offload(found)
         software = found["software"].replace(", build not stated", "")
         setup = f"{count} × {names[device]}, {software}"
         if count > 1:
@@ -253,6 +295,12 @@ def moe_cases():
             notes.append("DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions.")
         if found["software"] == "MLX":
             notes.append("Simulated with device figures from llama.cpp.")
+            if found["model"] == "Qwen3-235B-A22B":
+                notes.append(
+                    "The published run used an MLX 4-bit file that took 133 GB of memory; the "
+                    "simulation reads the Q4_K_M file of 142 GB. With the smaller file it would "
+                    "be somewhat faster, and the gap larger."
+                )
         if device == "m5ultra":
             notes.append("Measured on the 256 GB version with the same chip.")
         if count > 1:
@@ -958,6 +1006,11 @@ def speeds(key, entry, table):
     return memory, compute, start
 
 
+SHORT_RUN_NOTE = (
+    "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128)."
+)
+
+
 def checks_note(checks):
     """How the rows relate to the accuracy figures that the study texts quote."""
     formula = [abs(r[2]) for r in C.size_errors()]
@@ -984,7 +1037,8 @@ def checks_note(checks):
         f"formulas and not simulated, on {len(formula)} published 70B results that it had not "
         f"used, was {figures(formula)}. The rows here were simulated. Of them, the {len(rows)} "
         "70B decode speeds that were not used for any device figure were "
-        f"{figures(simulated)}; {shared} of these are also among those {len(formula)}."
+        f"{figures(simulated)}; {shared} of these are also among those {len(formula)}. "
+        + moe_skip_note()
     )
 
 
@@ -1075,6 +1129,10 @@ def main():
         sys.exit(f"devices.json not written; failed checks: {sorted(failed)}")
     checks = []
     for task in todo:
+        if task["read"] == "decode" and task["steps"] == 63:
+            for entry in task["rows"]:
+                if "simulated over" not in (entry["note"] or "").lower():
+                    entry["note"] = f"{entry['note'] or ''} {SHORT_RUN_NOTE}".strip()
         for entry in task["rows"]:
             value = values[task["name"]]
             print(

@@ -29,15 +29,17 @@ def predict(point):
     if point["mode"] == "moe":
         arguments = dict(point["theory"])
         # The theory has one speed of a desktop's main memory; a point may state another.
-        usual = moe_theory.DESKTOP
+        usual, usual_bus = moe_theory.DESKTOP, moe_theory.C.bus
         if speed := arguments.pop("main_Bps", None):
             moe_theory.DESKTOP = type(usual)(usual.flops, speed, usual.launch_s, usual.mem_bytes)
+            # Copies to the card cannot outrun that memory either.
+            moe_theory.C.bus = lambda name: usual_bus(name, speed)
         try:
             first, per_token, _ = moe_theory.request(
                 moe_theory.MODELS[MOE_NAMES[point["workload"]["model"]]], **arguments
             )
         finally:
-            moe_theory.DESKTOP = usual
+            moe_theory.DESKTOP, moe_theory.C.bus = usual, usual_bus
         return {"ttft_s": first, "tpot_s": per_token}
     if point["workload"].get("fuse_stages"):
         return {}  # single requests on stage-level operators are compared as concurrent loads
