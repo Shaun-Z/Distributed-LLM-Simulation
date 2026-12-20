@@ -669,43 +669,43 @@
   },
   {
    "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 5 token/s per user",
-   "value": "0.2 ms: cheapest cannot tell, standard cannot tell; 10 ms: cheapest cannot tell, standard cannot tell; 30 ms: cheapest speed not reached, standard speed not reached; 100 ms: cheapest speed not reached, standard speed not reached",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not certain for either price; 10 ms: not certain for either price; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 1 token/s per user",
-   "value": "0.2 ms: cheapest below, standard below; 10 ms: cheapest cannot tell, standard cannot tell; 30 ms: cheapest below, standard below; 100 ms: cheapest below, standard below",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: not certain for either price; 30 ms: below both prices; 100 ms: below both prices",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 5 token/s per user",
-   "value": "0.2 ms: cheapest no cost figure, standard no cost figure; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest speed not reached, standard speed not reached; 100 ms: cheapest speed not reached, standard speed not reached",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: speed reached, but no electricity figure to compare; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 1 token/s per user",
-   "value": "0.2 ms: cheapest no cost figure, standard no cost figure; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest cannot tell, standard cannot tell; 100 ms: cheapest no cost figure, standard no cost figure",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: speed reached, but no electricity figure to compare; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 4090 desktops, at least 5 token/s per user",
-   "value": "0.2 ms: cheapest cannot tell, standard cannot tell; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest speed not reached, standard speed not reached; 100 ms: cheapest speed not reached, standard speed not reached",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not certain for either price; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 4090 desktops, at least 1 token/s per user",
-   "value": "0.2 ms: cheapest below, standard below; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest cannot tell, standard cannot tell; 100 ms: cheapest no cost figure, standard no cost figure",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 5090 desktops, at least 5 token/s per user",
-   "value": "0.2 ms: cheapest cannot tell, standard cannot tell; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest speed not reached, standard speed not reached; 100 ms: cheapest speed not reached, standard speed not reached",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: not certain for either price; 10 ms: speed reached, but no electricity figure to compare; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Below the API price? 8 RTX 5090 desktops, at least 1 token/s per user",
-   "value": "0.2 ms: cheapest below, standard below; 10 ms: cheapest no cost figure, standard no cost figure; 30 ms: cheapest cannot tell, standard cannot tell; 100 ms: cheapest no cost figure, standard no cost figure",
-   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"cannot tell\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
+   "value": "0.2 ms: below both prices; 10 ms: speed reached, but no electricity figure to compare; 30 ms: not certain for either price; 100 ms: speed reached, but no electricity figure to compare",
+   "note": "Electricity alone against the price. \"below\": a whole run with real prompts is below with both power figures and both device speeds. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
    "label": "Combined cost against runs with real prompts, where it is shown",
@@ -739,7 +739,7 @@
  "charts": [
   {
    "id": "total-4090",
-   "title": "8 RTX 4090 desktops: faster for each user means less in total",
+   "title": "8 RTX 4090 desktops: in one room and at 10 ms, faster for each user means less in total; at 30 and 100 ms the delay sets each user's speed",
    "reading": "Each point is one number of requests and their grouping into batches. More requests at once raise the total speed, and each user waits longer between tokens. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most 5%, so the gaps between the curves are mostly the delay.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -758,7 +758,7 @@
   },
   {
    "id": "cost-4090",
-   "title": "8 RTX 4090 desktops: faster answers cost more electricity",
+   "title": "8 RTX 4090 desktops: electricity is surely below the API price only in one room",
    "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most 5%, so the gaps between the curves are mostly the delay.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -800,7 +800,7 @@
   },
   {
    "id": "hardware-4090",
-   "title": "8 RTX 4090 desktops: buying the computers costs less per token only with more requests",
+   "title": "8 RTX 4090 desktops: hardware bought for this costs less per token only with many requests at once",
    "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -821,7 +821,7 @@
     {
      "y": 0.584,
      "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
      "sources": [
       "deepinfra-qwen",
       "deepinfra-tiers"
@@ -830,7 +830,7 @@
     {
      "y": 0.73,
      "label": "Standard API price",
-     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
      "sources": [
       "deepinfra-qwen"
      ]
@@ -840,7 +840,7 @@
   },
   {
    "id": "total-5090",
-   "title": "8 RTX 5090 desktops: faster for each user means less in total",
+   "title": "8 RTX 5090 desktops: in one room and at 10 ms, faster for each user means less in total; at 30 and 100 ms the delay sets each user's speed",
    "reading": "Each point is one number of requests and their grouping into batches. More requests at once raise the total speed, and each user waits longer between tokens. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -859,7 +859,7 @@
   },
   {
    "id": "cost-5090",
-   "title": "8 RTX 5090 desktops: faster answers cost more electricity",
+   "title": "8 RTX 5090 desktops: electricity is surely below the API price only in one room",
    "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -901,7 +901,7 @@
   },
   {
    "id": "hardware-5090",
-   "title": "8 RTX 5090 desktops: buying the computers costs less per token only with more requests",
+   "title": "8 RTX 5090 desktops: hardware bought for this costs less per token only with many requests at once",
    "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -922,7 +922,7 @@
     {
      "y": 0.584,
      "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
      "sources": [
       "deepinfra-qwen",
       "deepinfra-tiers"
@@ -931,7 +931,7 @@
     {
      "y": 0.73,
      "label": "Standard API price",
-     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
      "sources": [
       "deepinfra-qwen"
      ]
@@ -960,8 +960,8 @@
   },
   {
    "id": "cost-strix",
-   "title": "4 Strix Halo 128 GB computers: faster answers cost more electricity",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
+   "title": "4 Strix Halo 128 GB computers: faster answers cost more electricity; whether it stays below the API price cannot be told",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers. Electricity figures exist only for the runs at 30 ms.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1001,7 +1001,7 @@
   },
   {
    "id": "hardware-strix",
-   "title": "4 Strix Halo 128 GB computers: buying the computers costs less per token only with more requests",
+   "title": "4 Strix Halo 128 GB computers: hardware bought for this costs less per token only with many requests at once",
    "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1021,7 +1021,7 @@
     {
      "y": 0.584,
      "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
      "sources": [
       "deepinfra-qwen",
       "deepinfra-tiers"
@@ -1030,7 +1030,7 @@
     {
      "y": 0.73,
      "label": "Standard API price",
-     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
      "sources": [
       "deepinfra-qwen"
      ]
@@ -1059,7 +1059,7 @@
   },
   {
    "id": "cost-m5pro",
-   "title": "4 Mac minis M5 Pro 64 GB: faster answers cost more electricity",
+   "title": "4 Mac minis M5 Pro 64 GB: electricity stays below the API price, also between regions",
    "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 30, 100 ms one-way delay; at other delays this is assumed from those. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1100,7 +1100,7 @@
   },
   {
    "id": "hardware-m5pro",
-   "title": "4 Mac minis M5 Pro 64 GB: buying the computers costs less per token only with more requests",
+   "title": "4 Mac minis M5 Pro 64 GB: hardware bought for this costs less per token only with many requests at once",
    "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1120,7 +1120,7 @@
     {
      "y": 0.584,
      "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
-     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
      "sources": [
       "deepinfra-qwen",
       "deepinfra-tiers"
@@ -1129,7 +1129,7 @@
     {
      "y": 0.73,
      "label": "Standard API price",
-     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
      "sources": [
       "deepinfra-qwen"
      ]
@@ -1139,7 +1139,7 @@
   },
   {
    "id": "total-computers",
-   "title": "RTX 4090 desktops, 30 ms, other computers: faster for each user means less in total",
+   "title": "RTX 4090 desktops, 30 ms, other computers: more computers give more in total and less speed for each user",
    "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the computers changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1185,7 +1185,7 @@
   },
   {
    "id": "total-context",
-   "title": "RTX 4090 desktops, 30 ms, other context: faster for each user means less in total",
+   "title": "RTX 4090 desktops, 30 ms, other context: shorter conversations leave room for more requests and more in total",
    "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the context changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1229,7 +1229,7 @@
   },
   {
    "id": "total-upload",
-   "title": "RTX 4090 desktops, 30 ms, other upload: faster for each user means less in total",
+   "title": "RTX 4090 desktops, 30 ms, other upload: more than 100 Mbit/s of upload hardly matters for generating, less costs speed",
    "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the upload changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
@@ -1275,8 +1275,8 @@
   },
   {
    "id": "cost-prompts",
-   "title": "With real prompts: faster answers cost more electricity",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "title": "With real prompts, 30 ms apart: electricity can cost less than the API price, but each user gets far fewer tokens per second than in a data center",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1290,11 +1290,12 @@
     "prompt_4xm5pro",
     "prompt_4xstrix",
     "prompt_8x4090",
-    "prompt_8x5090",
     "center_cards",
     "center_facility"
    ],
-   "where": {},
+   "where": {
+    "one_way_latency_ms": 30
+   },
    "x_scale": "log",
    "y_scale": "log",
    "reference_lines": [
@@ -1319,8 +1320,8 @@
   },
   {
    "id": "hardware-prompts",
-   "title": "With real prompts: buying the computers costs less per token only with more requests",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
+   "title": "With real prompts, 30 ms apart: computers bought for this cost more than the cheapest API price in every setting tried",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1333,10 +1334,76 @@
     "calc_8x5090",
     "prompt_4xm5pro",
     "prompt_4xstrix",
-    "prompt_8x4090",
-    "prompt_8x5090"
+    "prompt_8x4090"
    ],
-   "where": {},
+   "where": {
+    "one_way_latency_ms": 30
+   },
+   "x_scale": "log",
+   "y_scale": "log",
+   "reference_lines": [
+    {
+     "y": 0.584,
+     "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "sources": [
+      "deepinfra-qwen",
+      "deepinfra-tiers"
+     ]
+    },
+    {
+     "y": 0.73,
+     "label": "Standard API price",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
+     "sources": [
+      "deepinfra-qwen"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wait-prompts",
+   "title": "With real prompts, 30 ms apart: a higher total means a longer wait for the first token",
+   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token. The computers are 30 ms apart (one way), with 100 Mbit/s upload.",
+   "kind": "tradeoff",
+   "x": "run_tokens_per_s",
+   "metric": "ttft_s",
+   "slow": {
+    "x": "run_tokens_per_s_slow",
+    "metric": "ttft_s_slow"
+   },
+   "series": [
+    "calc_8x4090",
+    "calc_8x5090",
+    "prompt_4xm5pro",
+    "prompt_4xstrix",
+    "prompt_8x4090"
+   ],
+   "where": {
+    "one_way_latency_ms": 30
+   },
+   "x_scale": "log",
+   "y_scale": "log"
+  },
+  {
+   "id": "cost-far",
+   "title": "With real prompts, 100 ms apart: four Mac minis still cost less in electricity than the API price",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 100 ms apart (one way), with 100 Mbit/s upload. Only the Mac minis were run whole at this distance. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "kind": "tradeoff",
+   "x": "user_tokens_per_s",
+   "metric": "usd_per_million_tokens_with_prompts",
+   "slow": {
+    "x": "user_tokens_per_s_slow",
+    "metric": "usd_per_million_tokens_with_prompts_slow"
+   },
+   "series": [
+    "prompt_4xm5pro",
+    "center_cards",
+    "center_facility"
+   ],
+   "where": {
+    "one_way_latency_ms": 100
+   },
    "x_scale": "log",
    "y_scale": "log",
    "reference_lines": [
@@ -1360,27 +1427,47 @@
    ]
   },
   {
-   "id": "wait-prompts",
-   "title": "With real prompts: a higher total means a longer wait for the first token",
-   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token.",
+   "id": "cost-room",
+   "title": "With real prompts, all computers in one room: the best case, not computers in different places",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 0.2 ms apart with 1000 Mbit/s: the best case for a chain, not computers in different places. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
    "kind": "tradeoff",
-   "x": "run_tokens_per_s",
-   "metric": "ttft_s",
+   "x": "user_tokens_per_s",
+   "metric": "usd_per_million_tokens_with_prompts",
    "slow": {
-    "x": "run_tokens_per_s_slow",
-    "metric": "ttft_s_slow"
+    "x": "user_tokens_per_s_slow",
+    "metric": "usd_per_million_tokens_with_prompts_slow"
    },
    "series": [
-    "calc_8x4090",
-    "calc_8x5090",
     "prompt_4xm5pro",
-    "prompt_4xstrix",
     "prompt_8x4090",
-    "prompt_8x5090"
+    "prompt_8x5090",
+    "center_cards",
+    "center_facility"
    ],
-   "where": {},
+   "where": {
+    "one_way_latency_ms": 0.2
+   },
    "x_scale": "log",
-   "y_scale": "log"
+   "y_scale": "log",
+   "reference_lines": [
+    {
+     "y": 0.584,
+     "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "sources": [
+      "deepinfra-qwen",
+      "deepinfra-tiers"
+     ]
+    },
+    {
+     "y": 0.73,
+     "label": "Standard API price",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "sources": [
+      "deepinfra-qwen"
+     ]
+    }
+   ]
   }
  ],
  "breakdown_components": [],
@@ -1419,7 +1506,7 @@
  },
  "provenance": {
   "command": "uv run python experiments/run_many_users.py --stage rtx",
-  "source_revision": "b08b715a8bf2d703ca4a4b1ab0330c9a6d3952e2",
+  "source_revision": "9c8342bf6aa407c8fb4924cfa0ab349a3e02b0fa",
   "source_sha256": "47d37c75d15a04ae00d68819b90306a487042a80f586b15dbdab9a7c53d5f570",
   "source_dirty": false,
   "replayed": [
@@ -1470,7 +1557,7 @@
    }
   ],
   "runs_revision": "2edc2e2",
-  "runs_reused_because": "Between the revision of the runs and that of this page only the web service changed in the package (src/distributed_llm_simulation/web/studies.py), which no run imports; 28 runs recomputed with the later code gave equal figures.",
+  "runs_reused_because": "Between the revision of the runs and that of this page only the web service changed in the package (src/distributed_llm_simulation/web/app.py, src/distributed_llm_simulation/web/results.py, src/distributed_llm_simulation/web/studies.py), which no run imports; 28 runs recomputed with the later code gave equal figures.",
   "calculation_checks": {
    "8x4090-d30-u100-c1500-g48-b3-t25-p1000-inturn": {
     "run_tokens_per_s": -0.00014256961084713193,
