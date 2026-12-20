@@ -238,6 +238,13 @@ FASTER_NOTE = (
     " A desktop alone: layers that do not fit on the card run on its processor or are re-read "
     "over PCIe, whichever is faster."
 )
+# How the ranking without a limit on requests differs from the comparisons with one.
+UNLIMITED = {
+    65: ". For example, two RTX 4090 on their own take 158 requests at once here and total 131 "
+    "token/s, against 125 for the sharing pair with 75, although sharing is ahead at every "
+    "equal limit from 2 to 128 requests.",
+    256: ".",
+}
 NX_NOTE = (
     "No usable public benchmark of the Jetson Orin NX 16 GB was found: a Jetson Orin Nano 8 GB "
     "in its 25 W mode, running Qwen3 8B, stands in for it. Scaling an AGX Orin down by its "
@@ -360,7 +367,8 @@ FIXED = [
 ]
 
 ASSUMPTIONS = [
-    "Device speeds are effective figures worked out from published benchmarks of a 7B model. "
+    "Device speeds are effective figures worked out from published benchmarks of 7B and 8B "
+    "models. "
     "Two checks against published 70B generation speeds differ. The method, calculated with "
     "formulas and not simulated, on 25 results it had not used, mostly of other hardware, was "
     "off by 9 percent on average and by 53 percent at worst. The simulator, run for 9 published "
@@ -710,14 +718,16 @@ def many_requests():
             {
                 **studies.line(
                     f"total-all-{output}",
-                    f"Total speed at 30 ms: every set-up side by side, {output} output tokens",
-                    "Longer is better. Two machines or more are 30 ms apart. Each set-up takes "
-                    "its own fastest load within the limits (first token within 30 s, 1 s per "
-                    "token), with no limit on the number of requests, so they serve different "
-                    "numbers of requests. The charts of how many times faster sharing is give "
-                    "both sides the same limit on requests instead. A sharing pair holds several "
-                    "batches at once and a lone desktop one. Larger batches are less "
-                    "trustworthy." + FASTER_NOTE,
+                    "Total speed at 30 ms with no limit on requests: every set-up side by side, "
+                    f"{output} output tokens",
+                    "Longer is better. The number of requests is not limited here, so each "
+                    "set-up takes its own fastest load and serves a different number. The order "
+                    "can therefore differ from the charts of how many times faster sharing is, "
+                    "which give both sides the same limit on requests"
+                    + UNLIMITED[output]
+                    + " Two machines or more are 30 ms apart. Limits: first token within 30 s, 1 s "
+                    "per token. A sharing pair holds several batches at once and a lone desktop "
+                    "one. Larger batches are less trustworthy." + FASTER_NOTE,
                     "run_tokens_per_s",
                     "output_tokens",
                     list(dict.fromkeys(small + desktop)),
@@ -861,7 +871,8 @@ def many_requests():
         "A desktop on its own serves one batch at a time, by whichever way is faster: "
         "re-reading over PCIe or running the rest on its processor.",
         "Two on their own are one simulated desktop with half of the requests, doubled.",
-        "The total speed counts the time to process the prompts as well as to generate.",
+        "The total speed counts the tokens of the answers only, over a time that includes "
+        "reading the prompts.",
         NX_NOTE.split(" Scaling", 1)[0],
     ]
     meta["primary_baseline"] = "best_m5pro"
@@ -993,17 +1004,31 @@ def larger_model():
     return meta, points
 
 
+# Per card: factor at 4 and at 8 requests at once, then the example's lone and shared speeds
+# and gain (RTX 4090 pair, 65 output tokens, at most 16 requests; limited_load in
+# docs/theory/calibration.py, factors in predictions.md, section 15.7).
+SLOWED = {
+    "3090": ("1.7", "2.6", "11.7", "59.1", "2.52"),
+    "3060": ("1.8", "2.9", "11.5", "57.3", "2.48"),
+}
 CALCULATED_METRICS = [
     {
         "key": f"speedup_slowed_{card}",
         "label": f"Sharing gain with big batches slowed as on an RTX {card} (calculated)",
         "unit": "×",
         "better": "higher",
-        "definition": "Not simulated. The same comparison calculated with every step of a "
-        "batch lengthened as a published batched benchmark of that card measured "
-        "(docs/theory/predictions.md, section 15.7). The simulated gain assumes no such slowing.",
+        "definition": "Calculated with formulas, not simulated. A published llama.cpp "
+        "benchmark of a small model (Phi-4 mini) shows that a step of several requests takes "
+        "longer than the simulator assumes. Here every step is lengthened by the factors "
+        f"measured on an RTX {card} (for the processor: on a Core Ultra 9 285K): on the card "
+        f"{at_4} times for 4 requests at once and {at_8} times for 8. Using them for the 70B "
+        "model is an assumption. Re-reading over PCIe and the network are not lengthened. The "
+        "gain can rise because a desktop on its own runs larger batches than a sharing pair "
+        "and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: "
+        f"each desktop alone falls from 24.2 to {alone} token/s, the pair only from 70.7 to "
+        f"{pair}, so the gain goes from 1.46 to {gain}.",
     }
-    for card in ("3090", "3060")
+    for card, (at_4, at_8, alone, pair, gain) in SLOWED.items()
 ]
 
 
@@ -1080,6 +1105,7 @@ def bus_speed():
             ),
             "where": {"output_tokens": output, "requests_limit": max(limits),
                       "measure": "with prompts"},
+            "x_scale": "category",
             "reference_lines": EQUALLY_FAST if key == "speedup" else [],
         }
         for output in (65, 256)

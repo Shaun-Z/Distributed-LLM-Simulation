@@ -122,6 +122,14 @@ def device_class(key):
 
 def case(name, devices, model, *, prompt, steps, read, rows, link=None, batch=1, layers=None):
     """One simulated run; ``read`` says which number each of ``rows`` takes from it."""
+    # A prompt speed means nothing without the length it was timed over.
+    how = f"Simulated with a prompt of {prompt} tokens: {prompt} divided by the time to the first "
+    rows = [
+        entry | {"note": " ".join(filter(None, [how + "token.", entry["note"]]))}
+        if entry["metric"] == PROMPT_SPEED
+        else entry
+        for entry in rows
+    ]
     return {
         "name": name,
         "devices": devices,
@@ -439,9 +447,10 @@ def cases():
                     "token/s",
                     M1MAX_8B[4],
                     ["gpu-repo"],
-                    note="With the figures worked out from 7B results instead (the M1 Max row "
-                    "with ollama), the simulation would be about 1.7 times too fast. Another "
-                    "tester measured 7.25 token/s on the same chip.",
+                    note="Measured over 512 tokens, simulated over 63. With the figures worked "
+                    "out from 7B results instead (the M1 Max row with ollama), the simulation "
+                    "would be about 1.7 times too fast. Another tester measured 7.25 token/s "
+                    "on the same chip.",
                 )
             ],
         )  # fmt: skip
@@ -790,18 +799,28 @@ def speeds(key, entry, table):
 
 
 def checks_note(checks):
-    """How the rows relate to the other accuracy figures that the texts quote."""
-    errors = [abs(r[2]) for r in C.size_errors()]
-    shared = sum(
-        "gpu-repo" in c["sources"] and "70B" in c["model"] and c["metric"] == DECODE for c in checks
-    )
+    """How the rows relate to the accuracy figures that the study texts quote."""
+    formula = [abs(r[2]) for r in C.size_errors()]
+    rows = [
+        c
+        for c in checks
+        if "70B" in c["model"] and c["metric"] == DECODE and not c["used_for_calibration"]
+    ]
+    simulated = [abs(c["simulated"] / c["measured"] - 1) for c in rows]
+    shared = sum("gpu-repo" in c["sources"] for c in rows)
+
+    def figures(errors):
+        mean = 100 * sum(errors) / len(errors)
+        return (
+            f"off by {mean:.0f} percent on average and by {100 * max(errors):.0f} percent at worst"
+        )
+
     return (
         "The texts on this page also quote a second check: the same method, calculated with "
-        f"formulas and not simulated, on {len(errors)} published 70B results that it had not "
-        f"used, was off by {100 * sum(errors) / len(errors):.0f} percent on average and by "
-        f"{100 * max(errors):.0f} percent at worst. The rows here were simulated. {shared} of "
-        "them are also "
-        f"among those {len(errors)}."
+        f"formulas and not simulated, on {len(formula)} published 70B results that it had not "
+        f"used, was {figures(formula)}. The rows here were simulated. Of them, the {len(rows)} "
+        "70B decode speeds that were not used for any device figure were "
+        f"{figures(simulated)}; {shared} of these are also among those {len(formula)}."
     )
 
 

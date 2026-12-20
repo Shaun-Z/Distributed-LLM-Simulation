@@ -298,7 +298,7 @@ SERIES = {
         "The 8B model is split over 4 devices and serves all requests as one batch.",
     ),
     "share_8b_mixed": (
-        "4 small share 8B, mixed",
+        "4 small share 8B, several batches at once",
         "candidate",
         None,
         "The split 8B model with several batches in flight.",
@@ -328,7 +328,7 @@ SERIES = {
         "The 4 device pipeline keeps every request separate and in flight together.",
     ),
     "share_small_mixed": (
-        "4 small share, mixed",
+        "4 small share, several batches at once",
         "candidate",
         None,
         "The 4 device pipeline keeps several batches in flight together.",
@@ -353,7 +353,7 @@ SERIES = {
         "The 2 desktop pipeline keeps every request separate and in flight together.",
     ),
     "share_gpu_mixed": (
-        "2 desktops share, mixed",
+        "2 desktops share, several batches at once",
         "candidate",
         None,
         "The 2 desktop pipeline keeps several batches in flight together.",
@@ -488,11 +488,12 @@ SERIES = {
 LOAD_METRICS = [
     {
         "key": "tokens_per_s",
-        "label": "Total speed, prompts excluded",
+        "label": "Total speed, answer tokens only, while all requests are answered",
         "unit": "token/s",
         "better": "higher",
-        "definition": "Tokens delivered per second to all requests together, measured while "
-        "every request is being answered.",
+        "definition": "Tokens of answers delivered per second to all requests together, "
+        "measured only while every request is being answered. The time to read the prompts, "
+        "and the start and end, are left out.",
     },
     {
         "key": "ttft_s",
@@ -511,11 +512,12 @@ LOAD_METRICS = [
     },
     {
         "key": "run_tokens_per_s",
-        "label": "Total speed including prompts",
+        "label": "Total speed, answer tokens only, prompt time counted",
         "unit": "token/s",
         "better": "higher",
-        "definition": "All tokens of all requests divided by the time from their arrival to "
-        "the last token. Start and end, when some devices are idle, count too, which is slightly "
+        "definition": "Tokens of all answers, divided by the time from the arrival of the "
+        "requests to the last token. Reading the prompts takes time but its tokens are not "
+        "counted. Start and end, when some devices are idle, count too, which is slightly "
         "unfavourable to sharing.",
     },
     {
@@ -573,9 +575,11 @@ BEST_READING = "Higher is better. None means no tested load is within both limit
 VARIABLES = {
     "output_tokens": ("Output tokens per request", "token", "Length of each answer."),
     "measure": (
-        "What the speed counts",
+        "Time the speed is measured over",
         "",
-        "with prompts: from arrival to the last token. prompts excluded: only while every "
+        "Both speeds count the tokens of the answers only, never those of the prompts. "
+        "with prompts: the time runs from the arrival of the requests to the last token, so "
+        "reading the prompts is included. prompts excluded: only the time while every "
         "request is being answered.",
     ),
     "outage_s": ("Mean length of a disconnection", "s", "Includes the time to reconnect."),
@@ -1086,9 +1090,13 @@ def q1_mixed():
             line(
                 "token-time",
                 "Time per token by how layers are divided (one option uses only two devices)",
-                TOKEN_LIMITS,
+                "Lower is better. The horizontal lines do not depend on the split: 4 small "
+                "devices as a pipeline (0.51 s), and one desktop streaming to its card (0.93 s) "
+                "or using its processor (0.40 s, two lines that coincide). One small device "
+                "alone is not drawn: it takes 5.9 s per token.",
                 "tpot_s",
                 "layer_split",
+                ["pipeline_4", "mixed", *DESKTOP],
                 x_scale="category",
             ),
             line(
@@ -1442,7 +1450,7 @@ def loads_map(cid, name, series):
         **CHART,
         "id": cid,
         "title": f"Every tested mix of batch size and requests, {name}",
-        "reading": "Each cell is the total speed including prompts at 65 output tokens; its "
+        "reading": "Each cell is the total speed with prompt time counted at 65 output tokens; its "
         "color shows which limits the load meets.",
         "kind": "heatmap",
         "metric": "run_tokens_per_s",
@@ -1587,7 +1595,7 @@ def q4_batching():
         ),
         line(
             "best-steady",
-            "Highest speed while all requests are being answered (prompts excluded)",
+            "Highest speed while all requests are being answered (prompt time left out)",
             BEST_READING,
             "tokens_per_s",
             "limit_level",
@@ -1604,7 +1612,7 @@ def q4_batching():
             loads_map(f"loads-{tag}", name, f"share_{tag}_mixed"),
             line(
                 f"speed-long-{tag}",
-                f"Total speed including prompts, 256 output tokens, {name}",
+                f"Total speed with prompt time counted, 256 output tokens, {name}",
                 "Higher is better.",
                 "run_tokens_per_s",
                 x,
@@ -1615,7 +1623,7 @@ def q4_batching():
             ),
             line(
                 f"speed-{tag}",
-                f"Total speed including prompts against requests, {name}",
+                f"Total speed with prompt time counted, against requests, {name}",
                 "Higher is better.",
                 "run_tokens_per_s",
                 x,
@@ -1734,7 +1742,7 @@ def q4_small_model():
         ),
         line(
             "best-steady",
-            "8B model: highest speed while all requests are being answered (prompts excluded)",
+            "8B model: highest speed while all requests are being answered (prompt time left out)",
             BEST_READING,
             "tokens_per_s",
             "limit_level",
@@ -1756,7 +1764,7 @@ def q4_small_model():
             y_scale="log",
         )
         for cid, title, reading, metric in (
-            ("speed", "8B model: total speed including prompts", "Higher is better.",
+            ("speed", "8B model: total speed with prompt time counted", "Higher is better.",
              "run_tokens_per_s"),
             ("wait", "8B model: longest wait for a first token", FIRST_LIMITS, "ttft_s"),
             ("token", "8B model: time per token of one request", TOKEN_LIMITS, "tpot_s"),
@@ -1861,8 +1869,8 @@ def q4_bus_speed():
             line(
                 f"total-{tokens}",
                 f"Does sharing still pay with faster PCIe? Total speed, {tokens} output tokens",
-                "Higher is better. Best tested load of each that meets the tolerable limits, "
-                "prompts included.",
+                "Higher is better. Best tested load of each that meets the tolerable limits; "
+                "the time to read the prompts is counted.",
                 "run_tokens_per_s",
                 "pcie_GBps",
                 shown,
