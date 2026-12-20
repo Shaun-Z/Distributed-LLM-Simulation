@@ -1017,7 +1017,17 @@ function Figure({
     thresholds,
     slots,
     selected,
-    onSelect: setSelected,
+    // A chart hands back a copy of the point, which would not be marked as selected.
+    onSelect: (p: Point) =>
+      setSelected(
+        points.includes(p)
+          ? p
+          : (points.find(
+              (q) =>
+                q.series === p.series &&
+                JSON.stringify(q.x) === JSON.stringify(p.x),
+            ) ?? p),
+      ),
   };
   /** The conditions of a point; in short, only those that differ within this chart. */
   const where = (p: Point, short = false) =>

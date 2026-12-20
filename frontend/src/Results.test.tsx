@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { fireEvent } from "@testing-library/react";
@@ -6,10 +6,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StudyCatalog, StudyResponse } from "./study";
 
 // The canvas cannot run here; everything else on the page can.
-const drawn = vi.hoisted(() => ({ option: null as any }));
+const drawn = vi.hoisted(() => ({ option: null as any, click: null as any }));
 vi.mock("./Charts", () => ({
-  Chart: ({ label, option }: { label: string; option: unknown }) => {
+  Chart: ({
+    label,
+    option,
+    onClick,
+  }: {
+    label: string;
+    option: unknown;
+    onClick: unknown;
+  }) => {
     drawn.option = option;
+    drawn.click = onClick;
     return <div role="img" aria-label={label} />;
   },
 }));
@@ -550,6 +559,19 @@ describe("results page", () => {
     const panel = screen.getByRole("region", { name: "Selected point" });
     expect(within(panel).getByText("slower")).toBeVisible();
     expect(within(panel).queryByText("as simulated")).toBeNull();
+  });
+  it("marks the point that was selected in a chart", async () => {
+    const response = study();
+    Object.assign(response.study.charts[0], { kind: "line", y: null });
+    const { container } = show(catalog(), response);
+    await screen.findByRole("img");
+    // The chart library works on a copy of its data.
+    const point = structuredClone(response.study.points[0]);
+    act(() => drawn.click({ point }));
+    expect(
+      screen.getByRole("region", { name: "Selected point" }),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("tr.selected")).toHaveLength(1);
   });
   it("opens the first two charts when none is marked", async () => {
     const index = catalog();
