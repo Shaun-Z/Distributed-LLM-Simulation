@@ -75,7 +75,7 @@ const metrics: Record<string, string> = {
 const numberOf = (id: string, file: DeviceFile) =>
   Object.keys(file.sources).indexOf(id) + 1;
 /** "[1] [4]" beside a value: each leads to the page the value comes from. */
-function Refs({ ids, file }: { ids?: string[]; file: DeviceFile }) {
+export function Refs({ ids, file }: { ids?: string[]; file: DeviceFile }) {
   const sorted = [...new Set(ids)].sort(
     (a, b) => numberOf(a, file) - numberOf(b, file),
   );

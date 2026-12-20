@@ -1,0 +1,845 @@
+import { useMemo, type CSSProperties, type ReactNode } from "react";
+import type { EChartsOption } from "echarts";
+import { Chart } from "./Charts";
+import { Refs } from "./Devices";
+import {
+  dashes,
+  lineMark,
+  markers,
+  text,
+  useNarrow,
+  wrapped,
+  type ChartProps,
+} from "./StudyCharts";
+import type { DeviceFile } from "./hardware";
+import { palettes, useTheme, type Theme } from "./theme";
+import { TableWrap, TermTip } from "./ui";
+import {
+  logTicks,
+  lower,
+  quantity,
+  seriesColors,
+  type Look,
+  type Point,
+} from "./study";
+import {
+  against,
+  askedOf,
+  axesOf,
+  axisTitle,
+  bestWithin,
+  curvesOf,
+  frontier,
+  predictedBoundary,
+  setting,
+  stairs,
+  stretches,
+  type Curve,
+} from "./frontier";
+
+/**
+ * Curves of a variable have an order, so their colors do too: every step has a contrast of
+ * at least 3.4 with the card, and neighbors can be told apart with a color deficiency.
+ */
+const ramp = {
+  dark: ["#b9f2e3", "#4fc3e8", "#5b8df5", "#8d63dd"],
+  light: ["#0f9d8a", "#1b7fc9", "#3a4fc4", "#3b1f7a"],
+};
+/** Published curves stay apart from what was simulated. */
+const published = [1, 4, 3].map((slot, i) => ({ slot, marker: 6 + (i % 2) }));
+/** Backgrounds of the strip, weak enough for the text on them. */
+const tints = {
+  dark: ["#7a4518", "#1e6152", "#5d5214", "#7a2f52"],
+  light: ["#fbd6bb", "#bfe9dc", "#f1e3a4", "#f8cfe0"],
+};
+const unnamed = "Not recorded";
+
+type CurveLook = { color: string } & Pick<Look, "marker" | "stroke">;
+export function curveLooks(
+  curves: Curve[],
+  theme: Theme,
+  slots: Record<string, Look>,
+  ordered: boolean,
+): CurveLook[] {
+  const own = curves.filter((c) => !c.published);
+  const tones = ramp[theme];
+  return curves.map((c) => {
+    if (c.published) {
+      const { slot, marker } =
+        published[curves.filter((o) => o.published).indexOf(c) % 3];
+      return { color: seriesColors[theme][slot], marker, stroke: "dashdot" };
+    }
+    if (!ordered) {
+      const look = slots[c.series.key];
+      return {
+        color: seriesColors[theme][look?.slot ?? 0],
+        marker: look?.marker ?? 0,
+        stroke: look?.stroke ?? "solid",
+      };
+    }
+    const i = own.indexOf(c);
+    // Fewer curves than tones take them from the whole range; more than tones share them.
+    const tone =
+      own.length < 2
+        ? 1
+        : Math.round((i / (own.length - 1)) * (tones.length - 1));
+    return { color: tones[tone], marker: i % 6, stroke: "solid" };
+  });
+}
+
+function Mark({ look }: { look: CurveLook }) {
+  return (
+    <i
+      className="line-mark"
+      dangerouslySetInnerHTML={{ __html: lineMark(look.color, look) }}
+    />
+  );
+}
+
+export function Tradeoff({
+  study,
+  chart,
+  points,
+  thresholds,
+  slots,
+  selected,
+  onSelect,
+  slow,
+  onSlow,
+  devices,
+}: ChartProps & {
+  /** Whether the results on slower devices are shown. */
+  slow: boolean;
+  onSlow: (slow: boolean) => void;
+  devices?: DeviceFile | null;
+}) {
+  const { theme } = useTheme();
+  const narrow = useNarrow();
+  const [left, right] = narrow ? [58, 12] : [78, 30];
+  const view = useMemo(() => {
+    const axes = axesOf(study, chart, slow);
+    const [x, y] = axes;
+    const curves = curvesOf(study, chart, points);
+    const looks = curveLooks(curves, theme, slots, !!chart.curves);
+    const drawn = curves.map((curve) => ({
+      curve,
+      boundary: frontier(curve.points, axes),
+      predicted: predictedBoundary(study, chart, curve, slow),
+    }));
+    // The same axes in both views, so that the switch shows how far the points move.
+    const both = chart.slow
+      ? [axesOf(study, chart, false), axesOf(study, chart, true)]
+      : [axes];
+    const limits = thresholds.flatMap((t) =>
+      t.limits
+        .filter((l) => [chart.x, chart.metric].includes(l.metric))
+        .map((l) => ({
+          label: t.label,
+          value: (l.max ?? l.min)!,
+          upper: l.max != null,
+          across: l.metric === chart.metric,
+        })),
+    );
+    const references = chart.reference_lines ?? [];
+    const scaleOf = (i: 0 | 1) => {
+      const values = [
+        ...both.flatMap((pair) => points.flatMap((p) => pair[i].of(p) ?? [])),
+        ...drawn.flatMap((d) => d.predicted.map((p) => (i ? p.y! : p.x!))),
+        ...references.flatMap((l) => (i ? l.y : l.x) ?? []),
+      ];
+      const log =
+        (i ? chart.y_scale : chart.x_scale) === "log" &&
+        values.every((v) => v > 0);
+      const ends = [Math.min(...values), Math.max(...values)];
+      // A limit far from every point would squeeze them together, so it is named instead.
+      const near = limits
+        .filter((l) => l.across === !!i && l.value > 0)
+        .filter((l) =>
+          log
+            ? l.value > ends[0] / 5 && l.value < ends[1] * 5
+            : l.value < ends[1] * 2,
+        );
+      const all = [...values, ...near.map((l) => l.value)];
+      const [low, high] = log
+        ? [Math.min(...all) / 1.25, Math.max(...all) * 1.25]
+        : [Math.min(0, ...all), Math.max(...all) * 1.08];
+      const at = log ? Math.log : (v: number) => v;
+      return {
+        log,
+        low,
+        high,
+        near,
+        share: (v: number) => (at(v) - at(low)) / (at(high) - at(low)),
+      };
+    };
+    return {
+      axes,
+      x,
+      y,
+      curves,
+      looks,
+      drawn,
+      limits,
+      references,
+      scales: [scaleOf(0), scaleOf(1)] as const,
+    };
+  }, [study, chart, points, thresholds, slots, theme, slow]);
+  const { x, y, curves, looks, drawn, scales } = view;
+  const among = points.filter((p) => p.basis !== "published");
+  const limiterOf = (key?: string | null) =>
+    study.limiters?.find((l) => l.key === key);
+
+  const option = useMemo((): EChartsOption => {
+    const palette = palettes[theme];
+    const surface = theme === "dark" ? "#111720" : "#ffffff";
+    const label = { color: palette.text, fontSize: narrow ? 11 : 12 };
+    const halo = { textBorderColor: surface, textBorderWidth: 3 };
+    const series: any[] = [];
+    const dots = (
+      list: Point[],
+      look: CurveLook,
+      size: number,
+      opacity: number,
+      z: number,
+    ) => ({
+      type: "line",
+      lineStyle: { width: 0 },
+      showAllSymbol: true,
+      symbol: "path://" + markers[look.marker],
+      z,
+      data: list.map((p) => ({
+        value: [x.of(p), y.of(p)],
+        // The chart copies its data, so the point itself would not be found again.
+        index: points.indexOf(p),
+        symbolSize: p === selected ? size + 5 : size,
+        itemStyle: {
+          color: look.color,
+          opacity: p === selected ? 1 : opacity,
+          borderColor: p === selected ? palette.text : surface,
+          borderWidth: p === selected ? 2 : opacity < 1 ? 0 : 1,
+        },
+      })),
+    });
+    drawn.forEach(({ curve, boundary, predicted }, i) => {
+      const look = looks[i];
+      const place = (p: Point): [number, number] => [x.of(p)!, y.of(p)!];
+      series.push(
+        dots(
+          curve.points.filter(
+            (p) =>
+              x.of(p) !== null && y.of(p) !== null && !boundary.includes(p),
+          ),
+          look,
+          7,
+          0.45,
+          2,
+        ),
+        {
+          type: "line",
+          symbol: "none",
+          silent: true,
+          z: 4,
+          lineStyle: {
+            color: look.color,
+            width: 3,
+            type: dashes[look.stroke],
+          },
+          // A published curve is joined as its source draws it.
+          data: curve.published
+            ? boundary.map(place)
+            : stairs(boundary.map(place)),
+        },
+        dots(boundary, look, 13, 1, 5),
+      );
+      const last = boundary.at(-1);
+      if (last && !curve.published)
+        series.push({
+          type: "line",
+          symbolSize: 1,
+          symbol: "circle",
+          silent: true,
+          z: 7,
+          itemStyle: { color: "transparent" },
+          data: [place(last)],
+          label: {
+            show: true,
+            position: y.better > 0 ? "bottom" : "top",
+            distance: 10,
+            formatter: () => curve.label,
+            ...label,
+            fontWeight: 600,
+            ...halo,
+          },
+        });
+      if (predicted.length)
+        series.push({
+          type: "line",
+          symbol: "none",
+          silent: true,
+          z: 6,
+          lineStyle: { width: 2, type: [2, 5], color: palette.text },
+          data: stairs(predicted.map((p) => [p.x!, p.y!])),
+        });
+    });
+    const [sx, sy] = scales;
+    const wide = narrow ? 250 : 900;
+    const above = sx.near
+      .filter((l) => !l.across)
+      .sort((a, b) => a.value - b.value);
+    const mark = (
+      at: object,
+      text: string,
+      style: object,
+      more: object = {},
+    ) => ({
+      ...at,
+      lineStyle: { color: palette.text, ...style },
+      label: { show: true, formatter: () => text, ...label, ...halo, ...more },
+    });
+    const dashed = { width: 1.5, type: [6, 4] };
+    /** The place on a horizontal line where its text covers the fewest points. */
+    const emptiest = (value: number, letters: number) => {
+      const width = Math.min(0.9, (letters * 7) / wide);
+      const places = (list: Point[]) =>
+        list.flatMap((p) => {
+          const [a, b] = [x.of(p), y.of(p)];
+          return a === null || b === null
+            ? []
+            : [{ a: sx.share(a), b: sy.share(b) - sy.share(value) }];
+        });
+      const shown = drawn.flatMap((d) => {
+        const line = places(d.boundary);
+        return [
+          ...places(d.curve.points),
+          // Also between two points, where a line runs.
+          ...line.slice(1).flatMap((end, i) =>
+            [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => ({
+              a: line[i].a + t * (end.a - line[i].a),
+              b: d.curve.published
+                ? line[i].b + t * (end.b - line[i].b)
+                : end.b,
+            })),
+          ),
+        ];
+      });
+      const covered = (place: string) =>
+        shown.filter(
+          ({ a, b }) =>
+            (place.includes("Start") ? a < width : a > 1 - width) &&
+            (place.endsWith("Top")
+              ? b > -0.02 && b < 0.08
+              : b < 0.02 && b > -0.08),
+        ).length;
+      return [
+        "insideStartTop",
+        "insideEndTop",
+        "insideStartBottom",
+        "insideEndBottom",
+      ]
+        .map((place) => ({ place, n: covered(place) }))
+        .sort((p, q) => p.n - q.n)[0].place;
+    };
+    series.push({
+      // An empty series would be dropped together with its lines.
+      type: "line",
+      symbol: "none",
+      silent: true,
+      z: 1,
+      data: [[sx.high, sy.low]],
+      markLine: {
+        silent: true,
+        symbol: "none",
+        animation: false,
+        precision: 20,
+        data: [
+          ...above.map((l, i) => {
+            const before = above[i - 1];
+            const close =
+              i % 2 === 1 &&
+              (sx.share(l.value) - sx.share(before.value)) * wide < 140;
+            return mark(
+              { xAxis: l.value },
+              `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, x.metric.unit)}`,
+              dashed,
+              { position: "end", distance: close ? 20 : 5 },
+            );
+          }),
+          ...sy.near.map((l) =>
+            mark(
+              { yAxis: l.value },
+              `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, y.metric.unit)}`,
+              dashed,
+              { position: "insideStartTop" },
+            ),
+          ),
+          ...view.references.map((l) => ({
+            ...(l.y != null ? { yAxis: l.y } : { xAxis: l.x! }),
+            lineStyle: { color: palette.text, width: 2, type: "solid" },
+            label: { show: false },
+          })),
+        ],
+      },
+    });
+    // Their names lie above the points, which would hide a letter or a digit.
+    series.push({
+      type: "line",
+      symbol: "none",
+      silent: true,
+      z: 8,
+      data: [[sx.high, sy.low]],
+      markLine: {
+        silent: true,
+        symbol: "none",
+        animation: false,
+        precision: 20,
+        z: 8,
+        data: [
+          ...view.references.map((l) =>
+            l.y != null
+              ? mark(
+                  { yAxis: l.y },
+                  wrapped(
+                    `${l.label}: ${quantity(l.y, y.metric.unit)}`,
+                    narrow ? 34 : 99,
+                  ),
+                  { width: 0 },
+                  { position: emptiest(l.y, l.label.length + 10) },
+                )
+              : mark(
+                  { xAxis: l.x! },
+                  `${l.label}: ${quantity(l.x, x.metric.unit)}`,
+                  { width: 0 },
+                  { position: "end" },
+                ),
+          ),
+        ],
+      },
+    });
+    const axis = (i: 0 | 1) => {
+      const { log, low, high } = scales[i];
+      const ticks = log ? { customValues: logTicks(low, high) } : {};
+      return {
+        type: log ? ("log" as const) : ("value" as const),
+        min: low,
+        max: high,
+        axisTick: ticks,
+        axisLabel: {
+          ...label,
+          ...ticks,
+          hideOverlap: true,
+          ...(log
+            ? { showMinLabel: true, showMaxLabel: true }
+            : { showMaxLabel: false }),
+          formatter: (v: number) => quantity(v),
+        },
+        axisLine: { onZero: false, lineStyle: { color: palette.border } },
+        splitLine: { lineStyle: { color: palette.grid }, show: i === 1 },
+        nameTextStyle: label,
+      };
+    };
+    const title = wrapped(
+      axisTitle(y, ["↑", "↓"]) + (sy.log ? " (log scale)" : ""),
+      narrow ? 42 : 120,
+    );
+    return {
+      animation: false,
+      backgroundColor: "transparent",
+      textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
+      grid: {
+        left,
+        right,
+        top: (narrow ? 62 : 50) + 14 * title.split("\n").length,
+        bottom: narrow ? 64 : 50,
+      },
+      tooltip: {
+        trigger: "item",
+        confine: true,
+        extraCssText: "max-width:100%;white-space:normal;",
+        backgroundColor: palette.tooltip,
+        borderColor: palette.border,
+        textStyle: { color: palette.text },
+        formatter: (hit: any) => {
+          const p: Point | undefined = points[hit.data?.index];
+          const i = drawn.findIndex((d) => p && d.curve.points.includes(p));
+          if (!p || i < 0) return "";
+          const { curve, boundary } = drawn[i];
+          const limit = limiterOf(slow ? p.limited_by_slow : p.limited_by);
+          return [
+            `${lineMark(looks[i].color, looks[i], 'style="vertical-align:middle"')} <b>${text(curve.label)}</b>`,
+            text(setting(study, chart, p, among)),
+            ...[y, x].map(
+              (a) =>
+                `<b>${text(quantity(a.of(p), a.metric.unit))}</b> ${text(a.metric.label)}`,
+            ),
+            limit && `Limited by: ${text(lower(limit.label))}`,
+            curve.published
+              ? "Published, no run"
+              : boundary.includes(p)
+                ? "On the boundary: no tested setting of this curve is better in both"
+                : "Behind the boundary: another tested setting is at least as good in both",
+          ]
+            .filter(Boolean)
+            .join("<br/>");
+        },
+      },
+      xAxis: {
+        ...axis(0),
+        name: wrapped(
+          axisTitle(x, ["→", "←"]) + (sx.log ? " (log scale)" : ""),
+          narrow ? 40 : 120,
+        ),
+        nameLocation: "middle",
+        nameGap: narrow ? 38 : 30,
+      },
+      yAxis: {
+        ...axis(1),
+        name: title,
+        nameLocation: "end",
+        nameGap: narrow ? 46 : 34,
+        nameTextStyle: {
+          ...label,
+          align: "left",
+          padding: [0, 0, 0, 8 - left],
+        },
+      },
+      series,
+    } as EChartsOption;
+  }, [view, theme, narrow, selected, slow]);
+
+  const segments = drawn.map((d) => stretches(d.boundary, x, slow));
+  const rows = drawn.flatMap((d, i) =>
+    !d.curve.published && segments[i].some((s) => s.limit) ? [i] : [],
+  );
+  const used = [
+    ...new Set(rows.flatMap((i) => segments[i].map((s) => s.limit))),
+  ];
+  const tint = (key: string | null) => {
+    const i = study.limiters?.findIndex((l) => l.key === key) ?? -1;
+    return i < 0 ? undefined : tints[theme][i % 4];
+  };
+  const part = (s: { from: number | null; to: number }): CSSProperties => {
+    const ends = [
+      s.from === null ? (x.better > 0 ? 0 : 1) : scales[0].share(s.from),
+      scales[0].share(s.to),
+    ].sort((a, b) => a - b);
+    return {
+      left: `${ends[0] * 100}%`,
+      width: `${(ends[1] - ends[0]) * 100}%`,
+    };
+  };
+  /** Roughly: the real width is not known here. */
+  const wide = (s: { from: number | null; to: number }) =>
+    (parseFloat(String(part(s).width)) / 100) * (narrow ? 230 : 900);
+  const variable = study.variables.find((v) => v.key === chart.curves);
+  const slower =
+    chart.slow && study.metrics.find((m) => m.key === chart.slow!.metric);
+  const outside = view.limits.filter(
+    (l) => !scales.some((s) => s.near.includes(l)),
+  );
+  return (
+    <>
+      <div className="chart-key">
+        {variable && <strong>{variable.label}:</strong>}
+        {curves.map((c, i) => (
+          <span key={c.key} title={c.series.definition ?? undefined}>
+            <Mark look={looks[i]} />
+            {c.label}
+            {c.published && <em>published, not simulated</em>}
+          </span>
+        ))}
+        <span>
+          <svg
+            width="10"
+            height="10"
+            viewBox="0 0 14 14"
+            opacity=".45"
+            aria-hidden
+          >
+            <path d={markers[0]} fill="var(--viz-text)" />
+          </svg>
+          Behind the boundary
+        </span>
+        {drawn.some((d) => d.predicted.length > 0) && (
+          <span>
+            <i className="line dotted" />
+            Predicted boundary
+          </span>
+        )}
+        {scales.some((s) => s.near.length > 0) && (
+          <span>
+            <i className="line dashed" /> Limit
+          </span>
+        )}
+        {chart.slow && (
+          <div className="segmented">
+            {[false, true].map((on) => (
+              <button
+                key={String(on)}
+                className={slow === on ? "selected" : ""}
+                aria-pressed={slow === on}
+                onClick={() => onSlow(on)}
+              >
+                {on ? "With slower devices" : "As simulated"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="tradeoff-plot">
+        <Chart
+          option={option}
+          height={narrow ? 400 : 440}
+          label={`${chart.title}. The best tested settings are in the table below.`}
+          onClick={(data) => {
+            const hit = points[(data as { index?: number })?.index ?? -1];
+            if (hit) onSelect(hit);
+          }}
+        />
+        <span
+          className="better"
+          aria-hidden
+          style={{
+            [x.better > 0 ? "right" : "left"]:
+              (x.better > 0 ? right : left) + 10,
+            [y.better > 0 ? "top" : "bottom"]:
+              y.better > 0 ? (narrow ? 100 : 74) : narrow ? 74 : 60,
+          }}
+        >
+          {y.better > 0
+            ? x.better > 0
+              ? "better ↗"
+              : "↖ better"
+            : x.better > 0
+              ? "better ↘"
+              : "↙ better"}
+        </span>
+      </div>
+      {outside.map((l) => (
+        <p className="hint" key={l.label + l.value}>
+          Outside this chart: {l.label} limit,{" "}
+          {quantity(l.value, (l.across ? y : x).metric.unit)}.
+        </p>
+      ))}
+      {rows.length > 0 && (
+        <div className="limiters">
+          <h4>What limits the best tested settings</h4>
+          <div className="chart-key">
+            {used.map((key) => {
+              const info = limiterOf(key);
+              return (
+                <span key={key}>
+                  <i className="swatch" style={{ background: tint(key) }} />
+                  {info?.definition ? (
+                    <TermTip
+                      term={{ term: info.label, definition: info.definition }}
+                    />
+                  ) : (
+                    (info?.label ?? unnamed)
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          {rows.map((i) => (
+            <div className="limiter-row" key={curves[i].key}>
+              <span style={{ width: left - 8 }}>{curves[i].label}</span>
+              <div style={{ marginRight: right }}>
+                {segments[i].map((s) => {
+                  const name = limiterOf(s.limit)?.label ?? unnamed;
+                  return (
+                    <span
+                      key={s.to}
+                      title={`${name}, up to ${quantity(s.to, x.metric.unit)}`}
+                      style={{ ...part(s), background: tint(s.limit) }}
+                    >
+                      {wide(s) > 7 * name.length + 12 && name}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <p className="hint">
+            The horizontal axis is that of the chart. Each stretch names what
+            limits the best tested setting that still reaches that value
+            {study.limiters_basis === "simulation" && ", judged from its run"}
+            {study.limiters_basis === "calculation" &&
+              ", worked out with a formula"}
+            . A row ends where no tested setting reaches further; that is not a
+            place without a limit.
+          </p>
+        </div>
+      )}
+      <Best {...{ study, chart, thresholds, curves, looks, slow }} />
+      {curves
+        .filter((c) => c.published && c.series.definition)
+        .map((c) => (
+          <p className="figure-note" key={c.key}>
+            <strong>{c.label}:</strong> {c.series.definition}
+          </p>
+        ))}
+      {view.references.map(
+        (l) =>
+          (l.note || (l.sources?.length ?? 0) > 0) && (
+            <p className="figure-note" key={l.label}>
+              <strong>{l.label}:</strong> {l.note}{" "}
+              {devices && <Refs ids={l.sources} file={devices} />}
+            </p>
+          ),
+      )}
+      {slower?.definition && (
+        <p className="figure-note">
+          <strong>With slower devices:</strong> {slower.definition}
+        </p>
+      )}
+      <p className="figure-note">
+        <strong>Boundary:</strong> a line joins the tested settings than which
+        no other one on the same curve is better in one measure and at least as
+        good in the other; differences below 0.1% do not count. It goes in
+        steps, because nothing between two tested settings was simulated.
+      </p>
+    </>
+  );
+}
+
+/** The answer of the chart: the best tested setting within each set of limits. */
+function Best({
+  study,
+  chart,
+  thresholds,
+  curves,
+  looks,
+  slow,
+}: Pick<ChartProps, "study" | "chart" | "thresholds"> & {
+  curves: Curve[];
+  looks: CurveLook[];
+  slow: boolean;
+}) {
+  if (!thresholds.length) return null;
+  const axes = axesOf(study, chart, slow);
+  const [x, y] = axes;
+  const among = curves.filter((c) => !c.published).flatMap((c) => c.points);
+  const outside = curves.find((c) => c.published);
+  const other = axesOf(study, chart, !slow);
+  const cell = (curve: Curve, t: (typeof thresholds)[number]): ReactNode => {
+    const { best, open, tested } = bestWithin(
+      study,
+      curve.points,
+      t,
+      axes,
+      slow,
+    );
+    const names = open
+      .map((l) => study.metrics.find((m) => m.key === l.metric)?.label)
+      .join(" and ");
+    const gap = open.length > 0 && (
+      <small>
+        {names}: {curve.published ? "not published" : "not recorded"}, so not
+        checked
+      </small>
+    );
+    const swap = chart.slow && !curve.published && (
+      <small>
+        {slow ? "as simulated: " : "with slower devices: "}
+        {quantityOr(
+          bestWithin(study, curve.points, t, other, !slow).best,
+          other[1],
+        )}
+      </small>
+    );
+    if (!best) {
+      const reach = frontier(curve.points, axes).at(-1);
+      return (
+        <>
+          <strong>{tested ? "No tested setting" : "No finished run"}</strong>
+          {reach && (
+            <small>
+              {lower(x.metric.label)} {x.better > 0 ? "at most" : "at least"}{" "}
+              {quantity(x.of(reach), x.metric.unit)}
+            </small>
+          )}
+          {swap}
+          {gap}
+        </>
+      );
+    }
+    const limit = study.limiters?.find(
+      (l) => l.key === (slow ? best.limited_by_slow : best.limited_by),
+    );
+    const base =
+      outside &&
+      !curve.published &&
+      bestWithin(study, outside.points, t, axes, slow).best;
+    return (
+      <>
+        <strong>{quantity(y.of(best), y.metric.unit)}</strong>
+        <small>
+          {[
+            setting(study, chart, best, curve.published ? curve.points : among),
+            `${lower(x.metric.label)} ${quantity(x.of(best), x.metric.unit)}`,
+          ]
+            .filter(Boolean)
+            .join("; ")}
+        </small>
+        {limit && <small>limited by: {lower(limit.label)}</small>}
+        {base && (
+          <small>
+            {against(y.of(best)!, y.of(base)!, lower(outside.label))}
+          </small>
+        )}
+        {swap}
+        {gap}
+      </>
+    );
+  };
+  return (
+    <TableWrap>
+      <table className="glance">
+        <thead>
+          <tr>
+            <th scope="col">
+              {y.better > 0 ? "Highest" : "Lowest"} tested{" "}
+              {lower(y.metric.label)} if…
+            </th>
+            {thresholds.map((t) => (
+              <th scope="col" key={t.id}>
+                {askedOf(t, study)}
+                <small>{t.label}</small>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {curves.map((c, i) => (
+            <tr key={c.key}>
+              <th scope="row">
+                <Mark look={looks[i]} />
+                {c.label}
+                {c.published && <small>published, not simulated</small>}
+              </th>
+              {thresholds.map((t) => (
+                <td key={t.id} data-label={askedOf(t, study)}>
+                  {cell(c, t)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableWrap>
+  );
+}
+const quantityOr = (
+  point: Point | undefined,
+  axis: { metric: { unit: string }; of: (p: Point) => number | null },
+) => (point ? quantity(axis.of(point), axis.metric.unit) : "no tested setting");
+/** The value of the variable that tells the curves apart, for the mark in a table. */
+export const curveMarks = (
+  curves: Curve[],
+  looks: CurveLook[],
+): ((point: Point) => ReactNode) => {
+  return (point) => {
+    const i = curves.findIndex((c) => c.points.includes(point));
+    return i < 0 ? null : <Mark look={looks[i]} />;
+  };
+};

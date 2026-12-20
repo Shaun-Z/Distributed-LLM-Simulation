@@ -23,6 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { Tradeoff, curveLooks, curveMarks } from "./Tradeoff";
+import { curvesOf } from "./frontier";
+import { useTheme } from "./theme";
 import {
   Card,
   Empty,
@@ -63,6 +66,7 @@ import {
   hidden,
   judge,
   loadBehind,
+  lower,
   mainBaseline,
   overrideKey,
   percentText,
@@ -282,6 +286,7 @@ export function Results() {
     overrides,
     terms,
     levels,
+    devices,
     // An address typed by hand has the same key as the one before it.
     target: { id: target, visit: location.key + location.hash },
   };
@@ -482,7 +487,6 @@ export function Results() {
             place={places[q.id]}
             loaded={loaded}
             mixed={mixed}
-            devices={devices}
             checks={q === real[0]}
             folded={mixed && !hardwareOf(q, studies).has("public")}
             {...shared}
@@ -648,6 +652,7 @@ type Shared = {
   terms: Term[];
   /** The names of the sets of limits, explained. */
   levels: Term[];
+  devices?: DeviceFile | null;
   /** The element that the address points to, and which visit to it this is. */
   target: { id: string | null; visit: string };
 };
@@ -658,7 +663,6 @@ function QuestionSection({
   place,
   loaded,
   mixed,
-  devices,
   checks,
   folded,
   ...shared
@@ -669,13 +673,12 @@ function QuestionSection({
   loaded: StudyResponse[];
   /** The page has both kinds of hardware, so each answer says which one it rests on. */
   mixed: boolean;
-  devices?: DeviceFile | null;
   /** The comparison with measurements is shown once, under the first answer it concerns. */
   checks: boolean;
   /** Only the conclusion is shown until the reader asks for the rest. */
   folded: boolean;
 } & Shared) {
-  const { target } = shared;
+  const { target, devices } = shared;
   const aimed =
     target.id === q.id ||
     [...place.main, ...place.more].some(
@@ -911,6 +914,7 @@ function Figure({
   terms,
   levels,
   target,
+  devices,
   folded = false,
 }: {
   response: StudyResponse;
@@ -920,14 +924,17 @@ function Figure({
 } & Shared) {
   const id = figureId(study.id, chart.id);
   const [selected, setSelected] = useState<Point>();
+  const [slow, setSlow] = useState(false);
   const points = useMemo(() => chartPoints(study, chart), [study, chart]);
   const thresholds = useMemo(
     () => withOverrides(study.thresholds, overrides),
     [study, overrides],
   );
   const metric = study.metrics.find((m) => m.key === chart.metric);
+  const tradeoff = chart.kind === "tradeoff";
+  const across = tradeoff && study.metrics.find((m) => m.key === chart.x);
   const drawable =
-    study.variables.some((v) => v.key === chart.x) &&
+    (tradeoff ? across : study.variables.some((v) => v.key === chart.x)) &&
     (chart.kind === "breakdown" || metric) &&
     (chart.kind !== "heatmap" ||
       study.variables.some((v) => v.key === chart.y));
@@ -943,7 +950,14 @@ function Figure({
     points.some((p) => typeof p.x[chart.x] === "string");
   const flat = (key: string) =>
     points.some((p) => p.series === key && p.x[chart.x] === undefined);
-  const limits = metric && limitSentence(study.thresholds, overrides, metric);
+  const limits =
+    metric &&
+    ([across, metric]
+      .flatMap(
+        (m) => (m && limitSentence(study.thresholds, overrides, m)) || [],
+      )
+      .join(" ") ||
+      null);
   const reading = [
     limits
       ? readingWithoutLimits(chart.reading ?? "", study.thresholds)
@@ -1129,6 +1143,8 @@ function Figure({
             />
             <SweepChart {...props} />
           </>
+        ) : tradeoff ? (
+          <Tradeoff {...props} slow={slow} onSlow={setSlow} devices={devices} />
         ) : chart.kind === "breakdown" ? (
           <BreakdownChart {...props} />
         ) : chart.kind === "ranking" ? (
@@ -1137,12 +1153,18 @@ function Figure({
           <VerdictMap {...props} />
         )}
       </div>
-      {chart.kind !== "breakdown" && metric && <AtAGlance {...props} />}
+      {chart.kind !== "breakdown" && !tradeoff && metric && (
+        <AtAGlance {...props} />
+      )}
       <p className="figure-note">
-        {metric?.definition && (
-          <>
-            <strong>{metric.label}:</strong> {metric.definition}{" "}
-          </>
+        {[across, metric].map(
+          (m) =>
+            m &&
+            m.definition && (
+              <Fragment key={m.key}>
+                <strong>{m.label}:</strong> {m.definition}{" "}
+              </Fragment>
+            ),
         )}
         {stochastic ? (
           <>
@@ -1232,7 +1254,10 @@ function Figure({
       {selected && (
         <PointPanel
           study={study}
-          point={selected}
+          // Its results on slower devices come from a run of their own.
+          point={
+            slow ? { ...selected, runs: selected.slow_runs ?? [] } : selected
+          }
           points={points}
           where={where(selected)}
           figure={id}
@@ -1648,9 +1673,6 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
 }
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
-/** In the middle of a sentence, but "SSD" and "TPOT" stay as they are. */
-const lower = (label: string) =>
-  /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
 const listed = (names: string[]) =>
   names.length > 1
     ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
@@ -1706,6 +1728,13 @@ function ValueTable({
   selected,
   onSelect,
 }: FigureProps & { metric?: string | null }) {
+  const { theme } = useTheme();
+  const curves =
+    chart.kind === "tradeoff" ? curvesOf(study, chart, points) : [];
+  const curveMark = curveMarks(
+    curves,
+    curveLooks(curves, theme, slots, !!chart.curves),
+  );
   const variables = study.variables.filter((v) =>
     points.some((p) => p.x[v.key] !== undefined),
   );
@@ -1761,11 +1790,15 @@ function ValueTable({
             return (
               <tr key={i} className={p === selected ? "selected" : ""}>
                 <td>
-                  <SeriesMark
-                    series={p.series}
-                    slots={slots}
-                    line={drawnAsLine(study, chart, points, p.series)}
-                  />
+                  {curves.length ? (
+                    curveMark(p)
+                  ) : (
+                    <SeriesMark
+                      series={p.series}
+                      slots={slots}
+                      line={drawnAsLine(study, chart, points, p.series)}
+                    />
+                  )}
                   {info?.label ?? p.series}
                 </td>
                 {variables.map((v) => (
@@ -1829,11 +1862,15 @@ function ValueTable({
                   </td>
                 ))}
                 <td>
-                  {p.n_success} of {p.n_runs}
+                  {p.basis === "published"
+                    ? "Published, no run"
+                    : `${p.n_success} of ${p.n_runs}`}
                   {p.n_failed > 0 && <small>{p.n_failed} did not finish</small>}
                 </td>
                 <td>
-                  <button onClick={() => onSelect(p)}>Runs</button>
+                  {p.basis !== "published" && (
+                    <button onClick={() => onSelect(p)}>Runs</button>
+                  )}
                 </td>
               </tr>
             );
@@ -1999,59 +2036,64 @@ function PointPanel({
         })}
       </dl>
       <HowCalculated study={study} points={[point]} />
-      <TableWrap>
-        <table className="values">
-          <thead>
-            <tr>
-              <th scope="col">Seed</th>
-              <th scope="col">Outcome</th>
-              {study.metrics.map((m) => (
-                <th scope="col" key={m.key}>
-                  {m.label}
-                </th>
-              ))}
-              <th scope="col">Run details</th>
-              <th scope="col">Command to repeat it</th>
-            </tr>
-          </thead>
-          <tbody>
-            {point.runs.slice(0, shown).map((r, i) => (
-              <tr key={i}>
-                <td>{r.seed ?? "N/A"}</td>
-                <td>
-                  {r.status === "SUCCESS" ? "Finished" : r.status}
-                  {r.failure_reason && <small>{r.failure_reason}</small>}
-                </td>
+      {point.basis === "published" && (
+        <p className="hint">Taken from a publication, so there is no run.</p>
+      )}
+      {point.runs.length > 0 && (
+        <TableWrap>
+          <table className="values">
+            <thead>
+              <tr>
+                <th scope="col">Seed</th>
+                <th scope="col">Outcome</th>
                 {study.metrics.map((m) => (
-                  <td key={m.key}>
-                    {calculated(point, m.key) ? (
-                      <span className="muted">Calculated, no run</span>
+                  <th scope="col" key={m.key}>
+                    {m.label}
+                  </th>
+                ))}
+                <th scope="col">Run details</th>
+                <th scope="col">Command to repeat it</th>
+              </tr>
+            </thead>
+            <tbody>
+              {point.runs.slice(0, shown).map((r, i) => (
+                <tr key={i}>
+                  <td>{r.seed ?? "N/A"}</td>
+                  <td>
+                    {r.status === "SUCCESS" ? "Finished" : r.status}
+                    {r.failure_reason && <small>{r.failure_reason}</small>}
+                  </td>
+                  {study.metrics.map((m) => (
+                    <td key={m.key}>
+                      {calculated(point, m.key) ? (
+                        <span className="muted">Calculated, no run</span>
+                      ) : (
+                        quantity(r[m.key], m.unit)
+                      )}
+                    </td>
+                  ))}
+                  <td>
+                    {r.run_id ? (
+                      <Link
+                        className="text-link"
+                        to={"/runs/" + r.run_id}
+                        state={{ from: figure }}
+                      >
+                        Open run <ArrowUpRight size={14} />
+                      </Link>
                     ) : (
-                      quantity(r[m.key], m.unit)
+                      <span className="muted">Not stored here</span>
                     )}
                   </td>
-                ))}
-                <td>
-                  {r.run_id ? (
-                    <Link
-                      className="text-link"
-                      to={"/runs/" + r.run_id}
-                      state={{ from: figure }}
-                    >
-                      Open run <ArrowUpRight size={14} />
-                    </Link>
-                  ) : (
-                    <span className="muted">Not stored here</span>
-                  )}
-                </td>
-                <td>
-                  {r.command ? <Command value={r.command} /> : "Not recorded"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
+                  <td>
+                    {r.command ? <Command value={r.command} /> : "Not recorded"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      )}
       {point.runs.length > shown && (
         <button onClick={() => setShown(point.runs.length)}>
           Show all {point.runs.length} runs

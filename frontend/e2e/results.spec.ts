@@ -124,3 +124,38 @@ test("draw the marks of a breakdown", async ({ page }) => {
   await expect.poll(ticks).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test("draw a boundary between two metrics and open a setting", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const found = await page.request.get("/api/studies/example-tradeoff");
+  test.skip(!found.ok(), "The server does not show the example study.");
+  expect((await found.json()).warnings).toEqual([]);
+  const figure = page.locator("#figure-example-tradeoff-total");
+  const row = figure.getByRole("row", { name: /^30 ms/ }).first();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#Q6");
+    await expect(row).toContainText("24 batches of 4 requests");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const canvas = figure.locator("canvas").first();
+  await canvas.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  // Along the top of the plot, where the settings with the highest total speed are.
+  const panel = figure.getByRole("region", { name: "Selected point" });
+  const box = (await canvas.boundingBox())!;
+  for (let y = 64; y < 120 && !(await panel.count()); y += 8)
+    for (let x = 0.4; x < 0.8 && !(await panel.count()); x += 0.008)
+      await page.mouse.click(box.x + x * box.width, box.y + y);
+  await expect(panel).toContainText(/batch|request/);
+  await figure.getByRole("button", { name: "With slower devices" }).click();
+  await expect(row).toContainText("as simulated:");
+  expect(errors).toEqual([]);
+});

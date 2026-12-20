@@ -430,6 +430,127 @@ describe("results page", () => {
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
     ).toEqual(["Two", "More evidence (2 charts from 1 study)"]);
   });
+  it("shows the best setting of a tradeoff, and the run on slower devices", async () => {
+    const response = study();
+    const value = (v: number) => ({ n: 1, p50: v });
+    const metric = (
+      key: string,
+      label: string,
+      unit: string,
+      down = false,
+    ) => ({
+      key,
+      label,
+      unit,
+      better: down ? ("lower" as const) : ("higher" as const),
+    });
+    Object.assign(response.study, {
+      metrics: [
+        metric("speed", "Speed per user", "token/s"),
+        metric("cost", "Electricity", "USD", true),
+        metric("speed_slow", "Speed per user, slow", "token/s"),
+        metric("cost_slow", "Electricity, slow", "USD", true),
+      ],
+      series: [
+        { key: "pipeline", label: "Pipeline", role: "candidate" },
+        {
+          key: "center",
+          label: "Data center, graphics cards only",
+          role: "reference",
+          definition: "The median request.",
+        },
+      ],
+      thresholds: [
+        {
+          id: "interactive",
+          label: "Interactive",
+          limits: [{ metric: "speed", min: 5 }],
+        },
+      ],
+      limiters: [{ key: "delay", label: "Delay" }],
+      limiters_basis: "simulation",
+      charts: [
+        {
+          id: "map",
+          title: "Sharing costs more",
+          kind: "tradeoff",
+          x: "speed",
+          metric: "cost",
+          curves: "latency_ms",
+          slow: { x: "speed_slow", metric: "cost_slow" },
+          where: {},
+          x_scale: "log",
+          y_scale: "log",
+          reference_lines: [{ y: 3, label: "API price", note: "With profit." }],
+        },
+      ],
+      points: [
+        ...[
+          [6, 2],
+          [8, 4],
+          [5.5, 3],
+        ].map(([speed, cost]) => ({
+          series: "pipeline",
+          x: { latency_ms: 30 },
+          n_runs: 1,
+          n_success: 1,
+          n_failed: 0,
+          stochastic: false,
+          metrics: {
+            speed: value(speed),
+            cost: value(cost),
+            speed_slow: value(speed * 0.7),
+            cost_slow: value(cost * 1.5),
+          },
+          limited_by: "delay",
+          limited_by_slow: "delay",
+          runs: [{ status: "SUCCESS", command: "as simulated" }],
+          slow_runs: [{ status: "SUCCESS", command: "slower" }],
+        })),
+        {
+          series: "center",
+          x: {},
+          n_runs: 0,
+          n_success: 0,
+          n_failed: 0,
+          stochastic: false,
+          basis: "published",
+          metrics: { speed: value(10), cost: value(1) },
+          runs: [],
+        },
+      ],
+    });
+    show(catalog(), response);
+    const row = async (name: RegExp) =>
+      (await screen.findAllByRole("row", { name }))[0];
+    const own = await row(/^30 ms/);
+    expect(own).toHaveTextContent("2 USD");
+    expect(own).toHaveTextContent(
+      "2× that of data center, graphics cards only",
+    );
+    expect(own).toHaveTextContent("with slower devices: 6 USD");
+    expect(own).toHaveTextContent("limited by: delay");
+    expect(await row(/^Data center/)).toHaveTextContent("1 USD");
+    expect(screen.getByText(/With profit\./)).toBeVisible();
+    expect(screen.getAllByText(/The median request\./)[0]).toBeVisible();
+    expect(
+      screen.getByText(/A row ends where no tested setting reaches further/),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "With slower devices" }),
+    );
+    expect(await row(/^30 ms/)).toHaveTextContent("as simulated: 2 USD");
+    const shown = drawn.option.series.flatMap((s: any) =>
+      s.data.flatMap((d: any) => (d.index === undefined ? [] : [d.index])),
+    );
+    expect(shown).toHaveLength(4);
+    fireEvent.click(screen.getByText("All values in this chart (4 points)"));
+    expect(screen.getByText("Published, no run")).toBeVisible();
+    fireEvent.click(screen.getAllByRole("button", { name: "Runs" })[0]);
+    const panel = screen.getByRole("region", { name: "Selected point" });
+    expect(within(panel).getByText("slower")).toBeVisible();
+    expect(within(panel).queryByText("as simulated")).toBeNull();
+  });
   it("opens the first two charts when none is marked", async () => {
     const index = catalog();
     const response = study();

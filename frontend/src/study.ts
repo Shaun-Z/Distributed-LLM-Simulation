@@ -56,6 +56,13 @@ export type Point = {
   metrics: Record<string, Summary | null>;
   breakdown?: Record<string, number | null> | null;
   runs: StudyRun[];
+  /** The same setting on devices as slow as published runs; metrics end in "_slow". */
+  slow_runs?: StudyRun[] | null;
+  /** Keys of `limiters`: what keeps this setting from being faster. */
+  limited_by?: string | null;
+  limited_by_slow?: string | null;
+  /** Taken from a publication, so there is no run. */
+  basis?: "published" | null;
 };
 export type Prediction = {
   series: string;
@@ -68,8 +75,12 @@ export type Prediction = {
 };
 /** A value with a meaning of its own, and what it means to lie on either side of it. */
 export type ReferenceLine = {
-  y: number;
+  y?: number | null;
+  /** Only where the horizontal axis is a metric as well. */
+  x?: number | null;
   label: string;
+  note?: string | null;
+  sources?: string[];
   above?: string | null;
   below?: string | null;
 };
@@ -77,14 +88,19 @@ export type ChartInfo = {
   id: string;
   title: string;
   reading?: string | null;
-  kind: "line" | "breakdown" | "heatmap" | "ranking";
+  kind: "line" | "breakdown" | "heatmap" | "ranking" | "tradeoff";
   metric?: string | null;
   /** A second time to mark on the bars of a breakdown. */
   mark?: string | null;
   /** The order of the bars of a breakdown: that of the series, or shortest first. */
   sort?: "series" | "value" | null;
+  /** A variable, but a metric in a "tradeoff". */
   x: string;
   y?: string | null;
+  /** The variable whose values are the curves of a "tradeoff"; without it, the series are. */
+  curves?: string | null;
+  /** The two metrics of a "tradeoff" on slower devices. */
+  slow?: { x: string; metric: string } | null;
   where: Coordinate;
   series?: string[] | null;
   x_scale: Scale;
@@ -124,6 +140,9 @@ export type Study = {
     definition?: string | null;
   }[];
   breakdown_of?: string | null;
+  /** What can limit a setting, and how that was found. */
+  limiters?: { key: string; label: string; definition?: string | null }[];
+  limiters_basis?: "simulation" | "calculation" | null;
   points: Point[];
   predictions: Prediction[];
 };
@@ -197,6 +216,10 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
           value.toLocaleString("en", { maximumSignificantDigits: 6 }) +
           (unit ? " " + (value === 1 ? unit : plural(unit)) : "");
 
+/** In the middle of a sentence, but "SSD" and "TPOT" stay as they are. */
+export const lower = (label: string) =>
+  /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+
 /** "1×: Equally fast (above: sharing is faster)", for the legend and for screen readers. */
 export const referenceText = (line: ReferenceLine, unit = "") => {
   const sides = [
@@ -204,7 +227,7 @@ export const referenceText = (line: ReferenceLine, unit = "") => {
     line.below && `below: ${line.below}`,
   ].filter(Boolean);
   return (
-    `${quantity(line.y, unit)}: ${line.label}` +
+    `${quantity(line.y ?? line.x, unit)}: ${line.label}` +
     (sides.length ? ` (${sides.join("; ")})` : "")
   );
 };
@@ -330,7 +353,7 @@ export function judge(
     study.metrics.find((m) => m.key === limit.metric);
   const name = (limit: Limit) => info(limit)?.label ?? limit.metric;
   if (!point.stochastic) {
-    if (!point.n_success)
+    if (!point.n_success && point.basis !== "published")
       return {
         state: "unknown",
         reason: point.n_runs ? "no run finished" : "there is no run",
@@ -1274,8 +1297,8 @@ export function seriesLooks(
   questions: Question[] = [],
 ): Record<string, Look> {
   // The bars of a ranking and of a breakdown are colored by something else.
-  const colored = (c: { kind?: string }) =>
-    c.kind !== "ranking" && c.kind !== "breakdown";
+  const colored = (c: { kind?: string; curves?: string | null }) =>
+    c.kind !== "ranking" && c.kind !== "breakdown" && !c.curves;
   const keysOf = (study: Study, id?: string | null) =>
     (study.charts?.length
       ? study.charts.filter(colored)

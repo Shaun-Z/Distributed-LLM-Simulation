@@ -1,8 +1,8 @@
 """Generate example study files for developing and testing the results page.
 
 NOT RESEARCH RESULTS. The runs are real simulations, but of a two-layer toy decoder on
-two synthetic hosts, with limits picked so that every state of the page appears. Nothing
-here is loaded unless the server is pointed at it. From the repository root:
+two synthetic hosts, with limits picked so that every state of the page appears. Only
+example-tradeoff has no runs at all: a formula makes up its values. Nothing here is loaded unless the server is pointed at it. From the repository root:
 
     uv run python frontend/example-study/generate.py --output /tmp/heterosim-example
     HETEROSIM_STUDIES_DIR=/tmp/heterosim-example/results \
@@ -209,7 +209,19 @@ class Generator:
             "runs": runs,
         }
 
-    def study(self, sid, *, title, question, question_ids, variables, charts, points, **extra):
+    def study(
+        self,
+        sid,
+        *,
+        title,
+        question,
+        question_ids,
+        variables,
+        charts,
+        points,
+        replace=None,
+        **extra,
+    ):
         keys = {p["series"] for p in points}
         write_json(
             self.output / "results" / sid / "study.json",
@@ -270,8 +282,195 @@ class Generator:
                 "points": points,
                 "predictions": [],
                 **extra,
+                **(replace or {}),
             },
         )
+
+
+def tradeoff():
+    """Parts of a study with one metric against another. Made up by a formula, nothing is run."""
+    note = "Example only: these values come from a made-up formula, not from a simulation."
+    names = {
+        "user_tokens_per_s": ("Speed per user", "token/s", "higher", "Tokens per second of the slowest request."),
+        "tokens_per_s": ("Total speed", "token/s", "higher", "Tokens per second of all requests together."),
+        "usd_per_million_tokens": ("Electricity per million answer tokens", "USD", "lower", "At a made-up price and power."),
+        "ttft_s": ("Time to first token", "s", "lower", "Wait before the first token."),
+    }  # fmt: skip
+    metrics = [
+        {
+            "key": key + end,
+            "label": label + more,
+            "unit": unit,
+            "better": better,
+            "definition": "Made up: the same with every device 1.5 times slower." if end else d,
+        }
+        for end, more in (("", ""), ("_slow", ", slower devices"))
+        for key, (label, unit, better, d) in names.items()
+    ]
+
+    def setting(delay, size, batches, slower):
+        step = (7.5e-3 + 1.6e-3 * size) * slower
+        around = 8 * (step + (delay + 7) / 1e3)
+        waiting, computing = batches * size / around, size / step
+        total = 0.98 * min(waiting, computing)
+        limit = "contexts" if batches * size >= 96 else "delay"
+        values = {
+            "user_tokens_per_s": total / (batches * size),
+            "tokens_per_s": total,
+            "usd_per_million_tokens": 8 * (120 + 330 * total / computing) / total / 3.6 * 0.17,
+            "ttft_s": 2 * slower + batches * size / 20,
+        }
+        return values, "computing" if computing < waiting else limit
+
+    def summaries(values):
+        return {
+            k: {"n": 1, "mean": v, "p50": v, "p95": None, "min": v, "max": v}
+            for k, v in values.items()
+        }
+
+    points = []
+    for delay in (0.2, 10, 30, 100):
+        for size in (1, 2, 4, 8):
+            for batches in (1, 2, 4, 8, 12, 16, 24):
+                fits = size * batches <= 100
+                if size * batches > 160:
+                    continue
+                point = {
+                    "series": "split",
+                    "x": {
+                        "one_way_latency_ms": delay,
+                        "concurrent_requests": size * batches,
+                        "batch_size": size,
+                    },
+                    "n_runs": 1,
+                    "n_success": int(fits),
+                    "n_failed": int(not fits),
+                    "stochastic": False,
+                }
+                if fits:
+                    values, limit = setting(delay, size, batches, 1)
+                    slow, slow_limit = setting(delay, size, batches, 1.5)
+                    slow = {key + "_slow": value for key, value in slow.items()}
+                    load = {"batch_size": size, "requests_in_flight": batches}
+                    run = {"status": "SUCCESS", **load}
+                    point |= {
+                        "metrics": summaries(values | slow),
+                        "runs": [run | values],
+                        "slow_runs": [run | slow],
+                        "limited_by": limit,
+                        "limited_by_slow": slow_limit,
+                    }
+                else:
+                    reason = "Example: the contexts do not fit into memory."
+                    run = {"status": "FAILED", "failure_reason": reason}
+                    point |= {"metrics": {}, "runs": [run], "slow_runs": [run]}
+                points.append(point)
+    published = ((2.2, 0.21, 256), (4, 0.24, 128), (7, 0.31, 64), (11, 0.45, 32), (16, 0.8, 16))
+    points += [
+        {
+            "series": "center",
+            "x": {"concurrent_requests": requests},
+            "n_runs": 0,
+            "n_success": 0,
+            "n_failed": 0,
+            "stochastic": False,
+            "basis": "published",
+            "metrics": {
+                key: {"n": 0, "p50": value}
+                for key, value in (("user_tokens_per_s", speed), ("usd_per_million_tokens", cost))
+            },
+            "runs": [],
+        }
+        for speed, cost, requests in published
+    ]
+    shape = {
+        "kind": "tradeoff",
+        "x": "user_tokens_per_s",
+        "curves": "one_way_latency_ms",
+        "x_scale": "log",
+        "y_scale": "log",
+    }
+    reading = "Each point is one tested number and grouping of requests."
+
+    def slow(metric):
+        return {"x": "user_tokens_per_s_slow", "metric": metric + "_slow"}
+
+    return {
+        "status_note": note,
+        "synthetic_note": note,
+        "sample_unit": "one made-up value for each setting",
+        "metrics": metrics,
+        "variables": [
+            {"key": "one_way_latency_ms", "label": "One-way delay", "unit": "ms"},
+            {"key": "concurrent_requests", "label": "Requests at once", "unit": ""},
+            {"key": "batch_size", "label": "Requests per batch", "unit": ""},
+        ],
+        "series": [
+            {
+                "key": "split",
+                "label": "8 desktops sharing",
+                "role": "candidate",
+                "definition": "Made up: eight equal computers, each with an eighth of the model.",
+            },
+            {
+                "key": "center",
+                "label": "Data center, graphics cards only",
+                "role": "reference",
+                "definition": "Made up. Electricity of the graphics cards alone, without the rest "
+                "of the server and the building. The speed is that of the median request, while "
+                "the sharing computers are judged by their slowest one; neither was converted.",
+            },
+        ],
+        "thresholds": [
+            {
+                "id": name.lower(),
+                "label": name,
+                "limits": [{"metric": "user_tokens_per_s", "min": v}],
+            }
+            for name, v in (("Interactive", 5), ("Tolerable", 1))
+        ],
+        "fixed": [],
+        "limiters": [
+            {"key": key, "label": label, "definition": definition}
+            for key, label, definition in (
+                ("computing", "Computing", "The busiest computer works at least 90% of the time."),
+                ("upload", "Upload", "The busiest upload is in use at least 90% of the time."),
+                ("contexts", "Memory for contexts", "No more requests fit into memory."),
+                ("delay", "Delay", "None of the others: the computers wait for each other."),
+            )
+        ],
+        "limiters_basis": "simulation",
+        "breakdown_components": [],
+        "breakdown_of": None,
+        "points": points,
+        "charts": [
+            shape
+            | {
+                "id": "total",
+                "title": "Example: more requests raise the total speed, but each user waits longer",
+                "reading": reading,
+                "metric": "tokens_per_s",
+                "slow": slow("tokens_per_s"),
+                "series": ["split"],
+            },
+            shape
+            | {
+                "id": "cost",
+                "title": "Example: sharing needs more electricity per token than a data center",
+                "reading": reading,
+                "metric": "usd_per_million_tokens",
+                "slow": slow("usd_per_million_tokens"),
+                "reference_lines": [
+                    {
+                        "y": 0.6,
+                        "label": "Cheapest API price (hardware and profit included)",
+                        "note": "Made up. A price pays for hardware, staff and profit as well; the "
+                        "curves are electricity only.",
+                    }
+                ],
+            },
+        ],
+    }
 
 
 def main():
@@ -317,7 +516,7 @@ def main():
     if args.only:
         return
 
-    for path in ("example-latency", "example-map", "example-unstable"):
+    for path in ("example-latency", "example-map", "example-unstable", "example-tradeoff"):
         (args.output / "results" / path).mkdir(parents=True)
     start = latency[0]["metrics"]["tpot_s"]["p50"]
     g.study(
@@ -399,6 +598,14 @@ def main():
             }
         ],
     )
+    g.study(
+        "example-tradeoff",
+        title="Example: many requests at once",
+        question="Example: what does a higher total speed cost each user?",
+        question_ids=["Q6"],
+        **{"variables": [], "points": [], "charts": []},
+        replace=tradeoff(),
+    )
     question = {"assumptions": ["Toy model."], "limitations": ["Example data."]}
     write_json(
         args.output / "results" / "index.json",
@@ -462,6 +669,20 @@ def main():
                     "confidence": "low",
                     "confidence_note": "Example note: two of the points have too few runs.",
                     "evidence": [{"study": "example-unstable", "chart": "tail"}],
+                    **question,
+                },
+                {
+                    "id": "Q6",
+                    "label": "Many users",
+                    "question": "Example: what does a higher total speed cost each user?",
+                    "answer": "Example answer: more than half of the speed that one user alone has.",
+                    "outcome": "mixed",
+                    "confidence": "none",
+                    "confidence_note": "Example note: made up by a formula.",
+                    "evidence": [
+                        {"study": "example-tradeoff", "chart": "total", "main": True},
+                        {"study": "example-tradeoff", "chart": "cost", "main": True},
+                    ],
                     **question,
                 },
             ],

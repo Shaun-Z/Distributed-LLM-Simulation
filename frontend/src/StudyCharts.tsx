@@ -39,7 +39,7 @@ import {
   type Threshold,
 } from "./study";
 echarts.use([BarChart, CustomChart, LineChart, MarkLineComponent]);
-const text = echarts.format.encodeHTML;
+export const text = echarts.format.encodeHTML;
 
 export type ChartProps = {
   study: Study;
@@ -54,9 +54,9 @@ export function useSeriesColor(slots: Record<string, Look>) {
   const { theme } = useTheme();
   return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
 }
-const dashes = { solid: "solid", dashed: [9, 5], dashdot: [6, 3, 2, 3] };
+export const dashes = { solid: "solid", dashed: [9, 5], dashdot: [6, 3, 2, 3] };
 /** Breaks a name into lines of at most so many characters. */
-const wrapped = (name: string, width: number) =>
+export const wrapped = (name: string, width: number) =>
   name.split(" ").reduce((text, word) => {
     const line = text.slice(text.lastIndexOf("\n") + 1);
     return text + (line.length + word.length < width ? " " : "\n") + word;
@@ -116,7 +116,11 @@ export function LineStyles({
   );
 }
 /** A piece of the line of a series with its marker, as it stands in the chart. */
-const lineMark = (color: string, look: Look | undefined, text = "") => {
+export const lineMark = (
+  color: string,
+  look: Pick<Look, "marker" | "stroke"> | undefined,
+  text = "",
+) => {
   const dash = dashes[look?.stroke ?? "solid"];
   return `<svg width="36" height="14" viewBox="0 0 36 14" aria-hidden="true" ${text}><path d="M0 7H36" stroke="${color}" stroke-width="2"${typeof dash === "string" ? "" : ` stroke-dasharray="${dash.join(" ")}"`}/><path transform="translate(12.5 1.5) scale(.79)" d="${markers[look?.marker ?? 0]}" fill="${color}"/></svg>`;
 };
@@ -174,7 +178,7 @@ export function PointMark({
     </svg>
   );
 }
-function useNarrow() {
+export function useNarrow() {
   const query = "(max-width: 700px)";
   const [narrow, setNarrow] = useState(
     () => window.matchMedia?.(query).matches ?? false,
@@ -599,7 +603,9 @@ export function SweepChart({
     );
     if (points.some((p) => shareOfRuns(p, metric.key)))
       limits.push({ label: "Needed", value: required, upper: false });
-    const references = chart.reference_lines ?? [];
+    const references = (chart.reference_lines ?? []).flatMap((l) =>
+      l.y == null ? [] : [{ ...l, y: l.y }],
+    );
     const log =
       chart.y_scale === "log" &&
       [...drawn, ...references.map((l) => l.y)].every((v) => v > 0);

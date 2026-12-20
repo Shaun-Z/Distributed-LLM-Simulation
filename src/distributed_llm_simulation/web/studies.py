@@ -117,6 +117,13 @@ class Point(Entry):
     metrics: dict[str, Summary | None]
     breakdown: dict[str, float | None] | None = None
     runs: list[RunReference]
+    # The same setting on devices as slow as published runs; its metrics end in "_slow".
+    slow_runs: list[RunReference] | None = None
+    # What keeps the setting from being faster: keys of the study's limiters.
+    limited_by: str | None = None
+    limited_by_slow: str | None = None
+    # Figures from a publication have no run.
+    basis: Literal["published"] | None = None
 
 
 class Prediction(Entry):
@@ -136,24 +143,34 @@ class Component(Entry):
 
 
 class ReferenceLine(Entry):
-    """A value of the charted metric that has a meaning of its own, such as a ratio of 1."""
+    """A value of a charted metric that has a meaning of its own, such as a ratio of 1."""
 
-    y: float = Field(ge=0, allow_inf_nan=False)
+    y: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    x: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     label: str
+    note: str | None = None
+    sources: list[str] = Field(default_factory=list)  # Keys of the sources in devices.json.
     above: str | None = None  # What it means to lie on that side.
     below: str | None = None
+
+
+class SlowMetrics(Entry):
+    x: str
+    metric: str
 
 
 class ChartInfo(Entry):
     id: str
     title: str
     reading: str | None = None
-    kind: Literal["line", "breakdown", "heatmap", "ranking"]
+    kind: Literal["line", "breakdown", "heatmap", "ranking", "tradeoff"]
     metric: str | None = None
     mark: str | None = None  # A second time, marked on the bars of a breakdown.
     sort: Literal["series", "value"] | None = None  # The order of the bars of a breakdown.
-    x: str
+    x: str  # A variable, but a metric in a tradeoff.
     y: str | None = None
+    curves: str | None = None  # The variable whose values are the curves of a tradeoff.
+    slow: SlowMetrics | None = None  # The two metrics of a tradeoff on slower devices.
     where: Coordinate = Field(default_factory=dict)
     series: list[str] | None = None
     x_scale: Scale = "linear"
@@ -195,6 +212,8 @@ class Study(Entry):
     charts: list[ChartInfo] = Field(default_factory=list)
     breakdown_components: list[Component] = Field(default_factory=list)
     breakdown_of: str | None = None
+    limiters: list[Component] = Field(default_factory=list)
+    limiters_basis: Literal["simulation", "calculation"] | None = None
     points: list[Point]
     predictions: list[Prediction] = Field(default_factory=list)
 
@@ -368,6 +387,7 @@ def check_references(study):
     metrics = {m.key for m in study.metrics}
     series = {s.key for s in study.series}
     components = {c.key for c in study.breakdown_components}
+    limiters = {c.key for c in study.limiters}
     unknown = []
 
     def need(kind, key, known, where):
@@ -376,7 +396,14 @@ def check_references(study):
 
     for chart in study.charts:
         where = f"Chart '{chart.id}'"
-        need("variable", chart.x, variables, where)
+        if chart.kind == "tradeoff":
+            need("metric", chart.x, metrics, where)
+            for key in (chart.slow.x, chart.slow.metric) if chart.slow else ():
+                need("metric", key, metrics, where)
+            if chart.curves:
+                need("variable", chart.curves, variables, where)
+        else:
+            need("variable", chart.x, variables, where)
         if chart.kind == "heatmap":
             need("variable", chart.y, variables, where)
         if chart.kind != "breakdown":
@@ -404,6 +431,8 @@ def check_references(study):
     for point in study.points:
         for key in point.metrics:
             need("metric", key, metrics, f"Point {describe(point)}")
+        for key in filter(None, (point.limited_by, point.limited_by_slow)):
+            need("limiter", key, limiters, f"Point {describe(point)}")
         for key in point.breakdown or ():
             need("breakdown component", key, components, f"Point {describe(point)}")
     return list(dict.fromkeys(unknown))
@@ -413,10 +442,18 @@ def check_charts(study):
     """A chart position may hold only one point per series, or one would hide the other."""
     found = []
     for chart in study.charts:
-        if chart.reference_lines and chart.kind != "line":
+        if chart.reference_lines and chart.kind not in ("line", "tradeoff"):
             found.append(
                 f"Chart '{chart.id}' is no line chart, so its reference lines are not shown"
             )
+        for line in chart.reference_lines:
+            given = [line.x, line.y] if chart.kind == "tradeoff" else [line.y]
+            if sum(v is not None for v in given) != 1:
+                found.append(
+                    f"Chart '{chart.id}': the reference line '{line.label}' needs one position"
+                )
+        if (chart.curves or chart.slow) and chart.kind != "tradeoff":
+            found.append(f"Chart '{chart.id}' is no tradeoff, so its curves are not used")
         if chart.mark and chart.kind != "breakdown":
             found.append(f"Chart '{chart.id}' is no breakdown, so its mark is not shown")
         if chart.sort and chart.kind != "breakdown":
@@ -424,11 +461,16 @@ def check_charts(study):
         axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
         if chart.kind == "ranking":
             axes = []  # One bar for each series.
+        if chart.kind == "tradeoff":
+            axes = [v.key for v in study.variables]  # Every setting is a point of its own.
         seen = set()
         for point in study.points:
             fixed = all(point.x.get(k, v) == v for k, v in chart.where.items())
             if not fixed or chart.series and point.series not in chart.series:
                 continue
+            if chart.kind == "tradeoff" and point.stochastic:
+                found.append(f"Chart '{chart.id}' is a tradeoff, which hides how far runs vary")
+                break
             if chart.kind == "ranking" and point.stochastic:
                 found.append(f"Chart '{chart.id}' is a ranking, which hides how far runs vary")
                 break
@@ -457,6 +499,8 @@ def check_breakdown(study, point):
 def check_point(point, better=None):
     """Compare the published summary with the individual runs listed beside it."""
     name, found = describe(point), []
+    if point.basis == "published" and point.runs:
+        found.append(f"{name}: called published but lists runs")
     succeeded = [r for r in point.runs if r.status == "SUCCESS"]
     if point.n_success + point.n_failed != point.n_runs:
         found.append(f"{name}: successful and failed runs do not add up to {point.n_runs}")
@@ -469,7 +513,11 @@ def check_point(point, better=None):
     if not point.stochastic and point.n_runs > 1:
         found.append(f"{name}: marked deterministic but lists {point.n_runs} runs")
     for key, summary in point.metrics.items():
-        values = [getattr(run, key, None) for run in succeeded]
+        runs, planned = succeeded, point.n_runs
+        if key.endswith("_slow") and point.slow_runs is not None:
+            runs = [r for r in point.slow_runs if r.status == "SUCCESS"]
+            planned = len(point.slow_runs)
+        values = [getattr(run, key, None) for run in runs]
         if summary is None or not all(isinstance(v, (int, float)) for v in values):
             continue
         if key.startswith("within_"):
@@ -495,7 +543,7 @@ def check_point(point, better=None):
         }
         # Percentiles may also rank the unfinished runs, as worse than every finished one.
         worst = -math.inf if (better or {}).get(key) == "higher" else math.inf
-        ranked = values + [worst] * (point.n_runs - len(values))
+        ranked = values + [worst] * (planned - len(values))
         for statistic, value in expected.items():
             published = getattr(summary, statistic)
             allowed = [value]
@@ -575,12 +623,12 @@ class StudyStore:
             problems=problems,
         )
 
-    def known_devices(self):
+    def device_file(self):
         path = self.root / "devices.json"
         try:
-            return {d.key for d in DeviceFile.model_validate_json(path.read_text()).devices}
+            return DeviceFile.model_validate_json(path.read_text())
         except (ValueError, OSError):
-            return set()  # The catalog reports what is wrong with the file.
+            return None  # The catalog reports what is wrong with the file.
 
     def read(self, sid, path):
         stamp = path.stat().st_mtime_ns, path.stat().st_size
@@ -607,7 +655,7 @@ class StudyStore:
                     }
                     for key, value in point.x.items()
                 ]
-                for run in point.runs:
+                for run in (*point.runs, *(point.slow_runs or ())):
                     if run.run_dir in found and found[run.run_dir]["id"] == sid:
                         # A run that serves several points is not described by where they differ.
                         place = found[run.run_dir]
@@ -648,15 +696,20 @@ class StudyStore:
                 if basis
                 else "The study does not say where its hardware figures come from"
             )
+        file = self.device_file()
+        sources = {s for c in study.charts for line in c.reference_lines for s in line.sources}
+        lost = sorted(sources - set(file.sources if file else ()))
+        if lost:
+            warnings.append(f"devices.json has no source: {', '.join(lost)}")
         if basis:
-            known = self.known_devices()
+            known = {d.key for d in file.devices} if file else set()
             lost = [f"'{d}'" for d in basis.devices if d not in known]
             if lost:
                 warnings.append(f"devices.json does not describe: {', '.join(lost)}")
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)
-            for run in point.runs:
+            for run in (*point.runs, *(point.slow_runs or ())):
                 # A producer cannot supply this link: it depends on what is stored here.
                 run.run_id = self.runs.locate(run.run_dir)
         return StudyResponse(study=study, warnings=warnings)

@@ -228,6 +228,96 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+@pytest.fixture
+def tradeoff():
+    study = copy.deepcopy(STUDY)
+    measured = {"speed": 5.0, "speed_slow": 4.0, "tpot_s": 0.1}
+    slow = {**RUN, "run_dir": "studies/latency/seed0", "speed_slow": 4.0}
+    study["metrics"] += [
+        {"key": key, "label": key, "unit": "token/s", "better": "higher"}
+        for key in ("speed", "speed_slow")
+    ]
+    study["limiters"] = [{"key": "delay", "label": "Delay"}]
+    study["points"] = [
+        {
+            "series": "pipeline",
+            "x": {"latency_ms": 20},
+            "n_runs": 1,
+            "n_success": 1,
+            "n_failed": 0,
+            "stochastic": False,
+            "metrics": {key: {"n": 1, "p50": value} for key, value in measured.items()},
+            "runs": [{**RUN, "speed": 5.0, "tpot_s": 0.1}],
+            "slow_runs": [slow],
+            "limited_by": "delay",
+        },
+        {
+            "series": "pipeline",
+            "x": {},
+            "n_runs": 0,
+            "n_success": 0,
+            "n_failed": 0,
+            "stochastic": False,
+            "metrics": {"speed": {"n": 0, "p50": 9.0}},
+            "runs": [],
+            "basis": "published",
+        },
+    ]
+    study["charts"] = [
+        {
+            "id": "main",
+            "title": "T",
+            "kind": "tradeoff",
+            "x": "speed",
+            "metric": "tpot_s",
+            "curves": "latency_ms",
+            "slow": {"x": "speed_slow", "metric": "tpot_s"},
+            "reference_lines": [{"x": 5, "label": "Enough"}],
+        }
+    ]
+    return study
+
+
+def test_a_tradeoff_leads_to_the_runs_on_slower_devices(studies, tradeoff):
+    client, _, write = studies
+    write(tradeoff)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    point = body["study"]["points"][0]
+    assert point["runs"][0]["run_id"] is None
+    assert point["slow_runs"][0]["run_id"] is not None
+    assert client.get("/api/runs").json()[0]["study"]["series"] == "Pipeline"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda s: s["charts"][0].update(x="latency_ms"), "undeclared metric 'latency_ms'"),
+        (lambda s: s["charts"][0].update(curves="speed"), "undeclared variable 'speed'"),
+        (lambda s: s["charts"][0]["slow"].update(metric="other"), "undeclared metric 'other'"),
+        (lambda s: s["points"][0].update(limited_by_slow="rain"), "undeclared limiter 'rain'"),
+        (lambda s: s["points"][0]["slow_runs"][0].update(speed_slow=3.0), "p50 is 4 but"),
+        (lambda s: s["points"][1].update(runs=[RUN], n_runs=1), "called published but"),
+        (lambda s: s["points"].append(s["points"][0]), "several points at the same place"),
+        (lambda s: s["charts"][0]["reference_lines"][0].update(y=1), "needs one position"),
+        (
+            lambda s: s["charts"][0]["reference_lines"][0].update(sources=["web"]),
+            "has no source: web",
+        ),
+        (
+            lambda s: s["charts"][0].update(kind="line", x="latency_ms"),
+            "no tradeoff, so its curves",
+        ),
+    ],
+)
+def test_a_tradeoff_reports_what_does_not_fit(studies, tradeoff, change, message):
+    client, _, write = studies
+    change(tradeoff)
+    write(tradeoff)
+    warnings = client.get("/api/studies/latency").json()["warnings"]
+    assert any(message in warning for warning in warnings), warnings
+
+
 def test_unfinished_runs_may_rank_as_slowest_and_leave_an_interval_open(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)
