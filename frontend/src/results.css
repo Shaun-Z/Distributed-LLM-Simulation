@@ -966,6 +966,9 @@ details.warning-box {
 .results .checks .glance td {
   min-width: 120px;
 }
+.more.checks > details + p {
+  padding: 12px 0;
+}
 .checks > h3 {
   margin-bottom: 6px;
 }

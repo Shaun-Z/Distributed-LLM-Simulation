@@ -308,6 +308,8 @@ class DeviceFile(Entry):
     sources: dict[str, Source]
     devices: list[Device]
     checks: list[Check] = Field(default_factory=list)
+    # How the checks relate to other tests of the simulation that the texts mention.
+    checks_note: str | None = None
 
 
 class StudyProblem(BaseModel):

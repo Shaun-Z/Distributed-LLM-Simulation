@@ -265,6 +265,7 @@ describe("results page", () => {
       ).getByText("Desktop"),
     ).toBeVisible();
     unmount();
+    index.devices.checks_note = "Another test used formulas.";
     index.devices.checks.push({ ...row, used_for_calibration: false, measured: 10, simulated: 9 }); // prettier-ignore
     show(index, response);
     expect(
@@ -272,6 +273,7 @@ describe("results page", () => {
         /Of 1 published measurement .* too fast on 0, too slow on 1 and about right on 0/,
       ),
     ).toBeVisible();
+    expect(screen.getByText("Another test used formulas.")).toBeVisible();
     // The size of the miss is in sight without opening the list.
     expect(
       screen

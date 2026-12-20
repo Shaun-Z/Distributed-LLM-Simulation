@@ -579,7 +579,7 @@ def cases():
                     rows=[
                         row(
                             [key],
-                            f"1 × {label}, {batch} sequences at once",
+                            f"1 × {label}, {batch} sequence{'s' if batch > 1 else ''} at once",
                             "Qwen2.5 Coder 7B, Q8_0",
                             "Time per step",
                             "s",
@@ -789,6 +789,22 @@ def speeds(key, entry, table):
     return memory, compute, start
 
 
+def checks_note(checks):
+    """How the rows relate to the other accuracy figures that the texts quote."""
+    errors = [abs(r[2]) for r in C.size_errors()]
+    shared = sum(
+        "gpu-repo" in c["sources"] and "70B" in c["model"] and c["metric"] == DECODE for c in checks
+    )
+    return (
+        "The texts on this page also quote a second check: the same method, calculated with "
+        f"formulas and not simulated, on {len(errors)} published 70B results that it had not "
+        f"used, was off by {100 * sum(errors) / len(errors):.0f} percent on average and by "
+        f"{100 * max(errors):.0f} percent at worst. The rows here were simulated. {shared} of "
+        "them are also "
+        f"among those {len(errors)}."
+    )
+
+
 def devices_table():
     data = R.load_sources()
     table, host = data["devices"], data["discrete_host"]
@@ -902,6 +918,7 @@ def main():
         "sources": sources,
         "devices": devices_table(),
         "checks": checks,
+        "checks_note": checks_note(checks),
     }
     args.results_dir.mkdir(parents=True, exist_ok=True)
     (args.results_dir / "devices.json").write_text(

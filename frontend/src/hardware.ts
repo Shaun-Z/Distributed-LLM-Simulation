@@ -45,6 +45,8 @@ export type DeviceFile = {
   sources: Record<string, Source>;
   devices: Device[];
   checks: Check[];
+  /** How the checks relate to other tests that the texts mention. */
+  checks_note?: string | null;
 };
 
 export const partFigures = [

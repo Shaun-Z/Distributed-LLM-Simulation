@@ -25,7 +25,7 @@ const bases: Record<Basis, { label: string; definition: string }> = {
   benchmark: {
     label: "from a public benchmark",
     definition:
-      "Others measured this kind of device and published the result; the value was taken or worked out from it.",
+      "A measurement that others published, or a value worked out from one. The note says which.",
   },
   specification: {
     label: "from the specification",
@@ -334,7 +334,8 @@ export function Checks({ file }: { file: DeviceFile }) {
               {held.length - fast - slow}.
             </strong>{" "}
             About right means within {100 * close}%. Too fast means that real
-            machines were slower than simulated. The largest misses come first.
+            machines were slower than simulated, so take such results as a best
+            case. The largest misses come first.
           </p>
           <TableWrap>
             <table className="glance">
@@ -408,6 +409,7 @@ export function Checks({ file }: { file: DeviceFile }) {
           <CheckTable groups={checkGroups(fitted)} file={file} />
         </details>
       )}
+      {file.checks_note && <p>{file.checks_note}</p>}
       <SourceList ids={file.checks.flatMap((c) => c.sources)} file={file} />
     </section>
   );
