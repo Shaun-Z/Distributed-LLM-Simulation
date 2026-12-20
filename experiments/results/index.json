@@ -2,7 +2,7 @@
  "schema_version": 1,
  "status": "final",
  "question": "Is it worth building collaborative inference of a large model across small devices in different places?",
- "answer": "Sometimes: for mixture-of-experts models that no single machine at hand can hold, and for desktops whose graphics card is fast but too small for the model; in most other cases tested, no. This is a simulation with device speeds from published benchmarks and an assumed network. For an ordinary 70B model, which reads all its weights for every token, sharing between small devices is not worth it: one Mac mini M5 Pro with 64 GB is 2 to 6 times faster per token than groups of Mac mini M4, Mac mini M6 or Jetson Orin NX machines 30 ms apart. Mixture-of-experts models, which read only a small part of their weights for each token, change this: two Strix Halo 128 GB or three Mac mini M5 Pro 64 GB, 30 ms apart, run Qwen3-235B, which none of them can hold alone, at about 0.15 to 0.19 s per token, fast enough for conversation. If one machine you have can hold the model, it is usually the better choice across regions: gpt-oss-120b takes 0.02 to 0.04 s per token on one Strix Halo or one RTX desktop, against at least 0.08 s on any group tested 30 ms apart. Before looking for partners, consider more memory or one very large machine: an RTX desktop with 192 GB of main memory holds Qwen3-235B alone, though it cannot be told whether it is faster than two Strix Halo 30 ms apart, and a Mac Studio M5 Ultra 512 GB is about 7 to 8 times faster than them. Desktops with an RTX 4090 or RTX 3090 gain most when they serve several users: with an ordinary 70B model, at most 64 requests and 30 ms between them, two of them deliver about 1.5 to 3.5 times the total speed of the same two working separately; with short answers and more requests or 100 ms the gain shrinks to little or turns into a loss. With the larger RTX 5090 sharing is slower for short answers and gains little or nothing for long ones. Very large models can be shared but stay too slow for conversation: a 405B model or DeepSeek-R1 needs about 0.3 to 1.3 s per token on machines 30 to 100 ms apart. Connections that drop for a while were tested only with assumed devices (Q5); a machine that leaves for good was only estimated by calculation. Not tested at all: price, power, and mixture-of-experts models with several users at once.",
+ "answer": "Sometimes: for mixture-of-experts models that no single machine at hand can hold, and for desktops whose graphics card is fast but too small for the model; in most other cases tested, no. This is a simulation with device speeds from published benchmarks and an assumed network. For an ordinary 70B model, which reads all its weights for every token, sharing between small devices is not worth it: one Mac mini M5 Pro with 64 GB is 2 to 6 times faster per token than groups of Mac mini M4, Mac mini M6 or Jetson Orin NX machines 30 ms apart. Mixture-of-experts models, which read only a small part of their weights for each token, change this: two Strix Halo 128 GB or three Mac mini M5 Pro 64 GB, 30 ms apart, run Qwen3-235B, which none of them can hold alone, at about 0.15 to 0.19 s per token, fast enough for conversation. If one machine you have can hold the model, it is usually the better choice across regions: gpt-oss-120b takes 0.02 to 0.04 s per token on one Strix Halo or one RTX desktop, against about 0.08 s or more on every group tested 30 ms apart. Before looking for partners, consider more memory or one very large machine: an RTX desktop with 192 GB of main memory holds Qwen3-235B alone, though it cannot be told whether it is faster than two Strix Halo 30 ms apart, and a Mac Studio M5 Ultra 512 GB is about 7 to 8 times faster than them. Desktops with an RTX 4090 or RTX 3090 gain most when they serve several users: with an ordinary 70B model, at most 64 requests and 30 ms between them, two of them deliver about 1.5 to 3.5 times the total speed of the same two working separately; with short answers and more requests or 100 ms the gain shrinks to little or turns into a loss. With the larger RTX 5090 sharing is slower for short answers and gains little or nothing for long ones. Very large models can be shared but stay too slow for conversation: a 405B model or DeepSeek-R1 needs about 0.3 to 1.3 s per token on machines 30 to 100 ms apart. Connections that drop for a while were tested only with assumed devices (Q5); a machine that leaves for good was only estimated by calculation. Not tested at all: price, power, and mixture-of-experts models with several users at once.",
  "outcome": "mixed",
  "synthetic_note": "In the sensitivity analysis (Q1 to Q5) all device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the link between main memory and graphics card) at 20 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
  "questions": [
@@ -303,10 +303,10 @@
    "id": "R4",
    "label": "Mixture of experts",
    "question": "Does sharing pay off when each token reads only part of the weights?",
-   "answer": "For one request between regions, it can pay when no single machine at hand holds the model; one that holds it is usually faster, unless its main memory is slow. Qwen3-235B (132 GiB) fits on none of the small machines. Two Strix Halo 128 GB, 30 ms apart, need 0.15 s per token and three Mac mini M5 Pro 64 GB 0.16 s, or 0.18 and 0.19 s with devices as slow as in published results. That is fast enough for conversation (0.2 s), up to about 37 to 56 ms one way for the two Strix Halo and 33 to 42 ms for the three Mac mini. One Mac Studio M5 Ultra 512 GB needs only 0.02 to 0.03 s. gpt-oss-120b (59 GiB) fits on one Strix Halo 128 GB, or on one desktop with an RTX card that keeps part of the model in main memory; these need 0.02 to 0.04 s per token, while every group 30 ms apart needs 0.08 to 0.33 s.",
+   "answer": "For one request between regions, it can pay when no single machine at hand holds the model; one that holds it is usually faster, unless its main memory is slow. Qwen3-235B (132 GiB) fits on none of the small machines. Two Strix Halo 128 GB, 30 ms apart, need 0.15 s per token and three Mac mini M5 Pro 64 GB 0.16 s, or 0.18 and 0.19 s with devices as slow as in published results. That is fast enough for conversation (0.2 s), up to about 38 to 56 ms one way for the two Strix Halo and 34 to 42 ms for the three Mac mini. One Mac Studio M5 Ultra 512 GB needs only 0.02 to 0.03 s. gpt-oss-120b (59 GiB) fits on one Strix Halo 128 GB, or on one desktop with an RTX card that keeps part of the model in main memory; these need 0.02 to 0.04 s per token, while every group 30 ms apart needs 0.08 to 0.33 s.",
    "outcome": "mixed",
    "confidence": "medium",
-   "confidence_note": "The simulation matches predictions written down beforehand. Published speeds of such models are mostly slower than simulated: by up to 1.5 times on machines that hold the whole model, one run 1.6 times, and by 1.5 to 1.7 times in the published measurements of two single desktops that keep experts in main memory. The marks on the bars show every set-up with that slowdown; the answer above gives both values. No published result was found for such a model shared over the internet, so that part rests on the assumed network. Times to the first token are best cases: published prompts were read up to 7 times more slowly. DeepSeek-R1 is only approximated.",
+   "confidence_note": "The simulation matches predictions written down beforehand. Published speeds of such models are mostly slower than simulated: by up to 1.5 times on machines that hold the whole model, one run 1.6 times, and by 1.5 to 1.7 times in the published measurements of two single desktops that keep experts in main memory. A few were faster than simulated, by up to 1.2 times, most of them on two or four machines in one place. The marks on the bars show every set-up with that slowdown; the answer above gives both values. No published result was found for such a model shared over the internet, so that part rests on the assumed network. Times to the first token are usually best cases: most published prompts were read more slowly than simulated, by up to 6.5 times; one was read 1.3 times faster. DeepSeek-R1 is only approximated, as explained under \"This does not tell you\".",
    "evidence": [
     {
      "study": "r4-moe-gpt-oss",
@@ -330,7 +330,12 @@
     },
     {
      "study": "r4-moe-gpt-oss",
-     "chart": "first",
+     "chart": "first-small",
+     "main": false
+    },
+    {
+     "study": "r4-moe-gpt-oss",
+     "chart": "first-desktop",
      "main": false
     },
     {
@@ -355,7 +360,12 @@
     },
     {
      "study": "r4-moe-qwen3",
-     "chart": "first",
+     "chart": "first-small",
+     "main": false
+    },
+    {
+     "study": "r4-moe-qwen3",
+     "chart": "first-desktop",
      "main": false
     },
     {
@@ -385,7 +395,8 @@
    ],
    "limitations": [
     "One request at a time. With several users, each step uses more different experts and reads more, so the advantage of these models shrinks; that was not simulated.",
-    "A Mac mini M5 Pro 64 GB misses gpt-oss-120b by about 3 GiB under the assumed 56 GiB of usable memory. With the limit raised to 60 GiB it runs it alone at 0.015 s per token."
+    "A Mac mini M5 Pro 64 GB misses gpt-oss-120b by about 3 GiB under the assumed 56 GiB of usable memory. With the limit raised to 60 GiB it runs it alone at 0.015 s per token.",
+    "DeepSeek-R1 compresses its attention in a way that is not simulated. It is replaced by ordinary attention that reads about the same amount of weights; the stored context is then about a third too large and the attention arithmetic about 40 percent too low. Its figures are indicative only."
    ],
    "explanations": [
     {

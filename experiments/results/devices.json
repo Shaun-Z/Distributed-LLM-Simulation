@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "accessed": "2026-12-19",
+ "accessed": "2026-12-19 and 2026-12-20",
  "sources": {
   "amd-9950x-memory": {
    "title": "AMD Ryzen 9 9950X specifications",
@@ -73,13 +73,14 @@
    "note": "vendor blog, not reproduced"
   },
   "cluster": {
-   "title": "Framework Desktop cluster running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
+   "title": "Framework Desktop and a cluster of them running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
    "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
-   "note": "one published cluster"
+   "note": "one tester's runs, on one machine and on a cluster"
   },
   "ai-benchmarks-42": {
-   "title": "geerlingguy/ai-benchmarks, Mac Studio M3 Ultra (issue 42)",
-   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42"
+   "title": "Mac Studio M3 Ultra 512 GB with llama.cpp (geerlingguy/ai-benchmarks, issue 42)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42",
+   "note": "one tester; read on 2026-12-20"
   },
   "ollama-bench": {
    "title": "geerlingguy/ai-benchmarks (ollama results for 70B)",
@@ -113,27 +114,28 @@
   },
   "zenn-4090": {
    "title": "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
-   "url": "https://zenn.dev/kota_iizuka/articles/d5dbb66008305a"
-  },
-  "ai-benchmarks-21": {
-   "title": "geerlingguy/ai-benchmarks, Framework Desktop (issue 21)",
-   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21"
+   "url": "https://zenn.dev/kota_iizuka/articles/d5dbb66008305a",
+   "note": "one user's blog post"
   },
   "beowulf-mac-17": {
    "title": "geerlingguy/beowulf-ai-cluster, Mac Studio cluster (issue 17)",
-   "url": "https://github.com/geerlingguy/beowulf-ai-cluster/issues/17"
+   "url": "https://github.com/geerlingguy/beowulf-ai-cluster/issues/17",
+   "note": "one tester's runs on a cluster and on one of its machines"
   },
   "llamacpp-gptoss": {
    "title": "Running gpt-oss with llama.cpp (discussion 15396)",
-   "url": "https://github.com/ggml-org/llama.cpp/discussions/15396"
+   "url": "https://github.com/ggml-org/llama.cpp/discussions/15396",
+   "note": "a guide by llama.cpp's author, with users' results in the comments"
   },
   "vsesmart-m5ultra": {
    "title": "vsesmart.cz review of the Mac Studio M5 Ultra",
-   "url": "https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/"
+   "url": "https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/",
+   "note": "one review on a Czech news site"
   },
   "tristanbes-m5ultra": {
    "title": "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
-   "url": "https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench"
+   "url": "https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench",
+   "note": "one user's published data set"
   }
  },
  "devices": [
@@ -497,6 +499,33 @@
       ],
       "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
      }
+    },
+    {
+     "label": "Main memory with 192 GB installed (mixture-of-experts study only)",
+     "memory": {
+      "value": 184.0,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "192 GB installed is assumed: no published run of such a desktop is used."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "note": "Assumed to be as fast as with 64 GB, though it takes four memory modules."
+     }
+    },
+    {
+     "label": "The same at the four-module rate (mixture-of-experts study only)",
+     "bandwidth": {
+      "value": 41.1,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "sources": [
+       "amd-9950x-memory"
+      ],
+      "note": "The speed above times 3600/5600, AMD's stated rates for four and two memory modules on its Ryzen 9 9950X. The desktop here has an Intel processor. Copies over PCIe are then held to this speed too."
+     }
     }
    ],
    "other": [
@@ -582,6 +611,33 @@
       ],
       "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
      }
+    },
+    {
+     "label": "Main memory with 192 GB installed (mixture-of-experts study only)",
+     "memory": {
+      "value": 184.0,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "192 GB installed is assumed: no published run of such a desktop is used."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "note": "Assumed to be as fast as with 64 GB, though it takes four memory modules."
+     }
+    },
+    {
+     "label": "The same at the four-module rate (mixture-of-experts study only)",
+     "bandwidth": {
+      "value": 41.1,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "sources": [
+       "amd-9950x-memory"
+      ],
+      "note": "The speed above times 3600/5600, AMD's stated rates for four and two memory modules on its Ryzen 9 9950X. The desktop here has an Intel processor. Copies over PCIe are then held to this speed too."
+     }
     }
    ],
    "other": [
@@ -664,6 +720,33 @@
        "llamacpp-parallel"
       ],
       "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+     }
+    },
+    {
+     "label": "Main memory with 192 GB installed (mixture-of-experts study only)",
+     "memory": {
+      "value": 184.0,
+      "unit": "GiB",
+      "basis": "assumed",
+      "note": "192 GB installed is assumed: no published run of such a desktop is used."
+     },
+     "bandwidth": {
+      "value": 64,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "note": "Assumed to be as fast as with 64 GB, though it takes four memory modules."
+     }
+    },
+    {
+     "label": "The same at the four-module rate (mixture-of-experts study only)",
+     "bandwidth": {
+      "value": 41.1,
+      "unit": "GB/s",
+      "basis": "assumed",
+      "sources": [
+       "amd-9950x-memory"
+      ],
+      "note": "The speed above times 3600/5600, AMD's stated rates for four and two memory modules on its Ryzen 9 9950X. The desktop here has an Intel processor. Copies over PCIe are then held to this speed too."
      }
     }
    ],
@@ -2276,7 +2359,7 @@
    "sources": [
     "llamacpp-gptoss"
    ],
-   "note": "A user's comment. 25 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "note": "A user's comment. 25 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine raised the batch setting (ubatch) along with the layers in main memory; only those with 25 and 26 layers share one. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
    "simulated": 39.57032,
    "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved25-decode",
@@ -2295,7 +2378,7 @@
    "sources": [
     "llamacpp-gptoss"
    ],
-   "note": "A user's comment. 24 of 36 layers' experts in main memory, ubatch 2048, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "note": "A user's comment. 24 of 36 layers' experts in main memory, ubatch 2048, on Windows. The five runs of this machine raised the batch setting (ubatch) along with the layers in main memory; only those with 25 and 26 layers share one. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
    "simulated": 40.809529,
    "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved24-decode",
@@ -2426,7 +2509,7 @@
    "measured": 33.12,
    "used_for_calibration": false,
    "sources": [
-    "ai-benchmarks-21"
+    "cluster"
    ],
    "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
@@ -2445,7 +2528,7 @@
    "measured": 216.93,
    "used_for_calibration": false,
    "sources": [
-    "ai-benchmarks-21"
+    "cluster"
    ],
    "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "group": "Mixture of experts",
@@ -2464,7 +2547,7 @@
    "measured": 45.01,
    "used_for_calibration": false,
    "sources": [
-    "ai-benchmarks-21"
+    "cluster"
    ],
    "note": "Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
@@ -2483,7 +2566,7 @@
    "measured": 564.23,
    "used_for_calibration": false,
    "sources": [
-    "ai-benchmarks-21"
+    "cluster"
    ],
    "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "group": "Mixture of experts",
@@ -3036,7 +3119,7 @@
    "sources": [
     "llamacpp-gptoss"
    ],
-   "note": "A user's comment. 26 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "note": "A user's comment. 26 of 36 layers' experts in main memory, ubatch 4096, on Windows. The five runs of this machine raised the batch setting (ubatch) along with the layers in main memory; only those with 25 and 26 layers share one. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
    "simulated": 38.404151,
    "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved26-decode",
@@ -3055,7 +3138,7 @@
    "sources": [
     "llamacpp-gptoss"
    ],
-   "note": "A user's comment. 28 of 36 layers' experts in main memory, ubatch 8192, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "note": "A user's comment. 28 of 36 layers' experts in main memory, ubatch 8192, on Windows. The five runs of this machine raised the batch setting (ubatch) along with the layers in main memory; only those with 25 and 26 layers share one. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
    "simulated": 36.266544,
    "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved28-decode",
@@ -3074,7 +3157,7 @@
    "sources": [
     "llamacpp-gptoss"
    ],
-   "note": "A user's comment. 32 of 36 layers' experts in main memory, ubatch 16384, on Windows. The five runs of this machine used different buffer sizes; only those with 24 to 26 layers in main memory are comparable. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
+   "note": "A user's comment. 32 of 36 layers' experts in main memory, ubatch 16384, on Windows. The five runs of this machine raised the batch setting (ubatch) along with the layers in main memory; only those with 25 and 26 layers share one. Simulated over 63 generated tokens (llama-bench's tg128, where that was used, measures 128).",
    "group": "Mixture of experts",
    "simulated": 32.633705,
    "run_dir": "checks/moe-llamacpp-gptoss-rtx3090-gpt-oss-120b-1x-moved32-decode",
@@ -3233,5 +3316,5 @@
    "command": "uv run python experiments/devices_export.py --only moe-zenn-4090-rtx4090-gpt-oss-120b-1x-moved36-decode"
   }
  ],
- "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. Of them, leaving out the 4 decode speeds listed as ordinary 70B models from the mixture-of-experts sources, the 9 70B decode speeds that were not used for any device figure were off by 12 percent on average and by 54 percent at worst; 3 of these are also among those 25. Of the 48 published runs collected for the mixture-of-experts study, with such models or with ordinary 70B models published beside them, 14 are not among the rows: 9 run with exo, another program, whose way of dividing a model is not simulated; 2 of DeepSeek-R1 in a file of about 2 bits, whose tensor sizes were not collected; 1 over a network of unstated speed; 2 with a graphics card and a model that are not described here. The prompt speeds of 5 runs with experts in main memory are left out too: the program can then move a long prompt's experts to the card, which is not simulated."
+ "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. Of them, leaving out the 4 decode speeds listed as ordinary 70B models from the mixture-of-experts sources, the 9 70B decode speeds that were not used for any device figure were off by 12 percent on average and by 54 percent at worst; 3 of these are also among those 25. Of the 48 published runs collected for the mixture-of-experts study, with such models or with ordinary 70B models published beside them, 14 are not among the rows: 9 run with exo, another program, whose way of dividing a model is not simulated; 2 of DeepSeek-R1 in a file of about 2 bits, whose tensor sizes were not collected; 1 over a network of unstated speed; 2 with a graphics card and a model that are not described here. The prompt speeds of 5 runs with experts in main memory are left out too: the program can then move a long prompt's experts to the card, which is not simulated. One run gives up to two measurements, of generation and of the prompt."
 }

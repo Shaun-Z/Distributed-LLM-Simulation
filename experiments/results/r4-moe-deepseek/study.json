@@ -261,7 +261,7 @@
   {
    "key": "software_s",
    "label": "Software per hop",
-   "definition": "7 ms that the program adds to every hop between computers (3 ms where the series says so), from one published cluster run."
+   "definition": "Time that the program adds to every hop between computers, on top of the delay of the distance. The usual value comes from one published cluster run; set-ups with another value name it."
   },
   {
    "key": "other_s",
@@ -339,16 +339,31 @@
     "moe_deepseek-r1_8xm5pro",
     "moe_deepseek-r1_7xagx",
     "moe_deepseek-r1_4xstrix",
-    "moe_deepseek-r1_6x3090",
-    "moe_deepseek-r1_6x4090",
-    "moe_deepseek-r1_5x5090",
     "moe_deepseek-r1_one_m5ultra",
     "moe_deepseek-r1_one_m3ultra"
    ],
    "x_scale": "linear",
    "y_scale": "linear",
-   "id": "first",
-   "title": "DeepSeek-R1 (approximated): time to first token",
+   "id": "first-small",
+   "title": "DeepSeek-R1 (approximated): time to first token, small machines sharing or one machine",
+   "reading": "Lower is better. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "moe_deepseek-r1_6x3090",
+    "moe_deepseek-r1_6x4090",
+    "moe_deepseek-r1_5x5090",
+    "moe_deepseek-r1_one_m5ultra"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first-desktop",
+   "title": "DeepSeek-R1 (approximated): time to first token, desktops sharing or one machine",
    "reading": "Lower is better. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
    "kind": "line",
    "metric": "ttft_s",
@@ -422,7 +437,7 @@
   "source_sha256": "5e9e5e406ba966fe6afb7487db48d8534cf045a51bf6f27ceafe51936a7bdda2",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r4-moe-deepseek --reaggregate",
-  "aggregation_revision": "6d588af2edbdcb04e360ab2b54bdf6f70d874749",
+  "aggregation_revision": "6d4099250c727af9f6943574562158897b7d439a",
   "aggregation_dirty": false
  },
  "points": [
