@@ -256,6 +256,19 @@ def checked_text(compared):
     )
 
 
+LIMIT_NAMES = {5: "Conversation speed", 1: "Lowest usable speed"}
+
+
+def split_name(tag, support):
+    """What is added to the generation run of a set of computers, in the series name."""
+    delays = support.get(tag)
+    if not delays:
+        return "without prompts"
+    if set(delays) == {U.R.SAME_ROOM_MS}:
+        return "prompts added by calculation in one room only"
+    return "prompts added by calculation"
+
+
 def series_info(key, support, checked=""):
     kind, what = key.split("_", 1)
     if kind == "count":
@@ -273,7 +286,7 @@ def series_info(key, support, checked=""):
                 "cost is below a price.",
             ),
             "split": (
-                f"{noun}, generation run, prompts added by calculation",
+                f"{noun}, generation run, {split_name(tag, support)}",
                 f"{noun} in a chain, each holding its share of the layers; runs of generation "
                 f"alone. {support_text(tag, support)}",
             ),
@@ -1036,8 +1049,8 @@ def verdict_facts(found):
         count, tag = computers.split("x", 1)
         out.append(
             {
-                "label": f"Below the API price? {count} {U.BY_TAG[tag][1]}, at least {limit} "
-                "token/s per user",
+                "label": f"Below the API price? {count} {U.BY_TAG[tag][1]}, "
+                f"{LIMIT_NAMES[limit]} (at least {limit} token/s per user)",
                 "value": "; ".join(
                     f"{delay:g} ms: {verdict_words(d['cheapest'], d['standard'])}"
                     for delay, d in sorted(delays.items())
@@ -1234,12 +1247,12 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
         "thresholds": [
             {
                 "id": "at-least-5",
-                "label": "Conversation speed",
+                "label": LIMIT_NAMES[5],
                 "limits": [{"metric": "user_tokens_per_s", "min": 5}],
             },
             {
                 "id": "at-least-1",
-                "label": "Lowest usable speed",
+                "label": LIMIT_NAMES[1],
                 "limits": [{"metric": "user_tokens_per_s", "min": 1}],
             },
         ],
