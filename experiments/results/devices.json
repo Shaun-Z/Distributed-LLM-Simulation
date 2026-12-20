@@ -471,7 +471,7 @@
      "sources": [
       "price-mac"
      ],
-     "note": "Mac mini M5 Pro 64 GB. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+     "note": "Mac mini M5 Pro 64 GB. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -667,7 +667,7 @@
      "sources": [
       "price-strix"
      ],
-     "note": "Framework Desktop 128 GB without drive or system. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+     "note": "Framework Desktop 128 GB without drive or system. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -938,7 +938,7 @@
      "sources": [
       "price-4090"
      ],
-     "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+     "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     },
     {
      "label": "PCIe",
@@ -1082,7 +1082,7 @@
      "sources": [
       "price-5090"
      ],
-     "note": "card about 6500 in shops, December 2026 (list price 1999), plus 1000. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+     "note": "card about 6500 in shops, December 2026 (list price 1999), plus 1000. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     },
     {
      "label": "PCIe",
