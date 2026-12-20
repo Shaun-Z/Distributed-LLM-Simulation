@@ -431,6 +431,31 @@ describe("run overview", () => {
     );
     // No other large number competes with the judged one.
     expect(screen.queryByText("221 ms", { selector: "strong" })).toBeNull();
+    cleanup();
+    // A run that stopped has medians, but not the figures that the limits are checked on.
+    const stopped = structuredClone(study);
+    stopped.points[0].runs = [
+      { status: "NO_PROGRESS", run_id: "b3x4" },
+    ] as unknown as (typeof study.points)[0]["runs"];
+    show(
+      <RunOverview
+        detail={{
+          ...batch,
+          summary: { ...batch.summary, status: "NO_PROGRESS" },
+        }}
+        onTrace={() => {}}
+      />,
+      [
+        {
+          id: "sharing",
+          study: stopped,
+          warnings: [],
+        } as unknown as Detail,
+      ],
+    );
+    expect(await screen.findByText(/have no value/)).toBeVisible();
+    expect(screen.queryByText("6.35 s")).toBeNull();
+    expect(screen.queryByText(/Time to first token \(TTFT\)/)).toBeNull();
   });
   it("puts the failure before any number", () => {
     const failed = detail("failed", {

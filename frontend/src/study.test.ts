@@ -4,6 +4,7 @@ import {
   chartPoints,
   coordinate,
   crossing,
+  delayParts,
   hidden,
   layout,
   causeIn,
@@ -118,6 +119,10 @@ describe("what lies between tested points", () => {
       reach(study, line([[30, low], [100, high]]), delay, one)?.headline; // prettier-ignore
     expect(read(0.941, 1.221)).toBe("Up to about 40 to 45 ms");
     expect(read(0.98, 1.33)).toBe("Up to about 34 ms");
+    const why = (low: number, high: number) =>
+      reach(study, line([[30, low], [100, high]]), delay, one)?.detail; // prettier-ignore
+    expect(why(0.941, 1.221)).toContain("(a range, because");
+    expect(why(0.98, 1.33)).not.toContain("range");
     const tokens = { ...delay, unit: "token" };
     expect(
       reach(study, line([[30, 0.941], [100, 1.221]]), tokens, one)?.headline, // prettier-ignore
@@ -938,5 +943,15 @@ describe("number wording", () => {
     expect(liftOver(1, [1.1], pixel)).toBeCloseTo(15);
     expect(liftOver(1, [1.2, 1.1], pixel)).toBeCloseTo(25);
     expect(liftOver(1, [0.9, 2], pixel)).toBe(5);
+  });
+  it("splits the delay of a run only if its parts add up", () => {
+    const study = {
+      variables: [{ key: "one_way_latency_ms", label: "Delay", unit: "ms" }],
+      fixed: [{ label: "Software time added to every hop", value: 7, unit: "ms" }], // prettier-ignore
+    } as unknown as Study;
+    const at = { x: { one_way_latency_ms: 30 } } as unknown as Point;
+    expect(delayParts(study, at, 0.037)).toBe("30 ms network + 7 ms software");
+    expect(delayParts(study, at, 0.03)).toBeNull();
+    expect(delayParts({ ...study, fixed: [] }, at, 0.03)).toBeNull();
   });
 });

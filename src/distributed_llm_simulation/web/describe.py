@@ -82,13 +82,23 @@ def setup_facts(hardware, workload, placement, config):
         if node is not None:
             memory.append(sizes.get(node.capacity_resource_id))
     # A channel is limited by its own rate and by every shared resource it passes through.
-    links = [
-        (c.latency_s, 8 * min([c.payload_Bps, *(rates.get(r, inf) for r, _ in c.resource_demands)]))
+    between = [
+        c
         for c in hardware.channels
         if c.kind == "network"
         and nodes[c.src].host_id != nodes[c.dst].host_id
         and {nodes[c.src].host_id, nodes[c.dst].host_id} <= hosts
     ]
+    links = [
+        (c.latency_s, 8 * min([c.payload_Bps, *(rates.get(r, inf) for r, _ in c.resource_demands)]))
+        for c in between
+    ]
+
+    def direction(name):
+        # Profiles with an upload and a download side name their resources "<host>/up".
+        found = {r for c in between for r, _ in c.resource_demands if r.endswith("/" + name)}
+        return spread([8 * rates[r] for r in found if r in rates])
+
     devices = " + ".join(f"{n} {kind.upper()}" for kind, n in sorted(kinds.items()))
     facts = [
         ("Hardware profile", hardware.name, None),
@@ -109,7 +119,13 @@ def setup_facts(hardware, workload, placement, config):
                 spread([delay for delay, _ in links]),
                 "s",
             ),
-            ("Bandwidth between hosts", spread([rate for _, rate in links]), "bit/s"),
+            (
+                "Slowest part of a link between hosts",
+                spread([rate for _, rate in links]),
+                "bit/s",
+            ),
+            ("Upload speed of a host", direction("up"), "bit/s"),
+            ("Download speed of a host", direction("down"), "bit/s"),
             (
                 "Network over time",
                 f"varying {' and '.join(changing)}" if changing else "constant",

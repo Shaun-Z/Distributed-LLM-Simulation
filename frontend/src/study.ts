@@ -715,6 +715,11 @@ const aboutText = ([low, high]: [number, number], unit: string) => {
       : `${coordinate(a, unit).replace(` ${plural(unit)}`, "")} to ${coordinate(b, unit)}`)
   );
 };
+/** Why one crossing is a range and the next one a single value. */
+const rangeReason = ([low, high]: [number, number]) =>
+  low === high
+    ? ""
+    : " (a range, because straight lines on plain and on logarithmic axes meet there more than 10% apart)";
 /** There is nothing between two numbers of requests, and more of them queue in steps. */
 const smooth = (variable: Variable) => !!variable.unit;
 /** The points of one series along a numeric axis, if every one of them has its own place. */
@@ -834,7 +839,7 @@ export function reach(
     ];
     return {
       headline: `${rising ? "Up to" : "From"} ${aboutText(x, variable.unit)}`,
-      detail: `interpolated ${between.replace("between", "between the tested")}; ${why}`,
+      detail: `interpolated ${between.replace("between", "between the tested")}${rangeReason(x)}; ${why}`,
     };
   }
   return {
@@ -915,7 +920,7 @@ export function overtaking(
       }
     : {
         headline: `${first} up to ${aboutText(x, variable.unit)}, then ${then}`,
-        detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}`,
+        detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}${rangeReason(x)}`,
       };
 }
 
@@ -1175,6 +1180,29 @@ export const drawnAsBars = (chart: ChartInfo, points: Point[]) =>
   separateCases(chart, points) &&
   chart.y_scale !== "log" &&
   points.every((p) => !p.stochastic);
+/**
+ * The delay of a run is stored as one number. A study may name the software time in it, and
+ * the delay of the network; both are given only if they add up to that number.
+ */
+export function delayParts(study: Study, point: Point, seconds: number) {
+  const milliseconds = (value: unknown, unit?: string | null) =>
+    typeof value === "number" && unit === "ms" ? value : null;
+  const fixed = (label: RegExp) => {
+    const f = study.fixed.find((f) => label.test(f.label));
+    return f ? milliseconds(f.value, f.unit) : null;
+  };
+  const varied = study.variables.find((v) => v.key === "one_way_latency_ms");
+  const network = varied
+    ? milliseconds(point.x[varied.key], varied.unit)
+    : fixed(/^One-way delay/);
+  const software = fixed(/^Software time/);
+  return network !== null &&
+    software !== null &&
+    Math.abs(network + software - seconds * 1e3) < 1e-6
+    ? `${coordinate(network, "ms")} network + ${coordinate(software, "ms")} software`
+    : null;
+}
+
 /** A control with its own fixed setup has no place on the axis of the chart. */
 export const offAxis = (study: Study, chart: ChartInfo, point: Point) =>
   point.x[chart.x] === undefined &&

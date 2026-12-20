@@ -566,7 +566,9 @@ export function SweepChart({
       // A number above its bar moves over a line that would otherwise strike it through.
       const across = [
         ...points
-          .filter((p) => p.x[chart.x] === undefined && !offAxis(study, chart, p))
+          .filter(
+            (p) => p.x[chart.x] === undefined && !offAxis(study, chart, p),
+          )
           .map((p) => typical(p, metric.key)),
         ...inside.map((l) => l.value),
         ...references.map((l) => l.y),

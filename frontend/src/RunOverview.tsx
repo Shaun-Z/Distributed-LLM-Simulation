@@ -6,6 +6,7 @@ import { TriangleAlert } from "lucide-react";
 import { api } from "./api";
 import type { Detail } from "./types";
 import {
+  delayParts,
   judge,
   partColor,
   quantity,
@@ -122,6 +123,16 @@ export function RunOverview({
     ? detailed
     : (split?.parts.map((p) => ({ ...p, color: color(p.key) })) ?? null);
   const inBatches = size > 1;
+  /** The network and the software in the delay, where the study names both. */
+  const parted = (f: { label: string; value: unknown }) => {
+    const [low, high] = Array.isArray(f.value) ? f.value : [];
+    return own &&
+      f.label.startsWith("Fixed delay") &&
+      typeof low === "number" &&
+      low === high
+      ? delayParts(study!, own.shared, low)
+      : null;
+  };
   /** What the study checks its limits on, if it checks this one. */
   const judged = (key: string) => {
     const value = own?.point.metrics[key]?.p50;
@@ -131,6 +142,12 @@ export function RunOverview({
     );
     return value != null && info && limited ? { value, info } : undefined;
   };
+  // The study checks another figure than the median, and a run that stopped does not have it.
+  const unjudged = (key: string) =>
+    !ok &&
+    !judged(key) &&
+    !!study?.thresholds.some((t) => t.limits.some((l) => l.metric === key));
+  const cards = (["ttft_s", "tpot_s"] as const).filter((key) => !unjudged(key));
   const perToken = !!detailed?.length || split?.scope === "token";
   return (
     <>
@@ -157,19 +174,33 @@ export function RunOverview({
         <div className="figures">
           {d.tokens ? (
             <>
-              <TokenFigure d={d} metric="ttft_s" judged={judged("ttft_s")} />
-              <TokenFigure d={d} metric="tpot_s" judged={judged("tpot_s")} />
-              {d.tokens.requests > 1 && (
-                <Figure
-                  label="All requests together"
-                  value={
-                    d.tokens.output_tokens_per_s == null
-                      ? "N/A"
-                      : `${number(d.tokens.output_tokens_per_s)} tokens/s`
-                  }
-                  foot="Output tokens divided by the time from the first arrival to the last token"
+              {cards.map((key) => (
+                <TokenFigure
+                  key={key}
+                  d={d}
+                  metric={key}
+                  judged={judged(key)}
                 />
+              ))}
+              {cards.length < 2 && (
+                <p className="hint">
+                  The run stopped early, so the figures that the limits below
+                  are checked on have no value. What was measured until then is
+                  in the table below.
+                </p>
               )}
+              {d.tokens.requests > 1 &&
+                (ok || d.tokens.output_tokens_per_s != null) && (
+                  <Figure
+                    label="All requests together"
+                    value={
+                      d.tokens.output_tokens_per_s == null
+                        ? "N/A"
+                        : `${number(d.tokens.output_tokens_per_s)} tokens/s`
+                    }
+                    foot="Output tokens divided by the time from the first arrival to the last token"
+                  />
+                )}
             </>
           ) : (
             <>
@@ -236,7 +267,10 @@ export function RunOverview({
               {d.setup.map((f) => (
                 <div key={f.label}>
                   <dt>{f.label}</dt>
-                  <dd>{fact(f.value, f.unit)}</dd>
+                  <dd>
+                    {fact(f.value, f.unit)}
+                    {parted(f) && <small>{parted(f)}</small>}
+                  </dd>
                 </div>
               ))}
             </dl>

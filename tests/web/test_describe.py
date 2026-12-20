@@ -125,6 +125,37 @@ def test_a_changing_delay_is_not_called_constant(processes, expected):
     assert found["Requests per batch"] == [8, 8] and found["Requests"] == 8
 
 
+def test_the_faster_side_of_a_link_is_not_left_out():
+    hardware = load_hardware("profiles/hardware/two_hosts.yaml")
+    workload = {"name": "w", "operators": [], "requests": [{"id": "r", "arrival_s": 0}]}
+    placement = {"op_compute": [["a", "gpu0"], ["b", "gpu1"]]}
+
+    def speeds(profile):
+        facts = setup_facts(profile, workload, placement, {})
+        return {f["label"]: f["value"] for f in facts if f["unit"] == "bit/s"}
+
+    assert list(speeds(hardware)) == ["Slowest part of a link between hosts"]
+    rate = next(r for r in hardware.resources if r.kind == "rate")
+    sides = [
+        rate.model_copy(update={"id": "a/up", "capacity": 12.5e6}),
+        rate.model_copy(update={"id": "a/down", "capacity": 37.5e6}),
+    ]
+    channels = [
+        c.model_copy(update={"resource_demands": (("a/up", 1.0), ("a/down", 1.0))})
+        if c.kind == "network"
+        else c
+        for c in hardware.channels
+    ]
+    sided = hardware.model_copy(
+        update={"resources": (*hardware.resources, *sides), "channels": tuple(channels)}
+    )
+    assert speeds(sided) == {
+        "Slowest part of a link between hosts": [1e8, 1e8],
+        "Upload speed of a host": [1e8, 1e8],
+        "Download speed of a host": [3e8, 3e8],
+    }
+
+
 def test_time_split_adds_up_to_the_token_time(client):
     (row,) = client.get("/api/runs").json()
     detail = client.get("/api/runs/" + row["id"]).json()
