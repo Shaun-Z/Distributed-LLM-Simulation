@@ -410,6 +410,10 @@ PROCESSOR_COMPONENT = {
 
 def _label(model, tag, count):
     name = MACHINES[tag][1]
+    if tag in MORE_MEMORY_TAGS:  # short, for the charts; the definition says the rest
+        speed = SLOW_MEMORY_BPS if tag in SLOW_MEMORY_TAGS else 64e9
+        source = " (AMD's four-module rate)" if tag in SLOW_MEMORY_TAGS else ""
+        return f"{THEORY_NAMES[tag]} alone, 192 GB at {speed / 1e9:.0f} GB/s{source}"
     if count == 1:
         if tag == "m5pro60":
             return f"{name} alone, memory limit raised to 60 GiB"
@@ -417,8 +421,6 @@ def _label(model, tag, count):
             "m5ultra": " alone (one large machine)",
             "m3ultra": " alone (no longer sold)",
         }.get(tag, " alone")
-        if tag in SLOW_MEMORY_TAGS:
-            note += f", memory at {SLOW_MEMORY_BPS / 1e9:.0f} GB/s (AMD's four-module speed)"
         moved = sum(placement(model, tag, 1)[1])
         return f"{name}{note}" + (", experts partly in main memory" if moved else "")
     moved = sum(placement(model, tag, count)[1])

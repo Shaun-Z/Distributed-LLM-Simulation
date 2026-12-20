@@ -2368,6 +2368,7 @@ def index(available, status):
         ("R2", "r2-many-requests", "total-all-65"),
         ("R3", "r1-larger-model", "token"),
         ("R4", "r4-moe-gpt-oss", "all-at-30"),
+        ("R4", "r4-moe-qwen3", "all-at-30"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
