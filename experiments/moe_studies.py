@@ -574,7 +574,7 @@ def _study(model, title, question, extra_assumptions=()):
         {
             **studies.bars(
                 "all-at-30",
-                "Time per token at 30 ms: every set-up side by side",
+                "Time per token at 30 ms, every set-up side by side",
                 X,
                 [*groups, *ranked],
             ),
@@ -585,7 +585,7 @@ def _study(model, title, question, extra_assumptions=()):
         },
         studies.line(
             "token-small",
-            "Time per token: small machines sharing, or one machine",
+            "Time per token, small machines sharing or one machine",
             sharing + R.ROOM_NOTE,
             "tpot_s",
             X,
@@ -593,7 +593,7 @@ def _study(model, title, question, extra_assumptions=()):
         ),
         studies.line(
             "token-desktop",
-            "Time per token: desktops sharing, or one machine",
+            "Time per token, desktops sharing or one machine",
             sharing + R.ROOM_NOTE,
             "tpot_s",
             X,
@@ -651,13 +651,19 @@ def _study(model, title, question, extra_assumptions=()):
                         tag_of_series["agx", 1],
                     ],
                 ),
-                "reading": "Not part of the ranking above: macOS keeps 8 GiB of the 64 by the "
-                "rule of this page, and the model then does not fit. With the limit raised to "
-                "60 GiB one M5 Pro holds it with about 1 GiB to spare." + MARK_NOTE,
+                "reading": "Not part of the ranking of every set-up: under the memory rule "
+                f"used here macOS keeps 8 GiB of the 64, and {NAMES[model]} then does not fit "
+                "one M5 Pro. With the limit raised to 60 GiB it holds the model with about "
+                "1 GiB to spare." + MARK_NOTE,
                 "mark": CALCULATED,
                 "where": {X: R.SAME_ROOM_MS},
             }
         )
+    # A page lists the charts of several studies together: each title names its model.
+    name = NAMES[model] + (" (approximated)" if model == "deepseek-r1" else "")
+    for chart in charts:
+        heading = chart["title"]
+        chart["title"] = f"{name}: {heading[0].lower()}{heading[1:]}"
     keys = [SOURCE_KEYS.get(t) or MACHINES[t][0] for t, _ in tag_of_series]
     meta, points = R._meta(title, question, ["R4"], points, charts, keys)
     for point in points:

@@ -219,6 +219,10 @@ MOE_SOURCES = {
 }
 
 
+# Published beside the mixture-of-experts results, on the same machines.
+DENSE_GROUP = "Ordinary 70B models from the mixture-of-experts sources"
+
+
 def moe_skipped(found):
     """Why a published run of "moe_checks" is not simulated, or None if it is."""
     if found["software"].startswith("exo"):
@@ -251,8 +255,9 @@ def moe_skip_note():
         for found, reason in zip(runs, reasons, strict=True)
     )
     return (
-        f"Of the {len(runs)} published runs collected with mixture-of-experts models and their "
-        f"dense controls, {len(runs) - reasons.count(None)} are not among the rows: {listed}. "
+        f"Of the {len(runs)} published runs collected for the mixture-of-experts study, with "
+        "such models or with ordinary 70B models published beside them, "
+        f"{len(runs) - reasons.count(None)} are not among the rows: {listed}. "
         f"The prompt speeds of {prompts} runs with experts in main memory are left out too: the "
         "program can then move a long prompt's experts to the card, which is not simulated."
     )
@@ -340,8 +345,9 @@ def moe_cases():
                 ],
                 link=(0.007, MOE_NETWORKS[network] * MBIT) if count > 1 else None,
             )
-            # Listed apart from the checks of the dense models.
-            task["rows"] = [entry | {"group": "Mixture of experts"} for entry in task["rows"]]
+            # Listed apart from the checks of the other studies, ordinary models on their own.
+            group = DENSE_GROUP if dense else "Mixture of experts"
+            task["rows"] = [entry | {"group": group} for entry in task["rows"]]
             if not dense:
                 task |= {"offload": (offload,) * count if count == 1 else (0,) * count}
             out.append(task)
@@ -1014,15 +1020,13 @@ SHORT_RUN_NOTE = (
 def checks_note(checks):
     """How the rows relate to the accuracy figures that the study texts quote."""
     formula = [abs(r[2]) for r in C.size_errors()]
-    rows = [
+    unused = [
         c
         for c in checks
-        if "70B" in c["model"]
-        and c["metric"] == DECODE
-        and not c["used_for_calibration"]
-        # The dense controls of the mixture-of-experts study are not part of that account.
-        and not c["run_dir"].startswith("checks/moe-")
+        if "70B" in c["model"] and c["metric"] == DECODE and not c["used_for_calibration"]
     ]
+    # The dense controls of the mixture-of-experts study are not part of that account.
+    rows = [c for c in unused if not c["run_dir"].startswith("checks/moe-")]
     simulated = [abs(c["simulated"] / c["measured"] - 1) for c in rows]
     shared = sum("gpu-repo" in c["sources"] for c in rows)
 
@@ -1035,8 +1039,10 @@ def checks_note(checks):
     return (
         "The texts on this page also quote a second check: the same method, calculated with "
         f"formulas and not simulated, on {len(formula)} published 70B results that it had not "
-        f"used, was {figures(formula)}. The rows here were simulated. Of them, the {len(rows)} "
-        "70B decode speeds that were not used for any device figure were "
+        f"used, was {figures(formula)}. The rows here were simulated. Of them, leaving out the "
+        f"{len(unused) - len(rows)} decode speeds listed as ordinary 70B models from the "
+        f"mixture-of-experts sources, the {len(rows)} 70B decode speeds that were not used for "
+        "any device figure were "
         f"{figures(simulated)}; {shared} of these are also among those {len(formula)}. "
         + moe_skip_note()
     )
