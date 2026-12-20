@@ -2209,6 +2209,17 @@ def index(available, status):
     assumed = "Sensitivity analysis, assumed devices"
     questions = [
         (
+            "R5",
+            "Against a data center",
+            "With many requests at once, can computers in different places match a data center "
+            "in speed and electricity?",
+        ),
+        (
+            "R4",
+            "Mixture of experts",
+            "Does sharing pay off when each token reads only part of the weights?",
+        ),
+        (
             "R1",
             "One request",
             "On hardware you can buy, how long does one request take when "
@@ -2221,17 +2232,6 @@ def index(available, status):
             "set of machines deliver in total?",
         ),
         ("R3", "Larger models", "Are several machines worth it for a model none of them can hold?"),
-        (
-            "R4",
-            "Mixture of experts",
-            "Does sharing pay off when each token reads only part of the weights?",
-        ),
-        (
-            "R5",
-            "Against a data center",
-            "With many requests at once, can computers in different places match a data center "
-            "in speed and electricity?",
-        ),
         ("Q1", "Usability", "When does collaborative inference reach a usable speed?"),
         ("Q2", "Net benefit", "When is it better than one machine working alone?"),
         ("Q3", "Bottleneck", "Where does the time for each token go?"),
@@ -2286,12 +2286,18 @@ def index(available, status):
             for chart in ("total", "speedup")
         ],
         "R3": [("r1-larger-model", "token"), ("r1-larger-model", "first")],
-        "R5": [
+        "R5": [("r5-many-users", f"{what}-prompts") for what in ("cost", "hardware", "wait")]
+        + [("r5-many-users", f"cost-{where}") for where in ("far", "room")]
+        + [
             ("r5-many-users", f"{what}-{of}")
-            for of in ("4090", "strix", "m5pro", "5090", "computers", "context", "upload")
+            for of in ("4090", "strix", "m5pro", "5090")
             for what in ("cost", "total", "hardware")
         ]
-        + [("r5-many-users", f"{what}-prompts") for what in ("cost", "hardware", "wait")],
+        + [
+            ("r5-many-users", f"{what}-{of}")
+            for of in ("computers", "context", "upload")
+            for what in ("cost", "total")
+        ],
         "R4": [
             (f"r4-moe-{model}", chart)
             for model in ("gpt-oss", "qwen3")
@@ -2411,7 +2417,7 @@ def index(available, status):
                 "label": label,
                 "question": text,
                 # A group puts a heading over its first question and the ones after it.
-                **({"group": real} if qid == "R1" else {}),
+                **({"group": real} if qid == "R5" else {}),
                 **({"group": assumed} if qid == "Q1" else {}),
                 "answer": None,
                 "outcome": "open",

@@ -1,5 +1,5 @@
 {
-  "answer": "Sometimes: for mixture-of-experts models that no single machine at hand can hold, and for desktops whose graphics card is fast but too small for the model; in most other cases tested, no. This is a simulation with device speeds from published benchmarks and an assumed network. For an ordinary 70B model, which reads all its weights for every token, sharing between small devices is not worth it: one Mac mini M5 Pro with 64 GB is 2 to 6 times faster per token than groups of Mac mini M4, Mac mini M6 or Jetson Orin NX machines 30 ms apart. Mixture-of-experts models, which read only a small part of their weights for each token, change this: two Strix Halo 128 GB or three Mac mini M5 Pro 64 GB, 30 ms apart, run Qwen3-235B, which none of them can hold alone, at about 0.15 to 0.19 s per token, fast enough for conversation. If one machine you have can hold the model, it is usually the better choice across regions: gpt-oss-120b takes 0.02 to 0.04 s per token on one Strix Halo or one RTX desktop, against about 0.08 s or more on every group tested 30 ms apart. Before looking for partners, consider more memory or one very large machine: an RTX desktop with 192 GB of main memory holds Qwen3-235B alone, though it cannot be told whether it is faster than two Strix Halo 30 ms apart, and a Mac Studio M5 Ultra 512 GB is about 7 to 8 times faster than them. Desktops with an RTX 4090 or RTX 3090 gain most when they serve several users: with an ordinary 70B model, at most 64 requests and 30 ms between them, two of them deliver about 1.5 to 3.5 times the total speed of the same two working separately; with short answers and more requests or 100 ms the gain shrinks to little or turns into a loss. With the larger RTX 5090 sharing is slower for short answers and gains little or nothing for long ones. Very large models can be shared but stay too slow for conversation: a 405B model or DeepSeek-R1 needs about 0.3 to 1.3 s per token on machines 30 to 100 ms apart. Connections that drop for a while were tested only with assumed devices (Q5); a machine that leaves for good was only estimated by calculation. Not tested at all: price, power, and mixture-of-experts models with several users at once.",
+  "answer": "Better than a data center: no. Equal in one respect, the electricity bill, if people already own suitable computers and accept slow answers. No single computer here can hold the model, so it has to be split. In this simulation four Mac mini M5 Pro 64 GB, 30 ms apart, serve 36 requests at once with Qwen3-235B, a mixture-of-experts model. Their electricity costs 0.19 to 0.28 USD per million answer tokens, below the cheapest API price found for this model, 0.58 USD. Each user gets about 2 to 3 tokens per second, against 15 to 27 in a data center, and the last one waits 40 to 60 s for the first token. Bought for this purpose, the computers alone would cost 1.2 to 1.8 USD per million tokens over three years, so this holds only for computers that people have anyway. Desktops with an RTX 4090 or RTX 5090 stay below the price in one room; between regions it cannot be told. So going on is worth it only for a narrow use: mixture-of-experts models, computers with much memory and low power, and many patient users at once. With one request at a time, two Strix Halo 128 GB or three such Mac mini run the same model 30 ms apart at 0.15 to 0.19 s per token, fast enough for conversation. It is not worth it for an ordinary 70B model on small machines: one Mac mini M5 Pro is 2 to 6 times faster per token than groups of Mac mini M4, Mac mini M6 or Jetson Orin NX 30 ms apart. A 405B model or DeepSeek-R1 can be shared but stays too slow for conversation. Device speeds come from published benchmarks; power use and the network are partly assumed. Computers that leave while many people use the group were not simulated.",
   "outcome": "mixed",
   "questions": {
     "R1": {
@@ -265,6 +265,51 @@
         "One request at a time. With several users, each step uses more different experts and reads more, so the advantage of these models shrinks; that was not simulated.",
         "A Mac mini M5 Pro 64 GB misses gpt-oss-120b by about 3 GiB under the assumed 56 GiB of usable memory. With the limit raised to 60 GiB it runs it alone at 0.015 s per token.",
         "DeepSeek-R1 compresses its attention in a way that is not simulated. It is replaced by ordinary attention that reads about the same amount of weights; the stored context is then about a third too large and the attention arithmetic about 40 percent too low. Its figures are indicative only."
+      ]
+    },
+    "R5": {
+      "answer": "In speed, no. In the electricity bill, yes for some groups of computers that people already own. The model is Qwen3-235B (132 GiB); no computer here holds it, so 4 or 8 of them each keep a part. Every request has a 1000-token prompt and a 500-token answer. With many requests at once and 30 ms one way between the computers, none of these groups gives a user 5 tokens per second; a data center gives 15 to 27. Four Mac mini M5 Pro 64 GB, 30 ms apart and serving 36 requests at once, use electricity for 0.19 USD per million answer tokens, or 0.28 with devices as slow as in published results. That is below both prices of one API provider for this model, 0.58 USD (may wait or be refused) and 0.73 USD (standard). Each user then gets 2.9 or 1.9 tokens per second, and the last first token comes after 40 or 60 s. Eight RTX 4090 or RTX 5090 desktops stay below both prices in one room. At 30 ms it cannot be told for them, nor for four Strix Halo 128 GB. Buying computers for this does not pay at these speeds: for the four Mac mini the hardware alone is 1.2 to 1.8 USD per million tokens over three years of use day and night.",
+      "outcome": "mixed",
+      "confidence": "medium",
+      "confidence_note": "The answer on speed is the firmest: with four computers 30 ms apart, delay and network software take 0.15 of the 0.2 s that 5 tokens per second allow. The answer on electricity rests on assumed power use: 90 W for a Mac mini M5 Pro while it computes and 6 W while it waits. It has a margin: at 145 W, Apple's maximum, all the time and with slow devices the four Mac mini would cost 0.50 USD, still below 0.58. It turns around if electricity costs more than about 0.37 USD per kWh instead of 0.19, as it does in some countries. No published speed of such a model with many requests was found for the Mac mini or the Strix Halo. The simulation matches predictions written down beforehand, but both use the same device speeds, so this checks the method and not real machines.",
+      "explanations": [
+        {
+          "text": "Cheaper than the API price is not the same as more efficient than a data center. A price also pays for hardware and profit. A data center that runs 256 requests together needs about 0.32 kWh per million answer tokens for the whole building (estimated, 0.27 to 0.38). The four Mac mini need 1.0 to 1.5 kWh with 36 requests and 0.4 to 0.6 with 275. 256 is the most requests in these measurements.",
+          "basis": "simulation"
+        },
+        {
+          "text": "Trade-off between total speed and waiting, four Mac mini at 30 ms: 18 requests at once give 66 tokens per second in total, 4.0 for the slowest user and 20 s until the last first token. 36 requests give 94, 2.9 and 40 s. 275 requests give 174, 0.9 and nearly 7 minutes. Slow devices give 20 to 35 percent less total speed and wait about one and a half times as long.",
+          "basis": "simulation"
+        },
+        {
+          "text": "Total speed and electricity hardly conflict: more tokens per second mostly means less electricity for each token. With 36 instead of 18 requests the four Mac mini need 0.19 instead of 0.22 USD, and with 275 requests 0.07 USD. So the choice is between a cheap group with many patient users and a faster group with few.",
+          "basis": "simulation"
+        },
+        {
+          "text": "Distance limits the speed of each user first. 5 tokens per second are impossible beyond about 15 ms one way with 8 computers and beyond 24 to 30 ms with 4 (calculated). Two or three computers, as in question R4, reach it at 30 ms with one request. Total speed suffers only if memory for enough requests is missing. From one room to 100 ms, while generating, eight RTX 4090 desktops fall from 833 to 161 tokens per second, four Mac mini from 382 to 245.",
+          "basis": "simulation"
+        },
+        {
+          "text": "Upload speed limits the prompts. At 100 Mbit/s a computer can pass on about 1500 tokens per second, prompts included, so with these requests no group can give more than about 510 answer tokens per second, however fast its computers are (calculated). It also helps to send one prompt after the other instead of all at once: the RTX groups need this.",
+          "basis": "calculation"
+        },
+        {
+          "text": "More computers are not always better. Each one adds memory for more requests but also one more delay for every token. At 30 ms the total speed per computer is best with about 12 RTX 4090, 9 RTX 5090, 5 Strix Halo or 5 to 9 Mac mini (calculated). With more computers than that, start a second group.",
+          "basis": "calculation"
+        },
+        {
+          "text": "Longer conversations need more memory and leave room for fewer requests. While generating, eight RTX 4090 desktops at 30 ms give 1099 tokens per second in total with 512 tokens of context, 424 with 2048 and 109 with 8192.",
+          "basis": "simulation"
+        }
+      ],
+      "assumptions": [
+        "The group has enough requests all the time, and its members already own the computers and pay 0.194 USD per kWh, the average for households in the United States.",
+        "The API prices and the data-center measurements are for the model in 8 bits, our runs use a 4-bit file. The quality of the answers was not compared."
+      ],
+      "limitations": [
+        "Computers that leave and connections that drop were not simulated for many requests. One missing computer stops the whole group until it is replaced.",
+        "How to pay the owners, and how to trust strangers with the prompts and the results, was not looked at.",
+        "Runs of eight RTX desktops at 30 ms with many requests are calculated, not simulated, because they take hours each. Short runs agree with the calculation within 0.1 percent."
       ]
     }
   }

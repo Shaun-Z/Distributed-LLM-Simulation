@@ -9,6 +9,8 @@ STUDY = "r5-many-users"
 SOURCES = U.SOURCES
 MODEL = "Qwen3-235B-A22B"
 ANSWER, PROMPT = 500, 1000  # tokens of the request that prices and prompts are counted for
+APART_MS = 30  # one-way delay of the charts that compare sets of computers in different places
+FAR_MS = 100  # the longest one-way delay, shown in a chart of its own
 # How many times as long as calculated published runs took to read a prompt.
 PROMPT_FACTORS = {"4090": 3.8, "5090": 3.8, "strix": 6.9, "m5pro": 1.7}
 PRICES = [p for p in SOURCES["api_prices"] if p["model"] == "qwen3-235b"][:2]
@@ -501,7 +503,7 @@ def center_series():
     ]
 
 
-def price_lines():
+def price_lines(hardware=False):
     """What a provider charges for an answer of ANSWER tokens to a prompt of PROMPT."""
     out = []
     for price, name in zip(PRICES, ("Cheapest API price", "Standard API price"), strict=True):
@@ -511,9 +513,14 @@ def price_lines():
         note = (
             f"{price['provider']}, {price['output_usd_per_M']} USD per million answer tokens and "
             f"{price['input_usd_per_M']} per million prompt tokens, for the model in 8 bits (FP8); "
-            "our runs use the 4-bit file. A price covers hardware and "
-            "margin; the points are electricity alone, so lying below it is not the same as "
-            "being as efficient as a data center."
+            "our runs use the 4-bit file. "
+        )
+        note += (
+            "A price covers hardware, electricity and margin; the points are the price of the "
+            "computers alone, so lying below it does not mean that the whole cost is below."
+            if hardware
+            else "A price covers hardware and margin; the points are electricity alone, so lying "
+            "below it is not the same as being as efficient as a data center."
         )
         sources = [price["source"]]
         if "conditions" in price:
@@ -578,8 +585,29 @@ def upload_text(tag, effect):
     return text + " The two were not run apart for these computers."
 
 
-def charts(present, support, effect):
-    """The charts that have something to show."""
+# Titles that state what the points show; they were written from the results.
+COST_TITLES = {
+    "m5pro": "electricity stays below the API price, also between regions",
+    "strix": "faster answers cost more electricity; whether it stays below the API price "
+    "cannot be told",
+    "4090": "electricity is surely below the API price only in one room",
+    "5090": "electricity is surely below the API price only in one room",
+}
+TRADE = "faster for each user means less in total"
+BOUND_BY_DELAY = (
+    f"in one room and at 10 ms, {TRADE}; at 30 and 100 ms the delay sets each user's speed"
+)
+TOTAL_TITLES = {"m5pro": TRADE, "strix": TRADE, "4090": BOUND_BY_DELAY, "5090": BOUND_BY_DELAY}
+# The same for the charts of 8 RTX 4090 at 30 ms with one other thing changed.
+VARIED_TITLES = {
+    "computers": "more computers give more in total and less speed for each user",
+    "context": "shorter conversations leave room for more requests and more in total",
+    "upload": "more than 100 Mbit/s of upload hardly matters for generating, less costs speed",
+}
+
+
+def charts(present, support, effect, placed):
+    """The charts that have something to show; ``placed`` holds (series, delay) of the points."""
     out = []
     centers = [key for key, *_ in CENTERS]
     owned = (
@@ -594,20 +622,23 @@ def charts(present, support, effect):
         out.append(
             chart(
                 f"hardware-{name}",
-                f"{title}: buying the computers costs less per token only with more requests",
+                title,
                 "user_tokens_per_s",
                 "hardware_usd_per_million_tokens_3y",
                 curves,
                 series,
                 where,
-                reference_lines=price_lines(),
+                reference_lines=price_lines(hardware=True),
             )
         )
         out[-1]["reading"] += (
             " The price of the computers spread over 3 years of use day and night; electricity "
-            "comes on top. Points of runs of generation alone leave out reading prompts and are "
-            "too low."
+            "comes on top."
         )
+        if any(s.startswith("split_") for s in series):
+            out[-1]["reading"] += (
+                " Points of runs of generation alone leave out reading prompts and are too low."
+            )
 
     for tag, (count, noun) in U.BY_TAG.items():
         kinds = ("split", "prompt", "calc")
@@ -621,7 +652,7 @@ def charts(present, support, effect):
             out.append(
                 chart(
                     f"total-{tag}",
-                    f"{title}: faster for each user means less in total",
+                    f"{title}: {TOTAL_TITLES[tag]}",
                     "user_tokens_per_s",
                     "tokens_per_s",
                     delays,
@@ -636,7 +667,7 @@ def charts(present, support, effect):
         out.append(
             chart(
                 f"cost-{tag}",
-                f"{title}: faster answers cost more electricity",
+                f"{title}: {COST_TITLES[tag]}",
                 "user_tokens_per_s",
                 "usd_per_million_tokens_with_prompts",
                 delays,
@@ -647,7 +678,16 @@ def charts(present, support, effect):
         )
         out[-1]["reading"] += f" {support_text(tag, support)}{owned}"
         out[-1]["reading"] += (apart if tag in ("4090", "5090") else "") + curves
-        hardware(tag, title, series, delays, {})
+        if tag == "strix":
+            out[-1]["reading"] += " Electricity figures exist only for the runs at 30 ms."
+        hardware(
+            tag,
+            f"{title}: hardware bought for this costs less per token only with many requests "
+            "at once",
+            series,
+            delays,
+            {},
+        )
     # What else was varied: all RTX 4090 at 30 ms.
     split, at_30 = "split_8x4090", {"one_way_latency_ms": 30}
     reference = {"context_tokens": U.CONTEXT}
@@ -659,7 +699,7 @@ def charts(present, support, effect):
         if series not in present:
             continue
         for short, vertical, lesson in (
-            ("total", "tokens_per_s", "faster for each user means less in total"),
+            ("total", "tokens_per_s", VARIED_TITLES[name]),
             ("cost", "usd_per_million_tokens", "electricity for generating only, no prompts"),
         ):
             out.append(
@@ -674,41 +714,93 @@ def charts(present, support, effect):
                 )
             )
             out[-1]["reading"] += f" 8 RTX 4090 desktops at 30 ms, with only the {name} changed."
-    prompts = sorted(s for s in present if s.startswith(("prompt_", "calc_")))
+
+    # One chart must not join settings of different distances, so these hold one delay.
+    def at(delay):
+        return sorted(s for s, d in placed if d == delay and s.startswith(("prompt_", "calc_")))
+
+    whole = (
+        " Each request here reads its prompt and gets its whole answer; the speed per user is "
+        "that of the slowest."
+    )
+    other = " The data-center curves are published measurements of other requests: see their "
+    other += "definitions."
+    prompts = at(APART_MS)
     if prompts:
+        apart_by = {"one_way_latency_ms": APART_MS}
+        distance = f" The computers are {APART_MS} ms apart (one way), with 100 Mbit/s upload."
         out.append(
             chart(
                 "cost-prompts",
-                "With real prompts: faster answers cost more electricity",
+                f"With real prompts, {APART_MS} ms apart: electricity can cost less than the API "
+                "price, but each user gets far fewer tokens per second than in a data center",
                 "user_tokens_per_s",
                 "usd_per_million_tokens_with_prompts",
                 None,
                 prompts + centers,
-                {},
+                apart_by,
                 reference_lines=price_lines(),
             )
         )
-        out[-1]["reading"] += (
-            " Each request here reads its prompt and gets its whole answer; the speed per user "
-            "is that of the slowest. The data-center curves are published measurements of other "
-            f"requests: see their definitions.{owned}"
+        out[-1]["reading"] += f"{whole}{distance}{other}{owned}"
+        hardware(
+            "prompts",
+            f"With real prompts, {APART_MS} ms apart: computers bought for this cost about as "
+            "much as the API price at best, usually more",
+            prompts,
+            None,
+            apart_by,
         )
-        hardware("prompts", "With real prompts", prompts, None, {})
         out.append(
             chart(
                 "wait-prompts",
-                "With real prompts: a higher total means a longer wait for the first token",
+                f"With real prompts, {APART_MS} ms apart: a higher total means a longer wait "
+                "for the first token",
                 "run_tokens_per_s",
                 "ttft_s",
                 None,
                 prompts,
-                {},
+                apart_by,
             )
         )
         out[-1]["reading"] += (
             " All requests arrive at once; more of them raise the total speed, and the one "
-            "answered last waits longer for its first token."
+            f"answered last waits longer for its first token.{distance}"
         )
+    # The other distances, one chart each so that no line joins two of them.
+    for name, delay, title, distance in (
+        (
+            "far",
+            FAR_MS,
+            f"With real prompts, {FAR_MS} ms apart: four Mac minis still cost less in "
+            "electricity than the API price",
+            f" The computers are {FAR_MS} ms apart (one way), with 100 Mbit/s upload. Only the "
+            "Mac minis were run whole at this distance.",
+        ),
+        (
+            "room",
+            U.R.SAME_ROOM_MS,
+            "For comparison, all computers in one room: electricity is below the API price",
+            f" The computers are {U.R.SAME_ROOM_MS} ms apart with 1000 Mbit/s: the best case "
+            "for a chain, not computers in different places.",
+        ),
+    ):
+        series = at(delay)
+        if not series:
+            continue
+        out.append(
+            chart(
+                f"cost-{name}",
+                title,
+                "user_tokens_per_s",
+                "usd_per_million_tokens_with_prompts",
+                None,
+                series + centers,
+                {"one_way_latency_ms": delay},
+                reference_lines=price_lines(),
+            )
+        )
+        out[-1]["reading"] += f"{whole}{distance}{other}{owned}"
     return out
 
 
@@ -840,6 +932,26 @@ def generation_agreement(rows, records):
     return max(out, default=None)
 
 
+WORDS = {
+    "below": "below {}",
+    "above": "above {}",
+    "cannot tell": "not certain for {}",
+    "speed not reached": "no tested setting reaches this speed",
+    "no cost figure": "speed reached, but no electricity figure to compare",
+}
+
+
+def verdict_words(cheapest, standard):
+    """What the two verdicts of a delay say, as one phrase."""
+    if cheapest == standard:
+        both = {"below": "both prices", "above": "both prices", "cannot tell": "either price"}
+        return WORDS[cheapest].format(both.get(cheapest, ""))
+    return ", ".join(
+        WORDS[verdict].format(f"the {name} price")
+        for name, verdict in (("cheapest", cheapest), ("standard", standard))
+    )
+
+
 def verdict_facts(found):
     """The verdicts as lines of the page: one for each set of computers and speed per user."""
     lines = {}
@@ -856,12 +968,12 @@ def verdict_facts(found):
                 "label": f"Below the API price? {count} {U.BY_TAG[tag][1]}, at least {limit} "
                 "token/s per user",
                 "value": "; ".join(
-                    f"{delay:g} ms: cheapest {d['cheapest']}, standard {d['standard']}"
+                    f"{delay:g} ms: {verdict_words(d['cheapest'], d['standard'])}"
                     for delay, d in sorted(delays.items())
                 ),
                 "note": 'Electricity alone against the price. "below": a whole run with real '
-                'prompts is below with both power figures and both device speeds. "cannot '
-                'tell": only some of these, or only a combined or calculated figure. The '
+                'prompts is below with both power figures and both device speeds. "not '
+                'certain": only some of these, or only a combined or calculated figure. The '
                 "cheapest price is a class in which a request may wait up to 10 minutes or be "
                 "refused.",
             }
@@ -1046,7 +1158,12 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
         "fixed": fixed,
         "assumptions": ASSUMPTIONS,
         "limitations": LIMITATIONS,
-        "charts": charts(present, supported(combined), upload_effect(records)),
+        "charts": charts(
+            present,
+            supported(combined),
+            upload_effect(records),
+            {(p["series"], p["x"]["one_way_latency_ms"]) for p in points},
+        ),
         "breakdown_components": [],
         "limiters": [{"key": k, "label": v, "definition": d} for k, v, d in LIMITERS],
         "limiters_basis": "simulation",

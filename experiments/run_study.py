@@ -858,6 +858,15 @@ def write_index(results):
     available = {p.parent.name: json.loads(p.read_text()) for p in results.glob("*/study.json")}
     status = "final" if all(s["status"] == "final" for s in available.values()) else "pilot"
     index = studies.index(set(available), status)
+    charts = {name: {c["id"] for c in s["charts"]} for name, s in available.items()}
+    missing = [
+        (e["study"], e["chart"])
+        for q in index["questions"]
+        for e in q["evidence"]
+        if e["chart"] not in charts[e["study"]]
+    ]
+    if missing:
+        raise ValueError(f"the index names charts that do not exist: {missing}")
     (results / "index.json").write_text(json.dumps(index, indent=1) + "\n")
 
 
