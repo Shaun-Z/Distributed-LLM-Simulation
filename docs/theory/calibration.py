@@ -14,6 +14,7 @@ same model whose weights are larger (F16 or Q8_0) the three unknowns can be sepa
 
 from __future__ import annotations
 
+import functools
 import math
 import sys
 from pathlib import Path
@@ -30,17 +31,20 @@ CUDA = "https://github.com/ggml-org/llama.cpp/discussions/15013"
 GPUS = "https://github.com/XiongjieDai/GPU-Benchmarks-on-LLM-Inference"
 STRIX = "https://community.frame.work/t/72521"
 CLUSTER = "https://github.com/geerlingguy/ai-benchmarks/issues/21"
+# Row "Qwen3 8B Q4_K_M": 355.5 tok/s pp512, 12.64 tok/s tg128, Orin Nano 8 GB, 25 W mode.
+NANO = "https://turingpi.com/jetson-orin-nano-8gb-llm-benchmark/"
 OLLAMA = "https://github.com/geerlingguy/ai-benchmarks"
 
 LLAMA2_7B = dict(layers=32, hidden=4096, heads=32, kv_heads=32, intermediate=11008)
 LLAMA3_8B = dict(layers=32, hidden=4096, heads=32, kv_heads=8, intermediate=14336)
 LLAMA3_70B = dict(layers=80, hidden=8192, heads=64, kv_heads=8, intermediate=28672)
+LLAMA3_405B = dict(layers=126, hidden=16384, heads=128, kv_heads=8, intermediate=53248)
 
 # Bits per weight of the layers. Q4_0 and Q8_0 store 32 weights in 18 and 34 bytes. Q4_K_M
 # mixes formats: the value makes the layers equal the published file (4.58 GiB for 8B,
 # 39.59 GiB for 70B) less the embedding table and the output matrix.
 Q4_0, Q8_0, F16 = 4.5, 8.5, 16.0
-Q4_K_M_8B, Q4_K_M_70B = 4.88, 4.82
+Q4_K_M_8B, Q4_K_M_70B, Q4_K_M_405B = 4.88, 4.82, 4.78
 
 
 def model(shape, bits):
@@ -157,7 +161,7 @@ HOST = P.Dev(1e12, 60e9, 5e-6, 56 * GIB)  # assumed: processor and main memory o
 
 
 def device(name):
-    if name == "Jetson Orin NX 16 GB":  # assumed equal to an Orin Nano: Qwen3 8B, 12.6 / 355
+    if name == "Jetson Orin NX 16 GB":  # assumed equal to an Orin Nano: Qwen3 8B, see NANO
         m = model(NANO_8B, 4.80)
         d = fit([(m, 12.6)], (m, 355.0), launch_s=17e-6)
         return P.Dev(d.flops, d.mem_Bps, d.launch_s, 14 * GIB, name)
@@ -202,6 +206,50 @@ BATCHED = {
     "M2 Ultra": (2.730, (0.431, 0.524, 0.662, 1.158, 1.901, 2.325)),
 }
 QWEN2_7B = dict(layers=28, hidden=3584, heads=28, kv_heads=4, intermediate=18944)
+
+
+# Batched decoding of Phi-4 mini Q4_K_M (2.31 GiB) with 1, 2, 4 ... 128 sequences: prompt
+# token/s, then seconds for 128 tokens after a 128-token prompt. Read on 2026-12-19.
+BATCHES = "https://github.com/ggml-org/llama.cpp/discussions/18030"
+PHI4_MINI = model(
+    dict(layers=32, hidden=3072, heads=24, kv_heads=8, intermediate=8192), 6.16
+)  # fmt: skip  # the whole file as layers: its embedding is read for every token as the output matrix
+PARALLEL = {
+    "RTX 3090": (7058, (0.545, 0.721, 0.980, 1.517, 1.073, 1.344, 2.085, 4.124)),
+    "RTX 3060": (3580, (1.185, 1.479, 2.237, 3.714, 3.036, 4.520, 7.852, 15.595)),
+    "desktop processor (285K)": (230, (4.986, 7.682, 8.738, 11.863, 17.28, 27.726, 55.208, 110.682)),
+}  # fmt: skip
+
+
+def parallel_factors(name):
+    """(device fitted to one sequence, published / predicted time per step of every batch)."""
+    rate, seconds = PARALLEL[name]
+    memory = decode_bytes(PHI4_MINI, 128, 128) / (seconds[0] / 128)
+    flops = bisect(
+        1e10, 1e18, lambda x: prompt_s(PHI4_MINI, P.Dev(x, memory)) > 512 / rate
+    )  # fmt: skip
+    d = P.Dev(flops, memory)
+    return d, [
+        t / 128 / (PHI4_MINI.layers * sum(P.layer_time(PHI4_MINI, d, 1, 192, batch=2**i)[:2]))
+        for i, t in enumerate(seconds)
+    ]
+
+
+def batch_slowdown(batch, name="RTX 3090"):
+    """How much longer than the simulator says a step of ``batch`` sequences takes, from the
+    measurement of ``name`` (None: the simulator itself); linear in log(batch), constant beyond 128. A transfer of one small
+    model's ratio to the 70B model and to other cards: APPROX."""
+    if name is None:
+        return 1.0
+    factors = _factors(name)
+    x = min(math.log2(batch), len(factors) - 1)
+    i = min(int(x), len(factors) - 2)
+    return factors[i] + (x - i) * (factors[i + 1] - factors[i])
+
+
+@functools.cache
+def _factors(name):
+    return parallel_factors(name)[1]
 
 
 def size_errors():
@@ -272,17 +320,17 @@ def sharing(name, count, delay_s, stage_level=False):
     return devs, [hop] * count
 
 
-def one_request(devs, hops, steps=64):
-    r = P.pipeline_request(STUDY, devs, hops, prompt_length=256, decode_steps=steps)
+def one_request(devs, hops, steps=64, m=STUDY):
+    r = P.pipeline_request(m, devs, hops, prompt_length=256, decode_steps=steps)
     return r["ttft_s"], r["tpot_s"]
 
 
-def card_alone(name):
+def card_alone(name, host=HOST):
     """(layers on the card, first token, time per token) with the processor running the rest,
     and (first token, time per token) with the rest re-read over the bus."""
     d = device(name)
     for kept in range(STUDY.layers, 0, -1):
-        r = P.lone_round(STUDY, d, HOST, bus(name), kept, 0, prompt_length=256,
+        r = P.lone_round(STUDY, d, host, bus(name), kept, 0, prompt_length=256,
                          output_tokens=65, batch=1)  # fmt: skip
         if r["fits"]:
             break
@@ -309,6 +357,270 @@ def best_load(job):
     return r and (
         r["run_tokens_per_s"], r["batch"], r["groups"], r["ttft_last_s"], r["tpot_s"],
     )  # fmt: skip
+
+
+# --------------------------------------------------------------------------------------
+# Added after the first table was committed, still before any simulator run
+# --------------------------------------------------------------------------------------
+
+LARGER = model(LLAMA3_405B, 4.5)  # more than any single device here can hold
+LARGER_GROUPS = (
+    ("Mac mini M5 Pro 64 GB", 4), ("Mac mini M5 Pro 64 GB", 5), ("Strix Halo 128 GB", 2),
+)  # fmt: skip
+
+
+def larger_group(name, count, delay_s, rate_Bps=UP, steps=8):
+    """(first token s, time per token s, free bytes on the fullest device) for LARGER."""
+    d = device(name)
+    hops = [((delay_s + SOFTWARE_S, rate_Bps),)] * count
+    sizes = dict(prompt_length=256, decode_steps=steps, batch=1)
+    free = min(
+        d.mem_bytes - n * LARGER.layer_weight_bytes()
+        - P.working_bytes(LARGER, n, first_stage=i == 0, **sizes)
+        for i, n in enumerate(P.even_split(LARGER.layers, count))
+    )  # fmt: skip
+    return *one_request([d] * count, hops, steps, LARGER), free
+
+
+def limited_load(job, host_flops=HOST.flops):
+    """Largest total token/s of one way to serve many requests within the tolerable limits:
+    (rate, batch, batches, first token, steady time per token), or None.
+
+    ``cap``: most sequences in one batch; ``total``: most sequences on one computer alone, so
+    a group of two may hold twice as many in all its batches. ``slow``: None bills the steps
+    as the simulator does, a name in PARALLEL slows them as measured on that processor.
+    ``kind``: "share" (two computers), "reread", "host" (the processor runs some layers) and
+    "mixed" (the same with two batches, which the simulator's default scheduler cannot do)."""
+    kind, name, out, cap, total, slow, host_Bps, bus_Bps = job
+    ttft, tpot = P.THRESHOLDS["tolerable"]
+    args = dict(prompt_length=256, output_tokens=out, ttft_max_s=ttft, tpot_max_s=tpot,
+                slow=functools.partial(batch_slowdown, name=slow))  # fmt: skip
+    d, cap = device(name), min(cap, total)
+    link = ((5e-6, bus_Bps),) if bus_Bps else bus(name)
+    host = P.Dev(host_flops, host_Bps, HOST.launch_s, HOST.mem_bytes)
+    if kind == "share":
+        devs, hops = sharing(name, 2, 0.03, stage_level=True)
+        # every pair with batch * batches <= 2 * total lies in one of these boxes
+        boxes = {(min(cap, 2 * total // g), g) for g in range(1, 25) if g <= 2 * total}
+        best = None
+        for batch in {b for b, _ in boxes}:
+            groups = max(g for b, g in boxes if b == batch)
+            r = P.best_total(STUDY, devs, hops, max_batch=batch, max_groups=groups, **args)
+            if r and (best is None or r["run_tokens_per_s"] > best["run_tokens_per_s"]):
+                best = r
+        return best and (best["run_tokens_per_s"], best["batch"], best["groups"],
+                         best["ttft_last_s"], best["tpot_s"])  # fmt: skip
+    if kind == "reread":
+        r = P.spill_best_total(STUDY, d, link, d.mem_bytes, max_batch=cap, **args)
+        return r and (r[0], r[1], 1, r[2], r[3])
+    groups = 2 if kind == "mixed" else 1
+    if total < groups:
+        return None
+    r = P.lone_best(
+        STUDY, d, host, link, groups=groups, max_batch=min(cap, total // groups, 40), **args
+    )
+    return r and (r[0], r[3], groups, r[4], r[5])
+
+
+def processor_rate():
+    """A lone desktop whose processor computes as fast as the one measured in PARALLEL."""
+    d = parallel_factors("desktop processor (285K)")[0]
+    print("\nthe same ratio, batch at most 8, against the better of re-reading and a processor of"
+          f"\n1 TFLOP/s and 60 GB/s (used) | {d.flops / 1e12:.2f} TFLOP/s and {d.mem_Bps / 1e9:.0f} GB/s"
+          " (Core Ultra 9 285K, derived)")  # fmt: skip
+    for slow in (None, "RTX 3090"):
+        for n in CARDS[:2]:
+            for out in (65, 256):
+                key = (n, out, 8, 160, slow)
+                shared = limited_load(("share", *key, 60e9, None))[0] / 2
+                again = limited_load(("reread", *key, 60e9, None))[0]
+                cells = []
+                for flops, speed in ((HOST.flops, HOST.mem_Bps), (d.flops, d.mem_Bps)):
+                    r = limited_load(("host", *key, speed, None), flops)
+                    cells.append(f"{shared / max(again, r[0]):.2f}")
+                print(f"    {n}, {out} out, {'slowed' if slow else 'simulator'}: "
+                      + " | ".join(cells))  # fmt: skip
+
+
+def revised_single():
+    """Answers to the source review, all for one request of 70b."""
+    import statistics
+
+    print("\nreview of the sources: one request, 70b, prompt 256, 64 decode steps")
+    errors = [row[2] for row in size_errors()]
+    print(f"  70B from 8B files, all {len(errors)} set-ups: mean absolute"
+          f" {statistics.mean(map(abs, errors)):.1%}, median {statistics.median(errors):+.1%},"
+          f" {min(errors):+.1%} to {max(errors):+.1%}")  # fmt: skip
+    print("  a desktop alone, its processor running the overflow, against two sharing at 30 ms:")
+    mac = one_request([device(LARGE[0])], [])[1]
+    for name in CARDS:
+        shared = one_request(*sharing(name, 2, 0.03))[1]
+        base = one_request(*sharing(name, 2, -SOFTWARE_S))[1]
+        again, cells = card_alone(name)[1][1], []
+        for speed in (50, 60, 80, 90, 100):
+            host = P.Dev(HOST.flops, speed * 1e9, HOST.launch_s, HOST.mem_bytes)
+            alone = card_alone(name, host)[0][2]
+            best = min(alone, again)
+            cells.append(f"{speed} GB/s {alone:.4f} s, {best / shared:.2f} times,"
+                         f" equal at {500 * (best - base) - 7:.0f} ms")  # fmt: skip
+        print(f"    {name} ({shared:.4f} s sharing, {mac / shared:.2f} times a {LARGE[0]};"
+              f" re-reading {again:.4f} s): " + "; ".join(cells))  # fmt: skip
+
+    agx, nx = device("Jetson AGX Orin 64 GB"), device("Jetson Orin NX 16 GB")
+    # half the memory speed; 1024 cores at 918 MHz against 2048 at 1300 MHz
+    scaled = P.Dev(agx.flops * 0.353, agx.mem_Bps / 2, agx.launch_s, nx.mem_bytes, nx.name)
+    print("  3 x Orin NX 16 GB sharing at 5, 30, 100 ms, first token / time per token:")
+    for label, d in (("as an Orin Nano in its 25 W mode (used)", nx),
+                     ("as a scaled AGX Orin", scaled)):  # fmt: skip
+        cells = []
+        for ms in (5, 30, 100):
+            hops = [((ms / 1e3 + SOFTWARE_S, UP),)] * 3
+            a, b = one_request([d] * 3, hops)
+            cells.append(f"{a:.2f} / {b:.4f}")
+        print(f"    {label}, {d.mem_Bps / 1e9:.1f} GB/s, {d.flops / 1e12:.1f} TFLOP/s: "
+              + ", ".join(cells))  # fmt: skip
+
+    print("  same room, 0.2 ms, 1 Gbit/s, first token / time per token:")
+    for name, count in GROUPS:
+        hop = ((0.0002 + SOFTWARE_S, 125e6),)
+        hop = bus(name) + hop + bus(name) if name in CARDS else hop
+        a, b = one_request([device(name)] * count, [hop] * count)
+        print(f"    {count} x {name}: {a:.2f} / {b:.4f}")
+
+    print("  Macs at their default limit for the graphics processor (about 2/3 of the memory up"
+          " to 32 GB, 3/4 above): GB left on the fullest device")  # fmt: skip
+    for name, limit, m, count, batch, groups in (
+        ("Mac mini M4 16 GB", 16 * 2 / 3, STUDY, 4, 1, 1),
+        ("Mac mini M4 16 GB", 16 * 2 / 3, STUDY, 4, 1, 6),
+        ("Mac mini M6 32 GB", 32 * 2 / 3, STUDY, 2, 1, 1),
+        ("Mac mini M6 32 GB", 32 * 2 / 3, STUDY, 2, 5, 3),
+        ("Mac mini M6 32 GB", 32 * 2 / 3, STUDY, 2, 7, 2),
+        ("Mac mini M5 Pro 64 GB", 48, STUDY, 1, 15, 1),
+        ("Mac mini M5 Pro 64 GB", 48, LARGER, 4, 1, 1),
+        ("Mac mini M5 Pro 64 GB", 48, LARGER, 5, 1, 1),
+    ):
+        left = min(
+            limit * GIB - n * m.layer_weight_bytes()
+            - P.working_bytes(m, n, prompt_length=256, decode_steps=255 if batch * groups > 1 else 64,
+                              batch=batch, groups=groups, first_stage=i == 0, fused=groups > 1)
+            for i, n in enumerate(P.even_split(m.layers, count))
+        )  # fmt: skip
+        size = "405B" if m is LARGER else "70b"
+        print(
+            f"    {count} x {name} ({limit:.1f} GiB), {size}, {batch} x {groups}: {left / 1e9:+.2f}"
+        )
+
+
+def added():
+    from concurrent.futures import ProcessPoolExecutor
+
+    print("Additions to real_predictions.txt (docs/theory/predictions.md, section 15.6 and 15.7).")
+    print("Written on 2026-12-19, after that table and before any simulator run of either.\n")
+    m = LARGER
+    print(f"a model no single device holds: 405B, 126 layers, hidden 16384, 4.5 bit,"
+          f" {m.layers * m.layer_weight_bytes() / 1e9:.1f} GB of layers")  # fmt: skip
+    print("  one request, prompt 256, 8 decode steps, 100 Mbit/s up, 7 ms of software per hop:"
+          " first token s / time per token s")  # fmt: skip
+    for name, count in LARGER_GROUPS:
+        cells = []
+        for label, delay, rate in (("same room", 0.0002, 125e6), ("5 ms", 0.005, UP),
+                                   ("30 ms", 0.03, UP), ("100 ms", 0.1, UP)):  # fmt: skip
+            a, b, _ = larger_group(name, count, delay, rate)
+            cells.append(f"{label} {a:.2f} / {b:.4f}")
+        base = larger_group(name, count, -SOFTWARE_S)[1]
+        free = larger_group(name, count, 0.03)[2]
+        print(f"  {count} x {name}: " + ", ".join(cells))
+        limit = 1e3 * (1 - base) / count - 7
+        print(f"    1 s per token is {f'reached at {limit:.0f} ms one way' if limit > 0 else 'never met'};"
+              f" the fullest device has {free / 1e9:.1f} GB left")  # fmt: skip
+    q = model(LLAMA3_405B, Q4_K_M_405B)
+    strix = [device("Strix Halo 128 GB")] * 4
+    hops = [((SOFTWARE_S, 2.5e9 / 8),)] * 4
+    rate = 1 / P.pipeline_request(q, strix, hops, prompt_length=1, decode_steps=128)["tpot_s"]
+    prompt = 512 / P.pipeline_request(q, strix, hops, prompt_length=512, decode_steps=0)["ttft_s"]
+    print(f"  held out, 4 x Framework Desktop in one room: {rate:.2f} against 0.70 token/s"
+          f" ({rate / 0.70 - 1:+.0%}); prompt {prompt:.1f} against 3.99 to 4.62 token/s")  # fmt: skip
+    _, tg, f16, pp, _ = APPLE_70B[2]
+    small = model(LLAMA2_7B, Q4_0)
+    d = fit([(small, tg), (model(LLAMA2_7B, F16), f16)], (small, pp))
+    rate = 1 / decode_s(q, d)
+    print(f"  held out, M3 Ultra 512 GB alone: {rate:.2f} against 1.96 token/s ({rate / 1.96 - 1:+.0%})")  # fmt: skip
+
+    revised_single()
+    print("\ntime per step of a batch, published over predicted: 1, 2, 4, 8, 16, 32, 64, 128")
+    for name in PARALLEL:
+        d, factors = parallel_factors(name)
+        print(f"  {name} ({d.mem_Bps / 1e9:.0f} GB/s, {d.flops / 1e12:.1f} TFLOP/s): "
+              + ", ".join(f"{x:.2f}" for x in factors))  # fmt: skip
+
+    print("\nprompt of the 70B model on a Strix Halo, predicted 96.7 token/s: published 94.7 (HIP,"
+          " one tester), 34.2 to 36.4 (Vulkan) and 23.1 (ROCm, another tester)")  # fmt: skip
+
+    no = 160  # no limit: the largest batch searched
+    limits = [(8, no, "batch at most 8"), (16, no, "batch at most 16"), (no, no, "no limit")]
+    limits += [(no, n, f"at most {2 * n} requests on both") for n in (1, 4, 8, 16, 32, 64)]
+    kinds, slows = ("share", "reread", "host", "mixed"), (None, "RTX 3090", "RTX 3060")
+    jobs = [(k, n, out, cap, total, slow, 60e9, None) for slow in slows for n in CARDS for out in (65, 256)
+            for cap, total, _ in limits for k in kinds]  # fmt: skip
+    speeds = (50e9, 60e9, 80e9, 90e9)
+    jobs += [(k, n, out, cap, no, slow, host, None) for slow in slows[:2] for n in CARDS
+             for out in (65, 256) for cap in (8, 16) for k in ("host", "mixed")
+             for host in speeds if host != 60e9]  # fmt: skip
+    jobs += [("reread", n, out, cap, no, slow, 60e9, 26e9) for slow in slows[:2]
+             for n in CARDS[:2] for out in (65, 256) for cap in (8, 16, no)]  # fmt: skip
+    with ProcessPoolExecutor(8) as pool:
+        found = dict(zip(jobs, pool.map(limited_load, jobs), strict=True))
+
+    def show(r):
+        return f"{r[0]:.1f} ({r[1]} x {r[2]}, {r[3]:.1f} s, {r[4]:.3f} s)" if r else "none"
+
+    print("\ntwo desktops sharing 70b against the same two alone, 30 ms, prompt 256, tolerable:")
+    print("  total token/s of two sharing | of ONE alone re-reading | alone with the processor"
+          " running some layers |\n  alone with two such batches (batch x batches, first token,"
+          " time per token) | sharing over two alone,\n  by re-reading, by the better of the"
+          " first two ways, by the best of three")  # fmt: skip
+    for slow in slows:
+        print("\n  " + (f"steps after the prompt slowed as measured on an {slow}" if slow
+                        else "as the simulator bills them"))  # fmt: skip
+        for n in CARDS:
+            for out in (65, 256):
+                print(f"   {n}, {out} out")
+                for cap, total, label in limits:
+                    share, *alone = (found[k, n, out, cap, total, slow, 60e9, None] for k in kinds)
+                    rates = [r[0] if r else 0.0 for r in alone]
+                    ratios = [share[0] / 2 / max(rates[:i]) for i in (1, 2, 3)]
+                    print(f"    {label}: " + " | ".join(map(show, (share, *alone))) + " | "
+                          + ", ".join(f"{x:.2f}" for x in ratios))  # fmt: skip
+
+    print("\nthe same ratio when the lone desktop's main memory runs at 50 | 60 | 80 | 90 GB/s:"
+          "\n  against the better of re-reading and the processor, against the best of three ways")  # fmt: skip
+    for slow in slows[:2]:
+        print(f"  {'slowed as on an ' + slow if slow else 'as the simulator bills'}")
+        for n in CARDS:
+            for out in (65, 256):
+                for cap in (8, 16):
+                    key = (n, out, cap, no, slow)
+                    shared = found["share", *key, 60e9, None][0] / 2
+                    again = found["reread", *key, 60e9, None][0]
+                    cells = []
+                    for host in speeds:
+                        one, two = (found[k, *key, host, None] for k in ("host", "mixed"))
+                        best = max(again, one[0] if one else 0.0)
+                        cells.append(f"{shared / best:.2f}, "
+                                     f"{shared / max(best, two[0] if two else 0.0):.2f}")  # fmt: skip
+                    print(f"    {n}, {out} out, batch at most {cap}: " + " | ".join(cells))
+    print("\nthe same ratio against re-reading when the bus runs at 26 instead of 24 GB/s")
+    for slow in slows[:2]:
+        for n in CARDS[:2]:
+            for out in (65, 256):
+                cells = []
+                for cap, label in ((8, "8"), (16, "16"), (no, "no limit")):
+                    shared = found["share", n, out, cap, no, slow, 60e9, None][0] / 2
+                    one = found["reread", n, out, cap, no, slow, 60e9, 26e9]
+                    cells.append(f"{label}: {shared / one[0]:.2f} (alone {one[1]} x 1)")
+                print(f"    {n}, {out} out, {'slowed' if slow else 'simulator'}, batch at most "
+                      + "; ".join(cells))  # fmt: skip
+    processor_rate()
 
 
 def main():
@@ -396,4 +708,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    added() if "--added" in sys.argv else main()

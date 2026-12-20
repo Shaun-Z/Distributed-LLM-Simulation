@@ -706,14 +706,15 @@ $W_c = 16.8$ GB，$a = 16384$ B，$B$ 是上行 12.5 MB/s。每个 prompt token 
 
 ## 15. 用公开跑分校准的真实设备（盲测）
 
-写于 2026-12-19，没有看过仿真器对这些设备的任何结果。数值表：`docs/theory/real_predictions.txt`（`uv run python docs/theory/calibration.py`）。
+写于 2026-12-19，没有看过仿真器对这些设备的任何结果。两张数值表：`docs/theory/real_predictions.txt`（先提交，保持原样；`uv run python docs/theory/calibration.py`）和 `docs/theory/real_predictions_added.txt`（同日在来源核对之后、对应的正式仿真之前补充；同一命令加 `--added`，约 10 分钟）。15.5 列出补充时改了什么。
 
 **结论（都依赖下面的校准和假设）**
-1. **小设备协作不如买一台内存更大的小主机。** 单台 Mac mini M5 Pro 64 GB 每 token 0.138 s。两台 M6 32 GB 协作要 0.330 s，三台 Orin NX 要 0.808 s，四台 M4 16 GB 要 0.550 s（单向 30 ms）。多请求时也是单台更高。
-2. **两台 RTX 4090 或 3090 协作，单个请求仍比单台快约一倍**（0.126 对 0.267 s），但只比一台 M5 Pro 快 9%；单向时延超过约 36 ms 就慢于后者。
-3. **4090 的总吞吐优势在短输出时消失**：对两台各自独立，65 个 token 为 0.95 倍，256 个为 2.70 倍（旧的假设设备为 1.65 和 3.44）。3090 为 1.19 和 2.61。
-4. **RTX 5090 反转**：32 GB 显存加 PCIe 5.0，两台各自独立的总吞吐更高，协作只有 0.39 和 0.78 倍。
-5. 4090、3090 在可交互档仍只有协作做得到；5090 单台自己就能做到。
+1. **小设备协作不如买一台内存更大的小主机。** 单台 Mac mini M5 Pro 64 GB 每 token 0.138 s。两台 M6 32 GB 协作要 0.330 s，三台 Orin NX 要 0.61 到 0.81 s，四台 M4 16 GB 要 0.550 s（单向 30 ms）。多请求时也是单台更高。
+2. **两台 RTX 4090 或 3090 协作，单个请求比单台快 1.5 到 2.5 倍，取决于单台的主存速度**（50 到 90 GB/s，见 15.5）。但它只比一台 M5 Pro 快 10%（4090）或 3%（3090）；单向时延超过 36 ms 或 32 ms 就慢于后者，这两个交点与主存无关。
+3. **多请求时，4090 的优势取决于请求数和输出长度。** 没有批大小限制时，对两台各自独立，65 个 token 约 0.8 到 1.0 倍，256 个约 2.0 到 2.7 倍；3090 约 1.0 到 1.3 和 2.0 到 2.6 倍。范围来自批处理修正和 24 到 26 GB/s 的总线速度（15.7）。请求总数不超过约 60 条时，4090 约为 1.5 到 4 倍。
+4. **RTX 5090 上协作基本没有价值。** 没有批大小限制时只有 0.4 和 0.75 到 0.8 倍，修正后仍然如此；请求少时约 1 倍；单个请求在主存达到 80 GB/s 时也是单台更快。
+5. 可交互档（每 token 0.2 s）：主存在 80 GB/s 以下时，4090、3090 只有协作做得到；主存 90 GB/s 时，单台也能服务单个请求（0.189 和 0.194 s）。5090 单台自己就能做到。
+6. **405B 级稠密模型：上述小设备和小主机单台都放不下，协作能运行，但很慢**：每 token 约 1 s 或更长，首 token 14 s 以上。真实系统很可能还要慢 23% 到 31%（15.6）。
 
 ### 15.1 反推方法
 
@@ -732,14 +733,16 @@ $L$ 是层数，$D$ 是每 token 读写的字节数，$\lambda$ 是每个算子�
 
 | 检验 | 误差（预测 / 实测 − 1） |
 |---|---|
-| 24 种配置，由 8B 的两个文件预测 70B 的 token/s | 平均绝对值 6.8%，中位数 −4.0%，范围 −25% 到 +4% |
-| 同上，70B 的 prompt 速度 | 平均绝对值 17%，范围 −23% 到 +67% |
+| 全部 25 种配置，由 8B 的两个文件预测 70B 的 token/s | 平均绝对值 8.6%，中位数 −3.9%，范围 −25% 到 +53% |
+| 同上，去掉 M1 Max 64 GB | 平均绝对值 6.8%，范围 −25% 到 +4% |
+| 24 种配置（同样不含 M1 Max），70B 的 prompt 速度 | 平均绝对值 17%，范围 −23% 到 +67% |
 | 两张 RTX 4090 / 3090（同一台机器内按层切分），70B | −2.7% / −2.4% |
-| Strix Halo，70B | token/s +9.5% 到 −1.7%（实测 4.5 到 5.01）；prompt +2.2% |
+| Strix Halo，70B | token/s +9.5% 到 −1.7%（实测 4.5 到 5.01）；prompt 对 HIP 后端 +2.2%，但另一位测试者用 Vulkan 只有 34 到 36 token/s，用 ROCm 只有 23，预测是它们的 2.7 到 4.2 倍 |
+| 4 台 Framework Desktop / M3 Ultra 512 GB，405B | token/s +23% / +31%；前者的 prompt 快了约 4 倍（15.6） |
 | M1 Max / M1 Ultra / M3 Ultra，70B | +2.8% / +24% / −7%（实测的量化格式没有写明） |
 | 批处理，7B，批 2 到 32：DGX Spark / M2 Ultra | 每步时间偏短 7% 到 19% / 15% 到 66% |
 
-第一行不含 M1 Max 64 GB（+53%）：同一芯片的另一处实测是 7.25 token/s，前者很可能受内存不足影响，这是推测。**最弱的一环是批处理**：仿真器在大批时偏乐观，在苹果芯片上尤其明显。所以总吞吐应当作上限看，单个请求的结果更可靠。
+M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一芯片的另一处实测是 7.25。原因可能是内存不足，这是推测，所以主数字包含它。**最弱的两环**：批处理偏乐观（15.7 给出修正），Strix Halo 的 prompt 时间随软件后端相差 4 倍（Strix Halo 的首 token 时间只能当作最好情况）。总吞吐应当作上限看，单个请求的每 token 时间更可靠。
 
 ### 15.3 网络之外的每跳开销
 
@@ -753,11 +756,74 @@ $L$ 是层数，$D$ 是每 token 读写的字节数，$\lambda$ 是每个算子�
 
 ### 15.5 哪些是实测，哪些是假设
 
-- **公开实测**：各设备的 7B 跑分、4090 和 3090 的 8B F16、5090 的总线速度；4090 的 24 GB/s 只来自一位用户。
-- **反推**：$M$、$\lambda$、$F$。
-- **假设**：AGX Orin 的 $\lambda$（取 17 µs；取 5 到 25 µs 时 70B 为 3.6 到 4.3 token/s）；5090 的 $\lambda$ 等于 4090；Orin NX 等于 Orin Nano；台式机主存 60 GB/s、CPU 1 TFLOP/s；各设备的可用内存；30 ms 与 100/300 Mbit/s 的网络。主存 60 GB/s 时，4090 单机的预测与公开的 3.10 token/s（7900X）相近，但该来源没有写层数。
-- **没有做**：批处理误差没有修正；没有考虑价格和功耗；5090 单机的最优批碰到了搜索上限 160，真实最优可能更大，只会让协作更不利；没有算 4090 单机「两批、重读与 CPU 并用」以外的更强做法（这种做法在 4090 上反而更弱）。
+- **公开实测**：各设备的 7B 跑分（M6 的 build 是 `0c1e570`）、4090 和 3090 的 8B F16、Strix Halo 的 215 GB/s、5090 的总线速度（单篇文章）。4090 的 24 GB/s 只来自一位用户，他的卡是 4090 D，内存降到了 4000 MT/s。
+- **反推**：$M$、$\lambda$、$F$，以及每跳 7 ms。
+- **假设**：AGX Orin 的 $\lambda$（取 17 µs；取 5 到 25 µs 时 70B 为 3.6 到 4.3 token/s）；5090 的 $\lambda$ 等于 4090；3090 的总线速度等于 4090；Orin NX；台式机主存和 CPU 1 TFLOP/s；各设备的可用内存；30 ms 与 100/300 Mbit/s 的网络。
 
-**可检验预测**：(1) 表中各设备单个请求的首 token 和每 token 时间，相对误差应小于 1%；(2) 最优负载和总吞吐，以及协作的倍数 1.19 / 2.61（3090）、0.95 / 2.70（4090）、0.39 / 0.78（5090）；(3) 两台 4090 与一台 M5 Pro 的交点在单向 36 ms，与单台 4090 的交点在 101 ms。
+**来源核对之后的补充和修改**（不改动先提交的表）：
 
-**界面说明（英文）**：*These devices use speeds worked out from published benchmarks of a 7B model. Tested on 70B results that were not used for this, the predicted generation speed was off by 7 percent on average. The main finding is that one computer with enough memory beats several small ones: a single 64 GB Mac mini answers faster than two, three or four small devices sharing the model, because it has no network to cross. Two desktops with RTX 4090 cards still answer one request about twice as fast as one of them alone, and only slightly faster than that Mac mini. With RTX 5090 cards, two desktops working separately serve more requests than two sharing. Figures for many requests at once are optimistic, because real programs gain less from large batches than the simulator assumes.*
+- **Orin NX**：数据来自 Orin Nano 8 GB 在 25 W 模式下的 Qwen3 8B Q4_K_M，pp512 为 355.5、tg128 为 12.64 token/s，见 <https://turingpi.com/jetson-orin-nano-8gb-llm-benchmark/> 表中「Qwen3 8B Q4_K_M」一行。把 Orin NX 当作与它相同是假设。若改为按 AGX Orin 的规格缩小（带宽一半，算力 0.353 倍），三台协作在 5、30、100 ms 为 0.533、0.608、0.818 s，原来是 0.733、0.808、1.018 s。两种都远慢于一台 M5 Pro，结论不变。
+- **主存速度**（单台台式机，CPU 承担放不下的层，单个请求，每 token 时间；括号内是两台协作在 30 ms 快多少倍，以及两者相等的单向时延）。4090 和 3090 的协作优势在 50 到 90 GB/s 内都成立；5090 在 80 GB/s 时反转。公开的 CPU 跑分（Core Ultra 9 285K，Phi-4 mini，15.7 的同一来源）折合 64 到 73 GB/s，支持取这个范围的中段，这是一台机器的数据。
+
+| | 50 GB/s | 60 | 80 | 90 |
+|---|---|---|---|---|
+| RTX 3090 | 0.318 s（2.39 倍，123 ms） | 0.272（2.04，99） | 0.213（1.60，70） | 0.194（1.45，60） |
+| RTX 4090 | 0.313 s（2.50 倍，124 ms） | 0.267（2.13，101） | 0.208（1.66，71） | 0.189（1.51，62） |
+| RTX 5090 | 0.132 s（1.14 倍，38 ms） | 0.115（1.09，35） | 0.092（0.88，24） | 0.085（0.81，20） |
+
+- **Mac 的可用内存**：表中的 12、24、56 GiB 需要调高系统给 GPU 的默认上限。按默认上限（社区报告约为 32 GB 以下取三分之二、以上取四分之三），70B 的台数和负载都不变：仍是四台 M4、两台 M6、一台 M5 Pro。405B 需要五台 M5 Pro，四台放不下。
+- **同一房间**（0.2 ms，1 Gbit/s，仍含每跳 7 ms）的单个请求也已补充在表中。
+- **没有做**：没有考虑价格和功耗；5090 单机的最优批碰到了搜索上限 160，真实最优可能更大，只会让协作更不利；没有预测同一房间的张量并行。
+
+### 15.6 单台都放不下的模型（405B 级）
+
+126 层、hidden 16384、128 个注意力头、8 个 KV 头、intermediate 53248、4.5 bit，共 225.9 GB。单个请求，prompt 256，生成 8 步，上行 100 Mbit/s，每跳 7 ms 软件开销。首 token / 每 token（秒）：
+
+| | 同一房间 | 5 ms | 30 ms | 100 ms |
+|---|---|---|---|---|
+| 5 × Mac mini M5 Pro 64 GB | 11.8 / 0.822 | 14.2 / 0.855 | 14.3 / 0.980 | 14.7 / 1.330 |
+| 4 × Mac mini M5 Pro 64 GB（须调高内存上限，余 2.7 GB） | 11.7 / 0.814 | 13.5 / 0.841 | 13.6 / 0.941 | 13.9 / 1.221 |
+| 2 × Strix Halo 128 GB | 15.4 / 1.084 | 16.1 / 1.096 | 16.1 / 1.146 | 16.2 / 1.286 |
+
+- **每 token 时间由读权重决定**（五台 M5 Pro 约 0.79 s），所以加设备不会变快：流水线中各段依次工作，多一台只多一跳。设备越多，对时延越敏感：斜率就是台数。两组在约 85 ms 处交叉。
+- **可忍受档（1 s）**：五台 M5 Pro 在单向 34 ms 以内勉强达到，Strix Halo 在任何时延下都达不到。
+- **真实系统更慢**：同样的方法预测四台 Framework Desktop 为 0.86 token/s，实测 0.70；M3 Ultra 512 GB 单台预测 2.57，实测 1.96。即计算部分要乘约 1.2 到 1.3，五台 M5 Pro 在 30 ms 约为 1.2 s，超过 1 s。这个修正来自别的设备，是近似；快了的原因没有查清。prompt 的误差更大：那四台机器实测 4.0 到 4.6 token/s，预测 16.5，所以 Strix Halo 的首 token 可能接近 1 分钟。
+- **「更大的模型是不是协作才有价值」**：对这些设备，协作确实是唯一能把它放进内存的办法，但速度约为每秒 1 个 token，不适合对话。公开数据中，单台 512 GB 的 Mac Studio 为 1.96 token/s，比协作的预测快约一倍。
+- **混合专家模型可能不同（猜想，仿真器表达不了）**：同一个四机集群跑 671B 的 DeepSeek（Q2，211 GiB）为 8.25 token/s，比大小相近的 405B（226 GiB）快 12 倍，因为每个 token 只读一小部分权重。若把 4 个单向时延加上去，30 ms 时约 0.24 s，100 ms 时约 0.52 s，落在可忍受档内；若数据须经主机中转，时延要加倍。这是协作最可能有价值的方向，但没有仿真支持。
+
+### 15.7 批大小或请求数相同时的总吞吐，以及批处理误差
+
+**批处理误差的来源**：RTX 3090 用 llama.cpp 跑 Phi-4 mini Q4_K_M，批 1 到 128（<https://github.com/ggml-org/llama.cpp/discussions/18030>）。实测每步时间是仿真计费的 1、1.31、1.74、2.57、1.67、1.79、1.41、1.39 倍（批 1、2、4、8、16、32、64、128），误差不随批单调增大。同一来源的 RTX 3060 在大批时为 2.1 到 2.8 倍。**修正方法**：把 prompt 之后各步的计算时间乘以这个倍数，总线和网络时间不变，再重新找最优负载。**近似**：系数来自一个小模型，搬到 70B 和别的显卡、以及 CPU 上，没有验证。
+
+两台协作对两台各自独立的倍数（可忍受档，30 ms，主存 60 GB/s）。「修正后」是 3090 与 3060 两组系数给出的两个值。单台取「反复读取」和「CPU 分担」中较快的一种：
+
+| | 输出 | 批 ≤ 8：仿真器 → 修正后 | 批 ≤ 16 | 不限 |
+|---|---|---|---|---|
+| RTX 3090 | 65 | 3.19 → 3.28、3.12 | 2.63 → 2.44、2.35 | 1.19 → 1.13、1.30 |
+| RTX 3090 | 256 | 5.58 → 4.45、4.11 | 5.52 → 4.62、4.09 | 2.61 → 2.38、2.43 |
+| RTX 4090 | 65 | 3.37 → 3.51、3.34 | 2.87 → 2.70、2.59 | 0.95 → 0.93、1.04 |
+| RTX 4090 | 256 | 6.21 → 4.93、4.55 | 6.41 → 5.49、4.89 | 2.70 → 2.50、2.61 |
+| RTX 5090 | 65 | 1.27 → 1.23、1.22 | 0.79 → 0.83、0.86 | 0.39 → 0.39、0.43 |
+| RTX 5090 | 256 | 2.75 → 1.95、1.87 | 1.74 → 1.77、1.74 | 0.78 → 0.75、0.81 |
+
+- **单台选哪种办法**：仿真器计费下，3090 和 4090 在批 ≤ 8 时选 CPU 分担（30 层在 CPU 上），批 ≤ 16 和不限时选反复读取；修正后一律选反复读取，因为 CPU 在批 8 时也慢了约一倍。5090 一律选反复读取。单台若能同时跑两批（默认调度器做不到），批 ≤ 8 的倍数降为 4090 的 2.19 / 4.04、3090 的 2.17 / 3.62。
+- **误差偏向哪一边**：不限批大小时，修正使倍数变化 −9% 到 +10%，方向不定。单台批虽大，但每步的时间主要花在总线上，不受修正影响；协作的批虽小，计算却是瓶颈。两者大致抵消，所以**修正没有使任何结论反转**：4090 在 65 个 token 时仍约为 1，5090 仍明显小于 1。批限为 8 且输出 256 个 token 时仿真器偏向协作，倍数要下调 20% 到 30%。不限批时总吞吐本身会下降：协作低 5% 到 32%，单台低 5% 到 27%。
+- **批相同不等于请求数相同。** 协作时有 5 到 9 批同时在途，批 ≤ 8 时最多有 72 条请求，单台只有 8 条。所以上表偏向协作。按两边请求总数相同来比：
+
+| 两台电脑上的请求总数 | 2 | 8 | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|---|---|
+| RTX 4090，输出 65（仿真器 → 修正后，3090 的系数） | 1.99 → 1.99 | 1.67 → 2.59 | 2.09 → 2.78 | 2.23 → 1.99 | 1.59 → 1.57 | 1.07 → 1.01 |
+| RTX 4090，输出 256 | 2.09 → 2.09 | 2.02 → 3.14 | 2.99 → 3.78 | 4.00 → 3.29 | 3.50 → 3.22 | 2.70 → 2.50 |
+| RTX 5090，输出 65 | 1.00 → 1.00 | 0.87 → 0.97 | 0.75 → 0.89 | 0.63 → 0.61 | 0.54 → 0.55 | 0.45 → 0.44 |
+
+请求总数不超过约 60 条时，两台 4090 协作约快 1.5 到 4 倍；请求很多且回答很短时才打平。
+- **主存 50 到 90 GB/s 对批 ≤ 8 和 ≤ 16 的倍数几乎没有影响**（变化不到 1%）：批达到 7 以上时，CPU 分担受 CPU 算力限制，不受主存限制。起作用的是 1 TFLOP/s 这个假设。若取 285K 跑分折合的 1.54 TFLOP/s 和 64 GB/s，批 ≤ 8 时仿真器计费的倍数降为 3090 的 2.31 / 3.90、4090 的 2.36 / 4.28；修正后的倍数几乎不变。主存只在单个或少数请求时起作用（15.5）。
+- **总线 26 而不是 24 GB/s**（不限批）：4090 的倍数为 0.83 / 2.25（修正后 0.81 / 2.02），3090 为 1.13 / 2.26（修正后 1.04 / 2.02）。所以在短输出、大量请求时，总线稍快就使两台 4090 各自独立更快。
+
+**可检验预测**：(1) 表中各设备单个请求的首 token 和每 token 时间，相对误差应小于 1%；(2) 最优负载和总吞吐，以及协作的倍数 1.19 / 2.61（3090）、0.95 / 2.70（4090）、0.39 / 0.78（5090）；(3) 两台 4090 与一台 M5 Pro 的交点在单向 36 ms，与单台 4090 的交点在 101 ms（主存 60 GB/s）；(4) 405B 的每 token 时间对单向时延是直线，斜率等于台数，五台 M5 Pro 在 34 ms 处越过 1 s；(5) 批限 8 和 16 的倍数是上表箭头左边的值。箭头右边的值仿真器不会给出，只能与真实系统比较。
+
+**界面说明（英文）**：*These devices use speeds worked out from published benchmarks of a 7B model. Tested on 25 published 70B results that were not used for this, the predicted generation speed was off by 9 percent on average and by 53 percent at worst. The main finding is that one computer with enough memory beats several small ones: a single 64 GB Mac mini answers faster than two, three or four small devices sharing the model, because it has no network to cross. Two desktops with RTX 4090 cards answer one request 1.5 to 2.5 times as fast as one of them alone, depending on that desktop's main memory, but only 10 percent faster than that Mac mini. With RTX 5090 cards, sharing brings little or nothing.*
+
+**界面说明，多请求（英文）**：*Two RTX 4090 desktops sharing the model serve up to about 60 simultaneous requests about 1.5 to 4 times as fast as the same two working separately. With very many requests and short answers the advantage disappears, because a lone desktop can then spread the cost of re-reading the model over a large batch. The simulator is too optimistic about large batches. Correcting for a published measurement lowers the totals by up to about a third but does not change which side wins.*
+
+**界面说明，405B（英文）**：*A model of 405 billion parameters fits on none of the small computers studied, so sharing is the only way for them to hold it. It runs at about one token per second, too slow for conversation, and published results for similar clusters suggest that real systems are 20 to 30 percent slower still. Adding more devices does not help: they work one after another, and each adds a network crossing. Models that read only a small part of their weights for each token could behave very differently, but this simulator cannot represent them.*

@@ -1,0 +1,287 @@
+Additions to real_predictions.txt (docs/theory/predictions.md, section 15.6 and 15.7).
+Written on 2026-12-19, after that table and before any simulator run of either.
+
+a model no single device holds: 405B, 126 layers, hidden 16384, 4.5 bit, 225.9 GB of layers
+  one request, prompt 256, 8 decode steps, 100 Mbit/s up, 7 ms of software per hop: first token s / time per token s
+  4 x Mac mini M5 Pro 64 GB: same room 11.69 / 0.8144, 5 ms 13.52 / 0.8407, 30 ms 13.62 / 0.9407, 100 ms 13.90 / 1.2207
+    1 s per token is reached at 45 ms one way; the fullest device has 2.7 GB left
+  5 x Mac mini M5 Pro 64 GB: same room 11.77 / 0.8219, 5 ms 14.21 / 0.8553, 30 ms 14.33 / 0.9803, 100 ms 14.68 / 1.3303
+    1 s per token is reached at 34 ms one way; the fullest device has 13.4 GB left
+  2 x Strix Halo 128 GB: same room 15.44 / 1.0838, 5 ms 16.05 / 1.0958, 30 ms 16.10 / 1.1458, 100 ms 16.24 / 1.2858
+    1 s per token is never met; the fullest device has 5.0 GB left
+  held out, 4 x Framework Desktop in one room: 0.86 against 0.70 token/s (+23%); prompt 16.5 against 3.99 to 4.62 token/s
+  held out, M3 Ultra 512 GB alone: 2.57 against 1.96 token/s (+31%)
+
+review of the sources: one request, 70b, prompt 256, 64 decode steps
+  70B from 8B files, all 25 set-ups: mean absolute 8.6%, median -3.9%, -25.1% to +53.5%
+  a desktop alone, its processor running the overflow, against two sharing at 30 ms:
+    RTX 3090 desktop (0.1333 s sharing, 1.03 times a Mac mini M5 Pro 64 GB; re-reading 0.6275 s): 50 GB/s 0.3184 s, 2.39 times, equal at 123 ms; 60 GB/s 0.2717 s, 2.04 times, equal at 99 ms; 80 GB/s 0.2133 s, 1.60 times, equal at 70 ms; 90 GB/s 0.1939 s, 1.45 times, equal at 60 ms; 100 GB/s 0.1783 s, 1.34 times, equal at 53 ms
+    RTX 4090 desktop (0.1255 s sharing, 1.10 times a Mac mini M5 Pro 64 GB; re-reading 0.6197 s): 50 GB/s 0.3134 s, 2.50 times, equal at 124 ms; 60 GB/s 0.2667 s, 2.13 times, equal at 101 ms; 80 GB/s 0.2083 s, 1.66 times, equal at 71 ms; 90 GB/s 0.1889 s, 1.51 times, equal at 62 ms; 100 GB/s 0.1733 s, 1.38 times, equal at 54 ms
+    RTX 5090 desktop (0.1049 s sharing, 1.32 times a Mac mini M5 Pro 64 GB; re-reading 0.1199 s): 50 GB/s 0.1322 s, 1.14 times, equal at 38 ms; 60 GB/s 0.1145 s, 1.09 times, equal at 35 ms; 80 GB/s 0.0924 s, 0.88 times, equal at 24 ms; 90 GB/s 0.0850 s, 0.81 times, equal at 20 ms; 100 GB/s 0.0791 s, 0.75 times, equal at 17 ms
+  3 x Orin NX 16 GB sharing at 5, 30, 100 ms, first token / time per token:
+    as an Orin Nano in its 25 W mode (used), 56.7 GB/s, 5.2 TFLOP/s: 7.61 / 0.7327, 7.68 / 0.8077, 7.89 / 1.0177
+    as a scaled AGX Orin, 80.2 GB/s, 5.7 TFLOP/s: 7.00 / 0.5327, 7.07 / 0.6077, 7.28 / 0.8177
+  same room, 0.2 ms, 1 Gbit/s, first token / time per token:
+    4 x Mac mini M4 16 GB: 12.12 / 0.4272
+    3 x Jetson Orin NX 16 GB: 6.99 / 0.7159
+    2 x Mac mini M6 32 GB: 2.70 / 0.2687
+    2 x RTX 3090 desktop: 0.52 / 0.0725
+    2 x RTX 4090 desktop: 0.22 / 0.0647
+    2 x RTX 5090 desktop: 0.22 / 0.0441
+  Macs at their default limit for the graphics processor (about 2/3 of the memory up to 32 GB, 3/4 above): GB left on the fullest device
+    4 x Mac mini M4 16 GB (10.7 GiB), 70b, 1 x 1: +1.78
+    4 x Mac mini M4 16 GB (10.7 GiB), 70b, 1 x 6: +1.57
+    2 x Mac mini M6 32 GB (21.3 GiB), 70b, 1 x 1: +3.58
+    2 x Mac mini M6 32 GB (21.3 GiB), 70b, 5 x 3: +2.40
+    2 x Mac mini M6 32 GB (21.3 GiB), 70b, 7 x 2: +2.48
+    1 x Mac mini M5 Pro 64 GB (48.0 GiB), 70b, 15 x 1: +10.52
+    4 x Mac mini M5 Pro 64 GB (48.0 GiB), 405B, 1 x 1: -5.93
+    5 x Mac mini M5 Pro 64 GB (48.0 GiB), 405B, 1 x 1: +4.84
+
+time per step of a batch, published over predicted: 1, 2, 4, 8, 16, 32, 64, 128
+  RTX 3090 (590 GB/s, 48.1 TFLOP/s): 1.00, 1.31, 1.74, 2.57, 1.67, 1.79, 1.41, 1.39
+  RTX 3060 (271 GB/s, 24.5 TFLOP/s): 1.00, 1.23, 1.82, 2.89, 2.17, 2.77, 2.62, 2.60
+  desktop processor (285K) (64 GB/s, 1.5 TFLOP/s): 1.00, 1.52, 1.69, 2.19, 1.83, 1.47, 1.46, 1.46
+
+prompt of the 70B model on a Strix Halo, predicted 96.7 token/s: published 94.7 (HIP, one tester), 34.2 to 36.4 (Vulkan) and 23.1 (ROCm, another tester)
+
+two desktops sharing 70b against the same two alone, 30 ms, prompt 256, tolerable:
+  total token/s of two sharing | of ONE alone re-reading | alone with the processor running some layers |
+  alone with two such batches (batch x batches, first token, time per token) | sharing over two alone,
+  by re-reading, by the better of the first two ways, by the best of three
+
+  as the simulator bills them
+   RTX 3090 desktop, 65 out
+    batch at most 8: 99.2 (8 x 8, 28.6 s, 0.237 s) | 11.1 (8 x 1, 4.4 s, 0.662 s) | 15.5 (8 x 1, 4.4 s, 0.455 s) | 22.8 (8 x 2, 8.8 s, 0.571 s) | 4.45, 3.19, 2.17
+    batch at most 16: 103.3 (12 x 5, 28.2 s, 0.150 s) | 19.6 (16 x 1, 8.1 s, 0.701 s) | 19.6 (16 x 1, 8.1 s, 0.703 s) | 28.2 (16 x 2, 16.4 s, 0.890 s) | 2.63, 2.63, 1.83
+    no limit: 103.3 (12 x 5, 28.2 s, 0.150 s) | 43.5 (62 x 1, 29.9 s, 0.980 s) | 35.4 (40 x 1, 19.5 s, 0.843 s) | 29.7 (19 x 2, 19.3 s, 0.990 s) | 1.19, 1.19, 1.19
+    at most 2 requests on both: 13.3 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.628 s) | 3.5 (1 x 1, 1.1 s, 0.272 s) | none | 4.23, 1.89, 1.89
+    at most 8 requests on both: 41.2 (2 x 4, 4.0 s, 0.135 s) | 6.0 (4 x 1, 2.5 s, 0.643 s) | 12.7 (4 x 1, 2.5 s, 0.282 s) | 9.8 (2 x 2, 3.0 s, 0.365 s) | 3.45, 1.63, 1.63
+    at most 16 requests on both: 62.3 (4 x 4, 7.9 s, 0.138 s) | 11.1 (8 x 1, 4.4 s, 0.662 s) | 15.5 (8 x 1, 4.4 s, 0.455 s) | 17.8 (4 x 2, 5.0 s, 0.376 s) | 2.80, 2.00, 1.75
+    at most 32 requests on both: 83.6 (8 x 4, 15.7 s, 0.144 s) | 19.6 (16 x 1, 8.1 s, 0.701 s) | 19.6 (16 x 1, 8.1 s, 0.703 s) | 22.8 (8 x 2, 8.8 s, 0.571 s) | 2.13, 2.13, 1.83
+    at most 64 requests on both: 103.3 (12 x 5, 28.2 s, 0.150 s) | 31.7 (32 x 1, 15.7 s, 0.781 s) | 31.4 (32 x 1, 15.7 s, 0.788 s) | 28.2 (16 x 2, 16.4 s, 0.890 s) | 1.63, 1.63, 1.63
+    at most 128 requests on both: 103.3 (12 x 5, 28.2 s, 0.150 s) | 43.5 (62 x 1, 29.9 s, 0.980 s) | 35.4 (40 x 1, 19.5 s, 0.843 s) | 29.7 (19 x 2, 19.3 s, 0.990 s) | 1.19, 1.19, 1.19
+   RTX 3090 desktop, 256 out
+    batch at most 8: 187.0 (8 x 8, 28.6 s, 0.239 s) | 11.5 (8 x 1, 4.4 s, 0.680 s) | 16.8 (7 x 1, 3.9 s, 0.404 s) | 25.8 (8 x 2, 8.8 s, 0.587 s) | 8.12, 5.58, 3.62
+    batch at most 16: 230.0 (12 x 5, 28.2 s, 0.151 s) | 20.8 (16 x 1, 8.2 s, 0.739 s) | 20.7 (16 x 1, 8.2 s, 0.744 s) | 30.7 (16 x 2, 16.6 s, 0.980 s) | 5.52, 5.52, 3.75
+    no limit: 230.0 (12 x 5, 28.2 s, 0.151 s) | 44.1 (48 x 1, 23.4 s, 1.000 s) | 39.3 (40 x 1, 19.6 s, 0.946 s) | 30.7 (16 x 2, 16.6 s, 0.980 s) | 2.61, 2.61, 2.61
+    at most 2 requests on both: 14.5 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.630 s) | 3.6 (1 x 1, 1.1 s, 0.272 s) | none | 4.59, 2.00, 2.00
+    at most 8 requests on both: 53.3 (2 x 4, 4.0 s, 0.135 s) | 6.1 (4 x 1, 2.5 s, 0.652 s) | 13.7 (4 x 1, 2.5 s, 0.283 s) | 10.4 (2 x 2, 3.1 s, 0.374 s) | 4.39, 1.94, 1.94
+    at most 16 requests on both: 95.1 (4 x 4, 7.9 s, 0.138 s) | 11.5 (8 x 1, 4.4 s, 0.680 s) | 16.8 (7 x 1, 3.9 s, 0.404 s) | 19.4 (4 x 2, 5.0 s, 0.394 s) | 4.13, 2.84, 2.45
+    at most 32 requests on both: 156.2 (8 x 4, 15.7 s, 0.144 s) | 20.8 (16 x 1, 8.2 s, 0.739 s) | 20.7 (16 x 1, 8.2 s, 0.744 s) | 25.8 (8 x 2, 8.8 s, 0.587 s) | 3.75, 3.75, 3.03
+    at most 64 requests on both: 230.0 (12 x 5, 28.2 s, 0.151 s) | 35.0 (32 x 1, 15.8 s, 0.855 s) | 34.5 (32 x 1, 15.8 s, 0.869 s) | 30.7 (16 x 2, 16.6 s, 0.980 s) | 3.28, 3.28, 3.28
+    at most 128 requests on both: 230.0 (12 x 5, 28.2 s, 0.151 s) | 44.1 (48 x 1, 23.4 s, 1.000 s) | 39.3 (40 x 1, 19.6 s, 0.946 s) | 30.7 (16 x 2, 16.6 s, 0.980 s) | 2.61, 2.61, 2.61
+   RTX 4090 desktop, 65 out
+    batch at most 8: 113.9 (8 x 9, 27.9 s, 0.231 s) | 11.9 (8 x 1, 2.0 s, 0.654 s) | 16.9 (8 x 1, 2.0 s, 0.450 s) | 26.0 (8 x 2, 4.0 s, 0.559 s) | 4.80, 3.37, 2.19
+    batch at most 16: 125.1 (15 x 5, 29.6 s, 0.146 s) | 21.8 (16 x 1, 3.4 s, 0.693 s) | 21.7 (16 x 1, 3.4 s, 0.695 s) | 32.4 (16 x 2, 6.9 s, 0.888 s) | 2.87, 2.87, 1.93
+    no limit: 125.1 (15 x 5, 29.6 s, 0.146 s) | 65.6 (79 x 1, 14.4 s, 0.998 s) | 43.3 (40 x 1, 7.6 s, 0.819 s) | 34.4 (19 x 2, 8.0 s, 0.990 s) | 0.95, 0.95, 0.95
+    at most 2 requests on both: 14.5 (1 x 2, 0.9 s, 0.125 s) | 1.6 (1 x 1, 0.7 s, 0.620 s) | 3.6 (1 x 1, 0.8 s, 0.267 s) | none | 4.52, 1.99, 1.99
+    at most 8 requests on both: 45.8 (2 x 4, 3.2 s, 0.127 s) | 6.2 (4 x 1, 1.3 s, 0.635 s) | 13.7 (4 x 1, 1.3 s, 0.277 s) | 10.4 (2 x 2, 1.8 s, 0.357 s) | 3.69, 1.67, 1.67
+    at most 16 requests on both: 70.7 (4 x 4, 6.4 s, 0.130 s) | 11.9 (8 x 1, 2.0 s, 0.654 s) | 16.9 (8 x 1, 2.0 s, 0.450 s) | 19.4 (4 x 2, 2.6 s, 0.376 s) | 2.98, 2.09, 1.82
+    at most 32 requests on both: 97.1 (8 x 4, 12.7 s, 0.136 s) | 21.8 (16 x 1, 3.4 s, 0.693 s) | 21.7 (16 x 1, 3.4 s, 0.695 s) | 26.0 (8 x 2, 4.0 s, 0.559 s) | 2.23, 2.23, 1.87
+    at most 64 requests on both: 119.2 (16 x 4, 25.5 s, 0.148 s) | 37.5 (32 x 1, 6.2 s, 0.771 s) | 37.2 (32 x 1, 6.2 s, 0.778 s) | 32.4 (16 x 2, 6.9 s, 0.888 s) | 1.59, 1.59, 1.59
+    at most 128 requests on both: 125.1 (15 x 5, 29.6 s, 0.146 s) | 58.6 (64 x 1, 11.8 s, 0.926 s) | 43.3 (40 x 1, 7.6 s, 0.819 s) | 34.4 (19 x 2, 8.0 s, 0.990 s) | 1.07, 1.07, 1.07
+   RTX 4090 desktop, 256 out
+    batch at most 8: 215.0 (8 x 8, 24.8 s, 0.206 s) | 11.8 (8 x 1, 2.0 s, 0.672 s) | 17.3 (7 x 1, 1.8 s, 0.399 s) | 26.6 (8 x 2, 4.1 s, 0.587 s) | 9.11, 6.21, 4.04
+    batch at most 16: 277.1 (14 x 5, 27.6 s, 0.145 s) | 21.6 (16 x 1, 3.4 s, 0.730 s) | 21.4 (16 x 1, 3.4 s, 0.736 s) | 32.2 (16 x 2, 7.0 s, 0.967 s) | 6.41, 6.41, 4.30
+    no limit: 277.1 (14 x 5, 27.6 s, 0.145 s) | 51.4 (53 x 1, 10.0 s, 0.997 s) | 42.2 (40 x 1, 7.7 s, 0.921 s) | 32.2 (16 x 2, 7.0 s, 0.967 s) | 2.70, 2.70, 2.70
+    at most 2 requests on both: 15.6 (1 x 2, 0.9 s, 0.126 s) | 1.6 (1 x 1, 0.7 s, 0.622 s) | 3.7 (1 x 1, 0.8 s, 0.267 s) | none | 4.84, 2.09, 2.09
+    at most 8 requests on both: 57.5 (2 x 4, 3.2 s, 0.127 s) | 6.2 (4 x 1, 1.3 s, 0.644 s) | 14.2 (4 x 1, 1.3 s, 0.278 s) | 10.5 (2 x 2, 1.9 s, 0.374 s) | 4.65, 2.02, 2.02
+    at most 16 requests on both: 103.5 (4 x 4, 6.4 s, 0.130 s) | 11.8 (8 x 1, 2.0 s, 0.672 s) | 17.3 (7 x 1, 1.8 s, 0.399 s) | 19.9 (4 x 2, 2.6 s, 0.394 s) | 4.38, 2.99, 2.61
+    at most 32 requests on both: 172.6 (8 x 4, 12.7 s, 0.136 s) | 21.6 (16 x 1, 3.4 s, 0.730 s) | 21.4 (16 x 1, 3.4 s, 0.736 s) | 26.6 (8 x 2, 4.1 s, 0.587 s) | 4.00, 4.00, 3.25
+    at most 64 requests on both: 259.0 (16 x 4, 25.5 s, 0.148 s) | 37.0 (32 x 1, 6.2 s, 0.845 s) | 36.3 (32 x 1, 6.3 s, 0.859 s) | 32.2 (16 x 2, 7.0 s, 0.967 s) | 3.50, 3.50, 3.50
+    at most 128 requests on both: 277.1 (14 x 5, 27.6 s, 0.145 s) | 51.4 (53 x 1, 10.0 s, 0.997 s) | 42.2 (40 x 1, 7.7 s, 0.921 s) | 32.2 (16 x 2, 7.0 s, 0.967 s) | 2.70, 2.70, 2.70
+   RTX 5090 desktop, 65 out
+    batch at most 8: 130.4 (8 x 9, 28.0 s, 0.136 s) | 51.5 (8 x 1, 1.5 s, 0.135 s) | 49.3 (8 x 1, 1.5 s, 0.142 s) | 67.4 (8 x 2, 3.0 s, 0.193 s) | 1.27, 1.27, 0.97
+    batch at most 16: 131.8 (9 x 8, 27.9 s, 0.121 s) | 83.0 (16 x 1, 2.9 s, 0.151 s) | 79.5 (16 x 1, 2.9 s, 0.159 s) | 87.0 (16 x 2, 5.8 s, 0.281 s) | 0.79, 0.79, 0.76
+    no limit: 131.8 (9 x 8, 27.9 s, 0.121 s) | 168.7 (160 x 1, 27.9 s, 0.528 s) | 129.2 (40 x 1, 7.0 s, 0.205 s) | 113.2 (40 x 2, 14.2 s, 0.492 s) | 0.39, 0.39, 0.39
+    at most 2 requests on both: 17.0 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.120 s) | 8.6 (1 x 1, 0.3 s, 0.115 s) | none | 1.04, 1.00, 1.00
+    at most 8 requests on both: 51.8 (2 x 4, 3.2 s, 0.106 s) | 29.3 (4 x 1, 0.8 s, 0.126 s) | 29.9 (4 x 1, 0.8 s, 0.123 s) | 28.0 (2 x 2, 0.9 s, 0.130 s) | 0.88, 0.87, 0.87
+    at most 16 requests on both: 77.6 (4 x 4, 6.4 s, 0.109 s) | 51.5 (8 x 1, 1.5 s, 0.135 s) | 49.3 (8 x 1, 1.5 s, 0.142 s) | 51.9 (4 x 2, 1.6 s, 0.131 s) | 0.75, 0.75, 0.75
+    at most 32 requests on both: 105.0 (4 x 8, 12.4 s, 0.119 s) | 83.0 (16 x 1, 2.9 s, 0.151 s) | 79.5 (16 x 1, 2.9 s, 0.159 s) | 67.4 (8 x 2, 3.0 s, 0.193 s) | 0.63, 0.63, 0.63
+    at most 64 requests on both: 128.6 (8 x 8, 24.8 s, 0.121 s) | 119.2 (32 x 1, 5.6 s, 0.184 s) | 118.2 (32 x 1, 5.6 s, 0.187 s) | 87.0 (16 x 2, 5.8 s, 0.281 s) | 0.54, 0.54, 0.54
+    at most 128 requests on both: 131.8 (9 x 8, 27.9 s, 0.121 s) | 147.8 (64 x 1, 11.2 s, 0.265 s) | 129.2 (40 x 1, 7.0 s, 0.205 s) | 105.4 (31 x 2, 11.1 s, 0.422 s) | 0.45, 0.45, 0.45
+   RTX 5090 desktop, 256 out
+    batch at most 8: 297.1 (8 x 9, 28.0 s, 0.137 s) | 54.1 (8 x 1, 1.5 s, 0.143 s) | 51.4 (8 x 1, 1.5 s, 0.150 s) | 72.4 (8 x 2, 3.0 s, 0.210 s) | 2.75, 2.75, 2.05
+    batch at most 16: 313.3 (9 x 8, 27.9 s, 0.122 s) | 89.8 (16 x 1, 2.9 s, 0.168 s) | 89.4 (16 x 1, 2.9 s, 0.168 s) | 89.6 (16 x 2, 5.9 s, 0.335 s) | 1.74, 1.74, 1.74
+    no limit: 313.3 (9 x 8, 27.9 s, 0.122 s) | 201.1 (160 x 1, 28.0 s, 0.689 s) | 146.8 (39 x 1, 6.9 s, 0.240 s) | 114.1 (39 x 2, 14.0 s, 0.630 s) | 0.78, 0.78, 0.78
+    at most 2 requests on both: 18.5 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.121 s) | 8.7 (1 x 1, 0.3 s, 0.115 s) | none | 1.12, 1.07, 1.07
+    at most 8 requests on both: 67.5 (2 x 4, 3.2 s, 0.106 s) | 30.1 (4 x 1, 0.8 s, 0.130 s) | 31.6 (4 x 1, 0.8 s, 0.124 s) | 30.0 (2 x 2, 0.9 s, 0.130 s) | 1.12, 1.07, 1.07
+    at most 16 requests on both: 119.5 (4 x 4, 6.4 s, 0.109 s) | 54.1 (8 x 1, 1.5 s, 0.143 s) | 51.4 (8 x 1, 1.5 s, 0.150 s) | 55.0 (4 x 2, 1.6 s, 0.140 s) | 1.10, 1.10, 1.09
+    at most 32 requests on both: 194.7 (8 x 4, 12.8 s, 0.115 s) | 89.8 (16 x 1, 2.9 s, 0.168 s) | 89.4 (16 x 1, 2.9 s, 0.168 s) | 72.4 (8 x 2, 3.0 s, 0.210 s) | 1.08, 1.08, 1.08
+    at most 64 requests on both: 297.0 (9 x 7, 24.6 s, 0.116 s) | 134.3 (32 x 1, 5.7 s, 0.217 s) | 131.7 (32 x 1, 5.7 s, 0.222 s) | 89.6 (16 x 2, 5.9 s, 0.335 s) | 1.11, 1.11, 1.11
+    at most 128 requests on both: 313.3 (9 x 8, 27.9 s, 0.122 s) | 172.0 (64 x 1, 11.3 s, 0.329 s) | 146.8 (39 x 1, 6.9 s, 0.240 s) | 109.1 (32 x 2, 11.5 s, 0.543 s) | 0.91, 0.91, 0.91
+
+  steps after the prompt slowed as measured on an RTX 3090
+   RTX 3090 desktop, 65 out
+    batch at most 8: 64.8 (8 x 8, 28.9 s, 0.609 s) | 9.9 (8 x 1, 4.4 s, 0.754 s) | 9.9 (8 x 1, 4.4 s, 0.754 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 3.28, 3.28, 2.38
+    batch at most 16: 91.1 (15 x 4, 29.5 s, 0.212 s) | 18.7 (16 x 1, 8.1 s, 0.742 s) | 18.7 (16 x 1, 8.1 s, 0.744 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 2.44, 2.44, 2.44
+    no limit: 91.1 (15 x 4, 29.5 s, 0.212 s) | 40.5 (57 x 1, 27.6 s, 1.000 s) | 33.8 (40 x 1, 19.5 s, 0.897 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 1.13, 1.13, 1.13
+    at most 2 requests on both: 13.3 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.628 s) | 3.5 (1 x 1, 1.1 s, 0.272 s) | none | 4.23, 1.89, 1.89
+    at most 8 requests on both: 37.7 (2 x 4, 4.0 s, 0.153 s) | 5.6 (4 x 1, 2.5 s, 0.686 s) | 7.7 (4 x 1, 2.5 s, 0.489 s) | 8.2 (2 x 2, 3.0 s, 0.446 s) | 3.36, 2.45, 2.31
+    at most 16 requests on both: 50.2 (4 x 4, 7.9 s, 0.203 s) | 9.9 (8 x 1, 4.4 s, 0.754 s) | 9.9 (8 x 1, 4.4 s, 0.754 s) | 12.5 (4 x 2, 5.0 s, 0.567 s) | 2.54, 2.54, 2.00
+    at most 32 requests on both: 67.5 (16 x 2, 18.2 s, 0.196 s) | 18.7 (16 x 1, 8.1 s, 0.742 s) | 18.7 (16 x 1, 8.1 s, 0.744 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 1.81, 1.81, 1.81
+    at most 64 requests on both: 91.1 (15 x 4, 29.5 s, 0.212 s) | 30.2 (32 x 1, 15.7 s, 0.832 s) | 30.0 (32 x 1, 15.7 s, 0.839 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 1.51, 1.51, 1.51
+    at most 128 requests on both: 91.1 (15 x 4, 29.5 s, 0.212 s) | 40.5 (57 x 1, 27.6 s, 1.000 s) | 33.8 (40 x 1, 19.5 s, 0.897 s) | 13.6 (7 x 2, 7.9 s, 0.914 s) | 1.13, 1.13, 1.13
+   RTX 3090 desktop, 256 out
+    batch at most 8: 90.3 (8 x 8, 28.9 s, 0.613 s) | 10.2 (8 x 1, 4.4 s, 0.774 s) | 10.1 (8 x 1, 4.4 s, 0.775 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 4.45, 4.45, 3.13
+    batch at most 16: 183.0 (15 x 4, 29.5 s, 0.215 s) | 19.8 (16 x 1, 8.2 s, 0.780 s) | 19.7 (16 x 1, 8.2 s, 0.785 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 4.62, 4.62, 4.62
+    no limit: 183.0 (15 x 4, 29.5 s, 0.215 s) | 38.4 (41 x 1, 20.1 s, 0.992 s) | 37.2 (39 x 1, 19.1 s, 0.979 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 2.38, 2.38, 2.38
+    at most 2 requests on both: 14.5 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.630 s) | 3.6 (1 x 1, 1.1 s, 0.272 s) | none | 4.59, 2.00, 2.00
+    at most 8 requests on both: 47.7 (2 x 4, 4.0 s, 0.153 s) | 5.7 (4 x 1, 2.5 s, 0.695 s) | 8.0 (4 x 1, 2.5 s, 0.491 s) | 8.4 (2 x 2, 3.1 s, 0.468 s) | 4.18, 2.97, 2.85
+    at most 16 requests on both: 68.6 (4 x 4, 7.9 s, 0.204 s) | 10.2 (8 x 1, 4.4 s, 0.774 s) | 10.1 (8 x 1, 4.4 s, 0.775 s) | 13.1 (4 x 2, 5.0 s, 0.595 s) | 3.38, 3.38, 2.63
+    at most 32 requests on both: 119.4 (16 x 2, 18.2 s, 0.198 s) | 19.8 (16 x 1, 8.2 s, 0.780 s) | 19.7 (16 x 1, 8.2 s, 0.785 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 3.02, 3.02, 3.02
+    at most 64 requests on both: 183.0 (15 x 4, 29.5 s, 0.215 s) | 33.1 (32 x 1, 15.8 s, 0.908 s) | 32.6 (32 x 1, 15.8 s, 0.922 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 2.76, 2.76, 2.76
+    at most 128 requests on both: 183.0 (15 x 4, 29.5 s, 0.215 s) | 38.4 (41 x 1, 20.1 s, 0.992 s) | 37.2 (39 x 1, 19.1 s, 0.979 s) | 14.4 (7 x 2, 7.9 s, 0.942 s) | 2.38, 2.38, 2.38
+   RTX 4090 desktop, 65 out
+    batch at most 8: 74.5 (8 x 9, 28.2 s, 0.592 s) | 10.6 (8 x 1, 2.0 s, 0.734 s) | 10.6 (8 x 1, 2.0 s, 0.734 s) | 15.4 (8 x 2, 4.0 s, 0.983 s) | 3.51, 3.51, 2.42
+    batch at most 16: 112.2 (15 x 5, 29.6 s, 0.229 s) | 20.8 (16 x 1, 3.4 s, 0.728 s) | 20.8 (16 x 1, 3.4 s, 0.730 s) | 17.3 (9 x 2, 4.4 s, 0.982 s) | 2.70, 2.70, 2.70
+    no limit: 115.2 (18 x 4, 28.6 s, 0.187 s) | 62.2 (74 x 1, 13.5 s, 0.998 s) | 41.6 (40 x 1, 7.6 s, 0.857 s) | 17.3 (9 x 2, 4.4 s, 0.982 s) | 0.93, 0.93, 0.93
+    at most 2 requests on both: 14.5 (1 x 2, 0.9 s, 0.125 s) | 1.6 (1 x 1, 0.7 s, 0.620 s) | 3.6 (1 x 1, 0.8 s, 0.267 s) | none | 4.52, 1.99, 1.99
+    at most 8 requests on both: 42.1 (2 x 4, 3.2 s, 0.142 s) | 5.9 (4 x 1, 1.3 s, 0.672 s) | 8.1 (4 x 1, 1.3 s, 0.480 s) | 8.5 (2 x 2, 1.8 s, 0.446 s) | 3.58, 2.59, 2.48
+    at most 16 requests on both: 59.1 (4 x 4, 6.4 s, 0.176 s) | 10.6 (8 x 1, 2.0 s, 0.734 s) | 10.6 (8 x 1, 2.0 s, 0.734 s) | 13.3 (4 x 2, 2.6 s, 0.567 s) | 2.78, 2.78, 2.22
+    at most 32 requests on both: 82.7 (16 x 2, 13.5 s, 0.183 s) | 20.8 (16 x 1, 3.4 s, 0.728 s) | 20.8 (16 x 1, 3.4 s, 0.730 s) | 15.4 (8 x 2, 4.0 s, 0.983 s) | 1.99, 1.99, 1.99
+    at most 64 requests on both: 112.0 (16 x 4, 25.5 s, 0.183 s) | 35.7 (32 x 1, 6.2 s, 0.815 s) | 35.4 (32 x 1, 6.2 s, 0.822 s) | 17.3 (9 x 2, 4.4 s, 0.982 s) | 1.57, 1.57, 1.57
+    at most 128 requests on both: 115.2 (18 x 4, 28.6 s, 0.187 s) | 57.3 (64 x 1, 11.8 s, 0.950 s) | 41.6 (40 x 1, 7.6 s, 0.857 s) | 17.3 (9 x 2, 4.4 s, 0.982 s) | 1.01, 1.01, 1.01
+   RTX 4090 desktop, 256 out
+    batch at most 8: 104.0 (8 x 8, 25.0 s, 0.530 s) | 10.6 (8 x 1, 2.0 s, 0.753 s) | 10.5 (8 x 1, 2.0 s, 0.755 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 4.93, 4.93, 3.48
+    batch at most 16: 226.5 (16 x 4, 25.5 s, 0.184 s) | 20.6 (16 x 1, 3.4 s, 0.766 s) | 20.5 (16 x 1, 3.4 s, 0.771 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 5.49, 5.49, 5.49
+    no limit: 233.7 (17 x 4, 27.0 s, 0.186 s) | 46.8 (48 x 1, 9.1 s, 0.995 s) | 40.6 (40 x 1, 7.7 s, 0.960 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 2.50, 2.50, 2.50
+    at most 2 requests on both: 15.6 (1 x 2, 0.9 s, 0.126 s) | 1.6 (1 x 1, 0.7 s, 0.622 s) | 3.7 (1 x 1, 0.8 s, 0.267 s) | none | 4.84, 2.09, 2.09
+    at most 8 requests on both: 51.7 (2 x 4, 3.2 s, 0.143 s) | 5.9 (4 x 1, 1.3 s, 0.681 s) | 8.2 (4 x 1, 1.3 s, 0.482 s) | 8.6 (2 x 2, 1.9 s, 0.458 s) | 4.42, 3.14, 3.01
+    at most 16 requests on both: 79.8 (4 x 4, 6.4 s, 0.176 s) | 10.6 (8 x 1, 2.0 s, 0.753 s) | 10.5 (8 x 1, 2.0 s, 0.755 s) | 13.7 (4 x 2, 2.6 s, 0.574 s) | 3.78, 3.78, 2.91
+    at most 32 requests on both: 135.8 (16 x 2, 13.5 s, 0.184 s) | 20.6 (16 x 1, 3.4 s, 0.766 s) | 20.5 (16 x 1, 3.4 s, 0.771 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 3.29, 3.29, 3.29
+    at most 64 requests on both: 226.5 (16 x 4, 25.5 s, 0.184 s) | 35.1 (32 x 1, 6.2 s, 0.890 s) | 34.6 (32 x 1, 6.3 s, 0.904 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 3.22, 3.22, 3.22
+    at most 128 requests on both: 233.7 (17 x 4, 27.0 s, 0.186 s) | 46.8 (48 x 1, 9.1 s, 0.995 s) | 40.6 (40 x 1, 7.7 s, 0.960 s) | 15.0 (7 x 2, 3.7 s, 0.924 s) | 2.50, 2.50, 2.50
+   RTX 5090 desktop, 65 out
+    batch at most 8: 97.3 (8 x 9, 28.1 s, 0.349 s) | 39.6 (8 x 1, 1.5 s, 0.182 s) | 38.3 (8 x 1, 1.5 s, 0.189 s) | 44.2 (8 x 2, 3.0 s, 0.319 s) | 1.23, 1.23, 1.10
+    batch at most 16: 124.5 (15 x 5, 29.7 s, 0.148 s) | 75.0 (16 x 1, 2.9 s, 0.172 s) | 72.2 (16 x 1, 2.9 s, 0.180 s) | 72.3 (16 x 2, 5.8 s, 0.356 s) | 0.83, 0.83, 0.83
+    no limit: 124.5 (15 x 5, 29.7 s, 0.148 s) | 160.9 (160 x 1, 27.9 s, 0.575 s) | 120.6 (40 x 1, 7.0 s, 0.227 s) | 104.3 (40 x 2, 14.2 s, 0.554 s) | 0.39, 0.39, 0.39
+    at most 2 requests on both: 17.0 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.120 s) | 8.6 (1 x 1, 0.3 s, 0.115 s) | none | 1.04, 1.00, 1.00
+    at most 8 requests on both: 48.9 (2 x 4, 3.2 s, 0.115 s) | 25.3 (4 x 1, 0.8 s, 0.148 s) | 24.3 (4 x 1, 0.8 s, 0.155 s) | 23.7 (2 x 2, 0.9 s, 0.156 s) | 0.97, 0.97, 0.97
+    at most 16 requests on both: 70.2 (4 x 4, 6.4 s, 0.131 s) | 39.6 (8 x 1, 1.5 s, 0.182 s) | 38.3 (8 x 1, 1.5 s, 0.189 s) | 36.2 (4 x 2, 1.6 s, 0.199 s) | 0.89, 0.89, 0.89
+    at most 32 requests on both: 90.8 (16 x 2, 13.5 s, 0.147 s) | 75.0 (16 x 1, 2.9 s, 0.172 s) | 72.2 (16 x 1, 2.9 s, 0.180 s) | 44.2 (8 x 2, 3.0 s, 0.319 s) | 0.61, 0.61, 0.61
+    at most 64 requests on both: 119.2 (16 x 4, 25.5 s, 0.147 s) | 108.9 (32 x 1, 5.6 s, 0.210 s) | 108.1 (32 x 1, 5.6 s, 0.212 s) | 72.3 (16 x 2, 5.8 s, 0.356 s) | 0.55, 0.55, 0.55
+    at most 128 requests on both: 124.5 (15 x 5, 29.7 s, 0.148 s) | 141.4 (64 x 1, 11.2 s, 0.285 s) | 120.6 (40 x 1, 7.0 s, 0.227 s) | 94.6 (31 x 2, 11.1 s, 0.490 s) | 0.44, 0.44, 0.44
+   RTX 5090 desktop, 256 out
+    batch at most 8: 159.9 (8 x 9, 28.1 s, 0.351 s) | 41.0 (8 x 1, 1.5 s, 0.190 s) | 39.4 (8 x 1, 1.5 s, 0.198 s) | 44.1 (7 x 2, 2.7 s, 0.308 s) | 1.95, 1.95, 1.81
+    batch at most 16: 284.3 (15 x 5, 29.7 s, 0.148 s) | 80.4 (16 x 1, 2.9 s, 0.188 s) | 80.1 (16 x 1, 2.9 s, 0.189 s) | 74.5 (16 x 2, 5.9 s, 0.408 s) | 1.77, 1.77, 1.77
+    no limit: 284.3 (15 x 5, 29.7 s, 0.148 s) | 189.7 (160 x 1, 28.0 s, 0.737 s) | 135.0 (39 x 1, 6.9 s, 0.263 s) | 104.7 (40 x 2, 14.4 s, 0.709 s) | 0.75, 0.75, 0.75
+    at most 2 requests on both: 18.5 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.121 s) | 8.7 (1 x 1, 0.3 s, 0.115 s) | none | 1.12, 1.07, 1.07
+    at most 8 requests on both: 62.7 (2 x 4, 3.2 s, 0.115 s) | 25.8 (4 x 1, 0.8 s, 0.152 s) | 25.4 (4 x 1, 0.8 s, 0.155 s) | 25.0 (2 x 2, 0.9 s, 0.157 s) | 1.21, 1.21, 1.21
+    at most 16 requests on both: 102.7 (4 x 4, 6.4 s, 0.131 s) | 41.0 (8 x 1, 1.5 s, 0.190 s) | 39.4 (8 x 1, 1.5 s, 0.198 s) | 39.0 (4 x 2, 1.6 s, 0.199 s) | 1.25, 1.25, 1.25
+    at most 32 requests on both: 160.4 (16 x 2, 13.5 s, 0.147 s) | 80.4 (16 x 1, 2.9 s, 0.188 s) | 80.1 (16 x 1, 2.9 s, 0.189 s) | 44.1 (7 x 2, 2.7 s, 0.308 s) | 1.00, 1.00, 1.00
+    at most 64 requests on both: 259.8 (16 x 4, 25.5 s, 0.147 s) | 121.0 (32 x 1, 5.7 s, 0.243 s) | 118.8 (32 x 1, 5.7 s, 0.248 s) | 74.5 (16 x 2, 5.9 s, 0.408 s) | 1.07, 1.07, 1.07
+    at most 128 requests on both: 284.3 (15 x 5, 29.7 s, 0.148 s) | 163.1 (64 x 1, 11.3 s, 0.350 s) | 135.0 (39 x 1, 6.9 s, 0.263 s) | 95.2 (32 x 2, 11.6 s, 0.629 s) | 0.87, 0.87, 0.87
+
+  steps after the prompt slowed as measured on an RTX 3060
+   RTX 3090 desktop, 65 out
+    batch at most 8: 60.3 (8 x 8, 29.0 s, 0.686 s) | 9.7 (8 x 1, 4.4 s, 0.774 s) | 9.7 (8 x 1, 4.4 s, 0.774 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 3.12, 3.12, 2.34
+    batch at most 16: 84.8 (15 x 4, 29.4 s, 0.271 s) | 18.1 (16 x 1, 8.1 s, 0.772 s) | 18.0 (16 x 1, 8.1 s, 0.774 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 2.35, 2.35, 2.35
+    no limit: 84.8 (15 x 4, 29.4 s, 0.271 s) | 32.5 (42 x 1, 20.5 s, 0.991 s) | 31.5 (40 x 1, 19.5 s, 0.983 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 1.30, 1.30, 1.30
+    at most 2 requests on both: 13.3 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.628 s) | 3.5 (1 x 1, 1.1 s, 0.272 s) | none | 4.23, 1.89, 1.89
+    at most 8 requests on both: 38.5 (2 x 4, 4.0 s, 0.148 s) | 5.6 (4 x 1, 2.5 s, 0.691 s) | 7.4 (4 x 1, 2.5 s, 0.513 s) | 8.5 (2 x 2, 3.0 s, 0.427 s) | 3.46, 2.62, 2.26
+    at most 16 requests on both: 48.7 (4 x 4, 7.9 s, 0.213 s) | 9.7 (8 x 1, 4.4 s, 0.774 s) | 9.7 (8 x 1, 4.4 s, 0.774 s) | 12.0 (4 x 2, 5.0 s, 0.596 s) | 2.52, 2.52, 2.03
+    at most 32 requests on both: 63.5 (16 x 2, 18.2 s, 0.227 s) | 18.1 (16 x 1, 8.1 s, 0.772 s) | 18.0 (16 x 1, 8.1 s, 0.774 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 1.76, 1.76, 1.76
+    at most 64 requests on both: 84.8 (15 x 4, 29.4 s, 0.271 s) | 28.5 (32 x 1, 15.7 s, 0.896 s) | 28.3 (32 x 1, 15.7 s, 0.903 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 1.49, 1.49, 1.49
+    at most 128 requests on both: 84.8 (15 x 4, 29.4 s, 0.271 s) | 32.5 (42 x 1, 20.5 s, 0.991 s) | 31.5 (40 x 1, 19.5 s, 0.983 s) | 12.9 (6 x 2, 6.9 s, 0.833 s) | 1.30, 1.30, 1.30
+   RTX 3090 desktop, 256 out
+    batch at most 8: 81.5 (8 x 8, 29.0 s, 0.690 s) | 9.9 (8 x 1, 4.4 s, 0.793 s) | 9.9 (8 x 1, 4.4 s, 0.795 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 4.11, 4.11, 2.95
+    batch at most 16: 155.9 (15 x 4, 29.4 s, 0.274 s) | 19.1 (16 x 1, 8.2 s, 0.810 s) | 18.9 (16 x 1, 8.2 s, 0.816 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 4.09, 4.09, 4.09
+    no limit: 155.9 (15 x 4, 29.4 s, 0.274 s) | 32.1 (34 x 1, 16.7 s, 0.997 s) | 32.1 (34 x 1, 16.7 s, 0.997 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 2.43, 2.43, 2.43
+    at most 2 requests on both: 14.5 (1 x 2, 1.2 s, 0.133 s) | 1.6 (1 x 1, 1.0 s, 0.630 s) | 3.6 (1 x 1, 1.1 s, 0.272 s) | none | 4.59, 2.00, 2.00
+    at most 8 requests on both: 48.9 (2 x 4, 4.0 s, 0.149 s) | 5.7 (4 x 1, 2.5 s, 0.700 s) | 7.7 (4 x 1, 2.5 s, 0.515 s) | 8.8 (2 x 2, 3.1 s, 0.441 s) | 4.32, 3.20, 2.77
+    at most 16 requests on both: 65.8 (4 x 4, 7.9 s, 0.214 s) | 9.9 (8 x 1, 4.4 s, 0.793 s) | 9.9 (8 x 1, 4.4 s, 0.795 s) | 12.9 (4 x 2, 5.0 s, 0.602 s) | 3.32, 3.32, 2.55
+    at most 32 requests on both: 107.1 (16 x 2, 18.2 s, 0.228 s) | 19.1 (16 x 1, 8.2 s, 0.810 s) | 18.9 (16 x 1, 8.2 s, 0.816 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 2.81, 2.81, 2.81
+    at most 64 requests on both: 155.9 (15 x 4, 29.4 s, 0.274 s) | 31.1 (32 x 1, 15.8 s, 0.973 s) | 30.6 (32 x 1, 15.8 s, 0.987 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 2.51, 2.51, 2.51
+    at most 128 requests on both: 155.9 (15 x 4, 29.4 s, 0.274 s) | 32.1 (34 x 1, 16.7 s, 0.997 s) | 32.1 (34 x 1, 16.7 s, 0.997 s) | 13.8 (7 x 2, 7.9 s, 0.985 s) | 2.43, 2.43, 2.43
+   RTX 4090 desktop, 65 out
+    batch at most 8: 69.4 (8 x 9, 28.2 s, 0.667 s) | 10.4 (8 x 1, 2.0 s, 0.750 s) | 10.4 (8 x 1, 2.0 s, 0.750 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 3.34, 3.34, 2.47
+    batch at most 16: 104.4 (16 x 4, 25.5 s, 0.228 s) | 20.1 (16 x 1, 3.4 s, 0.754 s) | 20.1 (16 x 1, 3.4 s, 0.756 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 2.59, 2.59, 2.59
+    no limit: 107.0 (18 x 4, 28.6 s, 0.240 s) | 51.3 (59 x 1, 10.9 s, 0.998 s) | 39.2 (40 x 1, 7.6 s, 0.917 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 1.04, 1.04, 1.04
+    at most 2 requests on both: 14.5 (1 x 2, 0.9 s, 0.125 s) | 1.6 (1 x 1, 0.7 s, 0.620 s) | 3.6 (1 x 1, 0.8 s, 0.267 s) | none | 4.52, 1.99, 1.99
+    at most 8 requests on both: 42.9 (2 x 4, 3.2 s, 0.139 s) | 5.8 (4 x 1, 1.3 s, 0.676 s) | 7.7 (4 x 1, 1.3 s, 0.504 s) | 9.0 (2 x 2, 1.8 s, 0.421 s) | 3.68, 2.77, 2.39
+    at most 16 requests on both: 57.3 (4 x 4, 6.4 s, 0.184 s) | 10.4 (8 x 1, 2.0 s, 0.750 s) | 10.4 (8 x 1, 2.0 s, 0.750 s) | 13.0 (4 x 2, 2.6 s, 0.582 s) | 2.76, 2.76, 2.21
+    at most 32 requests on both: 77.5 (16 x 2, 13.5 s, 0.209 s) | 20.1 (16 x 1, 3.4 s, 0.754 s) | 20.1 (16 x 1, 3.4 s, 0.756 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 1.92, 1.92, 1.92
+    at most 64 requests on both: 104.4 (16 x 4, 25.5 s, 0.228 s) | 33.7 (32 x 1, 6.2 s, 0.869 s) | 33.4 (32 x 1, 6.2 s, 0.876 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 1.55, 1.55, 1.55
+    at most 128 requests on both: 107.0 (18 x 4, 28.6 s, 0.240 s) | 51.3 (59 x 1, 10.9 s, 0.998 s) | 39.2 (40 x 1, 7.6 s, 0.917 s) | 14.0 (7 x 2, 3.7 s, 0.949 s) | 1.04, 1.04, 1.04
+   RTX 4090 desktop, 256 out
+    batch at most 8: 93.9 (8 x 8, 25.0 s, 0.596 s) | 10.3 (8 x 1, 2.0 s, 0.770 s) | 10.3 (8 x 1, 2.0 s, 0.771 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 4.55, 4.55, 3.34
+    batch at most 16: 194.9 (16 x 4, 25.5 s, 0.231 s) | 19.9 (16 x 1, 3.4 s, 0.792 s) | 19.8 (16 x 1, 3.4 s, 0.798 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 4.89, 4.89, 4.89
+    no limit: 199.3 (17 x 4, 27.1 s, 0.237 s) | 38.2 (39 x 1, 7.5 s, 0.996 s) | 35.9 (36 x 1, 7.0 s, 0.980 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 2.61, 2.61, 2.61
+    at most 2 requests on both: 15.6 (1 x 2, 0.9 s, 0.126 s) | 1.6 (1 x 1, 0.7 s, 0.622 s) | 3.7 (1 x 1, 0.8 s, 0.267 s) | none | 4.84, 2.09, 2.09
+    at most 8 requests on both: 53.0 (2 x 4, 3.2 s, 0.139 s) | 5.8 (4 x 1, 1.3 s, 0.686 s) | 7.9 (4 x 1, 1.3 s, 0.506 s) | 8.9 (2 x 2, 1.9 s, 0.441 s) | 4.56, 3.37, 2.97
+    at most 16 requests on both: 76.5 (4 x 4, 6.4 s, 0.185 s) | 10.3 (8 x 1, 2.0 s, 0.770 s) | 10.3 (8 x 1, 2.0 s, 0.771 s) | 13.2 (4 x 2, 2.6 s, 0.598 s) | 3.70, 3.70, 2.90
+    at most 32 requests on both: 122.0 (16 x 2, 13.5 s, 0.210 s) | 19.9 (16 x 1, 3.4 s, 0.792 s) | 19.8 (16 x 1, 3.4 s, 0.798 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 3.06, 3.06, 3.06
+    at most 64 requests on both: 194.9 (16 x 4, 25.5 s, 0.231 s) | 33.1 (32 x 1, 6.2 s, 0.945 s) | 32.6 (32 x 1, 6.3 s, 0.960 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 2.94, 2.94, 2.94
+    at most 128 requests on both: 199.3 (17 x 4, 27.1 s, 0.237 s) | 38.2 (39 x 1, 7.5 s, 0.996 s) | 35.9 (36 x 1, 7.0 s, 0.980 s) | 14.1 (6 x 2, 3.3 s, 0.843 s) | 2.61, 2.61, 2.61
+   RTX 5090 desktop, 65 out
+    batch at most 8: 92.3 (8 x 9, 28.1 s, 0.393 s) | 37.8 (8 x 1, 1.5 s, 0.192 s) | 36.6 (8 x 1, 1.5 s, 0.199 s) | 42.0 (8 x 2, 3.0 s, 0.337 s) | 1.22, 1.22, 1.10
+    batch at most 16: 120.3 (15 x 5, 29.7 s, 0.173 s) | 70.0 (16 x 1, 2.9 s, 0.187 s) | 67.5 (16 x 1, 2.9 s, 0.196 s) | 67.7 (16 x 2, 5.8 s, 0.386 s) | 0.86, 0.86, 0.86
+    no limit: 120.3 (15 x 5, 29.7 s, 0.173 s) | 140.7 (160 x 1, 27.9 s, 0.720 s) | 109.3 (40 x 1, 7.0 s, 0.262 s) | 93.8 (40 x 2, 14.2 s, 0.641 s) | 0.43, 0.43, 0.43
+    at most 2 requests on both: 17.0 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.120 s) | 8.6 (1 x 1, 0.3 s, 0.115 s) | none | 1.04, 1.00, 1.00
+    at most 8 requests on both: 49.5 (2 x 4, 3.3 s, 0.113 s) | 24.9 (4 x 1, 0.8 s, 0.151 s) | 24.0 (4 x 1, 0.8 s, 0.157 s) | 24.3 (2 x 2, 0.9 s, 0.152 s) | 1.00, 1.00, 1.00
+    at most 16 requests on both: 69.7 (3 x 5, 6.0 s, 0.125 s) | 37.8 (8 x 1, 1.5 s, 0.192 s) | 36.6 (8 x 1, 1.5 s, 0.199 s) | 35.4 (4 x 2, 1.6 s, 0.203 s) | 0.92, 0.92, 0.92
+    at most 32 requests on both: 87.0 (16 x 2, 13.5 s, 0.162 s) | 70.0 (16 x 1, 2.9 s, 0.187 s) | 67.5 (16 x 1, 2.9 s, 0.196 s) | 42.0 (8 x 2, 3.0 s, 0.337 s) | 0.62, 0.62, 0.62
+    at most 64 requests on both: 115.8 (16 x 4, 25.5 s, 0.162 s) | 98.4 (32 x 1, 5.6 s, 0.242 s) | 97.7 (32 x 1, 5.6 s, 0.244 s) | 67.7 (16 x 2, 5.8 s, 0.386 s) | 0.59, 0.59, 0.59
+    at most 128 requests on both: 120.3 (15 x 5, 29.7 s, 0.173 s) | 125.3 (64 x 1, 11.2 s, 0.344 s) | 109.3 (40 x 1, 7.0 s, 0.262 s) | 84.5 (31 x 2, 11.1 s, 0.570 s) | 0.48, 0.48, 0.48
+   RTX 5090 desktop, 256 out
+    batch at most 8: 145.9 (8 x 9, 28.1 s, 0.395 s) | 39.0 (8 x 1, 1.5 s, 0.200 s) | 37.6 (8 x 1, 1.5 s, 0.208 s) | 41.7 (8 x 2, 3.0 s, 0.373 s) | 1.87, 1.87, 1.75
+    batch at most 16: 259.7 (15 x 5, 29.7 s, 0.174 s) | 74.5 (16 x 1, 2.9 s, 0.204 s) | 74.2 (16 x 1, 2.9 s, 0.205 s) | 66.9 (16 x 2, 5.9 s, 0.456 s) | 1.74, 1.74, 1.74
+    no limit: 259.7 (15 x 5, 29.7 s, 0.174 s) | 161.3 (160 x 1, 28.0 s, 0.886 s) | 120.3 (39 x 1, 6.9 s, 0.298 s) | 93.8 (40 x 2, 14.4 s, 0.798 s) | 0.81, 0.81, 0.81
+    at most 2 requests on both: 18.5 (1 x 2, 0.9 s, 0.105 s) | 8.2 (1 x 1, 0.3 s, 0.121 s) | 8.7 (1 x 1, 0.3 s, 0.115 s) | none | 1.12, 1.07, 1.07
+    at most 8 requests on both: 63.7 (2 x 4, 3.3 s, 0.113 s) | 25.4 (4 x 1, 0.8 s, 0.155 s) | 25.0 (4 x 1, 0.8 s, 0.157 s) | 25.7 (2 x 2, 0.9 s, 0.153 s) | 1.25, 1.25, 1.24
+    at most 16 requests on both: 101.4 (3 x 5, 6.0 s, 0.125 s) | 39.0 (8 x 1, 1.5 s, 0.200 s) | 37.6 (8 x 1, 1.5 s, 0.208 s) | 37.2 (4 x 2, 1.6 s, 0.209 s) | 1.30, 1.30, 1.30
+    at most 32 requests on both: 148.8 (16 x 2, 13.5 s, 0.163 s) | 74.5 (16 x 1, 2.9 s, 0.204 s) | 74.2 (16 x 1, 2.9 s, 0.205 s) | 41.7 (8 x 2, 3.0 s, 0.373 s) | 1.00, 1.00, 1.00
+    at most 64 requests on both: 244.2 (16 x 4, 25.5 s, 0.163 s) | 107.8 (32 x 1, 5.7 s, 0.276 s) | 106.1 (32 x 1, 5.7 s, 0.281 s) | 66.9 (16 x 2, 5.9 s, 0.456 s) | 1.13, 1.13, 1.13
+    at most 128 requests on both: 259.7 (15 x 5, 29.7 s, 0.174 s) | 141.2 (64 x 1, 11.3 s, 0.411 s) | 120.3 (39 x 1, 6.9 s, 0.298 s) | 84.8 (32 x 2, 11.6 s, 0.711 s) | 0.92, 0.92, 0.92
+
+the same ratio when the lone desktop's main memory runs at 50 | 60 | 80 | 90 GB/s:
+  against the better of re-reading and the processor, against the best of three ways
+  as the simulator bills
+    RTX 3090 desktop, 65 out, batch at most 8: 3.20, 2.18 | 3.19, 2.17 | 3.18, 2.17 | 3.18, 2.17
+    RTX 3090 desktop, 65 out, batch at most 16: 2.63, 1.84 | 2.63, 1.83 | 2.63, 1.83 | 2.63, 1.83
+    RTX 3090 desktop, 256 out, batch at most 8: 5.60, 3.64 | 5.58, 3.62 | 5.56, 3.61 | 5.55, 3.61
+    RTX 3090 desktop, 256 out, batch at most 16: 5.52, 3.75 | 5.52, 3.75 | 5.52, 3.75 | 5.52, 3.75
+    RTX 4090 desktop, 65 out, batch at most 8: 3.38, 2.19 | 3.37, 2.19 | 3.36, 2.19 | 3.35, 2.19
+    RTX 4090 desktop, 65 out, batch at most 16: 2.87, 1.93 | 2.87, 1.93 | 2.87, 1.93 | 2.87, 1.92
+    RTX 4090 desktop, 256 out, batch at most 8: 6.23, 4.06 | 6.21, 4.04 | 6.19, 4.03 | 6.18, 4.02
+    RTX 4090 desktop, 256 out, batch at most 16: 6.41, 4.30 | 6.41, 4.30 | 6.41, 4.30 | 6.41, 4.30
+    RTX 5090 desktop, 65 out, batch at most 8: 1.27, 0.97 | 1.27, 0.97 | 1.27, 0.97 | 1.27, 0.97
+    RTX 5090 desktop, 65 out, batch at most 16: 0.79, 0.76 | 0.79, 0.76 | 0.79, 0.76 | 0.79, 0.76
+    RTX 5090 desktop, 256 out, batch at most 8: 2.75, 2.05 | 2.75, 2.05 | 2.75, 2.05 | 2.75, 2.05
+    RTX 5090 desktop, 256 out, batch at most 16: 1.74, 1.74 | 1.74, 1.74 | 1.74, 1.74 | 1.74, 1.74
+  slowed as on an RTX 3090
+    RTX 3090 desktop, 65 out, batch at most 8: 3.28, 2.38 | 3.28, 2.38 | 3.28, 2.28 | 3.28, 2.28
+    RTX 3090 desktop, 65 out, batch at most 16: 2.44, 2.44 | 2.44, 2.44 | 2.44, 2.44 | 2.44, 2.44
+    RTX 3090 desktop, 256 out, batch at most 8: 4.45, 3.14 | 4.45, 3.13 | 4.45, 3.11 | 4.45, 3.11
+    RTX 3090 desktop, 256 out, batch at most 16: 4.62, 4.62 | 4.62, 4.62 | 4.62, 4.62 | 4.62, 4.62
+    RTX 4090 desktop, 65 out, batch at most 8: 3.51, 2.42 | 3.51, 2.42 | 3.51, 2.42 | 3.51, 2.42
+    RTX 4090 desktop, 65 out, batch at most 16: 2.70, 2.70 | 2.70, 2.70 | 2.70, 2.70 | 2.70, 2.70
+    RTX 4090 desktop, 256 out, batch at most 8: 4.93, 3.48 | 4.93, 3.48 | 4.93, 3.47 | 4.93, 3.46
+    RTX 4090 desktop, 256 out, batch at most 16: 5.49, 5.49 | 5.49, 5.49 | 5.49, 5.49 | 5.49, 5.49
+    RTX 5090 desktop, 65 out, batch at most 8: 1.23, 1.10 | 1.23, 1.10 | 1.23, 1.10 | 1.23, 1.10
+    RTX 5090 desktop, 65 out, batch at most 16: 0.83, 0.83 | 0.83, 0.83 | 0.83, 0.83 | 0.83, 0.83
+    RTX 5090 desktop, 256 out, batch at most 8: 1.95, 1.81 | 1.95, 1.81 | 1.95, 1.81 | 1.95, 1.81
+    RTX 5090 desktop, 256 out, batch at most 16: 1.77, 1.77 | 1.77, 1.77 | 1.77, 1.77 | 1.77, 1.77
+
+the same ratio against re-reading when the bus runs at 26 instead of 24 GB/s
+    RTX 3090 desktop, 65 out, simulator, batch at most 8: 4.17 (alone 8 x 1); 16: 2.47 (alone 16 x 1); no limit: 1.13 (alone 62 x 1)
+    RTX 3090 desktop, 256 out, simulator, batch at most 8: 7.56 (alone 8 x 1); 16: 5.14 (alone 16 x 1); no limit: 2.26 (alone 56 x 1)
+    RTX 4090 desktop, 65 out, simulator, batch at most 8: 4.47 (alone 8 x 1); 16: 2.68 (alone 16 x 1); no limit: 0.83 (alone 93 x 1)
+    RTX 4090 desktop, 256 out, simulator, batch at most 8: 8.46 (alone 8 x 1); 16: 5.96 (alone 16 x 1); no limit: 2.25 (alone 64 x 1)
+    RTX 3090 desktop, 65 out, slowed, batch at most 8: 3.09 (alone 8 x 1); 16: 2.30 (alone 16 x 1); no limit: 1.04 (alone 62 x 1)
+    RTX 3090 desktop, 256 out, slowed, batch at most 8: 4.18 (alone 8 x 1); 16: 4.33 (alone 16 x 1); no limit: 2.02 (alone 49 x 1)
+    RTX 4090 desktop, 65 out, slowed, batch at most 8: 3.29 (alone 8 x 1); 16: 2.52 (alone 16 x 1); no limit: 0.81 (alone 87 x 1)
+    RTX 4090 desktop, 256 out, slowed, batch at most 8: 4.62 (alone 8 x 1); 16: 5.12 (alone 16 x 1); no limit: 2.02 (alone 60 x 1)
+
+the same ratio, batch at most 8, against the better of re-reading and a processor of
+1 TFLOP/s and 60 GB/s (used) | 1.54 TFLOP/s and 64 GB/s (Core Ultra 9 285K, derived)
+    RTX 3090 desktop, 65 out, simulator: 3.19 | 2.31
+    RTX 3090 desktop, 256 out, simulator: 5.58 | 3.90
+    RTX 4090 desktop, 65 out, simulator: 3.37 | 2.36
+    RTX 4090 desktop, 256 out, simulator: 6.21 | 4.28
+    RTX 3090 desktop, 65 out, slowed: 3.28 | 3.28
+    RTX 3090 desktop, 256 out, slowed: 4.45 | 4.39
+    RTX 4090 desktop, 65 out, slowed: 3.51 | 3.51
+    RTX 4090 desktop, 256 out, slowed: 4.93 | 4.91

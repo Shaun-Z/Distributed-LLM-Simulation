@@ -379,6 +379,33 @@ def part_a_calibration():
     check("RTX 4090: 8B F16 token/s over 512 tokens",
           1 / C.decode_s(C.model(C.LLAMA3_8B, C.F16), d, 512), 54.84, rel=1e-4)  # fmt: skip
 
+    m = C.LARGER
+    check("405B: bytes of the layers (126 layers, 4.5 bit)", m.layers * m.layer_weight_bytes(),
+          126 * 16384 * (16384 + 2048 + 16384 + 3 * 53248) * 4.5 / 8, rel=1e-4)  # fmt: skip
+    for name, count in C.LARGER_GROUPS:
+        times = [C.larger_group(name, count, d)[1] for d in (0.005, 0.1)]
+        check(f"405B on {count} x {name}: time per token grows by {count} one-way delays",
+              times[1] - times[0], count * 0.095, rel=1e-6)  # fmt: skip
+        check(f"405B on {count} x {name}: it fits", float(C.larger_group(name, count, 0.03)[2] > 0), 1.0)  # fmt: skip
+        room = C.device(name).mem_bytes
+        check(f"405B on {name}: one device cannot hold it",
+              float(m.layers * m.layer_weight_bytes() > room), 1.0)  # fmt: skip
+    _, factors = C.parallel_factors("RTX 3090")
+    check("batch correction: 1 for one sequence", C.batch_slowdown(1), 1.0, rel=1e-3)
+    check("batch correction: the measured value at 16", C.batch_slowdown(16), factors[4])
+    # a step of 32 sequences published at 1.344 s / 128
+    d = C.parallel_factors("RTX 3090")[0]
+    step = C.PHI4_MINI.layers * sum(
+        P.layer_time(C.PHI4_MINI, P.slower(d, C.batch_slowdown(32)), 1, 192, batch=32)[:2]
+    )
+    check("batch correction: reproduces the published step of 32 sequences", step, 1.344 / 128)
+    # the new options at their neutral value give the committed predictions
+    job = ("RTX 4090 desktop", 65, 160, 160, None, 60e9, None)
+    check("two RTX 4090 sharing, as in the committed table", C.limited_load(("share", *job))[0],
+          125.1, rel=5e-4)  # fmt: skip
+    check("one RTX 4090 re-reading, as in the committed table", C.limited_load(("reread", *job))[0],
+          65.6, rel=1e-3)  # fmt: skip
+
 
 def part_a_instability():
     print("\nA9. Random delay, disconnections, and the workbench's label")

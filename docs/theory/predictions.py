@@ -83,6 +83,15 @@ class Dev:
     name: str = ""
 
 
+def slower(dev: Dev, factor):
+    """The device taking ``factor`` times as long for every operator."""
+    if factor == 1:
+        return dev
+    return Dev(
+        dev.flops / factor, dev.mem_Bps / factor, dev.launch_s * factor, dev.mem_bytes, dev.name
+    )
+
+
 # A hop is a tuple of store-and-forward segments (latency_s, rate_Bps): one segment per
 # declared route on the path. UMA device to UMA device is a single segment.
 def hop_time(nbytes, hop):
@@ -771,17 +780,23 @@ def burst_pipeline(prefill: StepTime, decode, groups, tokens, shared=None):
     return times
 
 
-def burst_request(m, devs, hops, *, prompt_length, decode_steps, batch, groups, split=None):
+def burst_request(
+    m, devs, hops, *, prompt_length, decode_steps, batch, groups, split=None, slow=1.0
+):  # fmt: skip
     """``burst_pipeline`` for a study configuration with stage-level operators: stage
     times from ``fused_step`` at the growing context, hops with their slowest segment
-    shared between overlapping transfers and the other segments as delays.
+    shared between overlapping transfers and the other segments as delays. ``slow``
+    multiplies the computing time of the steps after the prompt.
     """
+    later = [slower(d, slow) for d in devs]
     pre = fused_step(
         m, devs, hops, seq=prompt_length, context=prompt_length, split=split, batch=batch
     )
 
     def decode(k):
-        return fused_step(m, devs, hops, seq=1, context=prompt_length + k, split=split, batch=batch)
+        return fused_step(
+            m, later, hops, seq=1, context=prompt_length + k, split=split, batch=batch
+        )
 
     def shared(k, h):
         seq = prompt_length if k == 0 else 1
@@ -835,8 +850,9 @@ def burst_window(times, steady_tpot_s, rel=0.02):
 
 
 def batched_point(
-    m, devs, hops, *, prompt_length, decode_steps, batch, groups, split=None, replay=True
-):
+    m, devs, hops, *, prompt_length, decode_steps, batch, groups, split=None, replay=True,
+    slow=1.0,
+):  # fmt: skip
     """Operating point of ``groups`` batches of ``batch`` sequences that arrive together,
     on stage-level operators with FIFO.
 
@@ -845,12 +861,15 @@ def batched_point(
     batch's TTFT: from the replay (``burst_request``) when ``replay``, else the closed form
     ``burst_ttft``, which is a lower bound. With ``replay`` the dictionary also has what a
     run of ``decode_steps`` steps would report per batch, start-up and tail included.
+    ``slow`` multiplies the computing time of the steps after the prompt (a correction that
+    the simulator does not have; 1 = the simulator).
     """
+    later = [slower(d, slow) for d in devs]
     context = prompt_length + max(1, decode_steps // 2)
     pre = fused_step(
         m, devs, hops, seq=prompt_length, context=prompt_length, split=split, batch=batch
     )
-    dec = fused_step(m, devs, hops, seq=1, context=context, split=split, batch=batch)
+    dec = fused_step(m, later, hops, seq=1, context=context, split=split, batch=batch)
     steady = closed_pipeline(dec.stage_s, dec.hop_s, groups)
     link_s = 0.0
     if len(devs) > 1:
@@ -885,7 +904,7 @@ def batched_point(
     if replay:
         times = burst_request(
             m, devs, hops, prompt_length=prompt_length, decode_steps=decode_steps,
-            batch=batch, groups=groups, split=split,
+            batch=batch, groups=groups, split=split, slow=slow,
         )  # fmt: skip
         out["ttft_last_s"] = max(row[0] for row in times)
         if decode_steps:
@@ -967,15 +986,16 @@ def sharing_advantage(shared, alone, copies, output_tokens):
 
 def best_total(
     m, devs, hops, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, split=None,
-    max_batch=64, max_groups=64,
+    max_batch=64, max_groups=64, slow=lambda batch: 1.0,
 ):  # fmt: skip
     """Like ``best_compliant`` but maximising the tokens/s of one round with the prompts
-    included; memory is checked at the full context. The winner's value is the replay's."""
+    included; memory is checked at the full context. The winner's value is the replay's.
+    ``slow`` (batch -> factor) is passed on to ``batched_point``."""
     best = None
     for batch in range(1, max_batch + 1):
         for groups in range(1, max_groups + 1):
             args = dict(prompt_length=prompt_length, decode_steps=output_tokens - 1, batch=batch,
-                        groups=groups, split=split)  # fmt: skip
+                        groups=groups, split=split, slow=slow(batch))  # fmt: skip
             quick = batched_point(m, devs, hops, replay=False, **args)
             if quick["ttft_last_s"] > ttft_max_s:
                 break
@@ -996,7 +1016,7 @@ def best_total(
 
 def spill_best_total(
     m, dev, reload_hop, usable_bytes, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s,
-    reserve_bytes=None, max_batch=64,
+    reserve_bytes=None, max_batch=64, slow=lambda batch: 1.0,
 ):  # fmt: skip
     """``spill_best_compliant`` for the tokens/s of one round with the prompt included.
     Returns None or (tokens_per_s, batch, ttft_s, tpot_s, reserve_bytes)."""
@@ -1012,7 +1032,8 @@ def spill_best_total(
         pre, _ = spill_step(
             m, dev, reload_hop, budget, seq=prompt_length, context=prompt_length, batch=batch
         )
-        dec, _ = spill_step(m, dev, reload_hop, budget, seq=1, context=context, batch=batch)
+        later = slower(dev, slow(batch))
+        dec, _ = spill_step(m, later, reload_hop, budget, seq=1, context=context, batch=batch)
         if pre.total_s > ttft_max_s or dec.total_s > tpot_max_s:
             continue
         rate = total_tokens_per_s(batch, 1, pre.total_s, dec.total_s, output_tokens)
@@ -1074,7 +1095,7 @@ def hybrid_round(
 
 def lone_round(
     m, gpu, cpu, bus_hop, resident, streamed, *, prompt_length, output_tokens, batch, groups=1,
-    replay=True, frees_prompt_kv=False,
+    replay=True, frees_prompt_kv=False, slow=1.0,
 ):  # fmt: skip
     """One round on a desktop that keeps ``resident`` layers on its GPU, streams ``streamed``
     more over the bus for every token and lets its CPU run the rest; the GPU processes the
@@ -1088,6 +1109,7 @@ def lone_round(
     ``need`` is the GPU memory in whole layers. The GPU writes the prompt's KV of the layers
     that the CPU runs later. The engine never frees KV, so that copy stays on the GPU for the
     whole round; ``frees_prompt_kv`` drops it after the hand-over, as a real program could.
+    ``slow`` multiplies the computing time of both processors after the prompt.
     """
     layers, weight = m.layers, m.layer_weight_bytes()
     on_cpu = layers - resident - streamed
@@ -1098,16 +1120,18 @@ def lone_round(
     latency, transfer = hop_time(streamed * weight, bus_hop)
     reload_s = latency * streamed * len(WEIGHT_NAMES) + transfer
 
+    later, host = slower(gpu, slow), slower(cpu, slow)
+
     def decode(k):
         context = prompt_length + k
         if on_cpu:
             step = pipeline_step(
-                m, [gpu, cpu], [bus_hop, bus_hop], seq=1, context=context,
+                m, [later, host], [bus_hop, bus_hop], seq=1, context=context,
                 split=(layers - on_cpu, on_cpu), batch=batch,
             )  # fmt: skip
             stages, hops = (step.stage_s[0] + reload_s, step.stage_s[1]), step.hop_s
         else:
-            step = pipeline_step(m, [gpu], [], seq=1, context=context, batch=batch)
+            step = pipeline_step(m, [later], [], seq=1, context=context, batch=batch)
             stages, hops = (step.total_s + reload_s, 0.0), (0.0, 0.0)
         return StepTime(0.0, sum(stages), 0.0, 0.0, 0.0, stages, hops)
 
@@ -1154,6 +1178,7 @@ def bus_break_even(shared_rate, copies, batch, output_tokens, reread_bytes, prom
 def lone_best(
     m, gpu, cpu, bus_hop, *, prompt_length, output_tokens, ttft_max_s, tpot_max_s, groups=1,
     min_resident=36, max_batch=40, frees_prompt_kv=False,
+    slow=lambda batch: 1.0,
 ):  # fmt: skip
     """Largest total token/s of ``lone_round`` over resident and streamed layers and batch
     size. Returns None or (token/s, resident, streamed, batch, ttft_s, tpot_s)."""
@@ -1169,8 +1194,9 @@ def lone_best(
             seen = False
             for streamed in range(m.layers - resident + 1):
                 r = lone_round(
-                    m, gpu, cpu, bus_hop, resident, streamed, batch=batch, replay=False, **args
-                )
+                    m, gpu, cpu, bus_hop, resident, streamed, batch=batch, replay=False,
+                    slow=slow(batch), **args
+                )  # fmt: skip
                 if r["ttft_s"] > ttft_max_s:
                     break
                 seen = True
@@ -1182,7 +1208,8 @@ def lone_best(
                 break
     if best is None:
         return None
-    r = lone_round(m, gpu, cpu, bus_hop, best[1], best[2], batch=best[3], **args)
+    r = lone_round(m, gpu, cpu, bus_hop, best[1], best[2], batch=best[3],
+                   slow=slow(best[3]), **args)  # fmt: skip
     return (r["run_tokens_per_s"], *best[1:4], r["ttft_s"], r["tpot_s"])
 
 
