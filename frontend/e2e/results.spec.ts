@@ -60,3 +60,67 @@ test("read an answer, follow a point to its run and change a limit", async ({
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Only a browser draws a chart: an option that ECharts cannot draw passes the unit tests.
+test("draw the marks of a breakdown", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/api/studies/example-latency", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const study = body.study;
+    study.metrics.push({
+      key: "slow",
+      label: "Slower time",
+      unit: "s",
+      definition: "Twice the simulated time.",
+    });
+    study.charts.find((c: { id: string }) => c.id === "parts").mark = "slow";
+    for (const { metrics } of study.points)
+      if (metrics.tpot_s?.p50 != null)
+        metrics.slow = { n: 0, p50: 2 * metrics.tpot_s.p50 };
+    await route.fulfill({ response, json: body });
+  });
+  const found = await page.request.get("/api/studies/example-latency");
+  test.skip(!found.ok(), "The server does not show the example study.");
+  const figure = page.locator("#figure-example-latency-parts");
+  // A tick is a stroke in the color of the text, upright and taller than any letter.
+  const ticks = () =>
+    figure
+      .locator("canvas")
+      .first()
+      .evaluate((element) => {
+        const canvas = element as HTMLCanvasElement;
+        const { width, height } = canvas;
+        const { data } = canvas
+          .getContext("2d")!
+          .getImageData(0, 0, width, height);
+        const tall = 15 * window.devicePixelRatio;
+        const rows = new Set<number>();
+        for (let x = 0; x < width; x++)
+          for (let y = 0, run = 0; y < height; y++) {
+            const at = 4 * (y * width + x);
+            const light =
+              data[at + 3] > 200 &&
+              Math.min(data[at], data[at + 1], data[at + 2]) > 180;
+            run = light ? run + 1 : 0;
+            if (run === tall) rows.add(y);
+          }
+        return rows.size;
+      });
+  await page.goto("/");
+  await figure.locator("canvas").first().scrollIntoViewIfNeeded();
+  await expect.poll(ticks).toBeGreaterThan(0);
+  await expect(
+    figure.getByText("Slower time: value in brackets"),
+  ).toBeVisible();
+  await expect(
+    figure.getByText("Twice the simulated time.").first(),
+  ).toBeVisible();
+  await figure.getByRole("button", { name: "Share" }).click();
+  await expect(figure.getByText("Slower time: value in brackets")).toHaveCount(
+    0,
+  );
+  await expect.poll(ticks).toBe(0);
+  expect(errors).toEqual([]);
+});
