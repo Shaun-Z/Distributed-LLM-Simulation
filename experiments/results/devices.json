@@ -72,8 +72,13 @@
    "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
    "note": "one published cluster"
   },
+  "ai-benchmarks-42": {
+   "title": "Mac Studio M3 Ultra 512 GB with llama.cpp (geerlingguy/ai-benchmarks, issue 42)",
+   "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42",
+   "note": "one tester; read on 2026-12-20"
+  },
   "ollama-bench": {
-   "title": "geerlingguy/ai-benchmarks (ollama results for 70B and 405B)",
+   "title": "geerlingguy/ai-benchmarks (ollama results for 70B)",
    "url": "https://github.com/geerlingguy/ai-benchmarks",
    "note": "one tester; quantization not stated"
   },
@@ -169,7 +174,7 @@
        "llamacpp-apple",
        "apple-mini-current"
       ],
-      "note": "From 35.74 token/s decode, Llama 2 7B Q4_0. 12-core GPU, llama.cpp commit c1d0e7a. Together with 11.59 token/s for the F16 file.",
+      "note": "From 35.74 token/s decode, Llama 2 7B Q4_0. 12-core GPU, llama.cpp build 0c1e570. Together with 11.59 token/s for the F16 file.",
       "nominal": 170
      },
      "compute": {
@@ -363,10 +368,9 @@
       "unit": "GB/s",
       "basis": "benchmark",
       "sources": [
-       "framework-strix",
        "framework-strix"
       ],
-      "note": "From 46.5 token/s decode, Llama 2 7B Q4_0. Vulkan without flash attention. Another tester reports 1314 / 46.9 (AMDVLK) and 932 / 51.9 (RADV), source lhl-strix.",
+      "note": "Highest GPU memory bandwidth the tester measured, about 215 GB/s of 256 theoretical.",
       "nominal": 256
      },
      "compute": {
@@ -374,7 +378,6 @@
       "unit": "TFLOP/s",
       "basis": "benchmark",
       "sources": [
-       "framework-strix",
        "framework-strix"
       ],
       "note": "From 998.0 token/s on a 512-token prompt."
@@ -659,7 +662,7 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 61.19 token/s (Q4_0) and 23.03 token/s (F16) generating, 530.06 token/s on a 512-token prompt."
      },
      "compute": {
       "value": 7.08034,
@@ -668,7 +671,35 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 61.19 token/s (Q4_0) and 23.03 token/s (F16) generating, 530.06 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": []
+  },
+  {
+   "key": "m1max_8b",
+   "name": "Apple M1 Max, figures from its 8B results (used only for checks)",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "bandwidth": {
+      "value": 382.758308,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "gpu-repo"
+      ],
+      "note": "Worked out from Llama 3 8B on the same set-up: 35.73 token/s (Q4_K_M) and 18.75 token/s (F16) generating, 408.23 token/s on the prompt."
+     },
+     "compute": {
+      "value": 5.905296,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "gpu-repo"
+      ],
+      "note": "Worked out from Llama 3 8B on the same set-up: 35.73 token/s (Q4_K_M) and 18.75 token/s (F16) generating, 408.23 token/s on the prompt."
      }
     }
    ],
@@ -687,7 +718,7 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 83.73 token/s (Q4_0) and 37.01 token/s (F16) generating, 1030.04 token/s on a 512-token prompt."
      },
      "compute": {
       "value": 13.850734,
@@ -696,7 +727,7 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 83.73 token/s (Q4_0) and 37.01 token/s (F16) generating, 1030.04 token/s on a 512-token prompt."
      }
     }
    ],
@@ -715,7 +746,7 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 92.14 token/s (Q4_0) and 39.78 token/s (F16) generating, 1471.24 token/s on a 512-token prompt."
      },
      "compute": {
       "value": 19.876801,
@@ -724,7 +755,7 @@
       "sources": [
        "llamacpp-apple"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Llama 2 7B: 92.14 token/s (Q4_0) and 39.78 token/s (F16) generating, 1471.24 token/s on a 512-token prompt."
      }
     }
    ],
@@ -743,7 +774,7 @@
       "sources": [
        "llama-benches"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: 1.125 s for 32 tokens after a 4096-token prompt that took 1.831 s."
      },
      "compute": {
       "value": 32.745463,
@@ -752,7 +783,7 @@
       "sources": [
        "llama-benches"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: 1.125 s for 32 tokens after a 4096-token prompt that took 1.831 s."
      }
     }
    ],
@@ -771,7 +802,7 @@
       "sources": [
        "llama-benches"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: 0.431 s for 32 tokens after a 4096-token prompt that took 2.73 s."
      },
      "compute": {
       "value": 21.564875,
@@ -780,7 +811,7 @@
       "sources": [
        "llama-benches"
       ],
-      "note": "Worked out from a small model's benchmark, in the same way as the others."
+      "note": "Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: 0.431 s for 32 tokens after a 4096-token prompt that took 2.73 s."
      }
     }
    ],
@@ -1294,6 +1325,42 @@
   },
   {
    "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp Vulkan, another tester",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 36.44,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 96.742311,
+   "run_dir": "checks/strix-70b-prompt",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "1 × Strix Halo 128 GB, llama.cpp ROCm, another tester",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 23.13,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 96.742311,
+   "run_dir": "checks/strix-70b-prompt",
+   "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
+  },
+  {
+   "devices": [
     "rtx4090"
    ],
    "setup": "2 × RTX 4090 (24 GB) in one computer",
@@ -1384,21 +1451,57 @@
   },
   {
    "devices": [
+    "m1max_8b"
+   ],
+   "setup": "1 × Apple M1 Max 64 GB, llama.cpp",
+   "model": "Llama 3 70B, Q4_K_M",
+   "metric": "Decode speed",
+   "unit": "token/s",
+   "measured": 4.34,
+   "used_for_calibration": false,
+   "sources": [
+    "gpu-repo"
+   ],
+   "note": "With the figures worked out from 7B results instead (the M1 Max row with ollama), the simulation would be about 1.7 times too fast. Another tester measured 7.25 token/s on the same chip.",
+   "simulated": 6.669855,
+   "run_dir": "checks/m1max_8b-70b",
+   "command": "uv run python experiments/devices_export.py --only m1max_8b-70b"
+  },
+  {
+   "devices": [
     "m3ultra"
    ],
-   "setup": "1 × Apple M3 Ultra 512 GB",
-   "model": "405B, format not stated",
+   "setup": "1 × Apple M3 Ultra 512 GB, llama.cpp",
+   "model": "Hermes 3 405B, Q4_K_M",
    "metric": "Decode speed",
    "unit": "token/s",
    "measured": 1.96,
    "used_for_calibration": false,
    "sources": [
-    "ollama-bench"
+    "ai-benchmarks-42"
    ],
    "note": null,
    "simulated": 2.571303,
    "run_dir": "checks/m3ultra-405b",
    "command": "uv run python experiments/devices_export.py --only m3ultra-405b"
+  },
+  {
+   "devices": [
+    "m3ultra"
+   ],
+   "setup": "1 × Apple M3 Ultra 512 GB, llama.cpp",
+   "model": "Hermes 3 405B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 13.74,
+   "used_for_calibration": false,
+   "sources": [
+    "ai-benchmarks-42"
+   ],
+   "note": null,
+   "simulated": 24.548324,
+   "run_dir": "checks/m3ultra-405b-prompt",
+   "command": "uv run python experiments/devices_export.py --only m3ultra-405b-prompt"
   },
   {
    "devices": [
@@ -1423,7 +1526,7 @@
     "strix_128"
    ],
    "setup": "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
-   "model": "Llama 3 405B",
+   "model": "Llama 3.1 405B, Q4_K_M",
    "metric": "Decode speed",
    "unit": "token/s",
    "measured": 0.7,
@@ -1438,9 +1541,45 @@
   },
   {
    "devices": [
+    "strix_128"
+   ],
+   "setup": "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
+   "model": "Llama 3.1 405B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 3.99,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 16.535104,
+   "run_dir": "checks/cluster-405b-prompt",
+   "command": "uv run python experiments/devices_export.py --only cluster-405b-prompt"
+  },
+  {
+   "devices": [
+    "strix_128"
+   ],
+   "setup": "4 × Framework Desktop over 5 Gbit/s, llama.cpp",
+   "model": "Llama 3.1 405B, Q4_K_M",
+   "metric": "Prompt speed",
+   "unit": "token/s",
+   "measured": 4.62,
+   "used_for_calibration": false,
+   "sources": [
+    "cluster"
+   ],
+   "note": null,
+   "simulated": 16.57822,
+   "run_dir": "checks/cluster5g-405b-prompt",
+   "command": "uv run python experiments/devices_export.py --only cluster5g-405b-prompt"
+  },
+  {
+   "devices": [
     "dgx"
    ],
-   "setup": "1 × DGX Spark, 1 sequences at once",
+   "setup": "1 × DGX Spark, 1 sequence at once",
    "model": "Qwen2.5 Coder 7B, Q8_0",
    "metric": "Time per step",
    "unit": "s",
@@ -1548,7 +1687,7 @@
    "devices": [
     "m2ultra"
    ],
-   "setup": "1 × M2 Ultra, 1 sequences at once",
+   "setup": "1 × M2 Ultra, 1 sequence at once",
    "model": "Qwen2.5 Coder 7B, Q8_0",
    "metric": "Time per step",
    "unit": "s",
@@ -1684,5 +1823,6 @@
    "run_dir": "checks/petals-12",
    "command": "uv run python experiments/devices_export.py --only petals-12"
   }
- ]
+ ],
+ "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. 3 of them are also among those 25."
 }
