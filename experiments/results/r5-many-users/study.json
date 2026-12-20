@@ -526,7 +526,7 @@
   },
   {
    "key": "split_4xstrix",
-   "label": "4 Strix Halo 128 GB computers, generation run, prompts added by calculation",
+   "label": "4 Strix Halo 128 GB computers, generation run, without prompts",
    "role": "candidate",
    "baseline_id": null,
    "definition": "4 Strix Halo 128 GB computers in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough.",
@@ -536,7 +536,7 @@
   },
   {
    "key": "split_8x4090",
-   "label": "8 RTX 4090 desktops, generation run, prompts added by calculation",
+   "label": "8 RTX 4090 desktops, generation run, prompts added by calculation in one room only",
    "role": "candidate",
    "baseline_id": null,
    "definition": "8 RTX 4090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given.",
@@ -546,7 +546,7 @@
   },
   {
    "key": "split_8x5090",
-   "label": "8 RTX 5090 desktops, generation run, prompts added by calculation",
+   "label": "8 RTX 5090 desktops, generation run, without prompts",
    "role": "candidate",
    "baseline_id": null,
    "definition": "8 RTX 5090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough.",
@@ -720,42 +720,42 @@
    "note": "We added it after seeing the results, because no run with real prompts existed at this delay."
   },
   {
-   "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 5 token/s per user",
+   "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, Conversation speed (at least 5 token/s per user)",
    "value": "0.2 ms: not certain for either price; 10 ms: not certain for either price; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, at least 1 token/s per user",
+   "label": "Below the API price? 4 Mac minis M5 Pro 64 GB, Lowest usable speed (at least 1 token/s per user)",
    "value": "0.2 ms: below both prices; 10 ms: below both prices; 30 ms: below both prices; 100 ms: not certain for the cheapest price, below the standard price",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 5 token/s per user",
+   "label": "Below the API price? 4 Strix Halo 128 GB computers, Conversation speed (at least 5 token/s per user)",
    "value": "0.2 ms: not run with real prompts, so no electricity figure; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 4 Strix Halo 128 GB computers, at least 1 token/s per user",
+   "label": "Below the API price? 4 Strix Halo 128 GB computers, Lowest usable speed (at least 1 token/s per user)",
    "value": "0.2 ms: not run with real prompts, so no electricity figure; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 8 RTX 4090 desktops, at least 5 token/s per user",
+   "label": "Below the API price? 8 RTX 4090 desktops, Conversation speed (at least 5 token/s per user)",
    "value": "0.2 ms: not certain for either price; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 8 RTX 4090 desktops, at least 1 token/s per user",
+   "label": "Below the API price? 8 RTX 4090 desktops, Lowest usable speed (at least 1 token/s per user)",
    "value": "0.2 ms: below both prices; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 8 RTX 5090 desktops, at least 5 token/s per user",
+   "label": "Below the API price? 8 RTX 5090 desktops, Conversation speed (at least 5 token/s per user)",
    "value": "0.2 ms: not certain for either price; 10 ms: not run with real prompts, so no electricity figure; 30 ms: no tested setting reaches this speed; 100 ms: no tested setting reaches this speed",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
   {
-   "label": "Below the API price? 8 RTX 5090 desktops, at least 1 token/s per user",
+   "label": "Below the API price? 8 RTX 5090 desktops, Lowest usable speed (at least 1 token/s per user)",
    "value": "0.2 ms: below both prices; 10 ms: not run with real prompts, so no electricity figure; 30 ms: not certain for either price; 100 ms: not run with real prompts, so no electricity figure",
    "note": "Electricity alone against the price. \"below\": a whole run with real prompts keeps the speed and is below the price with three figures, each for calibrated and for slower devices: power as assumed while computing, the high power figure while computing, and load power all the time. \"not certain\": only some of these, or only a combined or calculated figure. The cheapest price is a class in which a request may wait up to 10 minutes or be refused."
   },
@@ -1555,7 +1555,7 @@
  },
  "provenance": {
   "command": "uv run python experiments/run_many_users.py --stage rtx",
-  "source_revision": "00f4a8ea6183f9c287e3948b529d7a1ba3e35f9b",
+  "source_revision": "091dde87f4043f2bb2cc811a7fd9e32cb5f323aa",
   "source_sha256": "47d37c75d15a04ae00d68819b90306a487042a80f586b15dbdab9a7c53d5f570",
   "source_dirty": false,
   "replayed": [
