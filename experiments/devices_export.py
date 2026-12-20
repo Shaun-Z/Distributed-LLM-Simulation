@@ -298,8 +298,8 @@ def moe_cases():
             if found["model"] == "Qwen3-235B-A22B":
                 notes.append(
                     "The published run used an MLX 4-bit file that took 133 GB of memory; the "
-                    "simulation reads the Q4_K_M file of 142 GB. With the smaller file it would "
-                    "be somewhat faster, and the gap larger."
+                    "simulation reads the Q4_K_M file of 142 GB. With the smaller file the "
+                    "simulated speed would be somewhat higher."
                 )
         if device == "m5ultra":
             notes.append("Measured on the 256 GB version with the same chip.")
