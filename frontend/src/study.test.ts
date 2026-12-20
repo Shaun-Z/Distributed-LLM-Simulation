@@ -14,6 +14,8 @@ import {
   loadBehind,
   judge,
   liftOver,
+  barsOf,
+  linesOf,
   markOf,
   order,
   partColor,
@@ -220,6 +222,52 @@ describe("what lies between tested points", () => {
       headline: "Up to 1 ms, cannot tell at 5 ms",
       detail:
         "279 of 300 runs pass at 5 ms, too few runs to be sure, 152 of 300 runs pass at 20 ms, limited by TPOT",
+    });
+  });
+  it("cannot tell where the simulated and the calculated times disagree", () => {
+    const both = {
+      ...study,
+      metrics: [...study.metrics, { key: "slow", label: "Slow", unit: "s", better: "lower" }], // prettier-ignore
+      charts: [{ kind: "breakdown", mark: "slow" }],
+    } as unknown as Study;
+    const at = (
+      series: string,
+      latency_ms: number | undefined,
+      p50: number,
+      slow: number,
+    ) =>
+      point({
+        series,
+        x: latency_ms === undefined ? {} : { latency_ms },
+        metrics: { tpot_s: { n: 1, p50 }, slow: { n: 0, p50: slow } },
+      });
+    const metric = both.metrics[0];
+    const turn = (own: Point[], base: Point) =>
+      overtaking(both, own, metric, delay, "single", [...own, base]);
+    // A limit: the slower time meets it earlier, or misses it at a tested point.
+    const own = [at("pipeline", 100, 0.1, 0.12), at("pipeline", 200, 0.3, 0.36)]; // prettier-ignore
+    expect(reach(both, own, delay, limit)?.headline).toBe(
+      "Up to about 130 to 150 ms",
+    );
+    const missed = judge(at("pipeline", 100, 0.18, 0.21), limit, both);
+    expect([missed.state, missed.because]).toEqual(["unknown", ["TPOT"]]);
+    // A baseline: one crossing for each time, between the same tested points.
+    expect(turn(own, at("single", undefined, 0.2, 0.2))).toEqual({
+      headline: "faster than Single up to about 130 to 150 ms, then slower",
+      detail:
+        "interpolated between the tested 100 ms and 200 ms (a range, because the simulated and the slower calculated times meet there at different places)",
+    });
+    const unsure = at("single", undefined, 0.11, 0.1);
+    expect(turn(own, unsure)).toBeNull();
+    const [first] = againstBaselines(both, own[0], "tpot_s", [...own, unsure]);
+    expect(standingText(first.ratios, "s", "Single", first.second)).toEqual({
+      headline: "cannot tell against Single",
+      range: "1.1× faster as simulated, 1.2× slower with the calculated times",
+    });
+    expect(standingText([0.5, 1.1, 2], "s", "Single", [0.5, 0.8, 2])).toEqual({
+      headline:
+        "faster than Single at 1, slower at 1 and cannot tell at 1 of 3 tested points",
+      range: "2× slower to 2× faster",
     });
   });
   it("says where a series falls behind a baseline", () => {
@@ -955,6 +1003,26 @@ describe("number wording", () => {
     expect(delayParts(study, at, 0.037)).toBe("30 ms network + 7 ms software");
     expect(delayParts(study, at, 0.03)).toBeNull();
     expect(delayParts({ ...study, fixed: [] }, at, 0.03)).toBeNull();
+  });
+  it("counts the lines of a name that wraps", () => {
+    expect(linesOf("one machine", 16)).toBe(1);
+    expect(linesOf("one machine alone", 16)).toBe(2);
+    expect(linesOf("aa bb cc", 2)).toBe(3);
+  });
+  it("orders bars as the series or by their length", () => {
+    const study = { series: [{ key: "a" }, { key: "b" }, { key: "c" }] } as unknown as Study; // prettier-ignore
+    const bar = (series: string, net: number | null, x?: number) =>
+      ({ series, x: x === undefined ? {} : { d: x }, breakdown: { net, other: null } }) as unknown as Point; // prettier-ignore
+    const points = [
+      bar("c", 2),
+      bar("b", 1, 5),
+      bar("a", 3, 5),
+      bar("a", null),
+    ];
+    const keys = (sort?: "value") =>
+      barsOf(study, { x: "d", sort } as ChartInfo, points).map((p) => p.series);
+    expect(keys()).toEqual(["c", "a", "b"]);
+    expect(keys("value")).toEqual(["b", "c", "a"]);
   });
   it("puts the marked time of a bar in brackets", () => {
     const chart = { mark: "slow" } as ChartInfo;

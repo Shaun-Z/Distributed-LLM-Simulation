@@ -6,6 +6,7 @@ import { TriangleAlert } from "lucide-react";
 import { api } from "./api";
 import type { Detail } from "./types";
 import {
+  calculated,
   delayParts,
   judge,
   partColor,
@@ -62,7 +63,12 @@ function ownPoint(
   const metrics = Object.fromEntries(
     study.metrics.map((m) => {
       const value = (run as Record<string, unknown>)[m.key];
-      return [m.key, typeof value === "number" ? { n: 1, p50: value } : null];
+      // A time calculated for the point belongs to its only run.
+      const given =
+        shared.n_runs === 1 && calculated(shared, m.key)
+          ? shared.metrics[m.key]
+          : null;
+      return [m.key, typeof value === "number" ? { n: 1, p50: value } : given];
     }),
   );
   const ok = run.status === "SUCCESS";

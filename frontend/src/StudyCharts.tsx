@@ -8,6 +8,8 @@ import { palettes, useTheme } from "./theme";
 import { TableWrap } from "./ui";
 import {
   coordinate,
+  barsOf,
+  linesOf,
   drawnAsBars,
   fits,
   judge,
@@ -1015,19 +1017,21 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     }),
   );
   const unused = study.breakdown_components.filter((c) => !parts.includes(c));
-  const rows = useMemo(() => {
-    const xs = order(points.flatMap((p) => p.x[chart.x] ?? []));
-    const rank = (p: Point) =>
-      p.x[chart.x] === undefined ? -1 : xs.indexOf(p.x[chart.x]);
-    return points
-      .filter((p) => Object.values(p.breakdown ?? {}).some((v) => v != null))
-      .sort(
-        (a, b) =>
-          rank(a) - rank(b) ||
-          study.series.findIndex((s) => s.key === a.series) -
-            study.series.findIndex((s) => s.key === b.series),
-      );
-  }, [study, chart, points]);
+  const rows = useMemo(
+    () => barsOf(study, chart, points),
+    [study, chart, points],
+  );
+  // The longest name needs all its lines, or it would run into the next one.
+  const lines = Math.max(
+    0,
+    ...rows.map((p) =>
+      linesOf(
+        study.series.find((s) => s.key === p.series)?.label ?? "",
+        narrow ? 16 : 33,
+      ),
+    ),
+  );
+  const rowHeight = Math.max(narrow ? 58 : 40, lines * 12 + 8);
   // A second time has no share of the first one.
   const marked = study.metrics.find((m) => m.key === chart.mark);
   const marks =
@@ -1214,6 +1218,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             {part.label}
           </span>
         ))}
+        {marks && <span>Bar and first number: simulated</span>}
         {marks && (
           <span title={marked!.definition ?? undefined}>
             <i className="tick" />
@@ -1239,7 +1244,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       </div>
       <Chart
         option={option}
-        height={rows.length * (narrow ? 58 : 40) + 70}
+        height={rows.length * rowHeight + 70}
         label={`${chart.title}. The same values are in the table below.`}
         onClick={(data) => {
           const hit = (data as { point?: Point } | undefined)?.point;

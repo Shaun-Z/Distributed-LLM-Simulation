@@ -200,6 +200,7 @@ def test_a_run_says_if_it_stands_for_several_machines(studies):
             "reference lines are not shown",
         ),
         (lambda s: s["charts"][0].update(mark="tpot_s"), "no breakdown, so its mark"),
+        (lambda s: s["charts"][0].update(sort="value"), "no breakdown, so its sort"),
         (
             lambda s: s["charts"][0].update(kind="breakdown", mark="other"),
             "undeclared metric 'other'",

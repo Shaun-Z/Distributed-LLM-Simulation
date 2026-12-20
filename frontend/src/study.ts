@@ -81,6 +81,8 @@ export type ChartInfo = {
   metric?: string | null;
   /** A second time to mark on the bars of a breakdown. */
   mark?: string | null;
+  /** The order of the bars of a breakdown: that of the series, or shortest first. */
+  sort?: "series" | "value" | null;
   x: string;
   y?: string | null;
   where: Coordinate;
@@ -299,6 +301,17 @@ export const required = 0.95;
 export const percentText = (share: number) =>
   `${Number((100 * share).toFixed(1))}%`;
 
+/** What the verdicts need to know of a study. */
+type Judged = Pick<Study, "metrics"> & Partial<Pick<Study, "charts">>;
+/**
+ * The calculated time that the bar charts of a study mark beside the simulated time per
+ * token. The decode speed is the inverse of that time, so it has the same second value.
+ */
+export const secondOf = (study: Partial<Pick<Study, "charts">>, key: string) =>
+  key === "tpot_s" || key === "decode_tokens_per_s"
+    ? (study.charts?.find((c) => c.mark)?.mark ?? undefined)
+    : undefined;
+
 const holds = (value: number, limit: Limit) =>
   (limit.max == null || value <= limit.max) &&
   (limit.min == null || value >= limit.min);
@@ -311,7 +324,7 @@ const holds = (value: number, limit: Limit) =>
 export function judge(
   point: Point,
   threshold: Threshold,
-  study: Pick<Study, "metrics">,
+  study: Judged,
 ): Verdict {
   const info = (limit: Limit) =>
     study.metrics.find((m) => m.key === limit.metric);
@@ -343,6 +356,18 @@ export function judge(
         because: missed.map((v) => name(v.limit)),
       };
     const absent = values.filter((v) => v.value === null);
+    const unsure = threshold.limits.filter((limit) => {
+      const second = secondOf(study, limit.metric);
+      const value =
+        second && limit.metric === "tpot_s" && typical(point, second);
+      return typeof value === "number" && !holds(value, limit);
+    });
+    if (!absent.length && unsure.length)
+      return {
+        state: "unknown",
+        reason: `${unsure.map(name).join("; ")}: holds as simulated, not with the slower calculated time`,
+        because: unsure.map(name),
+      };
     return absent.length
       ? {
           state: "unknown",
@@ -535,6 +560,37 @@ export function order(values: (number | string)[]): (number | string)[] {
     : unique;
 }
 
+/** How many lines a text takes that wraps between words, at so many letters a line. */
+export function linesOf(text: string, letters: number) {
+  let lines = 1,
+    used = 0;
+  for (const { length } of text.split(" ")) {
+    if (used && used + 1 + length > letters) {
+      lines += 1;
+      used = length;
+    } else used += (used ? 1 : 0) + length;
+  }
+  return lines;
+}
+
+/** The points that a breakdown has bars for, in the order it draws them. */
+export function barsOf(study: Study, chart: ChartInfo, points: Point[]) {
+  const xs = order(points.flatMap((p) => p.x[chart.x] ?? []));
+  const place = (p: Point) =>
+    p.x[chart.x] === undefined ? -1 : xs.indexOf(p.x[chart.x]);
+  const turn = (p: Point) => study.series.findIndex((s) => s.key === p.series);
+  const length = (p: Point) =>
+    Object.values(p.breakdown ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
+  return points
+    .filter((p) => Object.values(p.breakdown ?? {}).some((v) => v != null))
+    .sort(
+      (a, b) =>
+        (chart.sort === "value" ? length(a) - length(b) : 0) ||
+        place(a) - place(b) ||
+        turn(a) - turn(b),
+    );
+}
+
 /** The baseline that a series is compared with first. */
 export const mainBaseline = (study: Study, key: string) =>
   study.series.find((s) => s.key === key)?.compare_with ??
@@ -544,6 +600,8 @@ export const mainBaseline = (study: Study, key: string) =>
 export type Comparison = {
   ratio: number;
   ratios: number[];
+  /** The same ratios from the calculated times, where the study has them. */
+  second: number[];
   baseline: SeriesInfo;
 };
 /**
@@ -563,6 +621,10 @@ export function againstBaselines(
   const value = compared(point, metric, by);
   if (!info || value === null || own?.role === "baseline") return [];
   const main = mainBaseline(study, point.series);
+  const other = secondOf(study, metric);
+  const slower = other
+    ? againstBaselines(study, point, other, among, by)
+    : undefined;
   return study.series
     .filter((s) => s.role === "baseline")
     .flatMap((baseline) => {
@@ -584,8 +646,17 @@ export function againstBaselines(
           // A share can be zero on both sides, which is no difference.
           return [over === under ? 1 : over / under];
         });
+      const second =
+        slower?.find((c) => c.baseline.key === baseline.key)?.ratios ?? [];
       return ratios.length
-        ? [{ ratio: Math.min(...ratios), ratios, baseline }]
+        ? [
+            {
+              ratio: Math.min(...ratios),
+              ratios,
+              second: second.length === ratios.length ? second : [],
+              baseline,
+            },
+          ]
         : [];
     })
     .sort(
@@ -639,12 +710,54 @@ export function rangeText(
   const [near, far] = worst > 0 ? ends : [...ends].reverse();
   return `${times(near)} to ${ratioText(far, unit, than)}`;
 }
+/** Whether the simulated and the calculated times disagree on which side is ahead. */
+export const unsettled = (ratio: number, second?: number) =>
+  second !== undefined && standing(ratio) !== standing(second);
+function unsettledText(
+  ratios: number[],
+  unit: string,
+  than: string | undefined,
+  second: number[],
+) {
+  const open = "cannot tell" + (than ? ` against ${than}` : "");
+  const n = ratios.length;
+  if (n === 1)
+    return {
+      headline: open,
+      range: `${ratioText(ratios[0], unit)} as simulated, ${ratioText(second[0], unit)} with the calculated times`,
+    };
+  const sure = ratios.filter((r, i) => !unsettled(r, second[i]));
+  if (!sure.length)
+    return {
+      headline: `${open} ${n === 2 ? "at both" : `at all ${n}`} tested points`,
+      range: "",
+    };
+  const sides = [1, 0, -1].flatMap((side) => {
+    const k = sure.filter((r) => standing(r) === side).length;
+    return k ? [{ side, k }] : [];
+  });
+  return {
+    headline:
+      sides
+        .map(({ side, k }, i) => `${beside(side, unit, i ? "" : than)} at ${k}`)
+        .join(", ") +
+      ` and cannot tell at ${n - sure.length} of ${n} tested points`,
+    range: rangeText(sure, unit),
+  };
+}
 /**
  * How a series stands against a baseline over several tested points, count first. With the
  * name of the baseline the headline can be read alone, without taking it for the faster one.
  */
-export function standingText(ratios: number[], unit: string, than?: string) {
+export function standingText(
+  ratios: number[],
+  unit: string,
+  than?: string,
+  second: number[] = [],
+) {
   const n = ratios.length;
+  if (ratios.some((r, i) => unsettled(r, second[i])))
+    return unsettledText(ratios, unit, than, second);
   const count = (side: number) =>
     ratios.filter((r) => standing(r) === side).length;
   const [worse, same, better] = [count(-1), count(0), count(1)];
@@ -662,15 +775,26 @@ export function standingText(ratios: number[], unit: string, than?: string) {
 
 /** Where points stand for a search, one that found nothing has no value to compare. */
 export const nothingFound = "None within the limits";
-export function searchText(ratios: number[], unit: string, than?: string) {
-  const found = ratios.filter((r) => r > 0 && r < Infinity);
+export function searchText(
+  ratios: number[],
+  unit: string,
+  than?: string,
+  second: number[] = [],
+) {
+  const some = (r: number) => r > 0 && r < Infinity;
+  const found = ratios.filter(some);
   const alone = "only one of them has a load within the limits";
   if (!found.length)
     return {
       headline: (than ? `cannot be compared with ${than}: ` : "") + alone,
       range: "",
     };
-  const { headline, range } = standingText(found, unit, than);
+  const { headline, range } = standingText(
+    found,
+    unit,
+    than,
+    second.filter((_, i) => some(ratios[i])),
+  );
   return found.length === ratios.length
     ? { headline, range }
     : {
@@ -718,10 +842,12 @@ const aboutText = ([low, high]: [number, number], unit: string) => {
   );
 };
 /** Why one crossing is a range and the next one a single value. */
-const rangeReason = ([low, high]: [number, number]) =>
+const rangeReason = ([low, high]: [number, number], second = false) =>
   low === high
     ? ""
-    : " (a range, because straight lines on plain and on logarithmic axes meet there more than 10% apart)";
+    : second
+      ? " (a range, because the simulated and the slower calculated times meet there at different places)"
+      : " (a range, because straight lines on plain and on logarithmic axes meet there more than 10% apart)";
 /** There is nothing between two numbers of requests, and more of them queue in steps. */
 const smooth = (variable: Variable) => !!variable.unit;
 /** The points of one series along a numeric axis, if every one of them has its own place. */
@@ -757,7 +883,7 @@ export const causeIn = (
  * drawn metric is marked, or the chart would seem to contradict it.
  */
 export function reach(
-  study: Pick<Study, "metrics">,
+  study: Judged,
   points: Point[],
   variable: Variable,
   threshold: Threshold,
@@ -816,32 +942,49 @@ export function reach(
     !last.p.stochastic &&
     !next!.p.stochastic
   ) {
-    const places = threshold.limits.flatMap((limit) => {
-      const ends = [last, next!].map(
-        (f) => [f.x, typical(f.p, limit.metric)] as [number, number | null],
-      );
-      if (ends.some(([, y]) => y === null)) return [];
-      const [a, b] = ends as [number, number][];
-      const level = (limit.max ?? limit.min)!;
-      return holds(b[1], limit) ? [] : [crossing(a, b, level)];
-    });
+    const meetings = (key: (metric: string) => string | undefined) =>
+      threshold.limits.flatMap((limit) => {
+        const metric = key(limit.metric);
+        if (!metric) return [];
+        const ends = [last, next!].map(
+          (f) => [f.x, typical(f.p, metric)] as [number, number | null],
+        );
+        if (ends.some(([, y]) => y === null)) return [];
+        const [a, b] = ends as [number, number][];
+        const level = (limit.max ?? limit.min)!;
+        return holds(b[1], limit) ? [] : [crossing(a, b, level)];
+      });
+    const places = meetings((metric) => metric);
+    // The calculated time is the longer one, so it meets the limit earlier.
+    const earlier = meetings((metric) =>
+      metric === "tpot_s" ? secondOf(study, metric) : undefined,
+    );
     const ends = [last.x, next!.x].sort((a, b) => a - b).map(at);
     const between = `between ${ends[0]} and ${ends[1]}`;
     const sure = places.filter((x) => x !== null);
     // Two digits for one series and only the tested points for the next would not compare.
-    if (!places.length || sure.length < places.length)
+    if (
+      !places.length ||
+      sure.length < places.length ||
+      earlier.some((x) => x === null)
+    )
       return {
         headline: `${rising ? "Up to" : "From"} a point ${between}`,
         detail: `nothing was tested in between; ${why}`,
       };
     const strictest = rising ? Math.min : Math.max;
-    const x: [number, number] = [
+    const ahead = earlier.filter((x) => x !== null).flat();
+    const simulated: [number, number] = [
       strictest(...sure.map((s) => s[0])),
       strictest(...sure.map((s) => s[1])),
     ];
+    const reached = [...simulated, strictest(...simulated, ...ahead)];
+    const x: [number, number] = ahead.length
+      ? [Math.min(...reached), Math.max(...reached)]
+      : simulated;
     return {
       headline: `${rising ? "Up to" : "From"} ${aboutText(x, variable.unit)}`,
-      detail: `interpolated ${between.replace("between", "between the tested")}${rangeReason(x)}; ${why}`,
+      detail: `interpolated ${between.replace("between", "between the tested")}${rangeReason(x, ahead.length > 0)}; ${why}`,
     };
   }
   return {
@@ -867,23 +1010,22 @@ export function sentences(text: string): [string, string[]] {
 }
 /** "TPOT", or "TPOT and TTFT" if both occur. */
 const listed = (names: string[]) => [...new Set(names)].join(" and ");
-/** Up to or from where a series beats a baseline, if it passes it once. */
-export function overtaking(
+/** Between which two points a series passes a baseline, and where, if it does so once. */
+function passing(
   study: Study,
   points: Point[],
-  metric: Metric,
+  key: string,
   variable: Variable,
   baseline: string,
   among: Point[],
-): Reach | null {
-  const placed = along(points, variable);
-  const compared = placed?.map((v) => ({
-    ...v,
-    ratios:
-      againstBaselines(study, v.p, metric.key, among).find(
-        (c) => c.baseline.key === baseline,
-      )?.ratios ?? [],
-  }));
+) {
+  const lower = study.metrics.find((m) => m.key === key)?.better === "lower";
+  const compared = along(points, variable)?.map((v) => {
+    const against = againstBaselines(study, v.p, key, among).find(
+      (c) => c.baseline.key === baseline,
+    );
+    return { ...v, ratios: against?.ratios ?? [], second: against?.second };
+  });
   if (
     !compared?.every(
       (c) => c.ratios.length === 1 && c.ratios[0] > 0 && c.ratios[0] < Infinity,
@@ -897,23 +1039,49 @@ export function overtaking(
   );
   if (turns.length !== 1 || ends[0] * ends[1] !== -1) return null;
   const [a, b] = [compared[turns[0] - 1], compared[turns[0]]];
-  const than = study.series.find((s) => s.key === baseline)?.label ?? baseline;
-  const first = beside(ends[0], metric.unit, than);
-  const then = beside(ends[1], metric.unit);
   // The baseline can change along the axis too, so its own line counts, not the ratio.
-  const [own, base] = [
-    [a, b].map((c) => typical(c.p, metric.key)!),
-    [a, b].map((c) => {
-      const value = typical(c.p, metric.key)!;
-      return metric.better === "lower"
-        ? value * c.ratios[0]
-        : value / c.ratios[0];
-    }),
-  ];
+  const own = [a, b].map((c) => typical(c.p, key)!);
+  const base = [a, b].map((c, i) =>
+    lower ? own[i] * c.ratios[0] : own[i] / c.ratios[0],
+  );
   const x =
     !smooth(variable) || a.p.stochastic || b.p.stochastic
       ? null
       : crossing([a.x, own[0]], [b.x, own[1]], [base[0], base[1]]);
+  return { compared, ends, a, b, x };
+}
+/** Up to or from where a series beats a baseline, if it passes it once. */
+export function overtaking(
+  study: Study,
+  points: Point[],
+  metric: Metric,
+  variable: Variable,
+  baseline: string,
+  among: Point[],
+): Reach | null {
+  const pass = (key: string) =>
+    passing(study, points, key, variable, baseline, among);
+  const found = pass(metric.key);
+  if (!found) return null;
+  const { a, b, ends } = found;
+  let x = found.x;
+  const other = secondOf(study, metric.key);
+  const slower = other && pass(other);
+  if (other && found.compared.some((c) => c.second?.length)) {
+    // Both have to pass between the same points, or the count says where one cannot tell.
+    if (
+      !slower ||
+      slower.a.x !== a.x ||
+      slower.ends[0] !== ends[0] ||
+      found.compared.some((c) => unsettled(c.ratios[0], c.second?.[0]))
+    )
+      return null;
+    x = x &&
+      slower.x && [Math.min(x[0], slower.x[0]), Math.max(x[1], slower.x[1])];
+  }
+  const than = study.series.find((s) => s.key === baseline)?.label ?? baseline;
+  const first = beside(ends[0], metric.unit, than);
+  const then = beside(ends[1], metric.unit);
   const at = (value: number) => coordinate(value, variable.unit);
   return x === null
     ? {
@@ -922,7 +1090,7 @@ export function overtaking(
       }
     : {
         headline: `${first} up to ${aboutText(x, variable.unit)}, then ${then}`,
-        detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}${rangeReason(x)}`,
+        detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}${rangeReason(x, !!slower)}`,
       };
 }
 

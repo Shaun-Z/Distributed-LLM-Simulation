@@ -151,6 +151,7 @@ class ChartInfo(Entry):
     kind: Literal["line", "breakdown", "heatmap", "ranking"]
     metric: str | None = None
     mark: str | None = None  # A second time, marked on the bars of a breakdown.
+    sort: Literal["series", "value"] | None = None  # The order of the bars of a breakdown.
     x: str
     y: str | None = None
     where: Coordinate = Field(default_factory=dict)
@@ -418,6 +419,8 @@ def check_charts(study):
             )
         if chart.mark and chart.kind != "breakdown":
             found.append(f"Chart '{chart.id}' is no breakdown, so its mark is not shown")
+        if chart.sort and chart.kind != "breakdown":
+            found.append(f"Chart '{chart.id}' is no breakdown, so its sort is not used")
         axes = [a for a in (chart.x, chart.y if chart.kind == "heatmap" else None) if a]
         if chart.kind == "ranking":
             axes = []  # One bar for each series.

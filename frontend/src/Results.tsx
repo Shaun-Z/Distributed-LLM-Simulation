@@ -93,6 +93,8 @@ import {
   type Term,
   type Threshold,
   type Verdict,
+  secondOf,
+  unsettled,
 } from "./study";
 import {
   BreakdownChart,
@@ -1322,17 +1324,20 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     baseline: string,
     of: string,
     by: Compared = "p50",
-  ) =>
-    points
+  ) => {
+    const all = points
       .filter((p) => p.series === key)
       .flatMap((p) => againstBaselines(study, p, of, points, by))
-      .filter((c) => c.baseline.key === baseline)
-      .flatMap((c) => c.ratios);
+      .filter((c) => c.baseline.key === baseline);
+    const ratios = all.flatMap((c) => c.ratios);
+    const second = all.flatMap((c) => c.second);
+    return { ratios, second: second.length === ratios.length ? second : [] };
+  };
   const comparisons = (key: string) =>
     baselines
       .map((baseline) => ({
         baseline,
-        ratios: ratiosOf(key, baseline.key, metric.key),
+        ...ratiosOf(key, baseline.key, metric.key),
       }))
       .filter((c) => c.ratios.length > 0)
       .sort(
@@ -1363,8 +1368,12 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     key: string,
     {
       baseline,
-      ratios,
-    }: { baseline: Study["series"][number]; ratios: number[] },
+      ...median
+    }: {
+      baseline: Study["series"][number];
+      ratios: number[];
+      second: number[];
+    },
   ) => {
     const own = points.filter((p) => p.series === key);
     const turn =
@@ -1377,12 +1386,12 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     return (
       <div className="versus" key={baseline.key}>
         {ways(own, metric).map((by) => {
-          const values =
-            by === "p50" ? ratios : ratiosOf(key, baseline.key, metric.key, by);
-          if (!values.length) return null;
+          const { ratios, second } =
+            by === "p50" ? median : ratiosOf(key, baseline.key, metric.key, by);
+          if (!ratios.length) return null;
           const { headline, range } = (
             checked.length ? standingText : searchText
-          )(values, metric.unit, baseline.label);
+          )(ratios, metric.unit, baseline.label, second);
           const crossed = by === "p50" && turn;
           return (
             <Fragment key={by}>
@@ -1394,11 +1403,14 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
         })}
         {others.flatMap((m) =>
           ways(own, m).map((by) => {
-            const ratios = ratiosOf(key, baseline.key, m.key, by);
-            if (!ratios.length || ratios.every((r) => standing(r) === 0))
+            const { ratios, second } = ratiosOf(key, baseline.key, m.key, by);
+            if (
+              !ratios.length ||
+              [...ratios, ...second].every((r) => standing(r) === 0)
+            )
               return null;
-            const text = standingText(ratios, m.unit);
-            const worse = ratios.some((r) => standing(r) < 0);
+            const text = standingText(ratios, m.unit, undefined, second);
+            const worse = [...ratios, ...second].some((r) => standing(r) < 0);
             return (
               <small key={m.key + by} className={worse ? "tradeoff" : ""}>
                 {worse && <TriangleAlert size={12} aria-hidden />}
@@ -1428,160 +1440,172 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       .join(" and ");
   };
   return (
-    <TableWrap>
-      <table className="glance">
-        <thead>
-          <tr>
-            <th scope="col">
-              {ranged && line
-                ? `For which ${lower(line.label)}…`
-                : checked.length
-                  ? "At how many of the tested points…"
-                  : "Option"}
-            </th>
-            {checked.map((t) => (
-              <th scope="col" key={t.id}>
-                {t.label}: all limits hold
-                <small>
-                  {limitText(t, study)}
-                  {points.some((p) => p.stochastic) &&
-                    `, in at least ${percentText(required)} of runs`}
-                </small>
-              </th>
-            ))}
-            {loads && (
-              <>
-                <th scope="col">{metric.label}</th>
-                <th scope="col">
-                  Requests at once
-                  <small>the load it reached that with</small>
-                </th>
-              </>
-            )}
-            {versusColumn && (
+    <>
+      <TableWrap>
+        <table className="glance">
+          <thead>
+            <tr>
               <th scope="col">
-                {metric.label} against{" "}
-                {baselines.length === 1
-                  ? "the baseline"
-                  : baselines.some((b) =>
-                        rows.some((s) => mainBaseline(study, s.key) === b.key),
-                      )
-                    ? "the main baseline"
-                    : "the strongest baseline"}
-                <small>
-                  Within {sameWithin * 100}% counts as about the same
-                </small>
+                {ranged && line
+                  ? `For which ${lower(line.label)}…`
+                  : checked.length
+                    ? "At how many of the tested points…"
+                    : "Option"}
               </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => {
-            const own = points.filter((p) => p.series === s.key);
-            const compared = comparisons(s.key);
-            const same = line && own.length > 1 && sameRuns(own);
-            return (
-              <tr key={s.key}>
-                <th scope="row">
-                  {chart.kind !== "ranking" && (
-                    <SeriesMark series={s.key} slots={slots} />
-                  )}
-                  {s.label}
+              {checked.map((t) => (
+                <th scope="col" key={t.id}>
+                  {t.label}: all limits hold
+                  <small>
+                    {limitText(t, study)}
+                    {points.some((p) => p.stochastic) &&
+                      `, in at least ${percentText(required)} of runs`}
+                  </small>
                 </th>
-                {checked.map((t) => {
-                  const part = same ? null : reaches(s.key, t);
-                  if (part)
+              ))}
+              {loads && (
+                <>
+                  <th scope="col">{metric.label}</th>
+                  <th scope="col">
+                    Requests at once
+                    <small>the load it reached that with</small>
+                  </th>
+                </>
+              )}
+              {versusColumn && (
+                <th scope="col">
+                  {metric.label} against{" "}
+                  {baselines.length === 1
+                    ? "the baseline"
+                    : baselines.some((b) =>
+                          rows.some(
+                            (s) => mainBaseline(study, s.key) === b.key,
+                          ),
+                        )
+                      ? "the main baseline"
+                      : "the strongest baseline"}
+                  <small>
+                    Within {sameWithin * 100}% counts as about the same
+                  </small>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => {
+              const own = points.filter((p) => p.series === s.key);
+              const compared = comparisons(s.key);
+              const same = line && own.length > 1 && sameRuns(own);
+              return (
+                <tr key={s.key}>
+                  <th scope="row">
+                    {chart.kind !== "ranking" && (
+                      <SeriesMark series={s.key} slots={slots} />
+                    )}
+                    {s.label}
+                  </th>
+                  {checked.map((t) => {
+                    const part = same ? null : reaches(s.key, t);
+                    if (part)
+                      return (
+                        <td key={t.id} data-label={t.label}>
+                          <strong>{part.headline}</strong>
+                          <small>{part.detail}</small>
+                        </td>
+                      );
+                    const found = own.map((p) => judge(p, t, study));
+                    const of = (state: Verdict["state"]) =>
+                      found.filter((v) => v.state === state);
+                    const misses = of("misses"),
+                      unknown = of("unknown");
+                    const single = own.length === 1 || same;
+                    const answer = {
+                      meets: "Yes",
+                      misses: "No",
+                      unknown: "Cannot tell",
+                    };
                     return (
                       <td key={t.id} data-label={t.label}>
-                        <strong>{part.headline}</strong>
-                        <small>{part.detail}</small>
+                        <strong>
+                          {single
+                            ? answer[found[0].state]
+                            : `${of("meets").length} of ${own.length} tested points`}
+                        </strong>
+                        {misses.length > 0 && (
+                          <small>
+                            {!single && `${misses.length} `}limited by{" "}
+                            {causes(misses)}
+                          </small>
+                        )}
+                        {unknown.length > 0 && (
+                          <small>
+                            {!single && `${unknown.length} cannot tell: `}
+                            {causes(unknown)}
+                          </small>
+                        )}
+                        {same && (
+                          <small>
+                            does not depend on the {lower(line.label)}
+                          </small>
+                        )}
                       </td>
                     );
-                  const found = own.map((p) => judge(p, t, study));
-                  const of = (state: Verdict["state"]) =>
-                    found.filter((v) => v.state === state);
-                  const misses = of("misses"),
-                    unknown = of("unknown");
-                  const single = own.length === 1 || same;
-                  const answer = {
-                    meets: "Yes",
-                    misses: "No",
-                    unknown: "Cannot tell",
-                  };
-                  return (
-                    <td key={t.id} data-label={t.label}>
-                      <strong>
-                        {single
-                          ? answer[found[0].state]
-                          : `${of("meets").length} of ${own.length} tested points`}
-                      </strong>
-                      {misses.length > 0 && (
-                        <small>
-                          {!single && `${misses.length} `}limited by{" "}
-                          {causes(misses)}
-                        </small>
-                      )}
-                      {unknown.length > 0 && (
-                        <small>
-                          {!single && `${unknown.length} cannot tell: `}
-                          {causes(unknown)}
-                        </small>
-                      )}
-                      {same && (
-                        <small>
-                          does not depend on the {lower(line.label)}
-                        </small>
+                  })}
+                  {loads && (
+                    <>
+                      <td data-label={metric.label}>
+                        <strong>{own[0] && found(own[0], metric)}</strong>
+                      </td>
+                      <td data-label="Requests at once">
+                        <strong>
+                          {own[0]?.n_runs
+                            ? quantity(requestsAtOnce(own[0]))
+                            : "None"}
+                        </strong>
+                        {own[0] && <small>{loadBehind(own[0])}</small>}
+                      </td>
+                    </>
+                  )}
+                  {versusColumn && (
+                    <td data-label={`${metric.label} against a baseline`}>
+                      {s.role === "baseline" ? (
+                        "Baseline"
+                      ) : compared.length ? (
+                        <>
+                          {versus(s.key, compared[0])}
+                          {compared.length > 1 && (
+                            <details>
+                              <summary>
+                                {compared.length - 1} other{" "}
+                                {compared.length === 2
+                                  ? "baseline"
+                                  : "baselines"}
+                              </summary>
+                              {compared.slice(1).map((c) => versus(s.key, c))}
+                            </details>
+                          )}
+                        </>
+                      ) : own.some((p) => p.n_runs > 0) ? (
+                        "No baseline at the same conditions"
+                      ) : !checked.length ? (
+                        nothingFound
+                      ) : (
+                        "No run to compare"
                       )}
                     </td>
-                  );
-                })}
-                {loads && (
-                  <>
-                    <td data-label={metric.label}>
-                      <strong>{own[0] && found(own[0], metric)}</strong>
-                    </td>
-                    <td data-label="Requests at once">
-                      <strong>
-                        {own[0]?.n_runs
-                          ? quantity(requestsAtOnce(own[0]))
-                          : "None"}
-                      </strong>
-                      {own[0] && <small>{loadBehind(own[0])}</small>}
-                    </td>
-                  </>
-                )}
-                {versusColumn && (
-                  <td data-label={`${metric.label} against a baseline`}>
-                    {s.role === "baseline" ? (
-                      "Baseline"
-                    ) : compared.length ? (
-                      <>
-                        {versus(s.key, compared[0])}
-                        {compared.length > 1 && (
-                          <details>
-                            <summary>
-                              {compared.length - 1} other{" "}
-                              {compared.length === 2 ? "baseline" : "baselines"}
-                            </summary>
-                            {compared.slice(1).map((c) => versus(s.key, c))}
-                          </details>
-                        )}
-                      </>
-                    ) : own.some((p) => p.n_runs > 0) ? (
-                      "No baseline at the same conditions"
-                    ) : !checked.length ? (
-                      nothingFound
-                    ) : (
-                      "No run to compare"
-                    )}
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </TableWrap>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableWrap>
+      {secondOf(study, "tpot_s") && (
+        <p className="hint">
+          “Cannot tell” stands where the simulated time per token and the slower
+          calculated one lead to different results.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -1611,9 +1635,11 @@ const against = (
   unit: string,
   chosen: boolean,
   baseline: string,
+  second: number[],
 ) => {
-  if (!chosen) return capital(rangeText(ratios, unit, baseline));
-  const { headline, range } = searchText(ratios, unit, baseline);
+  if (!chosen && !ratios.some((r, i) => unsettled(r, second[i])))
+    return capital(rangeText(ratios, unit, baseline));
+  const { headline, range } = searchText(ratios, unit, baseline, second);
   return capital(headline + (range && ` (${range})`));
 };
 
@@ -1742,6 +1768,7 @@ function ValueTable({
                                 m.unit,
                                 !checked.length,
                                 strongest.baseline.label,
+                                strongest.second,
                               )}
                             </small>
                           )
@@ -1904,6 +1931,7 @@ function PointPanel({
                         m.unit,
                         chosenByLimit(points, thresholds),
                         c.baseline.label,
+                        c.second,
                       )}
                       {c.ratios.length > 1 &&
                         `, over its ${c.ratios.length} points`}
