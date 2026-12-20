@@ -7,6 +7,7 @@ a step reads all weights that are not experts, but only the distinct experts its
 
     uv run python docs/theory/moe.py > docs/theory/moe_predictions.txt
     uv run python docs/theory/moe.py --check    # self-checks only
+    uv run python docs/theory/moe.py --both     # comparisons with corrected device times
     uv run python docs/theory/moe.py --offload  # published runs with experts in main memory
 """
 
@@ -94,9 +95,11 @@ class MoE:
 def distinct(experts, used, tokens):
     """Expected distinct experts of ``tokens`` tokens that choose uniformly and independently.
 
-    PROVED upper bound for every popularity p_i with sum p_i = used: the expectation is
-    sum_i 1 - (1 - p_i)^n, and 1 - (1 - p)^n is concave in p (Jensen). It stays an upper bound
-    if the tokens share a topic that shifts the popularity (apply it within each topic)."""
+    PROVED upper bound on the mean for every popularity p_i with sum p_i = used: the mean is
+        sum_i 1 - (1 - p_i)^n, and 1 - (1 - p)^n is concave in p (Jensen). It also holds on average
+        over batches of independent requests from one population, each with its own topic. It does
+        NOT hold for a given batch of unlike requests: there the bound is min(experts, n * used),
+        less than e / (e - 1) = 1.58 times this value (predictions.md, 16.5)."""
     return experts * (1 - (1 - used / experts) ** tokens)
 
 
@@ -309,9 +312,9 @@ def published():
         ("M2 Ultra", "gpt-oss-20b", OSS_20, M2_ULTRA, 1, 116.08, 2191.13, 2048),
         ("M2 Ultra", "gpt-oss-120b", OSS_120, M2_ULTRA, 1, 79.68, 1244.57, 2048),
         # I had seen these three speeds before calculating (section 16.4)
-        # https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench (20b) and, for the other
-        # two, https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/ : 128 tokens
-        # generated from an empty context
+        # 20b: https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench , prompt and depth
+        # 512. The other two: https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/ ,
+        # 128 tokens generated from an empty context.
         ("M5 Ultra", "gpt-oss-20b", OSS_20, M5_ULTRA, 1, 201.8, None, 512),
         ("M5 Ultra, build not stated", "gpt-oss-120b", OSS_120, M5_ULTRA, 1, 142.0, None, 512),
         ("M5 Ultra, MLX", "Qwen3-235B-A22B", QWEN_235, M5_ULTRA, 1, 46.0, None, 512),
@@ -456,6 +459,7 @@ def device(name):
 
 # "device time x" of the published single machines: smallest and largest, for a model held in
 # one memory and for a desktop with experts in main memory (there of the whole time per token).
+# Fixed with the committed table; a second desktop found later gives 1.69, so --both uses 1.7.
 SLOW, SLOW_MOVED = (0.97, 1.50), (1.47, 1.61)
 
 
@@ -652,8 +656,67 @@ def offload():
           f" {1 / (total / slow + 324 * 5e-6):.1f} if it gives {slow / 1e9:.0f}")  # fmt: skip
 
 
+def both():
+    """Section 16.3 and 16.5 after the review: every gpt-oss comparison with the simulated and
+    with the corrected device times, and batches whose requests are unlike one another."""
+    m, after = OSS_120, {True: 1.7, False: 1.5}  # 1.7: second published desktop, --offload
+
+    def slowest(name, count):
+        return after[any(place(m, name, s)[0] for s in split(m, count))]
+
+    alone = {x: [request(m, x, 1, 0, f)[1] for f in (1, slowest(x, 1))] for x in SINGLE
+             if request(m, x, 1)}  # fmt: skip
+    print("gpt-oss-120b alone, time per token s, simulated and corrected")
+    for x, (a, b) in alone.items():
+        print(f"  {x}: {a:.4f}, {b:.4f}")
+    groups = [(x, 2) for x in GROUP_NAMES[3:]] + [("Mac mini M6 32 GB", 3)]
+    groups += [("RTX 3090 desktop", 3), ("RTX 4090 desktop", 3)]
+    print("groups: time at 0.2, 5, 30 ms simulated and corrected; then per single machine the"
+          "\n  one-way delay (ms) at which both are equally fast, simulated and corrected")  # fmt: skip
+    for software in (0.007, 0.003):
+        print(f"  {software * 1e3:.0f} ms of software time per crossing")
+        for g, n in groups:
+            f = slowest(g, n)
+            t = {
+                d: [request(m, g, n, d, x, software=software)[1] for x in (1, f)]
+                for d in (0.2, 5, 30)
+            }
+            print(
+                f"    {n} x {g}: "
+                + "; ".join(f"{d} ms {a:.4f}, {b:.4f}" for d, (a, b) in t.items())
+            )
+            print("      " + "; ".join(
+                f"{x.removesuffix(' desktop')} {(p - t[0.2][0]) / n * 1e3 + 0.2:.1f}, {(q - t[0.2][1]) / n * 1e3 + 0.2:.1f}"
+                for x, (p, q) in alone.items()))  # fmt: skip
+    # the largest number of distinct experts whatever the tokens have in common, and a batch
+    # whose requests come in equal numbers from 8 topics, 90 % of choices within an own eighth
+    print("experts per layer and bytes per step: formula; 8 topics in equal numbers; largest"
+          " possible\n(bytes as a multiple of the formula)")  # fmt: skip
+    for label, m in MODELS.items():
+        e, k = m.experts, m.used
+        fixed = sum(m.fixed_bytes(i) for i in range(m.layers)) + m.output_bytes
+        pool = (m.layers - m.dense_layers) * m.expert_bytes
+        own = min(1, 0.9 * k / (e / 8))
+        other = (k - own * e / 8) / (e * 7 / 8)
+        for n in (4, 16, 64):
+            same = distinct(e, k, n)
+            topics = min(n, 8)  # with 4 requests only 4 of the topics occur
+            mine = (
+                topics / 8 * e * (1 - (1 - own) ** (n / topics) * (1 - other) ** (n - n / topics))
+            )
+            mixed = mine + (1 - topics / 8) * e * (1 - (1 - other) ** n)
+            most = min(e, n * k)
+            print(f"  {label}, {n}: {same:.1f}; {mixed:.1f}, x"
+                  f" {(fixed + pool * mixed) / (fixed + pool * same):.3f}; {most}, x"
+                  f" {(fixed + pool * most) / (fixed + pool * same):.3f}")  # fmt: skip
+            assert most / same < math.e / (math.e - 1)
+
+
 if __name__ == "__main__":
     check()
+    if "--both" in sys.argv:
+        both()
+        sys.exit()
     if "--offload" in sys.argv:
         offload()
         sys.exit()

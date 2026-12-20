@@ -947,19 +947,23 @@ M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一
 
 脚本 `moe.py`，全部数字在 `moe_predictions.txt`。写下时没有任何 MoE 仿真运行。设备速度、网络和每跳 7 ms 软件开销与 R1 至 R3 相同，没有为 MoE 改动。下文时延都指单向时延，每 token 时间对应一个请求、256 个 token 的提示。
 
+审查后（#579）改正了 16.1 – 16.3、16.5 – 16.7 的说法；预测数值没有改，`moe_predictions.txt` 仍是提交时的样子。下文「仿真值」指用原设备速度算出的时间；「修正值」指把设备时间乘以最慢的公开结果：专家在主存的台式机乘 1.7，其余乘 1.5（`moe.py --both`）。锁定的表和 `moe.py` 的默认输出对前一类台式机用 1.47 – 1.61，因为它们写于找到第二台公开测量的台式机（1.69 倍）之前；两处不同时，以本节的 1.7 为准。两者先后不一致时，结论是**无法判断**。
+
 ### 16.1 结论
 
-1. **一台机器放得下模型时，跨地区共享不划算**（gpt-oss-120b，59 GiB）。30 ms 时，各组每 token 0.078 – 0.293 s；放得下它的单机为 0.018 – 0.028 s（大型 Mac Studio 更快）。只有时延不超过几毫秒时才可能打平或略胜，而且只对显卡放不下整个模型的台式机成立（16.3）。
-2. **没有一台小机器放得下时，MoE 使共享第一次达到可交互的速度**（Qwen3-235B，132 GiB）。30 ms 时，2 台 Strix Halo 为 0.148 s，3 台 M5 Pro 为 0.163 s；同样大小的稠密模型在 2 台 Strix Halo 上要 0.75 s。每 token 不超过 0.2 s 的条件是时延低于约 56 ms 和 43 ms；按实测误差修正后是 38 ms 和 34 ms。
+1. **一台机器放得下模型时，跨地区共享不划算**（gpt-oss-120b，59 GiB）。30 ms 时，各组每 token 0.078 – 0.293 s。放得下它的小型单机中，台式机为 0.018 – 0.024 s（修正值 0.030 – 0.040 s），Strix Halo 和 AGX Orin 为 0.022 – 0.028 s（修正值 0.032 – 0.042 s）。仿真值和修正值下都是单机快。**同一栋楼内（0.2 ms）**，多数组合无法判断或单机更快：仿真值与修正值常给出相反的先后，结果还取决于每跳软件是 7 还是 3 ms（16.3）。
+2. **没有一台小机器放得下时，MoE 使共享第一次达到可交互的速度**（Qwen3-235B，132 GiB）。30 ms 时，2 台 Strix Halo 为 0.148 s，3 台 M5 Pro 为 0.163 s；同样大小的稠密模型在 2 台 Strix Halo 上要 0.75 s。每 token 不超过 0.2 s 的条件是时延低于约 56 ms 和 43 ms；按修正值是 38 ms 和 34 ms。两台台式机（部分专家在主存）为 0.158 – 0.180 s，修正值 0.216 – 0.254 s，所以能否达到 0.2 s 无法判断。
 3. **DeepSeek 级（377 GiB，近似）只在近距离可交互**。最好的小机器组是 4 台 Strix Halo：5 ms 时 0.161 s，30 ms 时 0.261 s；0.2 s 的时延上限是 16 ms，修正后约 2 ms。
 4. **瓶颈由内存变为网络**。30 ms 时，网络占 gpt-oss 各组时间的 73% – 96%。因此台数少、单台内存大的组更好，这与「很多台小设备」的设想相反。
-5. **真正的竞争者是一台内存大的机器**。M5 Ultra 512 GB 单机运行 Qwen3 预测为 0.018 s，比 30 ms 外的任何一组快 8 倍以上。共享的理由只能是「手里已有这些机器」，不是速度。
+5. **真正的竞争者是一台内存大的机器**。M5 Ultra 512 GB 单机运行 Qwen3 预测为 0.018 s，约为 30 ms 时最好共享组的 8 倍快（两边都用修正值时约 7 倍）。共享的理由只能是「手里已有这些机器」，不是速度。
 
 ### 16.2 模型与参数对应
 
-一层一步读取的权重：
+一个 MoE 层一步读取的权重：
 
 $$B(n)=\underbrace{b_o\,[\,2h(q+v)+3\,s\,h\,w\,]/8}_{\text{每步都读}}+\underbrace{D(n)\cdot 3hw\,b_e/8}_{\text{被选中的专家}},\qquad D(n)=E\left[1-\left(1-\tfrac{k}{E}\right)^n\right]$$
+
+前 $L_d$ 层没有专家（只有 DeepSeek 有，$L_d=3$），每层每步固定读 $b_o\,[\,2h(q+v)+3hf\,]/8$，与 $n$ 无关。
 
 一台机器持有 $L_s$ 层时，耗时为 $9L_s\lambda+\max(\text{FLOP}/F,\ \text{字节}/M)$。$m$ 台机器每 token 有 $m$ 次跨机，每次为 $d+7\text{ ms}+\text{字节}/C$。
 
@@ -967,6 +971,7 @@ $$B(n)=\underbrace{b_o\,[\,2h(q+v)+3\,s\,h\,w\,]/8}_{\text{每步都读}}+\under
 |---|---|
 | $h$；$q$；$v$ | `hidden`；`heads × head_dim`；`kv_heads × head_dim` |
 | $E,\ k,\ w,\ s$ | `experts`，`experts_per_token`，`expert_intermediate`，`shared_experts` |
+| $L_d,\ f$ | `dense_layers`，`intermediate` |
 | $b_e,\ b_o$ | `expert_bits`，`weight_bits` |
 | $n$ | 一步处理的 token 数：首 token 时为 批 × 提示长度，之后为 批 |
 | $F,\ M,\ \lambda$ | 设备的 FLOP/s、字节/s、每个算子的启动时间 |
@@ -976,26 +981,34 @@ $$B(n)=\underbrace{b_o\,[\,2h(q+v)+3\,s\,h\,w\,]/8}_{\text{每步都读}}+\under
 **已核对**：对三个模型、批 1 和 4，仿真器构建出的算子（只构建，没有运行）与本节公式相比，运算量相同，字节数相差不到 0.02%，存储量一致。
 
 **对不上的地方**：
-- 仿真器把输入词嵌入存在第一台的显卡上，`moe.py` 把它放在主存。对表中各组，移到主存的层数不因此改变。
-- 路由器不在模型里，它按 32 位存放，少算 1.4% – 2% 的读取量。
+- 仿真器把输入词嵌入存在第一台的显卡上，`moe.py` 把它放在主存。对表中各组，移到主存的层数不因此改变。表中「GiB free」因此与仿真器不同：单台 RTX 3090 运行 gpt-oss 时表中为 1.4，按仿真器的算法为 0.85。
+- 路由器不在模型里，它按 32 位存放，每步固定少算一份。每步 1 个 token 时占读取量的 1.4% – 2%；token 越多占比越小，处理 256 个 token 的提示时约为 0.1%。
 - DeepSeek 压缩 KV，仿真器不能表达。近似为 128 个头、每头 96 维、4 个 KV 头：注意力权重少 3%，KV 多三分之一，注意力运算少 40%。
+- gpt-oss 隔层使用只看最近 128 个 token 的注意力，这里都按看全部上下文计算，因此略微多算。在 320 个 token 以内，KV 占读取量不到 1%，影响可忽略；上下文很长时不可忽略。
 - 每层的固定启动时间取自稠密模型，假设 MoE 层与之相同。16.4 说明它偏小。
 
 ### 16.3 gpt-oss-120b 的等价时延（近似）
 
-共享组与单机一样快时的单向时延，ms。负数表示单机总是更快。「修正后」指两边都按最慢的公开结果加长设备时间。
+共享组与单机一样快时的单向时延，ms；时延更低时共享快，负数表示单机总是更快。每格为「仿真值 / 修正值」。`moe_predictions.txt` 里的同类表用的是 1.61，这里用 1.7。
 
-| 共享组 对 单机 | 每跳软件 7 ms | 3 ms | 7 ms，修正后 | 3 ms，修正后 |
-|---|---|---|---|---|
-| 3 台 RTX 3090 对 1 台 RTX 3090 | −1.2 | 2.8 | 2.7 | 6.7 |
-| 3 台 RTX 4090 对 1 台 RTX 4090 | −1.1 | 2.9 | 2.8 | 6.8 |
-| 2 台 RTX 5090 对 1 台 RTX 5090 | 0.2 | 4.2 | 4.8 | 8.8 |
-| 2 台 RTX 4090（共 8 层专家仍在主存）对 1 台 RTX 4090 | −1.2 | 2.8 | 2.4 | 6.4 |
-| 2 台 M5 Pro 对 1 台 Strix Halo | −3.6 | 0.4 | −1.9 | 2.1 |
-| 2 台 M5 Pro 对 1 台放宽到 60 GiB 的 M5 Pro | −7.0 | −3.0 | −7.0 | −3.0 |
-| 2 台 Strix Halo 对 1 台 Strix Halo | −7.0 | −3.0 | −7.0 | −3.0 |
+| 共享组 对 单机 | 每跳软件 7 ms | 每跳软件 3 ms | 0.2 ms 时谁快（7 ms；3 ms） |
+|---|---|---|---|
+| 2 台 RTX 5090 对 1 台 RTX 5090 | 0.2 / 5.6 | 4.2 / 9.6 | 仿真值持平，修正值共享快；共享快 |
+| 3 台 RTX 3090 对 1 台 RTX 3090 | −1.2 / 3.4 | 2.8 / 7.4 | 无法判断；共享快 |
+| 3 台 RTX 4090 对 1 台 RTX 4090 | −1.1 / 3.5 | 2.9 / 7.5 | 无法判断；共享快 |
+| 2 台 RTX 4090（共 8 层专家在主存）对 1 台 RTX 4090 | −1.2 / 2.9 | 2.8 / 6.9 | 无法判断；共享快 |
+| 2 台 M5 Pro 对 1 台 AGX Orin | −0.5 / 2.8 | 3.5 / 6.8 | 无法判断；共享快 |
+| 2 台 M5 Pro 对 1 台 Strix Halo | −3.6 / −1.9 | 0.4 / 2.1 | 单机快；共享略快 |
+| 2 台 M5 Pro 对 1 台放宽到 60 GiB 的 M5 Pro | −7.0 / −7.0 | −3.0 / −3.0 | 单机快；单机快 |
+| 2 台 Strix Halo 对 1 台 Strix Halo | −7.0 / −7.0 | −3.0 / −3.0 | 单机快；单机快 |
 
-台式机能打平，是因为单台必须把 18 – 23 层的专家放在主存里，这部分占它 80% 以上的时间；几台显卡合起来就不用主存。统一内存的机器没有这种收益：同一种机器放得下时，多加一台只多出跨机时间，这一点在本模型内已证明（读取总量不变，跨机时间为正）。放宽到 60 GiB 的单台 M5 Pro 预测为 0.0147 s，首 token 0.22 s，只剩 1.0 GiB。
+0.2 ms、每跳 7 ms 时的每 token 时间（仿真值 / 修正值）：2 台 5090 为 0.0178 / 0.0195 s，1 台为 0.0179 / 0.0303；3 台 3090 为 0.0278 / 0.0309，1 台为 0.0238 / 0.0404；3 台 4090 为 0.0270 / 0.0296，1 台为 0.0231 / 0.0393。
+
+**先后为什么会反过来**：单台台式机必须把 18 – 23 层的专家放在主存里，这部分占它 80% 以上的时间，而误差最大的正是这部分。两台公开测量过的台式机都比仿真值慢 1.47 – 1.69 倍，所以修正值更接近实测，同一房间内共享略快的可能性较大。但共享组本身没有实测，因此仍写「无法判断」。
+
+到 30 ms，表中所有组与所有单机的比较，仿真值和修正值都是单机快。同类台式机之间，打平的时延最多为 5.6 ms（每跳 7 ms）或 9.6 ms（每跳 3 ms）。
+
+**一台就放得下、又不用主存的机器**，加上同种机器没有收益：多加一台只多出跨机时间，这一点在本模型内已证明（读取总量不变，跨机时间为正）。放宽到 60 GiB 的单台 M5 Pro 预测为 0.0147 s，首 token 0.22 s，只剩 1.0 GiB。
 
 ### 16.4 与公开结果的核对（没有用来拟合）
 
@@ -1009,7 +1022,7 @@ $$B(n)=\underbrace{b_o\,[\,2h(q+v)+3\,s\,h\,w\,]/8}_{\text{每步都读}}+\under
 | 4 台 Strix Halo，gpt-oss-120b；DeepSeek-R1 Q2 | 0.74；1.30 |
 | 提示处理，Mac；RTX；Strix Halo | 1.1 – 1.7；2.1 – 3.8；3.8 – 6.9 |
 
-M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲测；它的设备参数只用 7B 稠密跑分反推。其中 Qwen3 的速度来自 MLX，不是 llama.cpp。来源：gpt-oss-120b（142，llama.cpp）和 Qwen3（46，MLX）出自 vsesmart.cz 的评测，生成 128 个 token，从空上下文开始；gpt-oss-20b（201.8，llama.cpp）出自数据集 tristanbes/m5-ultra-llm-bench。网址在 `moe.py`。
+M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲测；它的设备参数只用 7B 稠密跑分反推。其中 Qwen3 的速度来自 MLX，不是 llama.cpp。来源：gpt-oss-120b（142，llama.cpp）和 Qwen3（46，MLX）出自 vsesmart.cz 的评测，生成 128 个 token，从空上下文开始；gpt-oss-20b（201.8，llama.cpp）出自数据集 tristanbes/m5-ultra-llm-bench，提示和已有上下文都是 512 个 token。网址在 `moe.py`。
 
 **系统误差**，没有通过改设备参数掩盖：
 - 生成速度几乎总是偏乐观。设备时间实际约为预测的 1.0 – 1.5 倍，多出的时间每层约 30 – 120 µs。原因没有证据，可能是专家选择和零散读取。
@@ -1022,15 +1035,35 @@ M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲�
 - 首 token 时间偏乐观得多，只能当下限。
 - 7 ms 每跳偏大。公开的多机结果折算为每跳约 2 – 5 ms（稠密和 MoE 一致；DeepSeek-V3.1 那组为 −2.4 和 0.2，因为它的单机成绩反常地慢）。30 ms 时这使每跳时间最多少约七分之一，只在同一房间里会改变结论。
 
-### 16.5 批处理：$D(n)$ 是上界（已证明）
+### 16.5 批处理：$D(n)$ 在什么条件下是上界
 
-设专家 $i$ 被一个 token 选中的概率为 $p_i$，$\sum_i p_i=k$，各 token 独立。则 $\mathbb E[D]=\sum_i\left[1-(1-p_i)^n\right]$。函数 $1-(1-p)^n$ 在 $[0,1]$ 上是凹的，由 Jensen 不等式，$\mathbb E[D]\le E\,[1-(1-k/E)^n]$，等号在均匀时成立。
+设专家 $i$ 被一个 token 选中的概率为 $p_i$，$\sum_i p_i=k$。
 
-- **热门程度不均匀**：公式仍是上界。
-- **同一批 token 主题相近**：给定主题 $T$ 后独立，对每个 $T$ 用上式再取平均，仍是上界。同一 token 内 $k$ 个选择之间的相关不影响结论，因为期望只用到 $p_i$。
-- **唯一的例外**：token 之间互相避开对方的专家，这时最多为 $\min(E,nk)$。模型没有理由这样做。
+**平均而言是上界（已证明）。** 条件：各请求独立，来自同一个请求群体；每个请求可以有自己的主题，给定主题后，它的各 token 独立。
+- 各 token 分布相同且独立时，$\mathbb E[D]=\sum_i[1-(1-p_i)^n]$。函数 $1-(1-p)^n$ 是凹的，由 Jensen 不等式，$\mathbb E[D]\le D(n)$，等号在均匀时成立。
+- 请求有不同主题时，设每个请求有 $\ell$ 个 token，共 $R$ 个请求，$n=R\ell$。专家 $i$ 没有被用到的概率为 $\left(\mathbb E_T[(1-p_i(T))^\ell]\right)^R\ge(1-\bar p_i)^{n}$（$x^\ell$ 是凸的），$\bar p_i$ 为对主题的平均。再用上一条即得。
+- 同一 token 内 $k$ 个选择之间的相关不影响结论。
 
-所以仿真对 MoE 批处理的读取量**只会多算，不会少算**。幅度举例：$E=128,k=4$，热门程度按 $1/\text{名次}$ 分布时，16 个 token 用到 33.5 个专家，公式给 51.0。
+所以「用户的主题各不相同」本身不会使**平均值**超过公式：随机到来的请求有时相似，有时不同，平均后不超过。
+
+**对某一批固定的请求不是上界。** 若这批请求的主题恰好互不相同，真实数目可以超过公式。例：$E=2,k=1$，两个 token 总选不同的专家，真实为 2，公式为 1.5。有意把不同主题的请求编成一批时也是如此。这时只有
+
+$$D\le\min(E,\,nk)\;<\;\frac{e}{e-1}\,D(n)\approx1.58\,D(n)\qquad\text{（已证明）}$$
+
+后一个不等式来自 $1-(1-k/E)^n\ge1-e^{-nk/E}\ge(1-1/e)\min(1,nk/E)$。
+
+每步读取的总字节数最多会比公式多多少：
+
+| 每步 token 数 | 4 | 16 | 64 |
+|---|---|---|---|
+| gpt-oss-120b，任何情况下的极限 | 4% | 24% | 15% |
+| Qwen3-235B，极限 | 9% | 53% | 2% |
+| DeepSeek，极限 | 4% | 24% | 15% |
+| 例子：8 个主题各占同样多，每个 token 九成的选择落在本主题的八分之一专家内 | 3 – 7% | 7 – 12% | 1 – 3% |
+
+极限要求 token 之间完全避开对方的专家。例子中的主题集中程度是假设，没有实测依据。每步 1 个 token 时没有误差，所以本节其余单请求的每 token 时间不受影响。
+
+**反方向的误差**：热门程度不均匀时公式多算。$E=128,k=4$，热门程度按 $1/\text{名次}$ 分布时，16 个 token 用到 33.5 个专家，公式给 51.0。
 
 每步读取量是同样大小稠密模型的几分之一：
 
@@ -1048,9 +1081,9 @@ M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲�
 |---|---|---|
 | 每 token 时间随单向时延 $d$ | 直线，斜率恰为台数 | 斜率不等于台数 |
 | 同一组、同样位数和输出层时的每 token 时间 | 与 `moe_predictions.txt` 相差 2% 以内 | 超过 5%：先查位数、启动时间的计法和放进主存的层数 |
-| gpt-oss，30 ms | 每一组都慢于每一台放得下它的单机 | 任何一组更快 |
-| gpt-oss，0.2 ms，每跳 7 ms | 2 台 5090 与 1 台持平（0.0178 对 0.0179 s），其余同类机器都是单机快 | 2 台或 3 台 3090、4090 快于 1 台同类机器 |
-| 同上，每跳 3 ms | 5090 和 3090、4090 的组都快于同类单机；统一内存的仍慢 | 方向相反 |
+| gpt-oss，30 ms | 每一组都慢于每一台放得下它的单机，仿真值和修正值都如此 | 任何一组更快 |
+| gpt-oss，0.2 ms，每跳 7 ms | 只针对仿真值：2 台 5090 与 1 台持平（0.0178 对 0.0179 s），其余同类机器都是单机快。对现实无法判断（16.3） | 仿真中 2 台或 3 台 3090、4090 快于 1 台同类机器 |
+| 同上，每跳 3 ms | 5090 和 3090、4090 的组都快于同类单机，仿真值和修正值相同；统一内存的组慢于同类单机 | 方向相反 |
 | Qwen3，30 ms | 2 台 Strix Halo 0.148 s，3 台 M5 Pro 0.163 s，都低于 0.2 s | 任一组高于 0.2 s |
 | DeepSeek，30 ms | 没有一组低于 0.2 s | 任何一组低于 0.2 s |
 
@@ -1062,10 +1095,10 @@ M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲�
 
 ### 16.7 没有做的
 
-没有给批处理下的总吞吐预测；没有计算网络不稳定时的 MoE；没有考虑把热门专家留在显卡、按专家而不是按层分配机器；没有量化降低位数对回答质量的影响。192 GB 主存的单台台式机（Qwen3 为 0.113 – 0.126 s，修正后 0.167 – 0.203 s）是假设的机器，只说明「加内存」是共享的竞争方案。
+没有给批处理下的总吞吐预测；没有计算网络不稳定时的 MoE；没有考虑把热门专家留在显卡、按专家而不是按层分配机器；没有量化降低位数对回答质量的影响。192 GB 主存的单台台式机（Qwen3 为 0.113 – 0.126 s，修正值 0.193 – 0.215 s）是假设的机器，只说明「加内存」是共享的竞争方案。
 
-**界面说明（英文）**：*A mixture-of-experts model reads only a small part of its weights for each token, so the devices finish much sooner and the network becomes the main delay. If one computer can hold the model, as with gpt-oss-120b, use that computer: sharing over the internet is several times slower. At most, desktops whose graphics card is too small can gain a little by sharing within one building. If no small computer can hold the model, as with Qwen3-235B, sharing becomes usable for conversation: two or three computers with a lot of memory are predicted to need about 0.15 to 0.19 seconds per token at 30 ms delay. A dense model of the same size would need about 0.75 seconds. Few large computers work better than many small ones, and a single computer with enough memory is still much faster.*
+**界面说明（英文）**：*A mixture-of-experts model reads only a small part of its weights for each token, so the devices finish much sooner and the network becomes the main delay. If one computer can hold the model, as with gpt-oss-120b, use that computer: sharing over the internet is several times slower. Within one building the two can be close. A few groups, mainly desktops whose graphics card is too small for the model, may then be somewhat faster than one machine, but the simulation cannot settle this: it is least accurate for a desktop that keeps part of the model in main memory. If no small computer can hold the model, as with Qwen3-235B, sharing becomes usable for conversation: two or three computers with a lot of memory are predicted to need about 0.15 to 0.19 seconds per token at 30 ms delay. A dense model of the same size would need about 0.75 seconds. Few large computers work better than many small ones, and a single computer with enough memory is still much faster.*
 
 **界面说明，可信程度（英文）**：*These figures use device speeds worked out from dense models. Checked against published speeds of mixture-of-experts models, the devices need up to 1.5 times as long as predicted, and desktops that keep experts in main memory about 1.5 to 1.7 times as long. The time to the first token is too optimistic by more, so read it as the best case.*
 
-**界面说明，批处理（英文）**：*Different requests use different experts. The more requests run together, the more of the model must be read in each step: with 16 tokens per step most of the advantage over a dense model is gone, and with 64 almost all of it. The simulator assumes that all experts are equally popular, which overstates the reading, so real batches should read somewhat less.*
+**界面说明，批处理（英文）**：*Different requests use different experts. The more requests run together, the more of the model must be read in each step: with 16 tokens per step most of the advantage over a dense model is gone, and with 64 almost all of it. The simulator assumes that all experts are equally popular. On average over many independent requests, this can only overstate the reading. One particular batch of very different requests can read more than simulated: at most about 9 percent more with 4 tokens per step, 53 percent with 16 and 15 percent with 64.*
