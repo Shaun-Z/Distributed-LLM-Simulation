@@ -32,7 +32,9 @@ SPEEDS = {
         "Speed per user",
         "token/s",
         "higher",
-        "Tokens per second that the slowest request receives after its first token.",
+        "Tokens per second that the slowest request receives after its first token. In runs "
+        "with real prompts this includes the pauses while the prompts of others are sent and "
+        "read, so it is not a steady pace.",
     ),
     "tokens_per_s": (
         "Total speed",
@@ -159,6 +161,34 @@ def metrics():
     return out
 
 
+def calculated_point(setting, figures):
+    """A point of theorist's calculation, not simulated: it has no run."""
+    summary = {}
+    for suffix in ("", "_slow"):
+        for key, value in figures.items():
+            if key.endswith("_slow") == bool(suffix):
+                name = key.removesuffix("_slow")
+                summary[key] = value
+                if name.startswith("usd_per_million_tokens_whole_run"):
+                    end = name.removeprefix("usd_per_million_tokens_whole_run")
+                    summary["usd_per_million_tokens_with_prompts" + end + suffix] = value
+        cost = hardware_cost(setting, figures["run_tokens_per_s" + suffix])
+        summary |= {key + suffix: value for key, value in cost.items()}
+    price = SOURCES["purchase_usd"][U.DEVICES[setting["machines"]]]["value"]
+    summary["hardware_usd"] = setting["computers"] * price
+    return {
+        "series": "calc_" + f"{setting['computers']}x{setting['machines']}",
+        "x": coordinate(setting),
+        "n_runs": 0,
+        "n_success": 0,
+        "n_failed": 0,
+        "stochastic": False,
+        "basis": "calculated",
+        "metrics": {key: {"n": 0, "p50": value} for key, value in summary.items()},
+        "runs": [],
+    }
+
+
 def series_of(setting):
     """Which series a setting belongs to: the reference, or the one thing that differs."""
     tag, count = setting["machines"], setting["computers"]
@@ -177,7 +207,7 @@ def supported(combined):
     """For each set of computers, the delays at which the combined cost is shown and a whole
     run of that delay agrees with it: {machine tag: [ms]}."""
     out = {}
-    for _, setting in combined.values():
+    for _, setting, _ in combined.values():
         if combines(setting, combined):
             out.setdefault(setting["machines"], set()).add(setting["delay_ms"])
     return {tag: sorted(delays) for tag, delays in out.items()}
@@ -203,7 +233,18 @@ def support_text(tag, support):
     )
 
 
-def series_info(key, support):
+def checked_text(compared):
+    """How far the replay has been compared with the simulator."""
+    if not compared:
+        return ""
+    worst = max(abs(d) for run in compared.values() for d in run.values())
+    return (
+        f"In {len(compared)} short simulated runs of the same batches it agrees with the "
+        f"simulator within {worst:.1%}. "
+    )
+
+
+def series_info(key, support, checked=""):
     kind, what = key.split("_", 1)
     if kind == "count":
         label = f"{U.BY_TAG[what][1]}, other numbers"
@@ -212,6 +253,13 @@ def series_info(key, support):
         count, tag = what.split("x", 1)
         noun = f"{count} {U.BY_TAG[tag][1]}"
         label, definition = {
+            "calc": (
+                f"{noun}, calculated",
+                "An analytical replay of the run (docs/theory/many_users.py), for settings that "
+                "take hours each to simulate: every request reads its prompt, and transfers over "
+                f"one upload go one after the other. {checked}Never enough alone to say that a "
+                "cost is below a price.",
+            ),
             "split": (
                 f"{noun}, prompt cost calculated",
                 f"{noun} in a chain, each holding its share of the layers; runs of generation "
@@ -265,9 +313,9 @@ def combines(setting, evidence):
     tag, delay = setting["machines"], setting["delay_ms"]
     if rtx_apart(setting):
         return False
-    here = [d for d, s in evidence.values() if (s["machines"], s["delay_ms"]) == (tag, delay)]
+    here = [d for d, s, _ in evidence.values() if (s["machines"], s["delay_ms"]) == (tag, delay)]
     if not here and tag not in ("4090", "5090"):  # Mac and Strix agree at every delay tried
-        here = [d for d, s in evidence.values() if s["machines"] == tag]
+        here = [d for d, s, _ in evidence.values() if s["machines"] == tag]
     return bool(here) and max(map(abs, here)) <= AGREEMENT
 
 
@@ -322,7 +370,7 @@ def run_entry(record, values, suffix):
         "seed": 0,
         "run_dir": record.get("run_dir"),
         "status": record["status"],
-        "command": f"{U.__name__}.simulate, setting {U.name_of(setting)}",
+        "command": f"uv run python experiments/run_many_users.py --only {U.name_of(setting)}",
         "setting": setting,
         "batch_size": setting["batch"],
         "requests_in_flight": setting["groups"],
@@ -384,7 +432,7 @@ def published_points():
                 "user_tokens_per_s": 1000 / row["median_time_between_tokens_ms"],
                 "kwh_per_million_tokens": kwh,
                 "usd_per_million_tokens": usd,
-                # Its energy per answer token already includes reading its prompts.
+                # What the source measured beside an answer token: see center_series.
                 "usd_per_million_tokens_with_prompts": usd,
                 "usd_per_million_tokens_industrial": kwh * U.PRICES_USD_PER_KWH["industrial"],
             }
@@ -404,17 +452,48 @@ def published_points():
     return out
 
 
+def center_range():
+    """The published energy per answer token of the curve, and of the other settings."""
+    model, gpu, gpus = CENTER
+    rows = [
+        r
+        for r in SOURCES["data_center"]
+        if str(r.get("model", "")).startswith("qwen3") and "J_per_output_token" in r
+    ]
+    curve = sorted(
+        (r for r in rows if (r["model"], r["gpu"], r["gpus"]) == (model, gpu, gpus)),
+        key=lambda r: r["requests_at_once"],
+    )
+    first, last = curve[0], curve[-1]
+    lowest = min(rows, key=lambda r: r["J_per_output_token"])
+    same = [r for r in rows if r["model"] == model and r["requests_at_once"] >= 256]
+    return (
+        f"The curve runs from {first['requests_at_once']} requests at once "
+        f"({first['J_per_output_token']:.2f} J per answer token) to "
+        f"{last['requests_at_once']} ({last['J_per_output_token']:.2f} J). From 256 requests on, "
+        f"the published 8-bit settings take {min(r['J_per_output_token'] for r in same):.2f} to "
+        f"{max(r['J_per_output_token'] for r in same):.2f} J; the lowest published setting of "
+        f"the model, in 16 bits on {lowest['gpus']} {lowest['gpu']} with "
+        f"{lowest['requests_at_once']} requests, takes {lowest['J_per_output_token']:.2f} J. "
+    )
+
+
 def center_series():
     measured = (
-        "Published, measured by ML.ENERGY: Qwen3-235B in 8 bits on 2 B200 cards with vLLM, chat "
-        "requests. Energy of the graphics cards only, per answer token, reading the prompts "
-        "included. The speed per user is that of the median request."
+        "Published, measured by ML.ENERGY: Qwen3-235B in 8 bits on 2 B200 cards with vLLM, "
+        "conversations from LM Arena with answers of about 870 tokens. Energy of the graphics "
+        "cards in a steady window divided by the tokens generated in it; the source does not "
+        "say whether reading prompts is counted and does not give their lengths. If its prompts "
+        "were shorter beside the answer than ours (1000 to 500), its energy per answer token is "
+        "lower than it would be for our requests. Speed per user of the median request. Our runs "
+        "use the 4-bit file of the model, not this one. " + center_range()
     )
     estimated = (
         f"Not measured: the energy of the cards times {OVERHEAD['factor']['central']} (from "
         f"{OVERHEAD['factor']['low']} to {OVERHEAD['factor']['high']}) for the rest of the "
         "server and the cooling of the building, from the maximum power of an NVIDIA server "
-        "and published power usage effectiveness. Speed per user of the median request."
+        "and published power usage effectiveness. Same requests and reservations as the "
+        "cards-only curve."
     )
     return [
         {"key": key, "label": label, "role": "reference", "baseline_id": None, "definition": text}
@@ -427,9 +506,12 @@ def price_lines():
     out = []
     for price, name in zip(PRICES, ("Cheapest API price", "Standard API price"), strict=True):
         per_answer = price["output_usd_per_M"] + PROMPT / ANSWER * price["input_usd_per_M"]
+        if "conditions" in price:
+            name += " (flex class: may wait up to 10 minutes or be refused)"
         note = (
             f"{price['provider']}, {price['output_usd_per_M']} USD per million answer tokens and "
-            f"{price['input_usd_per_M']} per million prompt tokens. A price covers hardware and "
+            f"{price['input_usd_per_M']} per million prompt tokens, for the model in 8 bits (FP8); "
+            "our runs use the 4-bit file. A price covers hardware and "
             "margin; the points are electricity alone, so lying below it is not the same as "
             "being as efficient as a data center."
         )
@@ -452,8 +534,7 @@ def chart(chart_id, title, horizontal, vertical, curves, series, where, **more):
     out = {
         "id": chart_id,
         "title": title,
-        "reading": "Each point is one number of requests and their grouping into batches. The "
-        "line joins the tested settings that no other one beats in both figures.",
+        "reading": "Each point is one number of requests and their grouping into batches.",
         "kind": "tradeoff",
         "x": horizontal,
         "metric": vertical,
@@ -469,7 +550,35 @@ def chart(chart_id, title, horizontal, vertical, curves, series, where, **more):
     return out
 
 
-def charts(present, support):
+def upload_effect(records):
+    """The most that 1000 instead of 100 Mbit/s changes the speed per user at 30 ms, over the
+    groupings of 8 RTX 4090 run with both; None if none was."""
+    found = {}
+    for record in records.values():
+        s = record["setting"]
+        key = (s["machines"], s["computers"], s["delay_ms"], s["context"], s["tail"])
+        if key == ("4090", 8, 30, U.CONTEXT, U.TAIL) and record["status"] == "SUCCESS":
+            if not s.get("slow") and not s.get("prompt"):
+                found.setdefault((s["groups"], s["batch"]), {})[s["upload_mbit"]] = record
+    ratios = [
+        abs(v[1000]["user_tokens_per_s"] / v[100]["user_tokens_per_s"] - 1)
+        for v in found.values()
+        if 100 in v and 1000 in v
+    ]
+    return max(ratios, default=None)
+
+
+def upload_text(tag, effect):
+    text = " The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s."
+    if tag == "4090" and effect is not None:
+        return text + (
+            f" At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most "
+            f"{effect:.0%}, so the gaps between the curves are mostly the delay."
+        )
+    return text + " The two were not run apart for these computers."
+
+
+def charts(present, support, effect):
     """The charts that have something to show."""
     out = []
     centers = [key for key, *_ in CENTERS]
@@ -501,11 +610,13 @@ def charts(present, support):
         )
 
     for tag, (count, noun) in U.BY_TAG.items():
-        series = [s for s in (f"split_{count}x{tag}", f"prompt_{count}x{tag}") if s in present]
+        kinds = ("split", "prompt", "calc")
+        series = [s for s in (f"{k}_{count}x{tag}" for k in kinds) if s in present]
         if not series:
             continue
         title, delays = f"{count} {noun}", "one_way_latency_ms"
         total = [s for s in series if s.startswith("split")]
+        curves = upload_text(tag, effect)
         if total:
             out.append(
                 chart(
@@ -517,6 +628,10 @@ def charts(present, support):
                     total,
                     {},
                 )
+            )
+            out[-1]["reading"] += (
+                " More requests at once raise the total speed, and each user waits longer "
+                f"between tokens.{curves}"
             )
         out.append(
             chart(
@@ -531,7 +646,7 @@ def charts(present, support):
             )
         )
         out[-1]["reading"] += f" {support_text(tag, support)}{owned}"
-        out[-1]["reading"] += apart if tag in ("4090", "5090") else ""
+        out[-1]["reading"] += (apart if tag in ("4090", "5090") else "") + curves
         hardware(tag, title, series, delays, {})
     # What else was varied: all RTX 4090 at 30 ms.
     split, at_30 = "split_8x4090", {"one_way_latency_ms": 30}
@@ -558,21 +673,26 @@ def charts(present, support):
                     where,
                 )
             )
-    prompts = sorted(s for s in present if s.startswith("prompt_"))
+            out[-1]["reading"] += f" 8 RTX 4090 desktops at 30 ms, with only the {name} changed."
+    prompts = sorted(s for s in present if s.startswith(("prompt_", "calc_")))
     if prompts:
         out.append(
             chart(
                 "cost-prompts",
                 "With real prompts: faster answers cost more electricity",
                 "user_tokens_per_s",
-                "usd_per_million_tokens_whole_run",
+                "usd_per_million_tokens_with_prompts",
                 None,
-                prompts,
+                prompts + centers,
                 {},
                 reference_lines=price_lines(),
             )
         )
-        out[-1]["reading"] += owned
+        out[-1]["reading"] += (
+            " Each request here reads its prompt and gets its whole answer; the speed per user "
+            "is that of the slowest. The data-center curves are published measurements of other "
+            f"requests: see their definitions.{owned}"
+        )
         hardware("prompts", "With real prompts", prompts, None, {})
         out.append(
             chart(
@@ -584,6 +704,10 @@ def charts(present, support):
                 prompts,
                 {},
             )
+        )
+        out[-1]["reading"] += (
+            " All requests arrive at once; more of them raise the total speed, and the one "
+            "answered last waits longer for its first token."
         )
     return out
 
@@ -627,7 +751,6 @@ def facts():
             "label": "Price of electricity",
             "value": U.PRICES_USD_PER_KWH["residential"],
             "unit": "USD/kWh",
-            "basis": "specification",
             "note": "U.S. city average for households, November 2026.",
             "sources": ["bls-electricity"],
         },
@@ -696,9 +819,59 @@ LIMITERS = [
 ]
 
 
+def generation_agreement(rows, records):
+    """The largest difference between simulated and calculated speed of generation for the RTX
+    desktops at 30 ms: what the long part of the calculated points rests on."""
+    out = []
+    for setting, predicted in rows:
+        if "prompt" in setting or setting["machines"] not in ("4090", "5090"):
+            continue
+        if (setting["delay_ms"], setting["context"], setting["upload_mbit"]) != (
+            30,
+            U.CONTEXT,
+            100,
+        ):
+            continue
+        for variant, suffix in zip(U.variants(setting), ("", "_slow"), strict=True):
+            record = records[U.name_of(variant)]
+            for key in ("user_tokens_per_s", "tokens_per_s"):
+                if record["status"] == "SUCCESS" and key + suffix in predicted:
+                    out.append(abs(record[key] / predicted[key + suffix] - 1))
+    return max(out, default=None)
+
+
+def verdict_facts(found):
+    """The verdicts as lines of the page: one for each set of computers and speed per user."""
+    lines = {}
+    for v in found:
+        key = v["computers"], v["user_tokens_per_s_at_least"]
+        price = "cheapest" if v["price"].startswith("Cheapest") else "standard"
+        delay = lines.setdefault(key, {}).setdefault(v["one_way_latency_ms"], {})
+        delay[price] = v["verdict"]
+    out = []
+    for (computers, limit), delays in lines.items():
+        count, tag = computers.split("x", 1)
+        out.append(
+            {
+                "label": f"Below the API price? {count} {U.BY_TAG[tag][1]}, at least {limit} "
+                "token/s per user",
+                "value": "; ".join(
+                    f"{delay:g} ms: cheapest {d['cheapest']}, standard {d['standard']}"
+                    for delay, d in sorted(delays.items())
+                ),
+                "note": 'Electricity alone against the price. "below": a whole run with real '
+                'prompts is below with both power figures and both device speeds. "cannot '
+                'tell": only some of these, or only a combined or calculated figure. The '
+                "cheapest price is a class in which a request may wait up to 10 minutes or be "
+                "refused.",
+            }
+        )
+    return out
+
+
 def mix_check(mixes, records, prompt_kwh):
     """How far the combined cost is from that of runs that read prompts and answer them:
-    {run: (difference, its setting)}."""
+    {run: (difference, its setting, difference of the upper limit)}."""
     out = {}
     for setting, alone in mixes:
         pairs = zip(U.variants(setting), U.variants(alone), ("", "_slow"), strict=True)
@@ -707,8 +880,16 @@ def mix_check(mixes, records, prompt_kwh):
             if run["status"] != "SUCCESS" or generation["status"] != "SUCCESS":
                 continue
             kwh = prompt_kwh[prompt_key(setting)][suffix]
-            combined = values_of(generation, kwh, True)["usd_per_million_tokens_with_prompts"]
-            out[U.name_of(whole)] = combined / run["usd_per_million_tokens_whole_run"] - 1, part
+            values = values_of(generation, kwh, True)
+            out[U.name_of(whole)] = (
+                values["usd_per_million_tokens_with_prompts"]
+                / run["usd_per_million_tokens_whole_run"]
+                - 1,
+                part,
+                values["usd_per_million_tokens_with_prompts_always"]
+                / run["usd_per_million_tokens_whole_run_always"]
+                - 1,
+            )
     return out
 
 
@@ -717,44 +898,45 @@ def prompt_key(setting):
 
 
 def verdicts(points):
-    """For each set, delay and speed per user: is some tested setting below an API price in
-    electricity? "below" needs the main figure and the upper limit, with the devices as
-    calibrated and as slow, all below it with the speed kept; "cannot tell" if only some of
-    them are."""
+    """For each set of computers, delay, speed per user and API price: is some setting below
+    the price in electricity? "below" needs a whole simulated run with real prompts that keeps
+    the speed and stays below with the main figure and the upper limit, calibrated and slower
+    devices. "cannot tell": some figure of some point is below, but not all of that, or only a
+    combined or calculated point says so."""
     cases = (("", ""), ("", "_slow"), ("_always", ""), ("_always", "_slow"))
     groups = {}
     for p in points:
-        groups.setdefault((p["series"], p["x"]["one_way_latency_ms"]), []).append(p)
+        kind, what = p["series"].split("_", 1)
+        if kind in ("split", "prompt", "calc"):
+            groups.setdefault((what, p["x"]["one_way_latency_ms"]), []).append((kind, p))
     out = []
-    for (series, delay), members in sorted(groups.items()):
+    for (computers, delay), members in sorted(groups.items()):
         for limit in (5, 1):
             for line in price_lines():
-                found, reached = [], False
-                for p in members:
+                any_below = surely = reached = costed = False
+                for kind, p in members:
                     m = p["metrics"]
                     held = []
                     for end, slow in cases:
                         cost = m.get("usd_per_million_tokens_with_prompts" + end + slow)
                         speed = m.get("user_tokens_per_s" + slow)
-                        if speed and speed["p50"] >= limit:
-                            reached = True
-                            held.append(bool(cost) and cost["p50"] < line["y"])
-                        else:
-                            held.append(False)
-                    costed = "usd_per_million_tokens_with_prompts" in m
-                    if costed:
-                        found.append((held, p))
-                if not found:
-                    verdict = "no cost figure"
-                elif any(all(held) for held, _ in found):
+                        fast = bool(speed) and speed["p50"] >= limit
+                        reached = reached or fast
+                        costed = costed or bool(cost)
+                        held.append(fast and bool(cost) and cost["p50"] < line["y"])
+                    any_below = any_below or any(held)
+                    surely = surely or (kind == "prompt" and all(held))
+                if surely:
                     verdict = "below"
-                elif any(any(held) for held, _ in found):
+                elif any_below:
                     verdict = "cannot tell"
+                elif not reached:
+                    verdict = "speed not reached"
                 else:
-                    verdict = "above" if reached else "speed not reached"
+                    verdict = "above" if costed else "no cost figure"
                 out.append(
                     {
-                        "series": series,
+                        "computers": computers,
                         "one_way_latency_ms": delay,
                         "user_tokens_per_s_at_least": limit,
                         "price": line["label"],
@@ -765,7 +947,7 @@ def verdicts(points):
     return out
 
 
-def build(rows, records, *, window, mixes, status, provenance):
+def build(rows, records, *, window, mixes, status, provenance, calculated=(), compared=None):
     prompt_kwh = {}
     for setting, _ in rows:
         key = prompt_key(setting)
@@ -779,19 +961,35 @@ def build(rows, records, *, window, mixes, status, provenance):
         normal, slow = (records[U.name_of(v)] for v in U.variants(setting))
         kwh = prompt_kwh[prompt_key(setting)]
         points.append(point(setting, normal, slow, kwh, combines(setting, combined)))
+    points += [calculated_point(setting, figures) for setting, figures in calculated]
     present = {p["series"] for p in points}
     fixed = facts()
-    provenance = provenance | {"verdicts": verdicts(points)}
+    if compared:
+        provenance = provenance | {"calculation_checks": compared}
+        worst = max(abs(d) for run in compared.values() for d in run.values())
+        fixed.append(
+            {
+                "label": "Calculated points against short simulated runs",
+                "value": f"total, waits, speed and electricity within {worst:.1%}",
+                "note": f"{len(compared)} runs of the same batches with 25 or 50 answer "
+                "tokens instead of 500, transfers one after the other. They test mostly the "
+                "reading of prompts; the long generation after it rests on the runs of "
+                "generation at 30 ms, which agree with the calculation within "
+                f"{generation_agreement(rows, records):.1%}.",
+            }
+        )
+    found = verdicts(points)
+    provenance = provenance | {"verdicts": found}
+    fixed += verdict_facts(found)
     if combined:
-        provenance["combined_check"] = {k: v for k, (v, _) in combined.items()}
+        provenance["combined_check"] = {k: [v, high] for k, (v, _, high) in combined.items()}
         for label, shown in (("where it is shown", True), ("where it is left out", False)):
-            found = [d for d, s in combined.values() if combines(s, combined) is shown]
+            found = [d for d, s, _ in combined.values() if combines(s, combined) is shown]
             if found:
                 fixed.append(
                     {
                         "label": f"Combined cost against runs with real prompts, {label}",
                         "value": f"{min(found):+.1%} to {max(found):+.1%}",
-                        "basis": "benchmark",
                         "note": "The combined figure minus that of the whole run, in "
                         f"{len(found)} runs.",
                     }
@@ -802,7 +1000,6 @@ def build(rows, records, *, window, mixes, status, provenance):
             {
                 "label": "Short runs against long ones",
                 "value": f"total within {worst['total']:.1%}, per user within {worst['user']:.1%}",
-                "basis": "benchmark",
                 "note": f"Runs of {U.TAIL} generated tokens against the same with 64, in "
                 f"{len(window)} settings.",
             }
@@ -829,25 +1026,27 @@ def build(rows, records, *, window, mixes, status, provenance):
             {"key": "uploads", "label": "Transfers over one upload", "unit": ""},
         ],
         "metrics": metrics(),
-        "series": [series_info(key, supported(combined)) for key in sorted(present)]
+        "series": [
+            series_info(key, supported(combined), checked_text(compared)) for key in sorted(present)
+        ]
         + center_series(),
         "primary_baseline": None,
         "thresholds": [
             {
                 "id": "interactive",
-                "label": "Conversation: 5 token/s per user",
+                "label": "Conversation",
                 "limits": [{"metric": "user_tokens_per_s", "min": 5}],
             },
             {
                 "id": "tolerable",
-                "label": "Tolerable: 1 token/s per user",
+                "label": "Tolerable",
                 "limits": [{"metric": "user_tokens_per_s", "min": 1}],
             },
         ],
         "fixed": fixed,
         "assumptions": ASSUMPTIONS,
         "limitations": LIMITATIONS,
-        "charts": charts(present, supported(combined)),
+        "charts": charts(present, supported(combined), upload_effect(records)),
         "breakdown_components": [],
         "limiters": [{"key": k, "label": v, "definition": d} for k, v, d in LIMITERS],
         "limiters_basis": "simulation",

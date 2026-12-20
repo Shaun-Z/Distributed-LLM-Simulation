@@ -76,4 +76,6 @@ uv run python experiments/run_many_users.py --stage apple --reuse --jobs 6      
 uv run python experiments/run_many_users.py --stage rtx --reuse --jobs 6          # 加 RTX 台式机的带提示词运行（上行逐个发送）
 ```
 
+批次数超过 12 的 RTX 带提示词运行（500 个输出 token 时每个要数小时）不仿真，页面用 `docs/theory/many_users_rtx_calculated.txt` 的计算值并标为计算结果；同样批次、25 或 50 个输出 token 的短运行照常仿真，用来核对计算。页面上任一点的运行可用 `uv run python experiments/run_many_users.py --only NAME` 写出完整产物。
+
 一次运行只保存指标和输入哈希（`runs/studies/r5-many-users/records/`），不保存 trace；页面先展示的设置和部分提示词运行另写完整产物（`full/`），其中三个做 replay。`--reuse` 复用同一源码写出的记录。8 个生成 token 的运行另用 64 个 token 复核。含提示词的电费有两种来源：整段运行直接得到的，和“生成运行加一次提示词计算”合成的；后者漏掉发送提示词时的等待，只在整段运行与它相差不超过 3% 的机器和时延上给出（不同地点的 RTX 台式机一律不给），实际差值写在页面的固定条件里。硬件价格按昼夜使用 3 年和 5 年摊到每百万答案 token，单独成图，不并入电费。

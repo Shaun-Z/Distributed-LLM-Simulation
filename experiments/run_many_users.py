@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from distributed_llm_simulation import Lowerer  # noqa: E402
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
 from experiments import many_users as U  # noqa: E402
 from experiments.run_study import revision, write_index  # noqa: E402
@@ -39,6 +40,10 @@ STUDY = "r5-many-users"
 THEORY = ROOT / "docs" / "theory"
 GENERATION = THEORY / "many_users_predictions.txt"
 PROMPTS = THEORY / "many_users_prompt_predictions.txt"
+# theorist's figures for the RTX runs that take hours each, and for short runs that check them
+CALCULATED = THEORY / "many_users_rtx_calculated.txt"
+# RTX runs with prompts are simulated up to this many batches: with more, one takes hours.
+FEW_GROUPS = 12
 COMMAND = "uv run python experiments/run_many_users.py"
 REPLAYED = 3
 LONG = 64  # tokens of the runs that check the window of U.TAIL tokens
@@ -54,6 +59,7 @@ WINDOW = (
     ("strix", 4, 30, 3, 270),
     ("strix", 4, 100, 3, 230),
     ("m5pro", 4, 100, 4, 58),
+    ("5090", 8, 10, 17, 18),  # where 8 tokens are furthest from the locked table
 )
 WINDOW_FINAL = (("4090", 8, 100, 71, 2),)  # takes a quarter of an hour by itself
 # Runs with prompts whose files are written whole: (machines, groups, batch).
@@ -131,14 +137,69 @@ def prompt_rows(path=PROMPTS):
     return list(found.values())
 
 
+def calculated_rows(path=CALCULATED):
+    """(points, checks) of theorist's calculation, each a list of (setting, figures): points
+    are shown on the page as calculated, checks are short runs that are also simulated."""
+    if not path.exists():
+        return [], []
+    found = {}
+    for row in table(path):
+        delay = float(row["delay_ms"])
+        setting = chain(row["computers"]) | {
+            "delay_ms": delay,
+            "upload_mbit": U.usual_upload(delay),
+            "context": int(row["prompt"]) + 500,
+            "prompt": int(row["prompt"]),
+            "groups": int(row["groups"]),
+            "batch": int(row["batch"]),
+            "tail": int(row["output"]),
+            "uploads": row["uploads"],
+        }
+        entry = found.setdefault(json.dumps(setting, sort_keys=True), (setting, {}))
+        slow = float(row["generation_factor"]) != 1.0
+        if slow:
+            entry[0]["prompt_factor"] = float(row["prompt_factor"])
+        suffix = "_slow" if slow else ""
+        figures = {
+            "run_tokens_per_s": row["run_total"],
+            "ttft_s": row["last_first_token_s"],
+            "user_tokens_per_s": row["user"],
+        }
+        for end, column in (("", "usd"), ("_extra", "usd_extra"), ("_low", "usd_low")):
+            figures["usd_per_million_tokens_whole_run" + end] = row[column]
+        for end in ("_high", "_always"):
+            figures["usd_per_million_tokens_whole_run" + end] = row["usd" + end]
+        entry[1].update({key + suffix: float(value) for key, value in figures.items()})
+    rows = list(found.values())
+    return [r for r in rows if r[0]["tail"] == 500], [r for r in rows if r[0]["tail"] < 500]
+
+
+def compare_checks(checks, records):
+    """Simulation against calculation in the short runs: {run: {figure: difference}}."""
+    out = {}
+    for setting, figures in checks:
+        for variant, suffix in zip(U.variants(setting), ("", "_slow"), strict=True):
+            record = records[U.name_of(variant)]
+            out[U.name_of(variant)] = {
+                key: record[key] / figures[key + suffix] - 1
+                for key in (
+                    "run_tokens_per_s",
+                    "ttft_s",
+                    "user_tokens_per_s",
+                    "usd_per_million_tokens_whole_run",
+                )
+            }
+    return out
+
+
 def chosen_prompts(rows, stage):
     """The runs with prompts of a stage: Mac mini and Strix Halo with shared uploads (with
     one transfer at a time their figures differ by at most 1.1%), then the RTX desktops with
-    one transfer at a time."""
+    one transfer at a time, those with few batches."""
     apple = [(s, p) for s, p in rows if s["machines"] in ("m5pro", "strix")]
     apple = [(s, p) for s, p in apple if s["uploads"] == "shared"]
     rtx = [(s, p) for s, p in rows if s["machines"] in ("4090", "5090")]
-    rtx = [(s, p) for s, p in rtx if s["uploads"] == "in_turn"]
+    rtx = [(s, p) for s, p in rtx if s["uploads"] == "in_turn" and s["groups"] <= FEW_GROUPS]
     return {"generation": [], "apple": apple, "rtx": apple + rtx}[stage]
 
 
@@ -268,6 +329,25 @@ def shown_first(rows, records):
     return names
 
 
+def only(name, runs_dir):
+    """One run by its name, written whole, with its figures."""
+    rows = generation_rows() + prompt_rows()
+    settings = [s for s, _ in rows] + [alone for _, alone in mix_settings(rows)]
+    settings += [s | {"tail": LONG} for s in window_settings(generation_rows(), False)]
+    found = {U.name_of(v): v for s in settings for v in U.variants(s)}
+    if name not in found:
+        sys.exit(f"no run of this study is called {name}")
+    setting = found[name]
+    hardware, workload, plan, _ = U.build(setting)
+    output = runs_dir / "studies" / STUDY / "full" / name
+    result = run_experiment(hardware, workload, plan, U.config(), output, overwrite=True)
+    figures = {}
+    if result.status == "SUCCESS":
+        measure = U.measure_prompt if "prompt" in setting else U.measure
+        figures = measure(setting, result, Lowerer(hardware).compile(workload, plan), plan)
+    print(json.dumps({"status": result.status, "run": str(output)} | figures, indent=1))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=6)
@@ -281,7 +361,10 @@ def main():
     )
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "experiments" / "results")
+    parser.add_argument("--only", help="write one run whole, by its name, and stop")
     args = parser.parse_args()
+    if args.only:
+        return only(args.only, args.runs_dir.resolve())
     every = generation_rows()
     prompts = chosen_prompts(prompt_rows(), "apple" if args.pilot else args.stage)
     if args.pilot:  # and the two runs with prompts that the answer rests on most
@@ -299,6 +382,8 @@ def main():
     settings = [v for setting, _ in rows for v in U.variants(setting)]
     settings += window + [s | {"tail": LONG} for s in window]
     settings += [v for _, alone in mixes for v in U.variants(alone)]
+    calculated, checks = calculated_rows() if args.stage == "rtx" and not args.pilot else ([], [])
+    settings += [v for s, _ in checks for v in U.variants(s)]
     settings = list({U.name_of(s): s for s in settings}.values())
     started = time.monotonic()
     with ProcessPoolExecutor(args.jobs) as pool:
@@ -336,9 +421,13 @@ def main():
 
     commit, changed = revision()
     command = COMMAND + (" --pilot" if args.pilot else f" --stage {args.stage}")
+    compared = compare_checks(checks, records)
+    print("calculation checks:", json.dumps(compared), flush=True)
     study = many_users_study.build(
         rows,
         records,
+        calculated=calculated,
+        compared=compared,
         window=checked,
         mixes=mixes,
         status="pilot" if args.pilot or changed else "final",
