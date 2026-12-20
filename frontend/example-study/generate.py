@@ -365,6 +365,28 @@ def tradeoff():
                     run = {"status": "FAILED", "failure_reason": reason}
                     point |= {"metrics": {}, "runs": [run], "slow_runs": [run]}
                 points.append(point)
+    for size, batches in ((1, 16), (2, 24), (4, 24)):
+        values, limit = setting(200, size, batches, 1)
+        slow = setting(200, size, batches, 1.5)[0]
+        values |= {key + "_slow": value for key, value in slow.items()}
+        points.append(
+            {
+                "series": "formula",
+                "x": {
+                    "one_way_latency_ms": 200,
+                    "concurrent_requests": size * batches,
+                    "batch_size": size,
+                },
+                "n_runs": 0,
+                "n_success": 0,
+                "n_failed": 0,
+                "stochastic": False,
+                "basis": "calculated",
+                "metrics": {key: {"n": 0, "p50": value} for key, value in values.items()},
+                "runs": [],
+                "limited_by": limit,
+            }
+        )
     published = ((2.2, 0.21, 256), (4, 0.24, 128), (7, 0.31, 64), (11, 0.45, 32), (16, 0.8, 16))
     points += [
         {
@@ -413,6 +435,12 @@ def tradeoff():
                 "definition": "Made up: eight equal computers, each with an eighth of the model.",
             },
             {
+                "key": "formula",
+                "label": "8 desktops sharing, calculated",
+                "role": "candidate",
+                "definition": "Made up: stands for settings too large to simulate.",
+            },
+            {
                 "key": "center",
                 "label": "Data center, graphics cards only",
                 "role": "reference",
@@ -451,7 +479,7 @@ def tradeoff():
                 "reading": reading,
                 "metric": "tokens_per_s",
                 "slow": slow("tokens_per_s"),
-                "series": ["split"],
+                "series": ["split", "formula"],
             },
             shape
             | {

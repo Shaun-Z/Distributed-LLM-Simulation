@@ -61,8 +61,8 @@ export type Point = {
   /** Keys of `limiters`: what keeps this setting from being faster. */
   limited_by?: string | null;
   limited_by_slow?: string | null;
-  /** Taken from a publication, so there is no run. */
-  basis?: "published" | null;
+  /** Taken from a publication or worked out with a formula, so there is no run. */
+  basis?: "published" | "calculated" | null;
 };
 export type Prediction = {
   series: string;
@@ -353,7 +353,7 @@ export function judge(
     study.metrics.find((m) => m.key === limit.metric);
   const name = (limit: Limit) => info(limit)?.label ?? limit.metric;
   if (!point.stochastic) {
-    if (!point.n_success && point.basis !== "published")
+    if (!point.n_success && !point.basis)
       return {
         state: "unknown",
         reason: point.n_runs ? "no run finished" : "there is no run",
@@ -1645,6 +1645,8 @@ export function predictionGap(
     return points
       .filter(
         (p) =>
+          // A calculated point says nothing about a simulation.
+          !p.basis &&
           p.series === prediction.series &&
           fits(prediction.x, p.x) &&
           fits(p.x, prediction.x),

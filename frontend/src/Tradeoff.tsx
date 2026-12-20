@@ -54,14 +54,30 @@ const tints = {
 };
 const unnamed = "Not recorded";
 
-type CurveLook = { color: string } & Pick<Look, "marker" | "stroke">;
+type CurveLook = {
+  color: string;
+  marker: number;
+  stroke: keyof typeof dashes;
+  /** Not simulated: the markers are not filled. */
+  hollow?: boolean;
+};
 export function curveLooks(
   curves: Curve[],
   theme: Theme,
   slots: Record<string, Look>,
   ordered: boolean,
 ): CurveLook[] {
-  const own = curves.filter((c) => !c.published);
+  // A calculated curve has the color of the simulated one for the same value.
+  const valueOf = (c: Curve) => c.label.split(", ").at(-1);
+  const alike = (c: Curve) => {
+    const same = c.calculated
+      ? curves.filter(
+          (o) => !o.published && !o.calculated && valueOf(o) === valueOf(c),
+        )
+      : [];
+    return same.length === 1 ? same[0] : c;
+  };
+  const own = curves.filter((c) => !c.published && alike(c) === c);
   const tones = ramp[theme];
   return curves.map((c) => {
     if (c.published) {
@@ -74,18 +90,36 @@ export function curveLooks(
       return {
         color: seriesColors[theme][look?.slot ?? 0],
         marker: look?.marker ?? 0,
-        stroke: look?.stroke ?? "solid",
+        stroke: c.calculated ? "dotted" : (look?.stroke ?? "solid"),
+        hollow: c.calculated,
       };
     }
-    const i = own.indexOf(c);
+    const i = own.indexOf(alike(c));
     // Fewer curves than tones take them from the whole range; more than tones share them.
     const tone =
       own.length < 2
         ? 1
         : Math.round((i / (own.length - 1)) * (tones.length - 1));
-    return { color: tones[tone], marker: i % 6, stroke: "solid" };
+    return {
+      color: tones[tone],
+      marker: i % 6,
+      stroke: c.calculated ? "dotted" : "solid",
+      hollow: c.calculated,
+    };
   });
 }
+
+/** Where a curve comes from if not from a simulation, for its name in a key or a table. */
+const origin = (c: Curve) =>
+  c.published
+    ? "published, not simulated"
+    : c.calculated
+      ? unsaid(c)
+        ? "calculated, not simulated"
+        : "not simulated"
+      : null;
+/** Whether the name of a calculated curve does not say yet that it is one. */
+const unsaid = (c: Curve) => c.calculated && !/calculated/i.test(c.label);
 
 function Mark({ look }: { look: CurveLook }) {
   return (
@@ -216,10 +250,11 @@ export function Tradeoff({
         index: points.indexOf(p),
         symbolSize: p === selected ? size + 5 : size,
         itemStyle: {
-          color: look.color,
+          color: look.hollow ? surface : look.color,
           opacity: p === selected ? 1 : opacity,
-          borderColor: p === selected ? palette.text : surface,
-          borderWidth: p === selected ? 2 : opacity < 1 ? 0 : 1,
+          borderColor:
+            p === selected ? palette.text : look.hollow ? look.color : surface,
+          borderWidth: p === selected || look.hollow ? 2 : opacity < 1 ? 0 : 1,
         },
       })),
     });
@@ -268,7 +303,8 @@ export function Tradeoff({
             show: true,
             position: y.better > 0 ? "bottom" : "top",
             distance: 10,
-            formatter: () => curve.label,
+            formatter: () =>
+              curve.label + (unsaid(curve) ? ", calculated" : ""),
             ...label,
             fontWeight: 600,
             ...halo,
@@ -493,6 +529,7 @@ export function Tradeoff({
                 `<b>${text(quantity(a.of(p), a.metric.unit))}</b> ${text(a.metric.label)}`,
             ),
             limit && `Limited by: ${text(lower(limit.label))}`,
+            curve.calculated && "<b>Calculated, not simulated</b>",
             curve.published
               ? "Published, no run"
               : boundary.includes(p)
@@ -576,7 +613,7 @@ export function Tradeoff({
             <Mark look={looks[i]} />
             {c.label}
             {c.along && <em>with {c.along}</em>}
-            {c.published && <em>published, not simulated</em>}
+            {origin(c) && <em>{origin(c)}</em>}
           </span>
         ))}
         <span>
@@ -683,7 +720,14 @@ export function Tradeoff({
           </div>
           {rows.map((i) => (
             <div className="limiter-row" key={curves[i].key}>
-              <span style={{ width: left - 8 }}>{curves[i].label}</span>
+              <span style={{ width: left - 8 }}>
+                {curves[i].label}
+                {unsaid(curves[i]) && (
+                  <small style={{ display: "block", fontSize: 10 }}>
+                    calculated
+                  </small>
+                )}
+              </span>
               <div style={{ marginRight: right }}>
                 {segments[i].map((s) => {
                   const name = limiterOf(s.limit)?.label ?? unnamed;
@@ -706,6 +750,9 @@ export function Tradeoff({
             {study.limiters_basis === "simulation" && ", judged from its run"}
             {study.limiters_basis === "calculation" &&
               ", worked out with a formula"}
+            {study.limiters_basis === "simulation" &&
+              rows.some((i) => curves[i].calculated) &&
+              ", or worked out with a formula where the row says calculated"}
             . A row ends where no tested setting reaches further; that is not a
             place without a limit.
           </p>
@@ -713,10 +760,20 @@ export function Tradeoff({
       )}
       <Best {...{ study, chart, thresholds, curves, looks, slow }} />
       {curves
-        .filter((c) => c.published && c.series.definition)
+        .filter(
+          (c, i) =>
+            (c.published || c.calculated) &&
+            c.series.definition &&
+            // Several curves of one series share its definition.
+            curves.findIndex(
+              (o) => o.series === c.series && o.calculated === c.calculated,
+            ) === i,
+        )
         .map((c) => (
           <p className="figure-note" key={c.key}>
-            <strong>{c.label}:</strong> {c.series.definition}
+            <strong>{c.calculated ? c.series.label : c.label}:</strong>{" "}
+            {c.calculated && "Calculated, not simulated. "}
+            {c.series.definition}
           </p>
         ))}
       {view.references.map(
@@ -776,21 +833,29 @@ function Best({
       .join(" and ");
     const gap = open.length > 0 && (
       <small>
-        {names}: {curve.published ? "not published" : "not recorded"}, so not
-        checked
+        {names}:{" "}
+        {curve.published
+          ? "not published"
+          : curve.calculated
+            ? "not calculated"
+            : "not recorded"}
+        , so not checked
       </small>
     );
     const swap = chart.slow && !curve.published && (
       <small>
-        {slow ? "as simulated: " : "with slower devices: "}
+        {slow
+          ? `as ${curve.calculated ? "calculated" : "simulated"}: `
+          : "with slower devices: "}
         {quantityOr(
           bestWithin(study, curve.points, t, other, !slow).best,
           other[1],
+          curve.calculated,
         )}
       </small>
     );
     if (!tested) {
-      const ran = curve.points.some((p) => p.n_success > 0);
+      const ran = curve.points.some((p) => p.n_success > 0 || p.basis);
       return (
         <>
           <strong>{ran ? "Not given" : "No finished run"}</strong>
@@ -801,7 +866,9 @@ function Best({
     if (!best) {
       return (
         <>
-          <strong>No tested setting</strong>
+          <strong>
+            No {curve.calculated ? "calculated" : "tested"} setting
+          </strong>
           {missed.map(({ limit, closest }) => {
             const info = study.metrics.find((m) => m.key === limit.metric);
             return (
@@ -870,7 +937,7 @@ function Best({
                 <Mark look={looks[i]} />
                 {c.label}
                 {c.along && <small>with {c.along}</small>}
-                {c.published && <small>published, not simulated</small>}
+                {origin(c) && <small>{origin(c)}</small>}
               </th>
               {thresholds.map((t) => (
                 <td key={t.id} data-label={askedOf(t, study)}>
@@ -887,7 +954,11 @@ function Best({
 const quantityOr = (
   point: Point | undefined,
   axis: { metric: { unit: string }; of: (p: Point) => number | null },
-) => (point ? quantity(axis.of(point), axis.metric.unit) : "no tested setting");
+  calculated: boolean,
+) =>
+  point
+    ? quantity(axis.of(point), axis.metric.unit)
+    : `no ${calculated ? "calculated" : "tested"} setting`;
 /** The value of the variable that tells the curves apart, for the mark in a table. */
 export const curveMarks = (
   curves: Curve[],

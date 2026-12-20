@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { Tradeoff, curveLooks, curveMarks } from "./Tradeoff";
-import { curvesOf } from "./frontier";
+import { curvesOf, loadSet, originOf } from "./frontier";
 import { useTheme } from "./theme";
 import {
   Card,
@@ -1201,7 +1201,7 @@ function Figure({
               `A point meets a set of limits if at least ${percentText(required)} of runs meet all of them at once, with 95% confidence. A run that did not finish counts as a miss. `}
           </>
         ) : (
-          "Nothing random is simulated here, so each point is a single run and has no spread. "
+          `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run and has no spread. `
         )}
         {points.some((p) => loadBehind(p))
           ? "Point at a value to see which load it was reached with, or select it to see its runs."
@@ -1257,8 +1257,12 @@ function Figure({
       )}
       {[
         {
+          points: empty.filter((p) => p.basis),
+          why: "Not drawn because the study gives no value",
+        },
+        {
           // A point without any run stands for a search that found nothing.
-          points: empty.filter((p) => !p.n_runs),
+          points: empty.filter((p) => !p.n_runs && !p.basis),
           why: chosenByLimit(points, thresholds)
             ? "No bar, because no tested load is within the limits"
             : "Not drawn because there is no run",
@@ -1754,6 +1758,7 @@ const ways = (points: Point[], metric: { key: string }): Compared[] =>
 const named = (p: Point, by: Compared) =>
   p.stochastic ? `${comparedNames[by]}: ` : "";
 
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
 /** Whether every run of a point stopped because memory was too small. */
 const memoryFull = (p: Point) =>
   p.runs.length > 0 &&
@@ -1914,8 +1919,9 @@ function ValueTable({
                   {loads && (
                     <td>
                       {loadBehind(p) ??
-                        (p.basis === "published"
-                          ? "Published, no run"
+                        (p.basis
+                          ? (p.basis === "calculated" && loadSet(p)) ||
+                            upper(originOf(p)!)
                           : p.n_runs
                             ? "N/A"
                             : nothingFound)}
@@ -1972,8 +1978,8 @@ function ValueTable({
                     </td>
                   ))}
                   <td>
-                    {p.basis === "published"
-                      ? "Published, no run"
+                    {p.basis
+                      ? upper(originOf(p)!)
                       : `${p.n_success} of ${p.n_runs}`}
                     {p.n_failed > 0 && (
                       <small>{p.n_failed} did not finish</small>
@@ -1981,7 +1987,9 @@ function ValueTable({
                   </td>
                   <td>
                     {p.basis !== "published" && (
-                      <button onClick={() => onSelect(p)}>Runs</button>
+                      <button onClick={() => onSelect(p)}>
+                        {p.basis ? "Details" : "Runs"}
+                      </button>
                     )}
                   </td>
                 </tr>
@@ -2128,6 +2136,11 @@ function PointPanel({
         <div>
           <h4>{info?.label ?? point.series}</h4>
           <p>{where || "Does not depend on the variables in this chart"}</p>
+          {point.basis === "calculated" && (
+            <p>
+              <strong>Calculated, not simulated</strong>
+            </p>
+          )}
           {load && <p>Load: {load}</p>}
         </div>
         <button
@@ -2160,8 +2173,12 @@ function PointPanel({
         </details>
       )}
       <HowCalculated study={study} points={[point]} />
-      {point.basis === "published" && (
-        <p className="hint">Taken from a publication, so there is no run.</p>
+      {point.basis && (
+        <p className="hint">
+          {point.basis === "published"
+            ? "Taken from a publication, so there is no run."
+            : "Worked out with a formula, so there is no run to open."}
+        </p>
       )}
       {point.runs.length > 0 && (
         <TableWrap>

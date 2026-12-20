@@ -10,6 +10,7 @@ import {
   stretches,
 } from "./frontier";
 import type { ChartInfo, Point, Study } from "./study";
+import { curveLooks } from "./Tradeoff";
 
 const chart = {
   id: "c",
@@ -178,6 +179,26 @@ describe("the boundary between two metrics", () => {
     expect(setting(study([]), chart, at(30, 1, 1, 1), [])).toBe(
       "1 request at once",
     );
+  });
+  it("keeps what was calculated apart from what was simulated", () => {
+    const formula = { basis: "calculated" as const, runs: [], n_runs: 0 };
+    const all = [
+      at(30, 1, 1, 1),
+      at(30, 4, 2, 2, formula),
+      at(100, 1, 1, 1, formula),
+    ];
+    const curves = curvesOf(study(all), chart, all);
+    expect(curves.map((c) => [c.label, c.calculated])).toEqual([
+      ["30 ms", false],
+      ["30 ms", true],
+      ["100 ms", true],
+    ]);
+    expect(new Set(curves.map((c) => c.key)).size).toBe(3);
+    expect(axes[0].of(all[1])).toBe(2);
+    const looks = curveLooks(curves, "dark", {}, true);
+    expect(looks[1].color).toBe(looks[0].color);
+    expect(looks[2].color).not.toBe(looks[0].color);
+    expect(looks.map((l) => !!l.hollow)).toEqual([false, true, true]);
   });
   it("says with the curve what differs between the curves only", () => {
     const of = (delay: number, requests: number, upload: number) =>

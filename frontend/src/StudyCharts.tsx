@@ -54,7 +54,12 @@ export function useSeriesColor(slots: Record<string, Look>) {
   const { theme } = useTheme();
   return (key: string) => seriesColors[theme][slots[key]?.slot ?? 0];
 }
-export const dashes = { solid: "solid", dashed: [9, 5], dashdot: [6, 3, 2, 3] };
+export const dashes = {
+  solid: "solid",
+  dashed: [9, 5],
+  dashdot: [6, 3, 2, 3],
+  dotted: [2, 3],
+};
 /** Breaks a name into lines of at most so many characters. */
 export const wrapped = (name: string, width: number) =>
   name.split(" ").reduce((text, word) => {
@@ -118,11 +123,13 @@ export function LineStyles({
 /** A piece of the line of a series with its marker, as it stands in the chart. */
 export const lineMark = (
   color: string,
-  look: Pick<Look, "marker" | "stroke"> | undefined,
+  look:
+    | { marker: number; stroke: keyof typeof dashes; hollow?: boolean }
+    | undefined,
   text = "",
 ) => {
   const dash = dashes[look?.stroke ?? "solid"];
-  return `<svg width="36" height="14" viewBox="0 0 36 14" aria-hidden="true" ${text}><path d="M0 7H36" stroke="${color}" stroke-width="2"${typeof dash === "string" ? "" : ` stroke-dasharray="${dash.join(" ")}"`}/><path transform="translate(12.5 1.5) scale(.79)" d="${markers[look?.marker ?? 0]}" fill="${color}"/></svg>`;
+  return `<svg width="36" height="14" viewBox="0 0 36 14" aria-hidden="true" ${text}><path d="M0 7H36" stroke="${color}" stroke-width="2"${typeof dash === "string" ? "" : ` stroke-dasharray="${dash.join(" ")}"`}/><path transform="translate(12.5 1.5) scale(.79)" d="${markers[look?.marker ?? 0]}" fill="${look?.hollow ? "var(--panel)" : color}"${look?.hollow ? ` stroke="${color}" stroke-width="2.5"` : ""}/></svg>`;
 };
 /** The CSS background of a box in the pattern of its series. */
 export const pattern = (color: string, variant = 0) =>

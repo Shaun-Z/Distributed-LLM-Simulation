@@ -26,6 +26,8 @@ export type Curve = {
   series: SeriesInfo;
   /** From a publication; its points have no run. */
   published: boolean;
+  /** Worked out with a formula instead of simulated; its points have no run either. */
+  calculated: boolean;
   points: Point[];
   /** What else differs between the curves and is the same along this one. */
   along: string;
@@ -47,8 +49,8 @@ export const valueOf = (
   slow: boolean,
 ): number | null => {
   const published = point.basis === "published";
-  const runs = slow && !published ? point.slow_runs : point.runs;
-  if (!published && !runs?.some((r) => r.status === "SUCCESS")) return null;
+  const runs = slow ? point.slow_runs : point.runs;
+  if (!point.basis && !runs?.some((r) => r.status === "SUCCESS")) return null;
   return typical(point, published ? key : keyOf(study, key, slow));
 };
 export function axesOf(
@@ -66,7 +68,7 @@ export function axesOf(
       of: (p) => {
         const value =
           other && p.basis !== "published"
-            ? p.slow_runs?.some((r) => r.status === "SUCCESS")
+            ? p.basis || p.slow_runs?.some((r) => r.status === "SUCCESS")
               ? typical(p, other)
               : null
             : valueOf(study, p, key, false);
@@ -104,34 +106,49 @@ export function curvesOf(
   const series = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
   );
-  const several =
-    series.filter((s) =>
-      points.some((p) => p.series === s.key && valued(p) !== undefined),
+  const calculatedOnly = (s: SeriesInfo) =>
+    points.every((p) => p.series !== s.key || p.basis === "calculated");
+  /** Curves of one kind are told apart by the variable alone. */
+  const several = (calculated: boolean) =>
+    series.filter(
+      (s) =>
+        calculatedOnly(s) === calculated &&
+        points.some((p) => p.series === s.key && valued(p) !== undefined),
     ).length > 1;
   const curves = series
-    .flatMap((s) => {
-      const own = points.filter((p) => p.series === s.key);
+    // A series can hold both, but a line never joins what was simulated and what was not.
+    .flatMap((s) => [false, true].map((calculated) => ({ s, calculated })))
+    .flatMap(({ s, calculated }) => {
+      const own = points.filter(
+        (p) => p.series === s.key && (p.basis === "calculated") === calculated,
+      );
       const values = order(own.flatMap((p) => valued(p) ?? []));
       const rest = own.filter((p) => valued(p) === undefined);
       const curve = (label: string, points: Point[]): Curve => ({
-        key: `${s.key}/${label}`,
+        key: `${s.key}/${label}${calculated ? "/calculated" : ""}`,
         label,
         series: s,
         published: points.every((p) => p.basis === "published"),
+        calculated,
         points,
         along: "",
       });
       return [
         ...values.map((v) =>
           curve(
-            (several ? `${s.label}, ` : "") + coordinate(v, variable!.unit),
+            (several(calculatedOnly(s)) ? `${s.label}, ` : "") +
+              coordinate(v, variable!.unit),
             own.filter((p) => valued(p) === v),
           ),
         ),
         ...(rest.length ? [curve(s.label, rest)] : []),
       ];
     })
-    .sort((a, b) => Number(a.published) - Number(b.published));
+    .sort(
+      (a, b) =>
+        Number(a.published) - Number(b.published) ||
+        Number(a.calculated) - Number(b.calculated),
+    );
   const same = alongOf(study, chart, curves);
   return curves.map((c) => ({
     ...c,
@@ -256,6 +273,27 @@ export function bestWithin(
   };
 }
 
+/** What a point without a run stands for, in a few words. */
+export const originOf = (point: Pick<Point, "basis">) =>
+  point.basis === "published"
+    ? "published, no run"
+    : point.basis === "calculated"
+      ? "calculated, not simulated"
+      : null;
+
+/** "12 batches of 4 requests", from the runs or else from what was set. */
+export function loadSet(point: Point): string | null {
+  const { concurrent_requests: all, batch_size: size } = point.x;
+  return (
+    loadBehind(point) ??
+    (typeof all !== "number"
+      ? null
+      : typeof size === "number" && size > 1 && all % size === 0
+        ? `${all / size} ${all === size ? "batch" : "batches"} of ${size} requests`
+        : `${all} ${all === 1 ? "request" : "requests"} at once`)
+  );
+}
+
 /**
  * "12 batches of 4 requests, upload 100 Mbit/s": what was set, where the points differ. What
  * is the same along each curve stands with its name.
@@ -267,14 +305,7 @@ export function setting(
   among: Point[],
 ): string {
   const same = alongOf(study, chart, curvesOf(study, chart, among));
-  const { concurrent_requests: all, batch_size: size } = point.x;
-  const load =
-    loadBehind(point) ??
-    (typeof all !== "number"
-      ? null
-      : typeof size === "number" && size > 1 && all % size === 0
-        ? `${all / size} ${all === size ? "batch" : "batches"} of ${size} requests`
-        : `${all} ${all === 1 ? "request" : "requests"} at once`);
+  const load = loadSet(point);
   const others = study.variables.filter(
     (v) =>
       v.key !== chart.curves &&
@@ -324,6 +355,7 @@ export function predictedBoundary(
   curve: Curve,
   slow: boolean,
 ) {
+  if (curve.calculated) return [];
   const keys =
     slow && chart.slow
       ? [chart.slow.x, chart.slow.metric]
