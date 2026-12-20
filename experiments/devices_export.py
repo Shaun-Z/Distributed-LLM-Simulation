@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -24,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from distributed_llm_simulation import SimulationConfig  # noqa: E402
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
+from experiments import moe_studies  # noqa: E402
 from experiments import real_devices as R  # noqa: E402
 from experiments.run_study import token_times  # noqa: E402
 from experiments.scenarios import (  # noqa: E402
@@ -56,10 +58,12 @@ CHECK_ONLY = {
     "m1max": "Apple M1 Max (used only for checks)",
     "m1max_8b": "Apple M1 Max, figures from its 8B results (used only for checks)",
     "m1ultra": "Apple M1 Ultra (used only for checks)",
-    "m3ultra": "Apple M3 Ultra (used only for checks)",
     "dgx": "NVIDIA DGX Spark (used only for checks)",
     "m2ultra": "Apple M2 Ultra (used only for checks)",
+    "m2ultra_7b": "Apple M2 Ultra, figures from its 7B results (used only for checks)",
 }
+# 76 GPU cores, llama.cpp discussion 4167: tg128 of 7B Q4_0 and F16, pp512 of Q4_0.
+M2ULTRA_7B = (94.27, 41.02, 1238.48)
 
 
 M1MAX_8B = next(r for r in C.SIZES if r[0] == "M1 Max 32-Core GPU 64GB")
@@ -67,6 +71,12 @@ M1MAX_8B = next(r for r in C.SIZES if r[0] == "M1 Max 32-Core GPU 64GB")
 
 def fitted_from(key):
     """Which published run the figures of a check-only machine come from."""
+    if key == "m2ultra_7b":
+        rate, f16, pp = M2ULTRA_7B
+        return "llamacpp-apple", (
+            f"Worked out from Llama 2 7B as for the other Macs: {rate} token/s (Q4_0) and {f16} "
+            f"token/s (F16) generating, {pp} token/s on a 512-token prompt."
+        )
     if key == "m1max_8b":
         _, rate, pp, f16, _, _ = M1MAX_8B
         return "gpu-repo", (
@@ -79,7 +89,7 @@ def fitted_from(key):
             f"Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: {totals[0]} s for 32 "
             f"tokens after a 4096-token prompt that took {prompt} s."
         )
-    label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra", "m3ultra": "M3 Ultra"}[key]
+    label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra"}[key]
     _, rate, f16, pp, _ = next(r for r in C.APPLE_70B if r[0] == label)
     return "llamacpp-apple", (
         f"Worked out from Llama 2 7B: {rate} token/s (Q4_0) and {f16} token/s (F16) "
@@ -89,7 +99,12 @@ def fitted_from(key):
 
 def fitted(key):
     """Device class of a check-only machine."""
-    if key == "m1max_8b":
+    if key == "m2ultra_7b":
+        rate, f16, pp = M2ULTRA_7B
+        small = C.model(C.LLAMA2_7B, C.Q4_0)
+        d = C.fit([(small, rate), (C.model(C.LLAMA2_7B, C.F16), f16)], (small, pp))
+        flops, memory, launch = d.flops, d.mem_Bps, d.launch_s
+    elif key == "m1max_8b":
         _, rate, pp, f16, _, _ = M1MAX_8B
         q = C.model(C.LLAMA3_8B, C.Q4_K_M_8B)
         d = C.fit([(q, rate), (C.model(C.LLAMA3_8B, C.F16), f16)], (q, pp))
@@ -106,7 +121,7 @@ def fitted(key):
 
         flops, launch = C.bisect(1e10, 1e18, lambda x: prompt_time(x) > prompt), 0.0
     else:
-        label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra", "m3ultra": "M3 Ultra"}[key]
+        label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra"}[key]
         _, rate, f16, pp, _ = next(r for r in C.APPLE_70B if r[0] == label)
         m = C.model(C.LLAMA2_7B, C.Q4_0)
         d = C.fit([(m, rate), (C.model(C.LLAMA2_7B, C.F16), f16)], (m, pp))
@@ -159,6 +174,130 @@ def row(devices, setup, model, metric, unit, measured, sources, *, used=False, n
 
 
 DECODE, PROMPT_SPEED = "Decode speed", "Prompt speed"
+
+
+# Published speeds of mixture-of-experts models and of their dense controls, taken from the
+# rows of hardware_sources.json ("moe_checks"). A row is simulated if the simulator can
+# represent it: llama.cpp or MLX sharing by layers, on a device with figures here, over a
+# network whose kind is stated.
+MOE_DEVICES = {
+    "Mac Studio M3 Ultra": "m3ultra",
+    "Mac Studio M2 Ultra": "m2ultra_7b",
+    "Mac Studio M5 Ultra": "m5ultra",
+    "RTX 3090 desktop": "rtx3090",
+    "RTX 4090 desktop": "rtx4090",
+    "RTX 5090 desktop": "rtx5090",
+    "Framework Desktop": "strix_128",
+}
+MOE_MODELS = {
+    ("gpt-oss-120b", "MXFP4"): "gpt-oss-120b",
+    ("gpt-oss-120b", "Q4_K_M"): "gpt-oss-120b-q4km",
+    ("gpt-oss-120b", "F16"): "gpt-oss-120b-f16",
+    ("gpt-oss-20b", "MXFP4"): "gpt-oss-20b",
+    ("gpt-oss-20b", "Q4_K_M"): "gpt-oss-20b-q4km",
+    ("gpt-oss-20b", "F16"): "gpt-oss-20b-f16",
+    ("Qwen3-235B-A22B", "Q4_K_M"): "qwen3-235b",
+    ("Qwen3-235B-A22B", "4-bit"): "qwen3-235b",
+    ("Qwen3-235B-A22B", "Q8_0"): "qwen3-235b-q8",
+    ("DeepSeek-R1", "Q4_K_M"): "deepseek-r1",
+    ("DeepSeek-V3.1", "Q4_K_M"): "deepseek-r1",
+    ("Llama 70B (dense)", "Q4_K_M"): "70b-q4km",
+    ("Llama 3.3 70B (dense)", "4-bit"): "70b-q4km",
+}
+MOE_NETWORKS = {"2.5 Gbit/s Ethernet switch": 2500, "Thunderbolt 5, TCP": 80000}  # Mbit/s
+MOE_SOURCES = {
+    "ai-benchmarks-42": "geerlingguy/ai-benchmarks, Mac Studio M3 Ultra (issue 42)",
+    "ai-benchmarks-21": "geerlingguy/ai-benchmarks, Framework Desktop (issue 21)",
+    "beowulf-mac-17": "geerlingguy/beowulf-ai-cluster, Mac Studio cluster (issue 17)",
+    "beowulf-strix-2": "geerlingguy/beowulf-ai-cluster, Framework cluster (issue 2)",
+    "llamacpp-gptoss": "Running gpt-oss with llama.cpp (discussion 15396)",
+    "exo-day2": "exo blog, a cluster of eight Mac mini M4 Pro",
+    "balpars": "One model on two machines, a blog post",
+    "vsesmart-m5ultra": "vsesmart.cz review of the Mac Studio M5 Ultra",
+    "tristanbes-m5ultra": "tristanbes, llama.cpp on the Mac Studio M5 Ultra",
+    "zenn-4090": "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
+}
+
+
+def moe_cases():
+    data = R.load_sources()["moe_checks"]
+    names = {key: entry["name"] for key, entry in R.load_sources()["devices"].items()}
+    names |= {"m2ultra_7b": "Apple M2 Ultra 192 GB"}
+    out = []
+    for found in data["measurements"]:
+        device = next((v for k, v in MOE_DEVICES.items() if found["hardware"].startswith(k)), None)
+        model = MOE_MODELS.get((found["model"], found["quantization"]))
+        count, network = found["machines"], found["network"]
+        if not device or not model or found["software"].startswith("exo"):
+            continue
+        if count > 1 and network not in MOE_NETWORKS:
+            continue
+        dense = model.startswith("70b")
+        moved = re.search(r"(\d+) of \d+ layers' experts in main memory", found.get("note") or "")
+        offload = int(moved.group(1)) if moved else 0
+        software = found["software"].replace(", build not stated", "")
+        setup = f"{count} × {names[device]}, {software}"
+        if count > 1:
+            setup += f" over {network.split(',')[0].removesuffix(' switch')}"
+        if offload:
+            setup += f", experts of {offload} layers in main memory"
+        notes = [found.get("note")]
+        if offload and found["source"] == "llamacpp-gptoss":
+            notes.append(
+                "The five runs of this machine used different buffer sizes; only those with "
+                "24 to 26 layers in main memory are comparable."
+            )
+        if found["model"].startswith("DeepSeek"):
+            notes.append(moe_studies.DEEPSEEK_NOTE)
+        if found["model"] == "DeepSeek-V3.1":
+            notes.append("DeepSeek-V3.1 is simulated as DeepSeek-R1: the same dimensions.")
+        if found["software"] == "MLX":
+            notes.append("Simulated with device figures from llama.cpp.")
+        if device == "m5ultra":
+            notes.append("Measured on the 256 GB version with the same chip.")
+        if count > 1:
+            notes.append("7 ms of software time per hop, as in the studies.")
+            if network.startswith("Thunderbolt"):
+                notes.append("The link is taken at its nominal 80 Gbit/s.")
+        note = " ".join(dict.fromkeys(n for n in notes if n)) or None
+        slug = re.sub(
+            r"[^a-z0-9]+", "-", f"{found['source']} {device} {found['model']}".lower()
+        ).strip("-")
+        slug = f"moe-{slug}-{count}x" + (f"-moved{offload}" if offload else "")
+        label = f"{found['model'].removesuffix(' (dense)')}, {found['quantization']}"
+        kinds = [("decode", DECODE, found["decode_tok_s"], 1, 63)]
+        # A card takes over offloaded experts for a prompt, which is not modelled.
+        if found["prompt_tok_s"] and not offload:
+            length = found["prompt_tokens"]
+            kinds.append(("prompt", PROMPT_SPEED, found["prompt_tok_s"], length, 0))
+        for kind, metric, measured, prompt, steps in kinds:
+            task = case(
+                f"{slug}-{kind}",
+                (device,) * count,
+                model,
+                prompt=prompt,
+                steps=steps,
+                read=kind,
+                rows=[
+                    row(
+                        [device],
+                        setup,
+                        label,
+                        metric,
+                        "token/s",
+                        measured,
+                        [found["source"]],
+                        note=note,
+                    )
+                ],
+                link=(0.007, MOE_NETWORKS[network] * MBIT) if count > 1 else None,
+            )
+            # Listed apart from the checks of the dense models.
+            task["rows"] = [entry | {"group": "Mixture of experts"} for entry in task["rows"]]
+            if not dense:
+                task |= {"offload": (offload,) * count if count == 1 else (0,) * count}
+            out.append(task)
+    return out
 
 
 def cases():
@@ -633,7 +772,7 @@ def cases():
                 "slow_link": (0.05, 100 * MBIT),
             }  # fmt: skip
         )
-    return out
+    return out + moe_cases()
 
 
 def simulate(task, output, link, reuse=False):
@@ -655,15 +794,36 @@ def simulate(task, output, link, reuse=False):
         total = MODELS[task["model"]]["layers"]
         share, extra = divmod(total, len(devices))
         layers = tuple(share + (i < extra) for i in range(len(devices)))
-    workload, plan = pipeline(
-        devices,
-        model=task["model"],
-        prompt_length=task["prompt"],
-        decode_steps=task["steps"],
-        batch=task["batch"],
-        layers=layers,
-    )
-    hardware = build_hardware(task["name"], devices)
+    if "offload" in task:  # mixture of experts: one operator per machine and step
+        layers = moe_studies.even_split(MODELS[task["model"]]["layers"], len(devices))
+        devices = moe_studies.staged_launch(devices, layers, task["offload"])
+        # As for the card: the published machine held what it ran, so no limit is applied.
+        devices = tuple(
+            replace(d, device_class=replace(d.device_class, host_memory_bytes=480 * GIB))
+            if d.device_class.host_memory_bytes
+            else d
+            for d in devices
+        )
+        workload, plan = moe_studies.moe_workload(
+            devices,
+            model=task["model"],
+            prompt_length=task["prompt"],
+            decode_steps=task["steps"],
+            fuse_stages=True,
+            layers=layers,
+            offload=task["offload"],
+        )
+        hardware = moe_studies.processor_launch(build_hardware(task["name"], devices))
+    else:
+        workload, plan = pipeline(
+            devices,
+            model=task["model"],
+            prompt_length=task["prompt"],
+            decode_steps=task["steps"],
+            batch=task["batch"],
+            layers=layers,
+        )
+        hardware = build_hardware(task["name"], devices)
     config = SimulationConfig(network_mode="fluid", seed=0, max_events=20_000_000)
     if reuse and (found := saved(output, hardware, workload, plan, config)):
         return found
@@ -804,7 +964,11 @@ def checks_note(checks):
     rows = [
         c
         for c in checks
-        if "70B" in c["model"] and c["metric"] == DECODE and not c["used_for_calibration"]
+        if "70B" in c["model"]
+        and c["metric"] == DECODE
+        and not c["used_for_calibration"]
+        # The dense controls of the mixture-of-experts study are not part of that account.
+        and not c["run_dir"].startswith("checks/moe-")
     ]
     simulated = [abs(c["simulated"] / c["measured"] - 1) for c in rows]
     shared = sum("gpu-repo" in c["sources"] for c in rows)
@@ -930,7 +1094,11 @@ def main():
     if args.only:
         return
     data = R.load_sources()
-    sources = data["sources"]
+    urls = data["moe_checks"]["sources"]
+    cited = {key for entry in checks for key in entry["sources"]}
+    sources = data["sources"] | {
+        key: {"title": MOE_SOURCES[key], "url": url} for key, url in urls.items() if key in cited
+    }
     out = {
         "schema_version": 1,
         "accessed": data["accessed"],

@@ -43,10 +43,22 @@ def load_sources():
     return json.loads(SOURCES.read_text())
 
 
+def two_formats(entry):
+    """A device fitted to 7B Q4_0 and F16, for the two Mac Studios, which the calibration of
+    docs/theory has no entry for; the same fit as its Apple machines."""
+    bench = entry["benchmark"]
+    small = C.model(C.LLAMA2_7B, C.Q4_0)
+    large = C.model(C.LLAMA2_7B, C.F16)
+    f16 = entry["benchmark_other_formats"]["F16"]["tg128"]
+    return C.fit([(small, bench["tg128"]), (large, f16)], (small, bench["pp512"]))
+
+
 def check_inputs(key, table):
     """Every figure and assumption of the calibration must be the one recorded with its
     source; nothing is skipped silently."""
     entry = table["devices"][key]
+    if entry.get("fit") == "two_formats":
+        return  # fitted to the recorded figures themselves
     name = NAMES[key]
     stand = entry.get("stand_in")
     if stand:  # calibrated on another module's benchmark, written out in calibration.py
@@ -87,7 +99,8 @@ def device_class(key, table=None, host_memory_GBps=None, cpu_TFLOPs=None):
     entry = table["devices"][key]
     check_inputs(key, table)
     common, host = table["common"], table["discrete_host"]
-    device = C.device(NAMES[key])
+    fitted = entry.get("fit") == "two_formats"
+    device = two_formats(entry) if fitted else C.device(NAMES[key])
     fields = {
         "name": key,
         "published": True,

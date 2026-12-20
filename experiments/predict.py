@@ -11,13 +11,34 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs" / "theory"))
 
+import moe as moe_theory  # noqa: E402
 import predictions as theory  # noqa: E402
 
 from experiments.workloads import MODELS, SPILL_RESERVE_BYTES  # noqa: E402
 
+# The models of moe_studies under the names of docs/theory/moe.py.
+MOE_NAMES = {
+    "gpt-oss-120b": "gpt-oss-120b",
+    "qwen3-235b": "Qwen3-235B-A22B",
+    "deepseek-r1": "DeepSeek-V3/R1",
+}
+
 
 def predict(point):
     """{"ttft_s", "tpot_s"} for one point with a fixed network and a single request."""
+    if point["mode"] == "moe":
+        arguments = dict(point["theory"])
+        # The theory has one speed of a desktop's main memory; a point may state another.
+        usual = moe_theory.DESKTOP
+        if speed := arguments.pop("main_Bps", None):
+            moe_theory.DESKTOP = type(usual)(usual.flops, speed, usual.launch_s, usual.mem_bytes)
+        try:
+            first, per_token, _ = moe_theory.request(
+                moe_theory.MODELS[MOE_NAMES[point["workload"]["model"]]], **arguments
+            )
+        finally:
+            moe_theory.DESKTOP = usual
+        return {"ttft_s": first, "tpot_s": per_token}
     if point["workload"].get("fuse_stages"):
         return {}  # single requests on stage-level operators are compared as concurrent loads
     model = theory.Model(**MODELS[point["workload"]["model"]])

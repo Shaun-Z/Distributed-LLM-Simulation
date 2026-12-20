@@ -16,6 +16,7 @@
     "source": "llamacpp-apple"
   },
   "sources": {
+    "amd-9950x-memory": {"title": "AMD Ryzen 9 9950X specifications", "url": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html", "note": "official page: DDR5-5600 with two modules, DDR5-3600 with four"},
     "llamacpp-apple": {
       "title": "Performance of llama.cpp on Apple Silicon M-series (discussion 4167)",
       "url": "https://github.com/ggml-org/llama.cpp/discussions/4167",
@@ -110,6 +111,16 @@
       "title": "Petals: collaborative inference and fine-tuning of large models, Table 3",
       "url": "https://arxiv.org/html/2209.01188v2",
       "note": "research paper"
+    },
+    "apple-studio-current": {
+      "title": "Mac Studio technical specifications (current models)",
+      "url": "https://www.apple.com/mac-studio/specs/",
+      "note": "maker's specification; read on 2026-12-20"
+    },
+    "apple-studio-m3ultra": {
+      "title": "Mac Studio (2025) technical specifications",
+      "url": "https://support.apple.com/en-us/122211",
+      "note": "maker's specification"
     }
   },
   "devices": {
@@ -364,6 +375,62 @@
         "basis": "assumed",
         "note": "Only one quantization was published; the fixed cost fitted for the RTX 4090 is used."
       }
+    },
+    "m3ultra": {
+      "name": "Mac Studio M3 Ultra, 512 GB (no longer sold)",
+      "kind": "unified",
+      "installed_GiB": 512,
+      "fit": "two_formats",
+      "benchmark": {
+        "pp512": 1471.24,
+        "tg128": 92.14,
+        "source": "llamacpp-apple",
+        "note": "80-core GPU. No longer sold: Apple's Mac Studio page lists only M5 Max and M5 Ultra (read 2026-12-20). Kept because the published results with mixture-of-experts models were measured on it."
+      },
+      "spec_memory_GBps": {
+        "value": 819,
+        "source": "apple-studio-m3ultra"
+      },
+      "usable_GiB": {
+        "value": 480,
+        "basis": "assumed",
+        "note": "32 GiB left to macOS by raising the Metal limit; the default is about three quarters (384 GiB), under which DeepSeek-R1 Q4_K_M would still fit.",
+        "source": "metal-limit"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "pp512": 1538.34,
+          "tg128": 39.78
+        }
+      }
+    },
+    "m5ultra": {
+      "name": "Mac Studio M5 Ultra, 512 GB",
+      "kind": "unified",
+      "installed_GiB": 512,
+      "fit": "two_formats",
+      "benchmark": {
+        "pp512": 4944.66,
+        "tg128": 179.1,
+        "source": "llamacpp-apple",
+        "note": "Measured on the 256 GB version with the same chip (80-core GPU), build c1d0e7a. Published results with mixture-of-experts models on it are used only as checks."
+      },
+      "spec_memory_GBps": {
+        "value": 1200,
+        "source": "apple-studio-current"
+      },
+      "usable_GiB": {
+        "value": 480,
+        "basis": "assumed",
+        "note": "32 GiB left to macOS by raising the Metal limit; the default is about three quarters (384 GiB), under which DeepSeek-R1 Q4_K_M would still fit.",
+        "source": "metal-limit"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "pp512": 5207.14,
+          "tg128": 73.6
+        }
+      }
     }
   },
   "discrete_host": {
@@ -407,5 +474,887 @@
     "memory_GBps": 60,
     "cpu_TFLOPs": 1.0,
     "note": "What was assumed before a public run was found; kept to test the predictions made with it."
+  },
+  "moe_checks": {
+    "accessed": "2026-12-20",
+    "note": "Published results with mixture-of-experts models, to check the simulator against. No device figure was worked out from any of them. Model sizes are the published files.",
+    "sources": {
+      "zenn-4090": "https://zenn.dev/kota_iizuka/articles/d5dbb66008305a",
+      "ai-benchmarks-42": "https://github.com/geerlingguy/ai-benchmarks/issues/42",
+      "ai-benchmarks-21": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
+      "beowulf-mac-17": "https://github.com/geerlingguy/beowulf-ai-cluster/issues/17",
+      "beowulf-strix-2": "https://github.com/geerlingguy/beowulf-ai-cluster/issues/2",
+      "llamacpp-gptoss": "https://github.com/ggml-org/llama.cpp/discussions/15396",
+      "exo-day2": "https://blog.exolabs.net/day-2",
+      "balpars": "https://balpars.com/posts/one-model-two-machines/",
+      "vsesmart-m5ultra": "https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/",
+      "tristanbes-m5ultra": "https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench"
+    },
+    "models": {
+      "gpt-oss-120b": {
+        "config": "https://huggingface.co/openai/gpt-oss-120b/resolve/main/config.json",
+        "layers": 36,
+        "hidden": 2880,
+        "heads": 64,
+        "kv_heads": 8,
+        "head_dim": 64,
+        "expert_intermediate": 2880,
+        "experts": 128,
+        "experts_per_token": 4,
+        "vocabulary": 201088,
+        "parameters_total": 117000000000.0,
+        "parameters_active": 5100000000.0,
+        "files_bytes": {
+          "MXFP4": [
+            63387346208,
+            "https://huggingface.co/ggml-org/gpt-oss-120b-GGUF"
+          ],
+          "Q4_K_M": [
+            62768723552,
+            "https://huggingface.co/unsloth/gpt-oss-120b-GGUF"
+          ],
+          "F16": [
+            65369017728,
+            "https://huggingface.co/unsloth/gpt-oss-120b-GGUF"
+          ]
+        },
+        "stored_tensors": {
+          "MXFP4": {
+            "attention": {
+              "bytes": 1016395776,
+              "elements": 955805184,
+              "bits": 8.507
+            },
+            "norms": {
+              "bytes": 840960,
+              "elements": 210240,
+              "bits": 32.0
+            },
+            "output layer": {
+              "bytes": 615329280,
+              "elements": 579133440,
+              "bits": 8.5
+            },
+            "routed experts": {
+              "bytes": 61073326080,
+              "elements": 114701598720,
+              "bits": 4.26
+            },
+            "router": {
+              "bytes": 53102592,
+              "elements": 13275648,
+              "bits": 32.0
+            },
+            "token embedding": {
+              "bytes": 615329280,
+              "elements": 579133440,
+              "bits": 8.5
+            }
+          },
+          "Q4_K_M": {
+            "attention": {
+              "bytes": 614946816,
+              "elements": 955805184,
+              "bits": 5.147
+            },
+            "norms": {
+              "bytes": 840960,
+              "elements": 210240,
+              "bits": 32.0
+            },
+            "output layer": {
+              "bytes": 615329280,
+              "elements": 579133440,
+              "bits": 8.5
+            },
+            "routed experts": {
+              "bytes": 61073326080,
+              "elements": 114701598720,
+              "bits": 4.26
+            },
+            "router": {
+              "bytes": 53102592,
+              "elements": 13275648,
+              "bits": 32.0
+            },
+            "token embedding": {
+              "bytes": 398154240,
+              "elements": 579133440,
+              "bits": 5.5
+            }
+          },
+          "F16": {
+            "attention": {
+              "bytes": 1912190976,
+              "elements": 955805184,
+              "bits": 16.005
+            },
+            "norms": {
+              "bytes": 840960,
+              "elements": 210240,
+              "bits": 32.0
+            },
+            "output layer": {
+              "bytes": 1158266880,
+              "elements": 579133440,
+              "bits": 16.0
+            },
+            "routed experts": {
+              "bytes": 61073326080,
+              "elements": 114701598720,
+              "bits": 4.26
+            },
+            "router": {
+              "bytes": 53102592,
+              "elements": 13275648,
+              "bits": 32.0
+            },
+            "token embedding": {
+              "bytes": 1158266880,
+              "elements": 579133440,
+              "bits": 16.0
+            }
+          }
+        }
+      },
+      "Qwen3-235B-A22B-Instruct-2507": {
+        "config": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507/resolve/main/config.json",
+        "layers": 94,
+        "hidden": 4096,
+        "heads": 64,
+        "kv_heads": 4,
+        "head_dim": 128,
+        "expert_intermediate": 1536,
+        "experts": 128,
+        "experts_per_token": 8,
+        "vocabulary": 151936,
+        "parameters_total": 235000000000.0,
+        "parameters_active": 22000000000.0,
+        "files_bytes": {
+          "Q4_K_M": [
+            142154074880,
+            "https://huggingface.co/unsloth/Qwen3-235B-A22B-Instruct-2507-GGUF"
+          ],
+          "Q8_0": [
+            249940106336,
+            "https://huggingface.co/unsloth/Qwen3-235B-A22B-Instruct-2507-GGUF"
+          ]
+        },
+        "stored_tensors": {
+          "Q4_K_M": {
+            "attention": {
+              "bytes": 3795025920,
+              "elements": 6702497792,
+              "bits": 4.53
+            },
+            "norms": {
+              "bytes": 3192832,
+              "elements": 798208,
+              "bits": 32.0
+            },
+            "output layer": {
+              "bytes": 510504960,
+              "elements": 622329856,
+              "bits": 6.562
+            },
+            "routed experts": {
+              "bytes": 137292152832,
+              "elements": 227096395776,
+              "bits": 4.836
+            },
+            "router": {
+              "bytes": 197132288,
+              "elements": 49283072,
+              "bits": 32.0
+            },
+            "token embedding": {
+              "bytes": 350060544,
+              "elements": 622329856,
+              "bits": 4.5
+            }
+          }
+        }
+      },
+      "DeepSeek-R1": {
+        "config": "https://huggingface.co/deepseek-ai/DeepSeek-R1/resolve/main/config.json",
+        "layers": 61,
+        "dense_first_layers": 3,
+        "hidden": 7168,
+        "heads": 128,
+        "dense_intermediate": 18432,
+        "expert_intermediate": 2048,
+        "experts": 256,
+        "experts_per_token": 8,
+        "shared_experts": 1,
+        "latent_attention_kv_rank": 512,
+        "vocabulary": 129280,
+        "parameters_total": 671000000000.0,
+        "parameters_active": 37000000000.0,
+        "files_bytes": {
+          "Q4_K_M": [
+            404430187616,
+            "https://huggingface.co/unsloth/DeepSeek-R1-GGUF"
+          ],
+          "UD-Q2_K_XL": [
+            226601595040,
+            "https://huggingface.co/unsloth/DeepSeek-R1-GGUF"
+          ]
+        },
+        "stored_tensors": {
+          "Q4_K_M": {
+            "attention": {
+              "bytes": 6420049920,
+              "elements": 11413422080,
+              "bits": 4.5
+            },
+            "dense feed-forward": {
+              "bytes": 771047424,
+              "elements": 1189085184,
+              "bits": 5.188
+            },
+            "norms": {
+              "bytes": 4026368,
+              "elements": 1006592,
+              "bits": 32.0
+            },
+            "expert bias": {
+              "bytes": 59392,
+              "elements": 14848,
+              "bits": 32.0
+            },
+            "output layer": {
+              "bytes": 760166400,
+              "elements": 926679040,
+              "bits": 6.562
+            },
+            "routed experts": {
+              "bytes": 393983557632,
+              "elements": 653908770816,
+              "bits": 4.82
+            },
+            "router": {
+              "bytes": 425721856,
+              "elements": 106430464,
+              "bits": 32.0
+            },
+            "shared experts": {
+              "bytes": 1538998272,
+              "elements": 2554331136,
+              "bits": 4.82
+            },
+            "token embedding": {
+              "bytes": 521256960,
+              "elements": 926679040,
+              "bits": 4.5
+            }
+          }
+        }
+      }
+    },
+    "measurements": [
+      {
+        "source": "ai-benchmarks-42",
+        "hardware": "Mac Studio M3 Ultra 512 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp",
+        "prompt_tok_s": 1286.04,
+        "prompt_tokens": 512,
+        "decode_tok_s": 78.41
+      },
+      {
+        "source": "ai-benchmarks-42",
+        "hardware": "Mac Studio M3 Ultra 512 GB",
+        "machines": 1,
+        "network": null,
+        "model": "Qwen3-235B-A22B",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp",
+        "prompt_tok_s": 349.43,
+        "prompt_tokens": 512,
+        "decode_tok_s": 26.39
+      },
+      {
+        "source": "ai-benchmarks-42",
+        "hardware": "Mac Studio M3 Ultra 512 GB",
+        "machines": 1,
+        "network": null,
+        "model": "DeepSeek-R1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp",
+        "prompt_tok_s": 165.61,
+        "prompt_tokens": 512,
+        "decode_tok_s": 19.89
+      },
+      {
+        "source": "ai-benchmarks-42",
+        "hardware": "Mac Studio M3 Ultra 512 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp",
+        "prompt_tok_s": 2463.8,
+        "prompt_tokens": 512,
+        "decode_tok_s": 115.29
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "Mac Studio M2 Ultra 192 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 1244.57,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 79.68
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, Core Ultra 7 265K, 64 GB DDR5-5200",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 364.8,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 26.9,
+        "note": "A user's comment. 25 of 36 layers' experts in main memory, ubatch 4096, on Windows."
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, Core Ultra 7 265K, 64 GB DDR5-5200",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 418.45,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 27.53,
+        "note": "A user's comment. 24 of 36 layers' experts in main memory, ubatch 2048, on Windows."
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, model wholly on the card",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 5170.56,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 161.77
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 4090 desktop, model wholly on the card",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 8022.33,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 221.95
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 5090 desktop, model wholly on the card",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 9848.38,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 282.51
+      },
+      {
+        "source": "ai-benchmarks-21",
+        "hardware": "Framework Desktop, Ryzen AI Max+ 395 128 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "F16",
+        "software": "llama.cpp Vulkan",
+        "prompt_tok_s": 216.93,
+        "prompt_tokens": 512,
+        "decode_tok_s": 33.12
+      },
+      {
+        "source": "ai-benchmarks-21",
+        "hardware": "Framework Desktop, Ryzen AI Max+ 395 128 GB",
+        "machines": 4,
+        "network": "Ethernet, speed not stated for this run",
+        "model": "gpt-oss-120b",
+        "quantization": "F16",
+        "software": "llama.cpp RPC Vulkan",
+        "prompt_tok_s": 199.38,
+        "prompt_tokens": 512,
+        "decode_tok_s": 24.09
+      },
+      {
+        "source": "ai-benchmarks-21",
+        "hardware": "Framework Desktop, Ryzen AI Max+ 395 128 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "F16",
+        "software": "llama.cpp Vulkan",
+        "prompt_tok_s": 564.23,
+        "prompt_tokens": 512,
+        "decode_tok_s": 45.01
+      },
+      {
+        "source": "ai-benchmarks-21",
+        "hardware": "Framework Desktop, Ryzen AI Max+ 395 128 GB",
+        "machines": 4,
+        "network": "Ethernet, speed not stated for this run",
+        "model": "DeepSeek-R1",
+        "quantization": "UD-Q2_K_XL",
+        "software": "llama.cpp RPC Vulkan",
+        "prompt_tok_s": 26.86,
+        "prompt_tokens": 512,
+        "decode_tok_s": 8.25,
+        "note": "Does not fit one machine."
+      },
+      {
+        "source": "beowulf-strix-2",
+        "hardware": "Framework Desktop, Ryzen AI Max+ 395 128 GB",
+        "machines": 3,
+        "network": "not stated",
+        "model": "DeepSeek-R1",
+        "quantization": "UD-Q2_K_XL",
+        "software": "llama.cpp RPC Vulkan",
+        "prompt_tok_s": 40.07,
+        "prompt_tokens": 512,
+        "decode_tok_s": 8.6,
+        "note": "Another tester (lhl). Does not fit one machine."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "DeepSeek-R1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 168.9,
+        "prompt_tokens": 512,
+        "decode_tok_s": 20.21
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "2.5 Gbit/s Ethernet switch",
+        "model": "DeepSeek-R1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 128.68,
+        "prompt_tokens": 512,
+        "decode_tok_s": 17.49
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "2.5 Gbit/s Ethernet switch",
+        "model": "DeepSeek-R1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 147.17,
+        "prompt_tokens": 512,
+        "decode_tok_s": 15.53
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "DeepSeek-V3.1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 86.09,
+        "prompt_tokens": 512,
+        "decode_tok_s": 14.82
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "Thunderbolt 5, TCP",
+        "model": "DeepSeek-V3.1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 124.19,
+        "prompt_tokens": 512,
+        "decode_tok_s": 15.97
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "Thunderbolt 5, TCP",
+        "model": "DeepSeek-V3.1",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 145.82,
+        "prompt_tokens": 512,
+        "decode_tok_s": 14.62
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "Qwen3-235B-A22B",
+        "quantization": "Q8_0",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 361.36,
+        "prompt_tokens": 512,
+        "decode_tok_s": 20.44
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "Thunderbolt 5, TCP",
+        "model": "Qwen3-235B-A22B",
+        "quantization": "Q8_0",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 348.32,
+        "prompt_tokens": 512,
+        "decode_tok_s": 17.22
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "Thunderbolt 5, TCP",
+        "model": "Qwen3-235B-A22B",
+        "quantization": "Q8_0",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 309.45,
+        "prompt_tokens": 512,
+        "decode_tok_s": 15.2
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "Qwen3-235B-A22B",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 19.5,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "Thunderbolt 5, RDMA",
+        "model": "Qwen3-235B-A22B",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 26.2,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "Thunderbolt 5, RDMA",
+        "model": "Qwen3-235B-A22B",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 31.9,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "DeepSeek-V3.1",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 21.1,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "Thunderbolt 5, RDMA",
+        "model": "DeepSeek-V3.1",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 27.8,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "Thunderbolt 5, RDMA",
+        "model": "DeepSeek-V3.1",
+        "quantization": "not stated",
+        "software": "exo, tensors split",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 32.5,
+        "note": "Read from the tester's chart."
+      },
+      {
+        "source": "exo-day2",
+        "hardware": "Mac mini M4 Pro 64 GB",
+        "machines": 8,
+        "network": "not stated",
+        "model": "DeepSeek-V3",
+        "quantization": "4-bit",
+        "software": "exo",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 5.37,
+        "note": "Time to first token 2.91 s; prompt length not stated."
+      },
+      {
+        "source": "exo-day2",
+        "hardware": "Mac mini M4 Pro 64 GB",
+        "machines": 8,
+        "network": "not stated",
+        "model": "Llama 3.1 405B (dense)",
+        "quantization": "4-bit",
+        "software": "exo",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 0.88,
+        "note": "Time to first token 29.71 s; prompt length not stated."
+      },
+      {
+        "source": "exo-day2",
+        "hardware": "Mac mini M4 Pro 64 GB",
+        "machines": 8,
+        "network": "not stated",
+        "model": "Llama 3.3 70B (dense)",
+        "quantization": "4-bit",
+        "software": "exo",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 3.89,
+        "note": "Time to first token 3.14 s; prompt length not stated."
+      },
+      {
+        "source": "balpars",
+        "hardware": "Mac mini M4 16 GB and a PC with an Intel Arc B580 12 GB",
+        "machines": 2,
+        "network": "Wi-Fi",
+        "model": "Qwen3.6-35B-A3B",
+        "quantization": "IQ4_XS",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 28.3,
+        "note": "A blog post. Fits neither machine alone."
+      },
+      {
+        "source": "balpars",
+        "hardware": "Mac mini M4 16 GB and a PC with an Intel Arc B580 12 GB",
+        "machines": 2,
+        "network": "direct Ethernet cable",
+        "model": "Qwen3.6-35B-A3B",
+        "quantization": "IQ4_XS",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 39.0,
+        "note": "A blog post. Fits neither machine alone."
+      },
+      {
+        "source": "vsesmart-m5ultra",
+        "hardware": "Mac Studio M5 Ultra 256 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp, build not stated",
+        "prompt_tok_s": 3387,
+        "prompt_tokens": 4096,
+        "decode_tok_s": 142,
+        "note": "A Czech review."
+      },
+      {
+        "source": "vsesmart-m5ultra",
+        "hardware": "Mac Studio M5 Ultra 256 GB",
+        "machines": 1,
+        "network": null,
+        "model": "Qwen3-235B-A22B",
+        "quantization": "4-bit",
+        "software": "MLX",
+        "prompt_tok_s": 1656,
+        "prompt_tokens": 4096,
+        "decode_tok_s": 46,
+        "note": "A Czech review. MLX, not llama.cpp."
+      },
+      {
+        "source": "vsesmart-m5ultra",
+        "hardware": "Mac Studio M5 Ultra 256 GB",
+        "machines": 1,
+        "network": null,
+        "model": "Llama 3.3 70B (dense)",
+        "quantization": "4-bit",
+        "software": "llama.cpp, build not stated",
+        "prompt_tok_s": 509,
+        "prompt_tokens": 4096,
+        "decode_tok_s": 23,
+        "note": "A Czech review. A dense control."
+      },
+      {
+        "source": "tristanbes-m5ultra",
+        "hardware": "Mac Studio M5 Ultra 256 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp b11896",
+        "prompt_tok_s": 6597,
+        "prompt_tokens": 512,
+        "decode_tok_s": 201.8
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "Mac Studio M2 Ultra 192 GB",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-20b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 2191.13,
+        "prompt_tokens": 2048,
+        "decode_tok_s": 116.08
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, Core Ultra 7 265K, 64 GB DDR5-5200",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 679.43,
+        "prompt_tokens": 4096,
+        "decode_tok_s": 26.18,
+        "note": "A user's comment. 26 of 36 layers' experts in main memory, ubatch 4096, on Windows."
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, Core Ultra 7 265K, 64 GB DDR5-5200",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 952.36,
+        "prompt_tokens": 8192,
+        "decode_tok_s": 24.37,
+        "note": "A user's comment. 28 of 36 layers' experts in main memory, ubatch 8192, on Windows."
+      },
+      {
+        "source": "llamacpp-gptoss",
+        "hardware": "RTX 3090 desktop, Core Ultra 7 265K, 64 GB DDR5-5200",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": 1097.31,
+        "prompt_tokens": 16384,
+        "decode_tok_s": 20.26,
+        "note": "A user's comment. 32 of 36 layers' experts in main memory, ubatch 16384, on Windows."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 1,
+        "network": null,
+        "model": "Llama 70B (dense)",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 162.3,
+        "prompt_tokens": 512,
+        "decode_tok_s": 14.41,
+        "note": "A dense control on the same cluster."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 2,
+        "network": "2.5 Gbit/s Ethernet switch",
+        "model": "Llama 70B (dense)",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 149.5,
+        "prompt_tokens": 512,
+        "decode_tok_s": 13.68,
+        "note": "A dense control on the same cluster."
+      },
+      {
+        "source": "beowulf-mac-17",
+        "hardware": "Mac Studio M3 Ultra (two with 512 GB, two with 256 GB)",
+        "machines": 4,
+        "network": "2.5 Gbit/s Ethernet switch",
+        "model": "Llama 70B (dense)",
+        "quantization": "Q4_K_M",
+        "software": "llama.cpp RPC",
+        "prompt_tok_s": 139.73,
+        "prompt_tokens": 512,
+        "decode_tok_s": 12.0,
+        "note": "A dense control on the same cluster."
+      },
+      {
+        "source": "zenn-4090",
+        "hardware": "RTX 4090 desktop, Core i5-13400F",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 21.96,
+        "note": "A blog post in Japanese, llama-server. 28 of 36 layers' experts in main memory. Memory kit not stated."
+      },
+      {
+        "source": "zenn-4090",
+        "hardware": "RTX 4090 desktop, Core i5-13400F",
+        "machines": 1,
+        "network": null,
+        "model": "gpt-oss-120b",
+        "quantization": "MXFP4",
+        "software": "llama.cpp",
+        "prompt_tok_s": null,
+        "prompt_tokens": null,
+        "decode_tok_s": 17.77,
+        "note": "A blog post in Japanese, llama-server. 36 of 36 layers' experts in main memory. Memory kit not stated."
+      }
+    ],
+    "models_note": "stored_tensors totals the tensor table in the header of each published GGUF file (first 24 MB of every part read), by kind of tensor."
   }
 }

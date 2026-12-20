@@ -393,8 +393,8 @@ LIMITATIONS = [
     "figures its time per step was 7 to 66 percent too short. Totals for many requests are "
     "upper bounds, more so the larger the batch.",
     "No price, power, failures or machines joining and leaving.",
-    "Models that read only part of their weights for each token (mixture of experts) cannot "
-    "be represented; sharing such a model could come out quite differently.",
+    "Models that read only part of their weights for each token (mixture of experts) are not "
+    "part of this study, and sharing one comes out differently: see question R4.",
 ]
 
 

@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 from distributed_llm_simulation import SimulationConfig  # noqa: E402
 from distributed_llm_simulation.analysis.metrics import nearest_rank  # noqa: E402
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
-from experiments import real_studies, studies  # noqa: E402, F401
+from experiments import moe_studies, real_studies, studies  # noqa: E402, F401
 from experiments.predict import predict  # noqa: E402
 from experiments.scenarios import build_hardware, network_processes, pool_ids  # noqa: E402
 from experiments.workloads import (  # noqa: E402
@@ -63,12 +63,13 @@ COMPONENTS = tuple(key for key, _, _ in studies.BREAKDOWN)
 PRIORITY = COMPONENTS[:-1]
 
 
-def decode_breakdown(workload, hardware, execution, result, tokens):
+def decode_breakdown(workload, hardware, execution, result, tokens, processor=False):
     """Mean seconds per decode token between the first and the last token.
 
     Each moment is counted once, under the first component in PRIORITY that is active on
     any device, so devices working at the same time are not added up. For one request on a
-    pipeline nothing overlaps and this is the plain sum of the activity times.
+    pipeline nothing overlaps and this is the plain sum of the activity times. With
+    ``processor``, work of a desktop's processor is listed apart as "processor_s".
     """
     begin, end = tokens[0], tokens[-1]
     ops = {o.id: o for o in workload.operators}
@@ -103,6 +104,8 @@ def decode_breakdown(workload, hardware, execution, result, tokens):
             arithmetic = op.flops / kernel.effective_ops_per_s
             add("operator_launch_s", start, ready)
             key = "memory_read_s" if memory >= arithmetic else "arithmetic_s"
+            if processor and node.device_type == "cpu":
+                key = "processor_s"
             add(key, ready, finish)
         elif any(r.startswith("channel:net/") for r, _ in activity.rate_demands):
             add("network_latency_s", start, ready)
@@ -111,12 +114,13 @@ def decode_breakdown(workload, hardware, execution, result, tokens):
             add("weight_loading_s", start, finish)
         else:  # activations and tokens staged between GPU and host memory
             add("host_copy_s", start, finish)
-    total = dict.fromkeys(COMPONENTS, 0.0)
-    active = dict.fromkeys(PRIORITY, 0)
+    order = (*PRIORITY[:2], "processor_s", *PRIORITY[2:]) if processor else PRIORITY
+    total = dict.fromkeys((*order, COMPONENTS[-1]), 0.0)
+    active = dict.fromkeys(order, 0)
     last = begin
     for now, step, component in sorted(edges, key=lambda e: e[0]):
         if now > last:
-            total[next((c for c in PRIORITY if active[c]), "other_s")] += now - last
+            total[next((c for c in order if active[c]), "other_s")] += now - last
             last = now
         active[component] += step
     total["other_s"] += end - last
@@ -208,6 +212,11 @@ def execute(task):
         )
     elif point["mode"] == "tp":
         workload, plan = tensor_parallel(devices, **spec)
+    elif point["mode"] == "moe":
+        workload, plan = moe_studies.moe_workload(
+            devices, **spec, layers=point["layers"], offload=point["offload"]
+        )
+        hardware = moe_studies.processor_launch(hardware)
     else:
         workload, plan = pipeline(devices, **spec, layers=point.get("layers"))
     network = point.get("network")
@@ -263,7 +272,9 @@ def execute(task):
         record["longest_gap_s"] = max(b - a for a, b in zip(tokens, tokens[1:], strict=False))
         if not point.get("shares"):
             execution = execution_of(output)
-            record["breakdown"] = decode_breakdown(workload, hardware, execution, result, tokens)
+            record["breakdown"] = decode_breakdown(
+                workload, hardware, execution, result, tokens, processor=point["mode"] == "moe"
+            )
     if point.get("shares"):
         for level in studies.THRESHOLDS:
             record[f"within_{level['id']}"] = within(record, level)
@@ -394,7 +405,7 @@ def point_summary(point, runs):
     good = [r for r in runs if r["status"] == "SUCCESS"]
     breakdown = None
     if good and "breakdown" in good[0]:
-        breakdown = {k: mean(r["breakdown"][k] for r in good) for k in COMPONENTS}
+        breakdown = {k: mean(r["breakdown"][k] for r in good) for k in good[0]["breakdown"]}
     return {
         "series": point["series"],
         "x": point["x"],
@@ -698,7 +709,9 @@ def predictions(points, summaries):
                     "label": "Ideal: both link directions at once"
                     if point["mode"] == "tp"
                     else "Analytical prediction",
-                    "formula_ref": "docs/theory/predictions.py",
+                    "formula_ref": "docs/theory/moe.py"
+                    if point["mode"] == "moe"
+                    else "docs/theory/predictions.py",
                 }
             )
     return out
@@ -720,6 +733,24 @@ def spread(entries, repeat):
     return out
 
 
+# The parts of a token's time that slower devices would not change.
+NETWORK_PARTS = ("network_latency_s", "software_s", "network_transfer_s")
+
+
+def add_calculated_time(point, summary):
+    """The calculated figure beside a simulated time per token: all of it but the network
+    multiplied by the point's ``device_time_factor``."""
+    factor = point.get("device_time_factor")
+    if not factor:
+        return
+    tpot, parts = summary["metrics"]["tpot_s"]["mean"], summary["breakdown"]
+    values = []
+    if tpot is not None and parts:
+        network = sum(parts.get(key, 0.0) for key in NETWORK_PARTS)
+        values = [tpot + (factor - 1) * (tpot - network)]
+    summary["metrics"]["tpot_calculated_s"] = summarize(values)
+
+
 def build_study(study_id, meta, points, tasks, records):
     """Assemble study.json from the run records; status follows the source tree's state."""
     by_point = {p["point_id"]: [] for p in points}
@@ -735,6 +766,7 @@ def build_study(study_id, meta, points, tasks, records):
     summaries = [point_summary(p, by_point[p["point_id"]]) for p in points]
     for point, summary in zip(points, summaries, strict=True):
         split_software(point, summary)
+        add_calculated_time(point, summary)
     meta = dict(meta)
     random_runs = [s for s in summaries if s["stochastic"]]
     if random_runs:
