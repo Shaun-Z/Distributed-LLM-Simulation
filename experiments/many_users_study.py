@@ -138,16 +138,26 @@ def metrics():
     ]
     for years in YEARS:
         for suffix, more in (("", ""), ("_slow", ", slower devices")):
+            text = (
+                f"The price of the computers divided by the answer tokens of {years} years "
+                "day and night at the total speed of this run. For runs of generation alone "
+                "that speed leaves out reading prompts, so the true cost is higher. Not "
+                "part of the electricity cost."
+            )
+            if suffix:
+                text = (
+                    f"The same cost for the run with devices as slow as published runs: every "
+                    f"step {U.SLOW_FACTOR} times as long, and in runs with prompts the prompt "
+                    "step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The "
+                    "total speed is that of the slower run, so the cost is higher."
+                )
             out.append(
                 metric(
                     f"hardware_usd_per_million_tokens_{years}y{suffix}",
                     f"Hardware cost per million answer tokens, bought for {years} years{more}",
                     "USD",
                     "lower",
-                    f"The price of the computers divided by the answer tokens of {years} years "
-                    "day and night at the total speed of this run. For runs of generation alone "
-                    "that speed leaves out reading prompts, so the true cost is higher. Not "
-                    "part of the electricity cost.",
+                    text,
                 )
             )
     out.append(
@@ -285,6 +295,8 @@ def series_info(key, support, checked=""):
     }
     if kind == "calc":  # the same computers as the runs with real prompts: the same color
         out["like"] = f"prompt_{what}"
+    tag = what if kind == "count" else what.split("x", 1)[1]
+    out["devices"] = [U.DEVICES[tag]]
     return out
 
 
@@ -578,7 +590,10 @@ def upload_effect(records):
     return max(ratios, default=None)
 
 
-def upload_text(tag, effect):
+def upload_text(tag, effect, room=True):
+    """What is said of the upload: the sentence on the 0.2 ms curve only where it is drawn."""
+    if not room:
+        return " All curves have 100 Mbit/s upload."
     text = " The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s."
     if tag == "4090" and effect is not None:
         return text + (
@@ -611,7 +626,7 @@ VARIED_TITLES = {
 }
 
 
-def charts(present, support, effect, placed):
+def charts(present, support, effect, placed, costed):
     """The charts that have something to show; ``placed`` holds (series, delay) of the points."""
     out = []
     centers = [key for key, *_ in CENTERS]
@@ -653,6 +668,8 @@ def charts(present, support, effect, placed):
         title, delays = f"{count} {noun}", "one_way_latency_ms"
         total = [s for s in series if s.startswith("split")]
         curves = upload_text(tag, effect)
+        room_cost = any((s, U.R.SAME_ROOM_MS) in costed for s in series)
+        curves_cost = upload_text(tag, effect, room=room_cost)
         if total:
             out.append(
                 chart(
@@ -682,14 +699,15 @@ def charts(present, support, effect, placed):
             )
         )
         out[-1]["reading"] += f" {support_text(tag, support)}{owned}"
-        out[-1]["reading"] += (apart if tag in ("4090", "5090") else "") + curves
+        out[-1]["reading"] += (apart if tag in ("4090", "5090") else "") + curves_cost
         if tag == "strix":
             out[-1]["reading"] += " Electricity figures exist only for the runs at 30 ms."
         hardware(
             tag,
             f"{title}: hardware bought for this costs less per token only with many requests "
             "at once",
-            series,
+            # Runs of generation alone leave out the prompts, which would make this cost too low.
+            [s for s in series if not s.startswith("split_")],
             delays,
             {},
         )
@@ -701,6 +719,11 @@ def charts(present, support, effect, placed):
         ("context", "context_8x4090", "context_tokens", at_30),
         ("upload", "upload_8x4090", "upload_mbps", at_30 | reference),
     ):
+        things = {
+            "computers": "numbers of computers",
+            "context": "context lengths",
+            "upload": "upload speeds",
+        }
         if series not in present:
             continue
         for short, vertical, lesson in (
@@ -710,7 +733,7 @@ def charts(present, support, effect, placed):
             out.append(
                 chart(
                     f"{short}-{name}",
-                    f"RTX 4090 desktops, 30 ms, other {name}: {lesson}",
+                    f"RTX 4090 desktops, 30 ms, other {things[name]}: {lesson}",
                     "user_tokens_per_s",
                     vertical,
                     curves,
@@ -718,7 +741,20 @@ def charts(present, support, effect, placed):
                     where,
                 )
             )
-            out[-1]["reading"] += f" 8 RTX 4090 desktops at 30 ms, with only the {name} changed."
+            out[-1]["reading"] += (
+                f" 8 RTX 4090 desktops at 30 ms, with only the {things[name]} changed."
+            )
+            if name == "upload":
+                out[-1]["reading"] += (
+                    " At 20 Mbit/s the upload is the limit, and it is shared equally by "
+                    "transfers that are ready at the same time. Faster computers hand over their "
+                    "transfers in bunches, which leaves the upload idle part of the time, so "
+                    "slower devices happen to give each user a little more: 71 batches of 2 give "
+                    "1.79 token/s per user on calibrated devices and 2.01 on slower ones with a "
+                    "window of 24 tokens, 1.90 and 2.03 with 48 (the gap is smaller in longer "
+                    "runs but stays: calculated). If each upload sent one transfer after the "
+                    "other, both would reach the same 2.15 token/s (calculated)."
+                )
 
     # One chart must not join settings of different distances, so these hold one delay.
     def at(delay):
@@ -747,7 +783,11 @@ def charts(present, support, effect, placed):
                 reference_lines=price_lines(),
             )
         )
-        out[-1]["reading"] += f"{whole}{distance}{other}{owned}"
+        out[-1]["reading"] += (
+            f"{whole}{distance} The Mac minis and Strix Halo computers let transfers over one "
+            "upload share it; the RTX groups send them one after the other, which is faster "
+            f"for them in the simulation.{other}{owned}"
+        )
         hardware(
             "prompts",
             f"With real prompts, {APART_MS} ms apart: computers bought for this cost more than "
@@ -913,7 +953,7 @@ ASSUMPTIONS = [
     "Transfers over one upload at the same time share it equally unless stated otherwise.",
 ]
 LIMITATIONS = [
-    "The comparison with a data center is only roughly one of size: its figures come from other "
+    "The comparison with a data center shows only the rough size of the difference: its figures come from other "
     "requests, the model in 8 bits against our 4, the middle user against our slowest user, "
     "and a building estimated from maximum powers.",
     "The electricity results compare with API prices that include hardware. They hold only for "
@@ -1160,10 +1200,24 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
             {"key": "concurrent_requests", "label": "Requests at once", "unit": ""},
             {"key": "batch_size", "label": "Requests per batch", "unit": ""},
             {"key": "groups", "label": "Batches in the chain", "unit": ""},
-            {"key": "computers", "label": "Computers in the chain", "unit": ""},
+            {
+                "key": "computers",
+                "label": "Computers in the chain",
+                "unit": "",
+                "phrase": "{value} computers in the chain",
+            },
             {"key": "context_tokens", "label": "Context length", "unit": "token"},
             {"key": "upload_mbps", "label": "Upload speed", "unit": "Mbit/s"},
-            {"key": "uploads", "label": "Transfers over one upload", "unit": ""},
+            {
+                "key": "uploads",
+                "label": "Transfers over one upload",
+                "unit": "",
+                "phrase": "{value}",
+                "values": {
+                    "shared": "transfers over one upload share it",
+                    "in turn": "transfers over one upload are sent one after the other",
+                },
+            },
         ],
         "metrics": metrics(),
         "series": [
@@ -1173,13 +1227,13 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
         "primary_baseline": None,
         "thresholds": [
             {
-                "id": "interactive",
-                "label": "Conversation",
+                "id": "at-least-5",
+                "label": "At least 5 token/s per user",
                 "limits": [{"metric": "user_tokens_per_s", "min": 5}],
             },
             {
-                "id": "tolerable",
-                "label": "Tolerable",
+                "id": "at-least-1",
+                "label": "At least 1 token/s per user",
                 "limits": [{"metric": "user_tokens_per_s", "min": 1}],
             },
         ],
@@ -1191,6 +1245,11 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
             supported(combined),
             upload_effect(records),
             {(p["series"], p["x"]["one_way_latency_ms"]) for p in points},
+            {
+                (p["series"], p["x"]["one_way_latency_ms"])
+                for p in points
+                if "usd_per_million_tokens_with_prompts" in p["metrics"]
+            },
         ),
         "breakdown_components": [],
         "limiters": [{"key": k, "label": v, "definition": d} for k, v, d in LIMITERS],

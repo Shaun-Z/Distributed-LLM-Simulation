@@ -1105,6 +1105,39 @@ def large_memory_parts(host):
     ]
 
 
+def r5_figures(key, r5):
+    """Power and price of a computer of the study of many requests, where it has them."""
+    power, price = r5["device_power_assumed"].get(key), r5["purchase_usd"].get(key)
+    if power is None or price is None:
+        return []
+    readings = sorted({r["source"] for r in r5["device_power"] if r["device"] == key})
+    out = [
+        {
+            "label": label,
+            **figure(power[field], "W", "assumed", sources=readings, note=power["why"]),
+        }
+        for label, field in (
+            ("Power while computing, as assumed", "busy_W"),
+            ("Power while computing, low assumption", "low_W"),
+            ("Power while computing, high assumption", "high_W"),
+            ("Power while waiting (idle)", "idle_W"),
+        )
+    ]
+    out.append(
+        {
+            "label": "Price of one computer",
+            **figure(
+                price["value"],
+                "USD",
+                "assumed",
+                sources=[price["source"]],
+                note=f"{price['why']}. {r5['purchase_usd']['note']}",
+            ),
+        }
+    )
+    return out
+
+
 def devices_table():
     data = R.load_sources()
     table, host = data["devices"], data["discrete_host"]
@@ -1113,6 +1146,7 @@ def devices_table():
         memory, compute, start = speeds(key, entry, table)
         part = {"memory": usable(entry), "bandwidth": memory, "compute": compute}
         other = [{"label": "Start-up of each operation", **start}]
+        other += r5_figures(key, data["r5_sources"])
         if entry["kind"] == "discrete":
             pcie = entry["pcie_GBps"]
             parts = [
