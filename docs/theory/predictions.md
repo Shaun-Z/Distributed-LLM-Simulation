@@ -1102,3 +1102,129 @@ $$D\le\min(E,\,nk)\;<\;\frac{e}{e-1}\,D(n)\approx1.58\,D(n)\qquad\text{（已证
 **界面说明，可信程度（英文）**：*These figures use device speeds worked out from dense models. Checked against published speeds of mixture-of-experts models, the devices need up to 1.5 times as long as predicted, and desktops that keep experts in main memory about 1.5 to 1.7 times as long. The time to the first token is too optimistic by more, so read it as the best case.*
 
 **界面说明，批处理（英文）**：*Different requests use different experts. The more requests run together, the more of the model must be read in each step: with 16 tokens per step most of the advantage over a dense model is gone, and with 64 almost all of it. The simulator assumes that all experts are equally popular. On average over many independent requests, this can only overstate the reading. One particular batch of very different requests can read more than simulated: at most about 9 percent more with 4 tokens per step, 53 percent with 16 and 15 percent with 64.*
+
+## 17. 很多请求同时用一个切分的 MoE 模型：总速度、每用户速度与用电的边界（R5，盲测）
+
+脚本 `many_users.py`（分析；`--points` 锁定表；`--check` 自检），锁定的预测在 `many_users_predictions.txt`。写下时没有任何 R5 运行。模型是 Qwen3-235B-A22B（132 GiB），设备速度、链路和每跳 7 ms 软件开销与第 16 节相同；4 组机器是 8×RTX 4090、8×RTX 5090、4×Strix Halo、4×Mac mini M5 Pro。除非另外说明，每个请求占 2048 个 token 的上下文，上行 100 Mbit/s，时延是单向的。括号内的「修正值」把设备时间乘以最慢的公开结果（生成 1.5；提示 3.8、6.9、1.7，依次为 RTX、Strix Halo、Mac）。
+
+### 17.1 结论
+
+1. **「时延只限制每个用户，不限制总量」只在内存放得下足够多请求时成立。** 8×4090 只放得下 142 个请求；要填满 100 ms 的流水线，至少要 320 个。所以它的总速度从同一房间的 833 token/s（修正值 591）降到 30 ms 的 425（382）和 100 ms 的 161（160）。内存大的机器受影响小得多：4×Strix Halo 是 707、564、502（481、414、376）。
+2. **每个用户的速度有硬上限，加机器只会更慢。** 8 台时，单向时延超过约 15 ms 就不可能达到 5 token/s；4 台是 24 – 30 ms。1 token/s 在约 115 ms（8 台）和 225 ms（4 台）以内可行。
+3. **提示会占用上行带宽，这是粗略估算里漏掉的主要限制。** 每个输入或输出 token 都要经过每条链路，所以输入加输出不超过 1526 token/s（100 Mbit/s）。1000 输入、500 输出时，输出不超过 509 token/s，与机器多少、多快无关。
+4. **用电费用能否低于最便宜的 API 价格：** Mac mini 组可以（电费是价格的 0.10 – 0.25 倍），但每个用户只有约 1 token/s；Strix Halo 组也可以，范围是 0.14 – 0.90，取决于提示处理的真实速度；8 张 RTX 在同一房间可以（0.24 – 0.65），30 ms 时无法判断（0.78 – 1.31），100 ms 时不可以（1.15 – 2.41）。功率是假设值，见 17.6。
+5. **能效比不上数据中心。** 最好的 Mac mini 组每个输出 token 用 1.3 – 3.0 J（整机），公开的数据中心测量是 0.50 – 0.95 J（只算显卡，不含整机和机房，所以实际差距小于这两个数之比）。
+
+负责人的粗略数字（只算生成）方向正确：8×4090 在 10、30 ms 为 630、410，这里是 647、425；8×5090 在 30 ms 为 950，这里是 936；同一房间这里更高（833 对 690，1988 对 1350）。但它们不含提示和设备修正。
+
+### 17.2 符号与仿真器参数
+
+| 符号 | 含义 | 仿真器 |
+|---|---|---|
+| $S$ | 机器数 | 流水线的 stage 数 |
+| $b,\ g,\ N=bg$ | 一组的请求数、组数、请求总数 | `batch`、`microbatches` |
+| $C_s(b)$，$C_{\max}$ | 第 $s$ 台处理一组一步的时间，及其最大值 | 合并算子的时长 |
+| $d,\ \sigma$ | 单向时延、每跳软件时间 | 链路时延之和 |
+| $B,\ a$ | 上行带宽；每 token 跨一条链路的字节数，8192 | 链路带宽、`hidden` × 2 |
+| $N_{\max}$ | 内存放得下的请求数 | 内存池容量、KV 预留 |
+| $u,\ X$ | 每用户速度、总速度 | 1/`tpot_s`、`tokens_per_s` |
+
+### 17.3 边界（只算生成）
+
+一组请求单独走一圈需要 $T_0(b)=\sum_s C_s(b)+S(d+\sigma)+(S-1)\,ba/B$。各组大小相同时，一圈的时间是
+
+$$T=\max\big(T_0(b),\ g\,C_{\max}(b),\ g\,b\,a/B\big),\qquad u=1/T,\quad X=gb/T .$$
+
+$T$ 不可能更小，**已证明**（逐项都是下界）。等号成立是**数值验证**：4 组机器 × 4 种时延共 64 个设置，24 个 token 的回放与公式最多差 3.5%，64 个 token 时最多差 1.3%，差别来自有限的测量窗口。例外是上行带宽成为瓶颈时，稳态来得很慢：20 Mbit/s、104 个请求时，24 个 token 给出 275 token/s，1000 个 token 才到 295，公式是 305。
+
+在所有 $bg\le N_{\max}$ 上取没有被其他设置同时超过的点，就是边界。图上有四条界线：
+
+| 区域 | 界线 | 谁在限制 |
+|---|---|---|
+| 右侧竖线 | $u\le 1/T_0(1)$ | 时延和台数 |
+| 过原点的斜线 | $X\le N_{\max}\,u$ | 上下文占用的内存 |
+| 顶部横线 | $X\le B/a$，与台数无关 | 上行带宽 |
+| 中间曲线 | $X\le b/C_{\max}(b)$，其中 $T_0(b)\le 1/u$ | 机器：读专家，或算力 |
+
+- **填满流水线所需的请求数**：$N^*(b)=b\,T_0(b)/C_{\max}(b)$。$b=1$、30 ms 时，4090 组要 117 个，5090 组 186 个，Strix Halo 组 12 个，Mac mini 组 15 个。机器越快，需要的请求越多。
+- **什么时候没有取舍（已证明是充分条件）**：$N_{\max}C_{\max}(1)\le T_0(1)$ 时，「放满内存、各请求单独一组」在两个指标上都最好。4090 组是时延 39 ms 以上，5090 组 57 ms 以上。内存大而较慢的两组在这里研究的时延内总有取舍。
+- **读专家还是算力**：在内存放得下的范围内，生成阶段始终是读权重更慢（两种统一内存机器要一组超过约 400 个请求才反过来）。算力只在处理提示时成为限制。
+
+### 17.4 哪些指标冲突
+
+- **总速度与每 token 用电基本不冲突。** 每台都按满载功率计时，每 token 用电就是 $S P/X$，与总速度严格反向（已证明）。按忙时计时，它等于 $S P_{\text{空闲}}/X+\sum_s(P_{\text{忙}}-P_{\text{空闲}})\,C_s(b)/b$：第一项随 $X$ 下降，第二项中 $C_s(b)/b$ 随 $b$ 不增，所以只要 $b$ 不减小，两者就一起变好（已证明）。边界上相邻两点偶尔是「$b$ 变小、组数变多」，这时用电会局部上升，空闲功率为满载的 10% 时最多升 12%。
+- **每用户速度与总速度只在机器成为瓶颈时冲突。** 机器有空闲时，多放请求不会让任何人变慢。
+- **首 token 时间与总速度冲突。** 一起到达的提示要排队，最后一个的等待时间约与请求数成正比。即使没有别人，1000 个 token 的提示在 30 ms 时也要 5.1 s（8 台，修正值 5.7 s），其中 4.6 s 只是在各条上行链路上逐段传输。把提示分段传输可以大幅缩短它；仿真器不分段。
+
+### 17.5 边界怎样移动
+
+- **时延**：总速度下降的比例取决于内存能多放多少请求（17.1 第 1 条）。
+- **机器数**：时延和内存成为限制时，$X=(Sm-W)/(\kappa\,(C+Sh))$，$m$ 为单台可用内存，$W$ 为模型大小，$\kappa$ 为一个请求的 KV，$C=\sum_s C_s(1)$，$h=d+\sigma+a/B$。总速度随 $S$ 一直增加，但趋近上限 $m/(\kappa h)$；**平均每台的速度在 $S^*=\frac{W}{m}\Big(1+\sqrt{1+\frac{mC}{Wh}}\Big)$ 时最高**（近似，$b=1$、各台相同）。30 ms 时 4090 约 11 – 12 台，5090 约 9 台，M5 Pro 按整层分配时 5 – 9 台几乎相同，Strix Halo 约 5 台。再多的机器应另组一条流水线，而不是接长这一条：每用户的速度约与 $1/S$ 成正比。
+- **上下文长度**：$N_{\max}$ 与长度成反比。4090 组在 30 ms 时，512、2048、8192 个 token 的总速度是 1100、425、109 token/s。
+- **上行带宽**：只算生成时，100 Mbit/s 以上几乎没有影响（425 对 1 Gbit/s 的 435）；20 Mbit/s 时上限是 305。算上提示，它常常是第一个限制。
+
+### 17.6 加上提示
+
+请求持续到来时，输出速度**已证明**不超过三个界中的最小者：$gbm/R_0$（$R_0$ 为一组单独完成的时间）、$bm/\max_s(P_s+mC_s)$、$(B/a)\,m/(p+m)$。$p,m$ 为输入、输出 token 数，$P_s$ 为第 $s$ 台处理提示的时间。函数 `with_prompts`。
+
+全部请求同时到达、先处理提示再生成时，$X\approx Nm/(T_{\text{末}}+mT)$（近似，函数 `job`；12 个设置与回放相差 2% 以内）。$T_{\text{末}}$ 为最后一个首 token 的时间。条件是**每条上行链路一次只传一份提示**。仿真器让同时的传输平分带宽，那样所有提示几乎同时传完，后面的机器一直在等：4090 组、30 ms、1792 入 256 出时，总速度从 129 降到 43 token/s，最后一个首 token 从 137 s 变成 581 s。这是一条可以直接用在真实系统里的建议。
+
+1000 入、500 出，每台按满载功率计（500、650、150、90 W，`experiments/hardware_sources.json` 的假设值），电价 0.17 美元/kWh。比值是电费除以同样请求的最便宜 API 价格。「低」为修正值加上 `job` 的先后次序，「高」为仿真设备速度下的已证明上界：
+
+| 30 ms | 输出 token/s，低 – 高 | kWh/百万输出 token | 电费 ÷ API 价格 |
+|---|---|---|---|
+| 8×4090 | 246 – 413 | 4.5 – 2.7 | 1.31 – 0.78 |
+| 8×5090 | 371 – 509 | 3.9 – 2.8 | 1.13 – 0.83 |
+| 4×Strix Halo | 54 – 316 | 3.1 – 0.53 | 0.90 – 0.15 |
+| 4×M5 Pro | 125 – 236 | 0.80 – 0.42 | 0.23 – 0.12 |
+
+Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢 6.9 倍。硬件费用没有计入。低端的负载都放满内存，每用户 0.3 – 2.7 token/s，首 token 要等几分钟以上，所以这一列说明的是批量任务，不是对话。
+
+### 17.7 推测解码（只有计算，没有仿真）
+
+公开的 Qwen3-235B EAGLE-3 测量（8 个请求一批、每步 3 个草稿 token）：每步保留 2.3（对话）到 3.2（代码、数学）个 token，<https://huggingface.co/lmsys/SGLang-EAGLE3-Qwen3-235B-A22B-Instruct-2507-SpecForge-Meituan>。这里假设一步检查 4 个 token，草稿模型本身不花时间，所以是乐观的。
+
+| 最高总速度处的每用户 / 总速度 | 不用 | 用，2.3 – 3.2 |
+|---|---|---|
+| 8×4090，30 ms | 3.0 / 425 | 4.4 – 6.1 / 615 – 856 |
+| 8×4090，100 ms | 1.1 / 161 | 2.5 – 3.5 / 354 – 493 |
+| 8×5090，30 ms | 3.0 / 936 | 5.5 – 7.7 / 877 – 1221（受上行限制） |
+| 4×Strix Halo，30 ms | 0.7 / 564 | 0.8 – 1.1 / 627 – 872 |
+| 4×M5 Pro，30 ms | 1.3 / 301 | 2.3 – 3.3 / 540 – 751 |
+
+它在时延成为限制时最有用：4090 组在 100 ms 时两个指标都提高约 2.2 – 3.1 倍；上行带宽成为限制时，总速度乘以 2.3/4 到 3.2/4，反而下降，因为每个保留的 token 要传更多数据。没有计算的代价：这类草稿模型要用几个中间层的隐状态，它们在不同的机器上，需要额外传输。
+
+### 17.8 与公开的批处理测量核对（没有用来拟合）
+
+| 测量 | 实测 ÷ 预测的每步时间 |
+|---|---|
+| RTX 4090，vLLM，gpt-oss-20b，1 – 16 个请求，上下文约 350 和 1200 | 0.97 – 1.34 |
+| 同上，上下文约 4300 | 1.14 – 1.33 |
+| 同上，上下文约 8400 – 16600 | 1.22 – 2.74 |
+| DGX Spark，llama.cpp，三个 MoE 模型，1 – 4 个请求 | 0.92 – 1.15 |
+| 同上，8 – 32 个请求 | 0.49 – 0.90 |
+
+所以批处理公式在本节用的批大小和 2048 的上下文上有依据，并且在修正系数 1.5 以内。两处没有依据：上下文 8000 以上（实际更慢）；Strix Halo 和 Mac mini 上的 MoE 批处理，没有找到公开测量。软件也很重要：同一张 4090 用 llama.cpp 处理 16 个请求，每步要 43.5 ms，vLLM 是 13.5 ms。「64 个请求 1065 token/s」那一条实际同时只运行 16 个，其余在排队。来源：<https://github.com/chenboju/llm-serving-benchmark>，<https://github.com/ggml-org/llama.cpp/blob/master/benches/dgx-spark/dgx-spark.md>。
+
+### 17.9 可检验的预测，以及什么结果会推翻它
+
+锁定表里的每个点从已存好的上下文开始，只生成 24 个 token，这样测到的是生成阶段。若改用完整的提示，8×4090 在 100 Mbit/s 下就测不到：最后一份提示传完时，第一批请求早已结束，没有「全部请求都在生成」的时段。
+
+| 量 | 预测 | 推翻它的结果 |
+|---|---|---|
+| 锁定表的每用户速度和总速度 | 相差 2% 以内 | 超过 5% |
+| 同一时延下 4090 组的边界 | 0.2 ms 有明显取舍；100 ms 只有一个最优点 | 100 ms 时有另一个设置的总速度更高 |
+| 一组请求加倍、组数减半 | 在最高总速度处，两个指标都变差或不变 | 总速度更高 |
+| 单请求组数超过 $N^*(1)$ | 总速度不变，每用户速度按比例下降 | 总速度继续上升 |
+| 标为 does not fit 的 4 个点 | 因内存失败 | 成功运行 |
+| 有提示的 4 个点 | 最后一个首 token 的时间相差 2% 以内 | 超过 5%：先查同时传输怎样分带宽 |
+
+### 17.10 没有做的
+
+没有计算网络波动或机器离线；链越长越脆弱，这里的长流水线会受影响（第 6、13 节）。没有连续批处理：各组大小固定。没有降低隐状态的位数（8 位可使上行限制减半）。请求的专家选择假设为均匀独立，真实的一批不同主题的请求可能多读一些，界限见 16.5。没有计算硬件费用。没有计算 gpt-oss-120b。
+
+**界面说明（英文）**：*Many people can share one large model that is split over computers in different places. While one computer works on one request, the others work on other requests, so the delay between places mostly limits how fast each user gets an answer and not how much the group produces. This only works while the computers have memory for enough conversations. Groups of fast graphics cards run out of memory first, and far apart they stand idle much of the time. Small computers with a lot of memory keep most of their total speed, but each user then gets only about one token per second.*
+
+**界面说明，取舍（英文）**：*Each point is one way to run the same computers. Serving more people at once does not slow anyone down until the computers are busy all the time; from then on, a higher total speed means a slower answer for each user. Total speed and electricity per token hardly conflict: with every computer at full power, more tokens per second always means less electricity for each. A longer line of computers holds more conversations but makes every user wait for more hops, so beyond a certain number it is better to start a second group.*
+
+**界面说明，与数据中心比较（英文）**：*Costing less than the price of a data-center service and being as efficient as a data center are different claims. By these calculations, four small computers with low power use need less money for electricity than the cheapest published price for the same model. They still use more electricity per token than published data-center measurements. Desktops with large graphics cards are close to the price in one place and above it when they are far apart. The power figures are partly assumed and the cost of the computers is not included.*

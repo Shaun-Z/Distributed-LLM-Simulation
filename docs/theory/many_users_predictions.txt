@@ -1,0 +1,149 @@
+# Locked predictions, Qwen3-235B-A22B. Every request starts with context - 24
+# stored tokens, then gets 24 tokens (prompt_length 1). Token/s per user and in
+# total while every request is producing tokens; then the same with device time
+# multiplied by the factor of the slowest published result. limit: formula.
+computers,delay_ms,upload_mbit,context,groups,batch,user,total,user_slow,total_slow,limit,why
+8 x RTX 4090 desktop,0.2,1000,2048,14,10,5.95,832.9,3.966,555.3,computing,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,27,1,13.03,351.4,8.976,242.4,delay,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,22,2,11.38,500.6,7.585,333.7,computing,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,20,3,9.679,580.7,6.453,387.2,computing,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,17,5,8.054,684.6,5.369,456.4,computing,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,14,8,6.949,778.3,4.633,518.9,computing,boundary
+8 x RTX 4090 desktop,0.2,1000,2048,7,20,4.767,657.3,3.555,491.6,delay,larger groups
+8 x RTX 4090 desktop,0.2,1000,2048,7,10,6.375,438.3,4.897,337.8,delay,half the groups
+8 x RTX 4090 desktop,0.2,1000,2048,54,1,6.732,363.5,4.488,242.4,computing,too many single requests
+8 x RTX 4090 desktop,0.2,1000,2048,14,13,fails,fails,fails,fails,memory,does not fit
+8 x RTX 4090 desktop,10,100,2048,28,5,4.618,645,3.26,456.4,delay,boundary
+8 x RTX 4090 desktop,10,100,2048,57,1,6.279,357.6,4.252,242.4,delay,boundary
+8 x RTX 4090 desktop,10,100,2048,43,2,5.731,492.5,3.881,333.7,delay,boundary
+8 x RTX 4090 desktop,10,100,2048,37,3,5.232,580.7,3.488,387.2,computing,boundary
+8 x RTX 4090 desktop,10,100,2048,32,4,4.924,630,3.324,425.5,delay,boundary
+8 x RTX 4090 desktop,10,100,2048,14,10,3.616,498,3.087,428.2,delay,larger groups
+8 x RTX 4090 desktop,30,100,2048,71,2,2.99,421.7,2.35,333.7,delay,boundary
+8 x RTX 4090 desktop,30,100,2048,116,1,3.132,363.3,2.089,242.4,delay,boundary
+8 x RTX 4090 desktop,30,100,2048,35,4,2.754,379,2.581,359,delay,larger groups
+8 x RTX 4090 desktop,30,100,2048,35,2,2.99,204,2.864,197,delay,half the groups
+8 x RTX 4090 desktop,30,100,2048,142,1,2.56,363.5,1.707,242.4,computing,too many single requests
+8 x RTX 4090 desktop,30,100,2048,71,4,fails,fails,fails,fails,memory,does not fit
+8 x RTX 4090 desktop,100,100,2048,142,1,1.137,157.5,1.125,157.4,delay,boundary
+8 x RTX 4090 desktop,100,100,2048,71,2,1.118,154,1.1,152.6,delay,larger groups
+8 x RTX 5090 desktop,0.2,1000,2048,14,22,6.456,1988,4.304,1326,computing,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,41,1,14.36,588.5,9.677,396.8,delay,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,26,3,12.13,944.9,8.353,651.5,delay,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,22,5,10.57,1163,7.048,775.3,computing,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,17,9,8.829,1350,6.004,918.6,delay,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,15,14,7.553,1585,5.12,1075,delay,boundary
+8 x RTX 5090 desktop,0.2,1000,2048,7,44,5.27,1594,4.069,1235,delay,larger groups
+8 x RTX 5090 desktop,10,100,2048,34,9,4.37,1336,3.002,918.6,delay,boundary
+8 x RTX 5090 desktop,10,100,2048,90,1,6.572,591.3,4.408,396.8,delay,boundary
+8 x RTX 5090 desktop,10,100,2048,68,2,6.137,834.6,4.091,556.4,computing,boundary
+8 x RTX 5090 desktop,10,100,2048,49,4,5.458,1069,3.674,720.1,delay,boundary
+8 x RTX 5090 desktop,10,100,2048,45,5,5.168,1163,3.446,775.3,computing,boundary
+8 x RTX 5090 desktop,10,100,2048,38,7,4.731,1257,3.203,852,delay,boundary
+8 x RTX 5090 desktop,10,100,2048,17,18,3.323,1019,2.97,899.5,delay,larger groups
+8 x RTX 5090 desktop,30,100,2048,104,3,3.001,934.6,2.088,651.5,delay,boundary
+8 x RTX 5090 desktop,30,100,2048,185,1,3.203,592.5,2.145,396.8,delay,boundary
+8 x RTX 5090 desktop,30,100,2048,134,2,3.097,829.8,2.076,556.4,delay,boundary
+8 x RTX 5090 desktop,30,100,2048,52,6,2.76,850,2.616,816.2,delay,larger groups
+8 x RTX 5090 desktop,100,100,2048,312,1,1.147,351.4,1.139,353.7,delay,boundary
+8 x RTX 5090 desktop,100,100,2048,156,2,1.133,344.4,1.121,344.1,delay,larger groups
+4 x Strix Halo 128 GB,0.2,1000,2048,4,202,0.8767,707.4,0.5964,481.6,delay,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,5,1,9.636,48.13,6.637,33.19,delay,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,5,2,6.726,67.26,4.484,44.84,computing,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,5,5,3.611,90.29,2.408,60.19,computing,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,4,12,2.313,110.8,1.58,75.76,delay,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,4,34,1.421,193.1,0.9638,131,delay,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,5,3,5.153,77.3,3.436,51.53,computing,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,4,136,1.003,545.1,0.6815,370.5,delay,boundary
+4 x Strix Halo 128 GB,0.2,1000,2048,2,404,0.6207,495.9,0.4233,338.3,delay,larger groups
+4 x Strix Halo 128 GB,0.2,1000,2048,2,202,0.8767,350.2,0.5964,238.3,delay,half the groups
+4 x Strix Halo 128 GB,0.2,1000,2048,10,1,4.978,49.78,3.318,33.19,computing,too many single requests
+4 x Strix Halo 128 GB,0.2,1000,2048,4,224,fails,fails,fails,fails,memory,does not fit
+4 x Strix Halo 128 GB,10,100,2048,5,162,0.7249,585.5,0.5273,427.1,delay,boundary
+4 x Strix Halo 128 GB,10,100,2048,7,1,6.909,48.31,4.741,33.19,delay,boundary
+4 x Strix Halo 128 GB,10,100,2048,6,3,4.294,77.3,2.863,51.53,computing,boundary
+4 x Strix Halo 128 GB,10,100,2048,5,7,2.772,96.94,1.888,66.07,delay,boundary
+4 x Strix Halo 128 GB,10,100,2048,5,14,1.787,125.1,1.191,83.39,computing,boundary
+4 x Strix Halo 128 GB,10,100,2048,5,38,1.136,215.8,0.7571,143.8,computing,boundary
+4 x Strix Halo 128 GB,10,100,2048,6,2,5.372,64.37,3.737,44.84,delay,boundary
+4 x Strix Halo 128 GB,10,100,2048,5,62,1.003,311.1,0.669,207.4,computing,boundary
+4 x Strix Halo 128 GB,10,100,2048,2,324,0.4953,316.3,0.3737,238.9,delay,larger groups
+4 x Strix Halo 128 GB,30,100,2048,6,135,0.6968,564.4,0.4645,376.3,computing,boundary
+4 x Strix Halo 128 GB,30,100,2048,11,1,4.449,48.91,3.017,33.19,delay,boundary
+4 x Strix Halo 128 GB,30,100,2048,8,3,3.221,77.3,2.147,51.53,computing,boundary
+4 x Strix Halo 128 GB,30,100,2048,6,8,2.127,102.1,1.431,68.7,delay,boundary
+4 x Strix Halo 128 GB,30,100,2048,5,18,1.447,129.9,1.034,93.04,delay,boundary
+4 x Strix Halo 128 GB,30,100,2048,5,50,1.008,251.6,0.7027,175.7,delay,boundary
+4 x Strix Halo 128 GB,30,100,2048,5,51,1.003,255.2,0.6993,178.3,delay,boundary
+4 x Strix Halo 128 GB,30,100,2048,3,270,0.5303,423.1,0.4017,321.2,delay,larger groups
+4 x Strix Halo 128 GB,30,100,2048,3,135,0.7393,295.3,0.5488,219.6,delay,half the groups
+4 x Strix Halo 128 GB,30,100,2048,22,1,2.263,49.78,1.508,33.19,computing,too many single requests
+4 x Strix Halo 128 GB,30,100,2048,6,150,fails,fails,fails,fails,memory,does not fit
+4 x Strix Halo 128 GB,100,100,2048,7,115,0.6238,502.2,0.4159,334.8,computing,boundary
+4 x Strix Halo 128 GB,100,100,2048,25,1,1.981,49.52,1.327,33.19,delay,boundary
+4 x Strix Halo 128 GB,100,100,2048,13,4,1.608,83.56,1.083,56.32,delay,boundary
+4 x Strix Halo 128 GB,100,100,2048,9,10,1.229,110.6,0.8191,73.72,computing,boundary
+4 x Strix Halo 128 GB,100,100,2048,7,20,0.9969,139.3,0.6994,97.91,delay,boundary
+4 x Strix Halo 128 GB,100,100,2048,6,50,0.7862,234.9,0.5855,175.7,delay,boundary
+4 x Strix Halo 128 GB,100,100,2048,7,19,1.013,134.4,0.7178,95.47,delay,boundary
+4 x Strix Halo 128 GB,100,100,2048,3,230,0.4981,337.9,0.3889,264.4,delay,larger groups
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,4,58,1.649,381.9,1.124,260.5,delay,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,5,1,12.34,61.42,9.343,46.69,delay,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,6,2,7.872,94.46,5.248,62.98,computing,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,5,4,5.853,117.1,3.902,78.04,computing,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,5,8,3.541,141.6,2.361,94.42,computing,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,4,18,2.477,177.9,1.696,122,delay,boundary
+4 x Mac mini M5 Pro 64 GB,0.2,1000,2048,2,116,1.401,321.3,0.9572,219.6,delay,larger groups
+4 x Mac mini M5 Pro 64 GB,10,100,2048,5,47,1.43,335.9,0.9725,228.5,delay,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,8,1,8.197,65.37,5.93,47.44,delay,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,8,2,5.904,94.46,3.936,62.98,computing,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,6,5,4.156,124.7,2.771,83.13,computing,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,5,10,2.876,143.6,2.022,101.1,delay,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,5,19,2.051,194.9,1.373,130.4,delay,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,7,3,5.126,107.6,3.417,71.77,computing,boundary
+4 x Mac mini M5 Pro 64 GB,10,100,2048,2,94,1.134,210.2,0.8358,155.1,delay,larger groups
+4 x Mac mini M5 Pro 64 GB,30,100,2048,5,47,1.283,300.3,0.9537,224,delay,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,14,1,4.951,69.23,3.389,47.44,delay,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,9,3,3.811,102.7,2.658,71.77,delay,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,7,7,2.743,134.3,1.856,90.93,delay,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,7,10,2.167,151.7,1.444,101.1,computing,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,6,20,1.672,200.6,1.114,133.7,computing,boundary
+4 x Mac mini M5 Pro 64 GB,30,100,2048,2,94,1.04,192.6,0.7834,145.3,delay,larger groups
+4 x Mac mini M5 Pro 64 GB,100,100,2048,8,29,1.055,244.8,0.7083,164.3,delay,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,34,1,2.075,70.51,1.395,47.44,delay,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,20,3,1.794,107.6,1.196,71.77,computing,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,14,6,1.558,130.9,1.039,87.27,computing,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,11,10,1.379,151.7,0.9192,101.1,computing,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,9,17,1.214,185.8,0.8095,123.9,computing,boundary
+4 x Mac mini M5 Pro 64 GB,100,100,2048,4,58,0.9022,206,0.7186,164.6,delay,larger groups
+7 x RTX 4090 desktop,30,100,2048,71,1,3.551,249.8,2.996,212.7,delay,boundary
+7 x RTX 4090 desktop,30,100,2048,35,2,3.376,231.7,3.217,223,delay,larger groups
+10 x RTX 4090 desktop,30,100,2048,121,2,2.432,588.6,1.628,393.9,delay,boundary
+10 x RTX 4090 desktop,30,100,2048,166,1,2.534,420.6,1.697,281.6,delay,boundary
+10 x RTX 4090 desktop,30,100,2048,60,4,2.261,535.7,2.119,508.5,delay,larger groups
+12 x RTX 4090 desktop,30,100,2048,130,3,1.98,769.1,1.457,568.1,delay,boundary
+12 x RTX 4090 desktop,30,100,2048,236,1,2.128,502.2,1.424,336.1,delay,boundary
+12 x RTX 4090 desktop,30,100,2048,175,2,2.05,717.5,1.373,480.4,delay,boundary
+12 x RTX 4090 desktop,30,100,2048,65,6,1.808,694.2,1.706,663.1,delay,larger groups
+8 x RTX 4090 desktop,30,100,512,31,18,1.971,1100,1.315,733.8,delay,boundary
+8 x RTX 4090 desktop,30,100,512,117,1,3.136,366.8,2.105,246.2,delay,boundary
+8 x RTX 4090 desktop,30,100,512,69,3,2.874,594.8,1.919,397.2,delay,boundary
+8 x RTX 4090 desktop,30,100,512,48,6,2.582,743.7,1.725,496.9,delay,boundary
+8 x RTX 4090 desktop,30,100,512,39,9,2.369,831.3,1.591,558.6,delay,boundary
+8 x RTX 4090 desktop,30,100,512,33,13,2.16,925.3,1.483,636,delay,boundary
+8 x RTX 4090 desktop,30,100,512,15,36,1.56,843.7,1.4,745.8,delay,larger groups
+8 x RTX 4090 desktop,30,100,8192,35,1,3.118,105.9,3.023,103.4,delay,boundary
+8 x RTX 4090 desktop,30,100,8192,17,2,2.963,97.5,2.828,93.42,delay,larger groups
+8 x RTX 4090 desktop,30,20,2048,104,1,2.64,275,2.33,242.4,upload,boundary
+8 x RTX 4090 desktop,30,20,2048,71,2,1.785,253.8,2.005,284.7,upload,larger groups
+8 x RTX 4090 desktop,30,1000,2048,71,2,3.065,432.7,2.35,333.7,delay,boundary
+8 x RTX 4090 desktop,30,1000,2048,114,1,3.173,361.7,2.126,242.4,delay,boundary
+8 x RTX 4090 desktop,30,1000,2048,35,4,2.885,397.5,2.696,375.6,delay,larger groups
+
+# Runs with prompts, all present at time 0, uploads shared equally: first token of
+# the last request (s) and total token/s of the whole run
+computers,delay_ms,upload_mbit,context,groups,batch,prompt,output,last_first_token_s,run_total
+8 x RTX 4090 desktop,0.2,1000,1048,15,8,1024,24,22.05,113.9
+8 x RTX 4090 desktop,30,100,1048,8,1,1024,24,27.8,5.464
+8 x RTX 4090 desktop,30,100,1048,64,1,1024,24,192.9,7.672
+4 x Strix Halo 128 GB,30,100,1048,5,16,1024,24,143.1,12.17
