@@ -121,14 +121,14 @@
    "label": "Sharing gain with big batches slowed as on an RTX 3090 (calculated)",
    "unit": "\u00d7",
    "better": "higher",
-   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes. Here every step is lengthened by the factors measured on an RTX 3090 (for the processor: on a Core Ultra 9 285K): on the card 1.7 times for 4 requests at once and 2.6 times for 8. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: each desktop alone falls from 24.2 to 11.7 token/s, the pair only from 70.7 to 59.1, so the gain goes from 1.46 to 2.52."
+   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes, so every step after the prompt is lengthened by its factors. On an RTX 3090: 1.7 times for 4 requests at once, 2.6 times for 8. On the desktop processor (Core Ultra 9 285K): 1.7 and 2.2. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: the two on their own fall from 24.2 to 11.7 token/s each and now serve 14 requests (batches of 7); the pair falls only from 70.7 to 59.1 with 16 (four batches of 4). So the gain goes from 1.46 to 2.52."
   },
   {
    "key": "speedup_slowed_3060",
    "label": "Sharing gain with big batches slowed as on an RTX 3060 (calculated)",
    "unit": "\u00d7",
    "better": "higher",
-   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes. Here every step is lengthened by the factors measured on an RTX 3060 (for the processor: on a Core Ultra 9 285K): on the card 1.8 times for 4 requests at once and 2.9 times for 8. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: each desktop alone falls from 24.2 to 11.5 token/s, the pair only from 70.7 to 57.3, so the gain goes from 1.46 to 2.48."
+   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes, so every step after the prompt is lengthened by its factors. On an RTX 3060: 1.8 times for 4 requests at once, 2.9 times for 8. On the desktop processor (Core Ultra 9 285K): 1.7 and 2.2. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: the two on their own fall from 24.2 to 11.5 token/s each and now serve 14 requests (batches of 7); the pair falls only from 70.7 to 57.3 with 16 (four batches of 4). So the gain goes from 1.46 to 2.48."
   }
  ],
  "series": [
@@ -1156,7 +1156,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r2-many-requests --reaggregate",
-  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
+  "aggregation_revision": "32c47621a8284a8fb038c26fc1e0a09a8eaecc5d",
   "aggregation_dirty": false
  },
  "points": [
