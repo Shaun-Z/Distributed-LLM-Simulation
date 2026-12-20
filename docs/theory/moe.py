@@ -309,7 +309,10 @@ def published():
         ("M2 Ultra", "gpt-oss-20b", OSS_20, M2_ULTRA, 1, 116.08, 2191.13, 2048),
         ("M2 Ultra", "gpt-oss-120b", OSS_120, M2_ULTRA, 1, 79.68, 1244.57, 2048),
         # I had seen these three speeds before calculating (section 16.4)
-        ("M5 Ultra", "gpt-oss-20b", OSS_20, M5_ULTRA, 1, 201.8, None, 2048),
+        # https://huggingface.co/datasets/tristanbes/m5-ultra-llm-bench (20b) and, for the other
+        # two, https://vsesmart.cz/novinky/mac-studio-m5-ultra-test-qwen3-235b/ : 128 tokens
+        # generated from an empty context
+        ("M5 Ultra", "gpt-oss-20b", OSS_20, M5_ULTRA, 1, 201.8, None, 512),
         ("M5 Ultra, build not stated", "gpt-oss-120b", OSS_120, M5_ULTRA, 1, 142.0, None, 512),
         ("M5 Ultra, MLX", "Qwen3-235B-A22B", QWEN_235, M5_ULTRA, 1, 46.0, None, 512),
         ("RTX 3090", "gpt-oss-20b", OSS_20, C.device("RTX 3090 desktop"), 1, 161.77, 5170.56, 2048),
