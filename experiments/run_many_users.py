@@ -2,7 +2,9 @@
 
     uv run python experiments/run_many_users.py --pilot --jobs 6 \
         --runs-dir runs/r5-pilot/runs --results-dir runs/r5-pilot/results
-    uv run python experiments/run_many_users.py --jobs 6
+    uv run python experiments/run_many_users.py --stage generation --jobs 6
+    uv run python experiments/run_many_users.py --stage apple --reuse --jobs 6
+    uv run python experiments/run_many_users.py --stage rtx --reuse --jobs 6
 
 The settings are the rows of the theorist's locked predictions: runs of generation from
 stored contexts (docs/theory/many_users_predictions.txt) and runs with prompts
@@ -10,7 +12,8 @@ stored contexts (docs/theory/many_users_predictions.txt) and runs with prompts
 as published runs. A trace is large, so a run keeps its figures and the digests of its inputs.
 The settings named as best within a speed per user, and some runs with prompts, are also
 written out whole; some of those are replayed. ``--reuse`` keeps figures already made by the
-same source code. Runs with uploads in turn need the simulator's fifo links (``--in-turn``).
+same source code. Each stage also holds the ones before it, so the page can be written after
+each.
 """
 
 from __future__ import annotations
@@ -53,15 +56,7 @@ WINDOW = (
     ("m5pro", 4, 100, 4, 58),
 )
 WINDOW_FINAL = (("4090", 8, 100, 71, 2),)  # takes a quarter of an hour by itself
-# Runs with prompts, in the order theorist and lead asked for them: (machines, groups, batch).
-FIRST_PROMPTS = (
-    ("m5pro", 9, 2),
-    ("m5pro", 9, 4),
-    ("m5pro", 5, 55),
-    ("strix", 9, 4),
-    ("4090", 48, 3),  # the RTX figures at 30 ms come from these
-    ("5090", 53, 6),
-)
+# Runs with prompts whose files are written whole: (machines, groups, batch).
 FULL_PROMPTS = (("m5pro", 9, 2), ("m5pro", 9, 4))
 
 
@@ -136,20 +131,15 @@ def prompt_rows(path=PROMPTS):
     return list(found.values())
 
 
-def chosen_prompts(rows, in_turn):
-    """The runs with prompts to make, the first-asked first."""
-    out = []
-    for wanted in FIRST_PROMPTS:
-        out += [
-            (s, p)
-            for s, p in rows
-            if (s["machines"], s["groups"], s["batch"]) == wanted
-            and s["delay_ms"] == 30
-            and s["uploads"] == "shared"
-        ]
-    if in_turn:
-        out += [(s, p) for s, p in rows if s["uploads"] == "in_turn"]
-    return out
+def chosen_prompts(rows, stage):
+    """The runs with prompts of a stage: Mac mini and Strix Halo with shared uploads (with
+    one transfer at a time their figures differ by at most 1.1%), then the RTX desktops with
+    one transfer at a time."""
+    apple = [(s, p) for s, p in rows if s["machines"] in ("m5pro", "strix")]
+    apple = [(s, p) for s, p in apple if s["uploads"] == "shared"]
+    rtx = [(s, p) for s, p in rows if s["machines"] in ("4090", "5090")]
+    rtx = [(s, p) for s, p in rtx if s["uploads"] == "in_turn"]
+    return {"generation": [], "apple": apple, "rtx": apple + rtx}[stage]
 
 
 def pilot(rows):
@@ -283,12 +273,17 @@ def main():
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--pilot", action="store_true", help="two sets at two delays only")
     parser.add_argument("--reuse", action="store_true", help="keep runs made by the same code")
-    parser.add_argument("--in-turn", action="store_true", help="also prompts with uploads in turn")
+    parser.add_argument(
+        "--stage",
+        choices=("generation", "apple", "rtx"),
+        default="rtx",
+        help="how far to go: generation alone, then prompts on Mac and Strix, then on RTX",
+    )
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "experiments" / "results")
     args = parser.parse_args()
     every = generation_rows()
-    prompts = chosen_prompts(prompt_rows(), args.in_turn)
+    prompts = chosen_prompts(prompt_rows(), "apple" if args.pilot else args.stage)
     if args.pilot:  # and the two runs with prompts that the answer rests on most
         first = [
             (s, p) for s, p in prompts if (s["machines"], s["groups"], s["batch"]) in FULL_PROMPTS
@@ -340,7 +335,7 @@ def main():
     from experiments import many_users_study  # noqa: PLC0415
 
     commit, changed = revision()
-    command = COMMAND + (" --pilot" if args.pilot else "") + (" --in-turn" if args.in_turn else "")
+    command = COMMAND + (" --pilot" if args.pilot else f" --stage {args.stage}")
     study = many_users_study.build(
         rows,
         records,

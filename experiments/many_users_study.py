@@ -58,14 +58,15 @@ SPEEDS = {
 }
 MONEY = {
     "usd_per_million_tokens_with_prompts": (
-        "Electricity cost per million answer tokens, prompts included (combined)",
+        "Electricity cost per million answer tokens, prompts included",
         "USD",
         "lower",
-        "Calculated from two parts: the electricity of generating, from the run, plus that of "
-        f"reading {PROMPT // ANSWER} prompt tokens per answer token, from the arithmetic of one "
-        "prompt pass. It leaves out the wait while prompts are sent, when all computers draw "
-        "their idle power; for RTX desktops away from one room that wait is long, so the figure "
-        "is not given there. Electricity only: no hardware, no network, no work of anybody.",
+        "For a run with real prompts, from the whole run. For a run of generation alone, "
+        "calculated from two parts: the electricity of generating, plus that of reading "
+        f"{PROMPT // ANSWER} prompt tokens per answer token, from the arithmetic of one prompt "
+        "pass. The calculation leaves out the wait while prompts are sent, so it is given only "
+        "where whole runs agree with it within 3%. Electricity only: no hardware, no network, "
+        "no work of anybody.",
     ),
     "usd_per_million_tokens": (
         "Electricity cost per million answer tokens, generation only",
@@ -131,6 +132,20 @@ def metrics():
         )
         for key, (label, unit, better, _) in entries.items()
     ]
+    for years in YEARS:
+        for suffix, more in (("", ""), ("_slow", ", slower devices")):
+            out.append(
+                metric(
+                    f"hardware_usd_per_million_tokens_{years}y{suffix}",
+                    f"Hardware cost per million answer tokens, bought for {years} years{more}",
+                    "USD",
+                    "lower",
+                    f"The price of the computers divided by the answer tokens of {years} years "
+                    "day and night at the total speed of this run. For runs of generation alone "
+                    "that speed leaves out reading prompts, so the true cost is higher. Not "
+                    "part of the electricity cost.",
+                )
+            )
     out.append(
         metric(
             "hardware_usd",
@@ -171,8 +186,10 @@ def series_info(key):
             "context": (f"{noun}, other context lengths", "As the reference, other context."),
             "upload": (f"{noun}, other upload speeds", "As the reference, other upload speed."),
             "prompt": (
-                f"{noun}, with prompts",
-                f"Every request reads {PROMPT} prompt tokens and gets {ANSWER}; all arrive at once.",
+                f"{noun}, runs with real prompts",
+                f"Every request reads {PROMPT} prompt tokens and gets {ANSWER}; all arrive at "
+                "once. Speeds and electricity of the whole run. Transfers over one upload "
+                + ("go one after the other." if tag in ("4090", "5090") else "share it equally."),
             ),
         }[kind]
     return {
@@ -199,27 +216,65 @@ def coordinate(setting):
     return out
 
 
-def waits_for_prompts(setting):
-    """RTX desktops in different places: they stand idle for long while prompts are sent, so
-    adding the prompt pass to a generation run would give a cost far too low."""
+# The combined figure is given only where whole runs agree with it this closely.
+AGREEMENT = 0.03
+YEARS = (3, 5)  # lives that the price of the computers is spread over
+
+
+def rtx_apart(setting):
+    """RTX desktops in different places stand idle for long while prompts are sent."""
     return setting["machines"] in ("4090", "5090") and setting["delay_ms"] != U.R.SAME_ROOM_MS
 
 
-def values_of(record, prompt_kwh, every=False):
+def combines(setting, evidence):
+    """Whether the combined cost may be shown: ``evidence`` is that of mix_check."""
+    tag, delay = setting["machines"], setting["delay_ms"]
+    if rtx_apart(setting):
+        return False
+    here = [d for d, s in evidence.values() if (s["machines"], s["delay_ms"]) == (tag, delay)]
+    if not here and tag not in ("4090", "5090"):  # Mac and Strix agree at every delay tried
+        here = [d for d, s in evidence.values() if s["machines"] == tag]
+    return bool(here) and max(map(abs, here)) <= AGREEMENT
+
+
+def hardware_cost(setting, total):
+    """What buying the computers adds per million answer tokens, used day and night."""
+    price = SOURCES["purchase_usd"][U.DEVICES[setting["machines"]]]["value"]
+    seconds = 365.25 * 86400
+    return {
+        f"hardware_usd_per_million_tokens_{years}y": setting["computers"]
+        * price
+        * 1e6
+        / (total * years * seconds)
+        for years in YEARS
+    }
+
+
+def values_of(record, prompt_kwh, combine):
     """The metrics of one successful record; ``prompt_kwh`` is that of its computers per
-    million prompt tokens at the power under load. ``every`` also combines where the page
-    does not, to say how far off that would be."""
+    million prompt tokens at the power under load, ``combine`` whether to add it to a run of
+    generation."""
+    setting = record["setting"]
     known = set(SPEEDS) | {k + end for k in (*MONEY, *ENERGY) for end in ENDS}
     known.add("usd_per_million_tokens_industrial")
     out = {k: v for k, v in record.items() if k in known}
-    if "usd_per_million_tokens" in record and (every or not waits_for_prompts(record["setting"])):
-        power = SOURCES["device_power_assumed"][U.DEVICES[record["setting"]["machines"]]]
+    out |= hardware_cost(setting, record.get("tokens_per_s") or record["run_tokens_per_s"])
+    if setting.get("prompt"):
+        for end in ENDS:
+            out["usd_per_million_tokens_with_prompts" + end] = record[
+                "usd_per_million_tokens_whole_run" + end
+            ]
+    elif combine:
+        power = SOURCES["device_power_assumed"][U.DEVICES[setting["machines"]]]
         price = U.PRICES_USD_PER_KWH["residential"]
-        for end in ("", "_extra", "_low", "_high"):
-            # The prompt pass under the same power assumption as the generation.
+        for end in ENDS:
+            # The prompt pass under the same power assumption as the generation. With every
+            # computer always at load power, all of them draw it while one reads.
             watts = {"_low": power["low_W"], "_high": power["high_W"]}.get(end, power["busy_W"])
             if end == "_extra":
                 watts = power["busy_W"] - power["idle_W"]
+            if end == "_always":
+                watts = power["busy_W"] * setting["computers"]
             read = PROMPT / ANSWER * prompt_kwh * watts / power["busy_W"]
             out["usd_per_million_tokens_with_prompts" + end] = (
                 record["usd_per_million_tokens" + end] + read * price
@@ -247,11 +302,13 @@ def run_entry(record, values, suffix):
     return entry | {k + suffix: v for k, v in values.items()}
 
 
-def point(setting, normal, slow, prompt_kwh):
+def point(setting, normal, slow, prompt_kwh, combine):
     price = SOURCES["purchase_usd"][U.DEVICES[setting["machines"]]]["value"]
     success = normal["status"] == "SUCCESS"
-    values = values_of(normal, prompt_kwh[""]) if success else {}
-    slow_values = values_of(slow, prompt_kwh["_slow"]) if slow["status"] == "SUCCESS" else {}
+    values = values_of(normal, prompt_kwh[""], combine) if success else {}
+    slow_values = {}
+    if slow["status"] == "SUCCESS":
+        slow_values = values_of(slow, prompt_kwh["_slow"], combine)
     summary = {}
     if success:
         summary = {k: summarize([v]) for k, v in values.items()}
@@ -378,65 +435,95 @@ def chart(chart_id, title, horizontal, vertical, curves, series, where, **more):
     return out
 
 
-def charts(present, in_turn):
+def charts(present):
     """The charts that have something to show."""
     out = []
     centers = [key for key, *_ in CENTERS]
-    both = (
-        ("total", "tokens_per_s", "faster for each user means less in total"),
-        ("cost", "usd_per_million_tokens_with_prompts", "faster answers cost more electricity"),
+    owned = (
+        " Only electricity is counted: for computers that are bought for this, add the hardware."
+    )
+    apart = (
+        " Farther apart than one room, RTX points come only from runs with real prompts: these "
+        "desktops also wait while prompts are sent."
     )
 
-    def add(name, title, curves, series, where):
-        series = [s for s in series if s in present]
-        if not series:
-            return
-        rtx = series[0].endswith(("4090", "5090"))
-        varied = curves != "one_way_latency_ms"
-        for short, vertical, lesson in both:
-            cost = short == "cost"
-            head = title
-            extra = {"reference_lines": price_lines()} if cost else {}
-            against = series + (centers if cost else [])
-            if cost and rtx and varied:  # these are all at 30 ms: no combined figure
-                vertical, against, extra = "usd_per_million_tokens", series, {}
-                lesson = "electricity for generating only, prompts not counted"
-            elif cost and rtx:
-                head = f"{title} in one room"
-            made = chart(
-                f"{short}-{name}",
-                f"{head}: {lesson}",
+    def hardware(name, title, series, curves, where):
+        out.append(
+            chart(
+                f"hardware-{name}",
+                f"{title}: buying the computers costs less per token only with more requests",
                 "user_tokens_per_s",
-                vertical,
+                "hardware_usd_per_million_tokens_3y",
                 curves,
-                against,
+                series,
                 where,
-                **extra,
+                reference_lines=price_lines(),
             )
-            if cost and rtx and not varied:
-                made["reading"] += (
-                    " Only the same room is shown: farther apart, RTX desktops also wait while "
-                    "prompts are sent, which this combined figure leaves out. Runs with real "
-                    "prompts have their own chart."
-                )
-            out.append(made)
+        )
+        out[-1]["reading"] += (
+            " The price of the computers spread over 3 years of use day and night; electricity "
+            "comes on top. Points of runs of generation alone leave out reading prompts and are "
+            "too low."
+        )
 
-    reference = {"context_tokens": U.CONTEXT}
     for tag, (count, noun) in U.BY_TAG.items():
-        series = [f"split_{count}x{tag}"]
-        add(tag, f"{count} {noun}", "one_way_latency_ms", series, reference)
-    at_30 = {"one_way_latency_ms": 30}
-    split = "split_8x4090"
-    title = "8 RTX 4090 desktops, 30 ms"
-    if "count_4090" in present:
-        series = [split, "count_4090"]
-        add("computers", "RTX 4090 desktops, 30 ms", "computers", series, at_30 | reference)
-    if "context_8x4090" in present:
-        add("context", title, "context_tokens", [split, "context_8x4090"], at_30)
-    if "upload_8x4090" in present:
-        add("upload", title, "upload_mbps", [split, "upload_8x4090"], at_30 | reference)
+        series = [s for s in (f"split_{count}x{tag}", f"prompt_{count}x{tag}") if s in present]
+        if not series:
+            continue
+        title, delays = f"{count} {noun}", "one_way_latency_ms"
+        total = [s for s in series if s.startswith("split")]
+        if total:
+            out.append(
+                chart(
+                    f"total-{tag}",
+                    f"{title}: faster for each user means less in total",
+                    "user_tokens_per_s",
+                    "tokens_per_s",
+                    delays,
+                    total,
+                    {},
+                )
+            )
+        out.append(
+            chart(
+                f"cost-{tag}",
+                f"{title}: faster answers cost more electricity",
+                "user_tokens_per_s",
+                "usd_per_million_tokens_with_prompts",
+                delays,
+                series + centers,
+                {},
+                reference_lines=price_lines(),
+            )
+        )
+        out[-1]["reading"] += owned + (apart if tag in ("4090", "5090") else "")
+        hardware(tag, title, series, delays, {})
+    # What else was varied: all RTX 4090 at 30 ms.
+    split, at_30 = "split_8x4090", {"one_way_latency_ms": 30}
+    reference = {"context_tokens": U.CONTEXT}
+    for name, series, curves, where in (
+        ("computers", "count_4090", "computers", at_30 | reference),
+        ("context", "context_8x4090", "context_tokens", at_30),
+        ("upload", "upload_8x4090", "upload_mbps", at_30 | reference),
+    ):
+        if series not in present:
+            continue
+        for short, vertical, lesson in (
+            ("total", "tokens_per_s", "faster for each user means less in total"),
+            ("cost", "usd_per_million_tokens", "electricity for generating only, no prompts"),
+        ):
+            out.append(
+                chart(
+                    f"{short}-{name}",
+                    f"RTX 4090 desktops, 30 ms, other {name}: {lesson}",
+                    "user_tokens_per_s",
+                    vertical,
+                    curves,
+                    [split, series],
+                    where,
+                )
+            )
     prompts = sorted(s for s in present if s.startswith("prompt_"))
-    sent = {"uploads": "in turn"} if in_turn else {}
     if prompts:
         out.append(
             chart(
@@ -446,10 +533,12 @@ def charts(present, in_turn):
                 "usd_per_million_tokens_whole_run",
                 None,
                 prompts,
-                sent,
+                {},
                 reference_lines=price_lines(),
             )
         )
+        out[-1]["reading"] += owned
+        hardware("prompts", "With real prompts", prompts, None, {})
         out.append(
             chart(
                 "wait-prompts",
@@ -458,7 +547,7 @@ def charts(present, in_turn):
                 "ttft_s",
                 None,
                 prompts,
-                sent,
+                {},
             )
         )
     return out
@@ -552,6 +641,8 @@ ASSUMPTIONS = [
     "Transfers over one upload at the same time share it equally unless stated otherwise.",
 ]
 LIMITATIONS = [
+    "The electricity results compare with API prices that include hardware. They hold only for "
+    "computers that are already owned: see the charts of hardware cost.",
     "No real system was run by us.",
     "Power of the computers rests on few published readings; for the RTX desktops and the Mac "
     "mini no reading under a language model at the wall was found.",
@@ -572,7 +663,7 @@ LIMITERS = [
 
 def mix_check(mixes, records, prompt_kwh):
     """How far the combined cost is from that of runs that read prompts and answer them:
-    {run: (difference, whether the page leaves the combined figure out there)}."""
+    {run: (difference, its setting)}."""
     out = {}
     for setting, alone in mixes:
         pairs = zip(U.variants(setting), U.variants(alone), ("", "_slow"), strict=True)
@@ -581,14 +672,62 @@ def mix_check(mixes, records, prompt_kwh):
             if run["status"] != "SUCCESS" or generation["status"] != "SUCCESS":
                 continue
             kwh = prompt_kwh[prompt_key(setting)][suffix]
-            combined = values_of(generation, kwh, every=True)["usd_per_million_tokens_with_prompts"]
-            difference = combined / run["usd_per_million_tokens_whole_run"] - 1
-            out[U.name_of(whole)] = difference, waits_for_prompts(part)
+            combined = values_of(generation, kwh, True)["usd_per_million_tokens_with_prompts"]
+            out[U.name_of(whole)] = combined / run["usd_per_million_tokens_whole_run"] - 1, part
     return out
 
 
 def prompt_key(setting):
     return setting["machines"], setting["computers"]
+
+
+def verdicts(points):
+    """For each set, delay and speed per user: is some tested setting below an API price in
+    electricity? "below" needs the main figure and the upper limit, with the devices as
+    calibrated and as slow, all below it with the speed kept; "cannot tell" if only some of
+    them are."""
+    cases = (("", ""), ("", "_slow"), ("_always", ""), ("_always", "_slow"))
+    groups = {}
+    for p in points:
+        groups.setdefault((p["series"], p["x"]["one_way_latency_ms"]), []).append(p)
+    out = []
+    for (series, delay), members in sorted(groups.items()):
+        for limit in (5, 1):
+            for line in price_lines():
+                found, reached = [], False
+                for p in members:
+                    m = p["metrics"]
+                    held = []
+                    for end, slow in cases:
+                        cost = m.get("usd_per_million_tokens_with_prompts" + end + slow)
+                        speed = m.get("user_tokens_per_s" + slow)
+                        if speed and speed["p50"] >= limit:
+                            reached = True
+                            held.append(bool(cost) and cost["p50"] < line["y"])
+                        else:
+                            held.append(False)
+                    costed = "usd_per_million_tokens_with_prompts" in m
+                    if costed:
+                        found.append((held, p))
+                if not found:
+                    verdict = "no cost figure"
+                elif any(all(held) for held, _ in found):
+                    verdict = "below"
+                elif any(any(held) for held, _ in found):
+                    verdict = "cannot tell"
+                else:
+                    verdict = "above" if reached else "speed not reached"
+                out.append(
+                    {
+                        "series": series,
+                        "one_way_latency_ms": delay,
+                        "user_tokens_per_s_at_least": limit,
+                        "price": line["label"],
+                        "usd_per_million_answer_tokens": line["y"],
+                        "verdict": verdict,
+                    }
+                )
+    return out
 
 
 def build(rows, records, *, window, mixes, status, provenance):
@@ -599,18 +738,19 @@ def build(rows, records, *, window, mixes, status, provenance):
             kwh = U.prompt_electricity(*key, PROMPT)
             # Slower devices read the prompt longer at the same power.
             prompt_kwh[key] = {"": kwh, "_slow": kwh * PROMPT_FACTORS[key[0]]}
+    combined = mix_check(mixes, records, prompt_kwh)
     points = []
     for setting, _ in rows:
         normal, slow = (records[U.name_of(v)] for v in U.variants(setting))
         kwh = prompt_kwh[prompt_key(setting)]
-        points.append(point(setting, normal, slow, kwh))
+        points.append(point(setting, normal, slow, kwh, combines(setting, combined)))
     present = {p["series"] for p in points}
     fixed = facts()
-    combined = mix_check(mixes, records, prompt_kwh)
+    provenance = provenance | {"verdicts": verdicts(points)}
     if combined:
-        provenance = provenance | {"combined_check": {k: v for k, (v, _) in combined.items()}}
-        for label, left_out in (("where it is shown", False), ("where it is left out", True)):
-            found = [v for v, out in combined.values() if out is left_out]
+        provenance["combined_check"] = {k: v for k, (v, _) in combined.items()}
+        for label, shown in (("where it is shown", True), ("where it is left out", False)):
+            found = [d for d, s in combined.values() if combines(s, combined) is shown]
             if found:
                 fixed.append(
                     {
@@ -671,7 +811,7 @@ def build(rows, records, *, window, mixes, status, provenance):
         "fixed": fixed,
         "assumptions": ASSUMPTIONS,
         "limitations": LIMITATIONS,
-        "charts": charts(present, any(p["x"].get("uploads") == "in turn" for p in points)),
+        "charts": charts(present),
         "breakdown_components": [],
         "limiters": [{"key": k, "label": v, "definition": d} for k, v, d in LIMITERS],
         "limiters_basis": "simulation",

@@ -2289,9 +2289,9 @@ def index(available, status):
         "R5": [
             ("r5-many-users", f"{what}-{of}")
             for of in ("4090", "strix", "m5pro", "5090", "computers", "context", "upload")
-            for what in ("cost", "total")
+            for what in ("cost", "total", "hardware")
         ]
-        + [("r5-many-users", f"{what}-prompts") for what in ("cost", "wait")],
+        + [("r5-many-users", f"{what}-prompts") for what in ("cost", "hardware", "wait")],
         "R4": [
             (f"r4-moe-{model}", chart)
             for model in ("gpt-oss", "qwen3")
@@ -2388,8 +2388,8 @@ def index(available, status):
         ("R3", "r1-larger-model", "token"),
         ("R4", "r4-moe-gpt-oss", "all-at-30"),
         ("R4", "r4-moe-qwen3", "all-at-30"),
-        ("R5", "r5-many-users", "cost-4090"),
-        ("R5", "r5-many-users", "cost-strix"),
+        ("R5", "r5-many-users", "cost-prompts"),
+        ("R5", "r5-many-users", "hardware-prompts"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
