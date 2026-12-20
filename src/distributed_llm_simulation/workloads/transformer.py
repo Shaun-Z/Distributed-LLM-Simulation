@@ -62,37 +62,113 @@ def _fused_stage(
     Its duration is one launch plus max(total work / rate, total bytes / bandwidth).
     The memory held by activations inside the stage is not modelled. The last stage
     outputs the token directly: a separate operator would queue behind other requests.
+    It also runs the output layer, for the last position of each sequence only.
+
+    Layers whose experts live on another device come first, as two operators each: all
+    other work of the layer here, then the experts there. The remaining layers follow as
+    the one operator. Layer order does not change the work of a step.
     """
-    h, f, batch = c.hidden, c.intermediate, c.batch
-    kv_width = c.kv_heads * (h // c.heads)
-    width = batch * seq * element
+    h, batch = c.hidden, c.batch
+    heads_width, kv_width = c.heads_width, c.kv_width
+    tokens = batch * seq
+    width = tokens * element
     context = c.prompt_length + len(kv)  # every step appends one block
+    qkv = heads_width + 2 * kv_width
+    sizes = c.weight_bytes()
+    mlp_flops = 6 if c.gated_mlp else 4
+
+    # Costs of the parts of one layer: (arithmetic, bytes read with weights, bytes written).
+    def mlp(inner, copies, weight_bytes):
+        """``copies`` MLPs applied to every token."""
+        moved = copies * width * (h + inner)
+        return copies * tokens * mlp_flops * h * inner, weight_bytes + moved, moved
+
+    attention = (
+        tokens * (13 * h + 2 * h * (qkv + heads_width)) + 4 * tokens * context * heads_width,
+        sizes["attention"]
+        + width * (8 * h + heads_width + qkv)
+        + 2 * batch * context * kv_width * element,
+        width * (5 * h + heads_width + qkv + 2 * kv_width),
+    )
+    dense = mlp(c.intermediate, 1, sizes["dense"])
+    shared = mlp(c.expert_intermediate, c.shared_experts, c.shared_experts * sizes["shared"])
+    used = round(c.distinct_experts(tokens) * sizes["expert"])
+    routed = mlp(c.expert_intermediate, c.experts_per_token, used)
+    # One vector in and one score per vocabulary entry out, for each sequence.
+    output_layer = (
+        2 * batch * h * c.vocab,
+        sizes["output"] + (batch * h * element if c.vocab else 0),
+        batch * c.vocab * element,
+    )
+
+    def forward(name, where, memory, parts, inputs, outputs):
+        """One operator with the summed cost of ``parts``: (count, (flops, read, written))."""
+        flops, read, written = (sum(n * part[i] for n, part in parts) for i in range(3))
+        b.op(
+            f"{prefix}/{name}",
+            inputs,
+            outputs,
+            where,
+            dtype=c.dtype,
+            flops=flops,
+            read_bytes=((memory, read),),
+            write_bytes=((memory, written),),
+            request_id=request,
+        )
+
+    away = len(weights.experts)
+    for i, tensor in enumerate(weights.experts):
+        sent = b.tensor(f"{prefix}/attention{i}/output", width * h, dtype=c.dtype)
+        forward(
+            f"attention{i}",
+            device,
+            pool,
+            ((1, attention), (1, shared)),
+            [x, weights.resident, *kv, *after],
+            [sent],
+        )
+        x, after = b.tensor(f"{prefix}/experts{i}/output", width * h, dtype=c.dtype), ()
+        forward(
+            f"experts{i}",
+            weights.expert_device,
+            weights.expert_pool,
+            ((1, routed),),
+            [sent, tensor],
+            [x],
+        )
     block = b.tensor(
         f"{prefix}/kv_append", 2 * width * kv_width * layers, dtype=c.dtype, persistent=True
     )
     out = token or b.tensor(f"{prefix}/output", width * h, dtype=c.dtype)
-    qkv = h + 2 * kv_width
-    flops = batch * seq * (13 * h + 2 * h * (qkv + h) + (6 if c.gated_mlp else 4) * h * f)
-    flops += 4 * batch * seq * context * h
-    cached = 2 * batch * context * kv_width * element
-    b.op(
-        f"{prefix}/forward",
-        [x, weights, *kv, *after],
-        [out, block],
+    here = weights.moe_layers - away
+    forward(
+        "forward",
         device,
-        dtype=c.dtype,
-        flops=layers * flops,
-        read_bytes=(
-            (
-                pool,
-                b.tensors[weights].storage_bytes + layers * (width * (10 * h + qkv + f) + cached),
-            ),
+        pool,
+        (
+            (layers - away, attention),
+            (layers - weights.moe_layers, dense),
+            (here, shared),
+            (here, routed),
+            (1 if token else 0, output_layer),
         ),
-        write_bytes=((pool, layers * width * (7 * h + qkv + 2 * kv_width + f)),),
-        request_id=request,
+        [x, weights.resident, *kv, *after],
+        [out, block],
     )
     kv.append(block)
     return out
+
+
+@dataclass(frozen=True)
+class _StageWeights:
+    """Weight tensors of a fused stage; ``experts`` has one per layer offloaded to
+    ``expert_device``, and everything else is in ``resident``."""
+
+    resident: str
+    moe_layers: int = 0
+    experts: tuple[str, ...] = ()
+    expert_device: str = ""
+    expert_pool: str = ""
 
 
 @dataclass(frozen=True)
@@ -114,6 +190,74 @@ class TransformerConfig:
     # One operator per request, step and pipeline stage instead of nine per layer, so a
     # device finishes a request's whole layer range before it serves another request.
     fuse_stages: bool = False
+    # Width of one attention head; None means hidden / heads.
+    head_dim: int | None = None
+    # Mixture of experts: each token uses experts_per_token of the experts in a layer, and
+    # every shared expert. Zero experts is a dense model. Needs fuse_stages.
+    experts: int = 0
+    experts_per_token: int = 0
+    expert_intermediate: int = 0
+    shared_experts: int = 0
+    dense_layers: int = 0  # leading layers with an ordinary MLP of width intermediate
+    # Stored bits of the non-shared experts; None means the same as the other weights.
+    expert_bits: float | None = None
+    # Vocabulary entries; zero leaves out both matrices of hidden * vocab elements. The
+    # output layer is read in full by every step. The input embedding is only stored, at
+    # weight_bits. Needs fuse_stages.
+    vocab: int = 0
+    # Stored bits of the output layer; None means the same as the other weights.
+    output_bits: float | None = None
+
+    @property
+    def heads_width(self):
+        return self.hidden if self.head_dim is None else self.heads * self.head_dim
+
+    @property
+    def kv_width(self):
+        return self.kv_heads * (self.heads_width // self.heads)
+
+    def distinct_experts(self, tokens):
+        """Expected number of a layer's experts that ``tokens`` tokens use together.
+
+        Assumes that every token picks its experts uniformly and independently.
+        """
+        if not self.experts:
+            return 0
+        return self.experts * (1 - (1 - self.experts_per_token / self.experts) ** tokens)
+
+    def weight_counts(self):
+        """Weight elements of one layer's matrices, with the dense MLP."""
+        h, f = self.hidden, self.intermediate
+        return {
+            "qkv": h * (self.heads_width + 2 * self.kv_width),
+            "out": self.heads_width * h,
+            "up": h * f * (2 if self.gated_mlp else 1),
+            "down": f * h,
+        }
+
+    def stored_bytes(self, elements, bits=None):
+        bits = self.weight_bits if bits is None else bits
+        return math.ceil(elements * (8 * self.element_bytes if bits is None else bits) / 8)
+
+    @property
+    def element_bytes(self):
+        return 4 if self.dtype == "fp32" else 2
+
+    def weight_bytes(self):
+        """Stored bytes of one layer's attention, dense MLP, one shared and one other expert,
+        and of the model's input embedding and output layer."""
+        counts = self.weight_counts()
+        up = self.hidden * self.expert_intermediate * (2 if self.gated_mlp else 1)
+        down = self.hidden * self.expert_intermediate
+        return {
+            "attention": self.stored_bytes(counts["qkv"]) + self.stored_bytes(counts["out"]),
+            "dense": self.stored_bytes(counts["up"]) + self.stored_bytes(counts["down"]),
+            "shared": self.stored_bytes(up) + self.stored_bytes(down),
+            "expert": self.stored_bytes(up, self.expert_bits)
+            + self.stored_bytes(down, self.expert_bits),
+            "embedding": self.stored_bytes(self.hidden * self.vocab),
+            "output": self.stored_bytes(self.hidden * self.vocab, self.output_bits),
+        }
 
     def validate(self, tp):
         values = (
@@ -135,7 +279,13 @@ class TransformerConfig:
             "positive integer dimensions and nonnegative decode_steps required",
         )
         require(
-            self.hidden % self.heads == 0
+            self.head_dim is None or type(self.head_dim) is int and self.head_dim > 0,
+            "INVALID_TRANSFORMER",
+            "head_dim",
+            "must be None or a positive integer",
+        )
+        require(
+            (self.head_dim is not None or self.hidden % self.heads == 0)
             and self.heads % self.kv_heads == 0
             and self.heads % tp == 0
             and self.kv_heads % tp == 0
@@ -145,19 +295,54 @@ class TransformerConfig:
             "head/hidden/intermediate dimensions must divide rank counts",
         )
         require(self.dtype in ("fp32", "bf16", "fp16"), "INVALID_DTYPE", "transformer", self.dtype)
-        require(
-            self.weight_bits is None
-            or type(self.weight_bits) in (int, float)
-            and 0 < self.weight_bits <= 64,
-            "INVALID_TRANSFORMER",
-            "weight_bits",
-            "must be None or a number in (0, 64]",
-        )
+        for name in ("weight_bits", "expert_bits", "output_bits"):
+            bits = getattr(self, name)
+            require(
+                bits is None or type(bits) in (int, float) and 0 < bits <= 64,
+                "INVALID_TRANSFORMER",
+                name,
+                "must be None or a number in (0, 64]",
+            )
         require(
             type(self.fuse_stages) is bool and not (self.fuse_stages and tp > 1),
             "INVALID_TRANSFORMER",
             "fuse_stages",
             "must be a boolean, and needs one device per stage",
+        )
+        counts = (
+            self.experts,
+            self.experts_per_token,
+            self.expert_intermediate,
+            self.shared_experts,
+            self.dense_layers,
+        )
+        require(
+            all(type(v) is int and v >= 0 for v in counts)
+            and (
+                0 < self.experts_per_token <= self.experts
+                and self.expert_intermediate > 0
+                and self.dense_layers < self.layers
+                if self.experts
+                else not any(counts) and self.expert_bits is None
+            ),
+            "INVALID_TRANSFORMER",
+            "experts",
+            "needs 0 < experts_per_token <= experts, a positive expert_intermediate and "
+            "dense_layers < layers; without experts the other expert fields must be unset",
+        )
+        require(
+            not self.experts or self.fuse_stages,
+            "INVALID_TRANSFORMER",
+            "experts",
+            "mixture-of-experts models need fuse_stages=True",
+        )
+        require(
+            type(self.vocab) is int
+            and self.vocab >= 0
+            and (self.fuse_stages if self.vocab else self.output_bits is None),
+            "INVALID_TRANSFORMER",
+            "vocab",
+            "must be a nonnegative integer and needs fuse_stages=True; output_bits needs vocab",
         )
 
 
@@ -173,8 +358,14 @@ class TransformerWorkloadBuilder:
         offload_pool=None,
         arrival_s=0,
         layers_per_stage=None,
+        expert_offload=None,
     ):
-        """Expand the model; layers_per_stage gives each stage's contiguous layer count."""
+        """Expand the model; layers_per_stage gives each stage's contiguous layer count.
+
+        ``expert_offload`` has one entry per stage: None, or (device, pool, n) to store and
+        run the non-shared experts of n of the stage's layers there. The rest of those
+        layers stays on the stage's own device.
+        """
         c = self.config
         require(
             bool(stages) and len(stages) == len(pools) and bool(stages[0]),
@@ -212,30 +403,63 @@ class TransformerWorkloadBuilder:
             "per-layer weight reloads need separate operators",
         )
         b = DAGBuilder("transformer_decoder")
-        element = 4 if c.dtype == "fp32" else 2
-        weight_bits = 8 * element if c.weight_bits is None else c.weight_bits
+        element = c.element_bytes
         h, f, batch = c.hidden, c.intermediate, c.batch
-        kv_width = c.kv_heads * (h // c.heads)
+        heads_width, kv_width = c.heads_width, c.kv_width
         weights, reload = {}, []
         stage_layers = [stage_of.count(stage) for stage in range(len(stages))]
 
-        counts = {
-            "qkv": h * (h + 2 * kv_width) // tp,
-            "out": h * h // tp,
-            "up": h * f * (2 if c.gated_mlp else 1) // tp,
-            "down": f * h // tp,
-        }
-        weight_bytes = {name: math.ceil(n * weight_bits / 8) for name, n in counts.items()}
+        dense_layers = c.dense_layers if c.experts else c.layers
+        moe_layers = [
+            sum(stage_of[layer] == stage for layer in range(dense_layers, c.layers))
+            for stage in range(len(stages))
+        ]
+        offloads = (None,) * len(stages) if expert_offload is None else tuple(expert_offload)
+        require(
+            len(offloads) == len(stages)
+            and all(
+                entry is None
+                or len(entry) == 3
+                and all(type(name) is str and name for name in entry[:2])
+                and type(entry[2]) is int
+                and 0 < entry[2] <= moe
+                for entry, moe in zip(offloads, moe_layers, strict=True)
+            ),
+            "INVALID_PLACEMENT",
+            "expert_offload",
+            "one entry per stage, None or (device, pool, n) with n at most the stage's "
+            "mixture-of-experts layers, required",
+        )
+        weight_bytes = {name: c.stored_bytes(n // tp) for name, n in c.weight_counts().items()}
         # Non-request weights are shared across microbatches and token steps.
         if c.fuse_stages:
             for stage, layers in enumerate(stage_layers):
-                weights[stage] = b.tensor(
+                sizes, moe = c.weight_bytes(), moe_layers[stage]
+                where, home, away = offloads[stage] or ("", "", 0)
+                routed = c.experts * sizes["expert"]
+                resident = b.tensor(
                     f"weights/stage{stage}",
-                    layers * sum(weight_bytes.values()),
+                    layers * sizes["attention"]
+                    + (layers - moe) * sizes["dense"]
+                    + moe * c.shared_experts * sizes["shared"]
+                    + (moe - away) * routed
+                    + (sizes["embedding"] if stage == 0 else 0)
+                    + (sizes["output"] if stage == len(stages) - 1 else 0),
                     dtype=c.dtype,
                     pools=pools[stage],
                     persistent=True,
                 )
+                experts = tuple(
+                    b.tensor(
+                        f"weights/stage{stage}/experts{i}",
+                        routed,
+                        dtype=c.dtype,
+                        pools=(home,),
+                        persistent=True,
+                    )
+                    for i in range(away)
+                )
+                weights[stage] = _StageWeights(resident, moe, experts, where, home)
         for layer in range(0 if c.fuse_stages else c.layers):
             stage = stage_of[layer]
             for rank in range(tp):
@@ -323,23 +547,23 @@ class TransformerWorkloadBuilder:
                         qkv = op(
                             "qkv",
                             [norm, weights[layer, rank, "qkv"]],
-                            batch * seq * (h + 2 * kv_width) // tp * element,
-                            2 * batch * seq * h * (h + 2 * kv_width) // tp,
+                            batch * seq * (heads_width + 2 * kv_width) // tp * element,
+                            2 * batch * seq * h * (heads_width + 2 * kv_width) // tp,
                             extra_outputs=(block,),
                         )
                         kv_blocks[layer, rank].append(block)
                         attention = op(
                             "attention",
                             [qkv, *kv_blocks[layer, rank]],
-                            input_size // tp,
-                            4 * batch * seq * context * h // tp,
+                            batch * seq * heads_width * element // tp,
+                            4 * batch * seq * context * heads_width // tp,
                             "attention",
                         )
                         projected = op(
                             "projection",
                             [attention, weights[layer, rank, "out"]],
                             input_size,
-                            2 * batch * seq * h * h // tp,
+                            2 * batch * seq * h * heads_width // tp,
                         )
                         partials.append(projected)
                     reduced = ring_all_reduce(

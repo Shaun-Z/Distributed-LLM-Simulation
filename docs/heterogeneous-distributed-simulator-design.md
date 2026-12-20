@@ -1469,6 +1469,14 @@ F_{QK^T}+F_{AV}\approx4bs^2h,
 
 权重、输入、输出和临时空间分别计容量；融合 kernel 的 memory IO 按算法估计/校准，不因数学上出现 attention score matrix 就强制把完整矩阵写入 HBM。
 
+混合专家（MoE）层有 $E$ 个宽度为 $w$ 的专家，每个 token 用其中 $k$ 个，另有 $k_s$ 个共享专家。存储与读取必须分开计：容量按 $E+k_s$ 个专家，gated 专家的计算量按 $6bs(k+k_s)hw$。一步有 $n=bs$ 个 token，假设各 token 均匀、独立地选择专家，读取的不同专家的期望个数为
+
+\[
+D(n)=E\left(1-\left(1-\frac{k}{E}\right)^{n}\right),
+\]
+
+因此 $D(1)=k$，$k=E$ 时 $D=E$。每步读取的专家权重按 $D(n)+k_s$ 个专家计。专家选择的偏斜与相关性不在此式之内。
+
 ### 18.3 decode 与 KV cache
 
 每个请求的 token step 是一个新的 DAG fragment，依赖前一步采样/输出状态和此前 KV 版本；不能把所有 token 作为相互独立请求同时启动。KV 更新用逻辑版本或 append-only range 表达，避免复制整份 cache。
