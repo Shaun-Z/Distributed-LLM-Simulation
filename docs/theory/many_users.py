@@ -8,6 +8,7 @@
     uv run python docs/theory/many_users.py --cheapest # loads with the lowest electricity cost
     uv run python docs/theory/many_users.py --long     # runs too long to simulate, as CSV
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
+    uv run python docs/theory/many_users.py --bus      # what copies to the cards add to it
     uv run python docs/theory/many_users.py --check    # self-checks only
 
 ``--tail 8`` before ``--points`` gives the same points for runs of 8 tokens instead of 24.
@@ -31,6 +32,7 @@ QWEN = M.QWEN_235
 R4090, R5090, STRIX = "RTX 4090 desktop", "RTX 5090 desktop", "Strix Halo 128 GB"
 PRO = "Mac mini M5 Pro 64 GB"
 GROUPS = ((R4090, 8), (R5090, 8), (STRIX, 4), (PRO, 4))
+BUS = {R4090: 24e9, R5090: 56.3e9}  # pcie_Bps of the experimenter's devices
 QWEN_BYTES = sum(QWEN.stored_bytes(i) for i in range(QWEN.layers)) + QWEN.output_bytes
 # Device time of the slowest published run over predicted: generation, prompt (moe.py).
 SLOW = {R4090: (1.5, 3.8), R5090: (1.5, 3.8), STRIX: (1.5, 6.9), PRO: (1.5, 1.7)}
@@ -117,10 +119,14 @@ class Split:
         t, _ = self.period(link, b, groups, context)
         return sum(idle + (busy - idle) * groups * c / t for c in self.step(1, context, b))
 
-    def burst(self, link, b, groups, p, m, start=0, in_turn=False):
+    def burst(self, link, b, groups, p, m, start=0, in_turn=False, bus=None):
         """Replay of the simulator's run: all requests present at time 0. ``start`` tokens of
         context are already stored. Transfers ready at the same time share an upload equally, or
-        with ``in_turn`` the first ready is sent first. Returns burst_pipeline's times."""
+        with ``in_turn`` the first ready is sent first. ``bus`` (bytes/s, only with
+        ``in_turn``) adds the copy off and onto the graphics card, as a delay: a short message
+        can pass a long one there. The locked tables leave it out. Returns burst_pipeline's
+        times."""
+        assert in_turn or bus is None
         last, hop = self.count - 1, link.delay + link.software
 
         def size(tokens, h):
@@ -131,7 +137,8 @@ class Split:
             if in_turn:  # an upload is one more place that serves one at a time
                 sent = [size(tokens, h) / link.rate for h in range(self.count)]
                 stages = [x for pair in zip(stages, sent, strict=True) for x in pair]
-                hops = [x for _ in sent for x in (0.0, hop)]
+                copy = [size(tokens, h) / bus if bus else 0.0 for h in range(self.count)]
+                hops = [x for c in copy for x in (c, hop + c)]
             return P.StepTime(0, 0, 0, 0, 0, stages, hops)
 
         def shared(k, h):
@@ -394,6 +401,25 @@ def mixed():
                 print(
                     f"{count} x {name},{d},{g},{b},{factors[0]},{factors[1]},"
                     f"{'in_turn' if in_turn else 'shared'},{total:.4g},{first:.4g},{user:.4g},{why}",
+                    flush=True,
+                )
+
+
+def with_bus():
+    """Last first token of the RTX runs in one room, without and with the copies over the bus.
+    Written after the formal runs, to explain them; 11 x 12 was not simulated when written."""
+    print("computers,delay_ms,groups,batch,factors,bus,run_total,last_first_token_s,user")
+    for name, g, b in ((R4090, 11, 13), (R4090, 11, 12), (R5090, 12, 26)):
+        for factors in ((1.0, 1.0), SLOW[name]):
+            s = Split(name, 8, slow=factors)
+            for bus in (None, BUS[name]):
+                t = s.burst(net(0.2), b, g, 1000, 500, in_turn=True, bus=bus)
+                total = g * b * 500 / max(x[-1] for x in t)
+                first = max(x[0] for x in t)
+                user = min(499 / (x[-1] - x[0]) for x in t)
+                print(
+                    f"8 x {name},0.2,{g},{b},{factors[0]}/{factors[1]},{bus or 'none'},"
+                    f"{total:.5g},{first:.4g},{user:.4g}",
                     flush=True,
                 )
 
@@ -661,6 +687,8 @@ def main():
         money()
     elif "--mixed" in sys.argv:
         mixed()
+    elif "--bus" in sys.argv:
+        with_bus()
     elif "--first-token" in sys.argv:
         first_token_boundary()
     elif "--points" in sys.argv:
