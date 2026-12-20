@@ -1,0 +1,399 @@
+"""Effective speeds of real devices, derived from published llama.cpp benchmarks.
+
+Standard library only. The billing rule is the simulator's (see predictions.py): one operator
+costs launch + max(FLOP / throughput, bytes / memory speed). A benchmark of one model gives
+two numbers, prompt tokens/s (pp512) and generated tokens/s (tg128); with a second file of the
+same model whose weights are larger (F16 or Q8_0) the three unknowns can be separated:
+
+    launch_s    time per operator that does not depend on the bytes (nine operators a layer)
+    memory_Bps  effective memory speed
+    flops       effective arithmetic rate while a prompt is processed
+
+    uv run python docs/theory/calibration.py            # table and held-out tests
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import predictions as P  # noqa: E402
+
+GB = 1e9
+OPS = 9  # operators per layer
+
+APPLE = "https://github.com/ggml-org/llama.cpp/discussions/4167"
+CUDA = "https://github.com/ggml-org/llama.cpp/discussions/15013"
+GPUS = "https://github.com/XiongjieDai/GPU-Benchmarks-on-LLM-Inference"
+STRIX = "https://community.frame.work/t/72521"
+CLUSTER = "https://github.com/geerlingguy/ai-benchmarks/issues/21"
+OLLAMA = "https://github.com/geerlingguy/ai-benchmarks"
+
+LLAMA2_7B = dict(layers=32, hidden=4096, heads=32, kv_heads=32, intermediate=11008)
+LLAMA3_8B = dict(layers=32, hidden=4096, heads=32, kv_heads=8, intermediate=14336)
+LLAMA3_70B = dict(layers=80, hidden=8192, heads=64, kv_heads=8, intermediate=28672)
+
+# Bits per weight of the layers. Q4_0 and Q8_0 store 32 weights in 18 and 34 bytes. Q4_K_M
+# mixes formats: the value makes the layers equal the published file (4.58 GiB for 8B,
+# 39.59 GiB for 70B) less the embedding table and the output matrix.
+Q4_0, Q8_0, F16 = 4.5, 8.5, 16.0
+Q4_K_M_8B, Q4_K_M_70B = 4.88, 4.82
+
+
+def model(shape, bits):
+    return P.Model(**shape, weight_bits=bits)
+
+
+def decode_s(m, dev, tokens=128, start=0):
+    """Mean time per generated token of llama-bench's tg test (empty context at the start)."""
+    times = [sum(P.layer_time(m, dev, 1, start + k)[:2]) for k in range(1, tokens + 1)]
+    return m.layers * sum(times) / tokens
+
+
+def prompt_s(m, dev, tokens=512, context=None):
+    return m.layers * sum(P.layer_time(m, dev, tokens, context or tokens)[:2])
+
+
+def bisect(low, high, too_low):
+    for _ in range(200):
+        mid = math.sqrt(low * high)
+        low, high = (mid, high) if too_low(mid) else (low, mid)
+    return math.sqrt(low * high)
+
+
+def decode_bytes(m, tokens=128, start=0):
+    """Mean bytes read and written per generated token."""
+    ops = (P.layer_ops(m, 1, start + k) for k in range(1, tokens + 1))
+    return m.layers * sum(nbytes for layer in ops for _, _, nbytes in layer) / tokens
+
+
+def fit(points, pp=None, *, launch_s=None, memory_Bps=None):
+    """Device that reproduces the benchmarks under the simulator's billing.
+
+    ``points`` = [(model, generated tokens/s)], one or two of them; ``pp`` = (model, prompt
+    tokens/s at 512). With one point either ``launch_s`` or ``memory_Bps`` must be given.
+    PROVED while every operator of a generated token is limited by memory (true for every
+    device here): the time is then launches * launch_s + bytes / memory_Bps, linear in both.
+    """
+    (m1, r1), *rest = points
+    b1, n1 = decode_bytes(m1), m1.layers * OPS
+    if rest:
+        (m2, r2) = rest[0]
+        b2, n2 = decode_bytes(m2), m2.layers * OPS
+        memory_Bps = (n1 * b2 - n2 * b1) / (n1 / r2 - n2 / r1)
+        launch_s = (1 / r1 - b1 / memory_Bps) / n1
+        if launch_s < 0:
+            raise ValueError("the larger file is slower than its size explains")
+    elif memory_Bps is not None:
+        launch_s = max(0.0, (1 / r1 - b1 / memory_Bps) / n1)
+    else:
+        memory_Bps = b1 / (1 / r1 - n1 * launch_s)
+    flops = 1e18
+    if pp:
+        m, rate = pp
+        flops = bisect(
+            1e10, 1e18, lambda x: prompt_s(m, P.Dev(x, memory_Bps, launch_s)) > 512 / rate
+        )
+    return P.Dev(flops, memory_Bps, launch_s)
+
+
+# --------------------------------------------------------------------------------------
+# Published figures
+# --------------------------------------------------------------------------------------
+
+# GPUS, tg512 and pp512: (set-up, 8B Q4_K_M tg, pp, 8B F16 tg, 70B Q4_K_M tg, pp). Read on
+# 2026-12-19. "* n" means n cards in one computer with the layers divided among them.
+SIZES = (
+    ("3090 24GB * 2", 111.67, 3336.37, 47.72, 16.57, 357.32),
+    ("4090 24GB * 2", 124.65, 7003.51, 53.64, 19.22, 839.43),
+    ("3090 24GB * 4", 108.66, 3742.66, 47.07, 17.07, 300.79),
+    ("4090 24GB * 4", 120.32, 6748.96, 53.1, 19.8, 834.74),
+    ("3090 24GB * 6", 104.17, 3359.99, 46.23, 17.09, 456.95),
+    ("4090 24GB * 8", 118.09, 6172.06, 52.51, 18.94, 812.95),
+    ("RTX A6000 48GB", 105.39, 3780.55, 40.71, 14.71, 482.19),
+    ("RTX 6000 Ada 48GB", 133.44, 5791.74, 52.32, 18.52, 565.98),
+    ("A40 48GB", 91.27, 3324.98, 34.26, 11.6, 209.38),
+    ("L40S 48GB", 115.55, 6035.24, 43.69, 15.46, 673.63),
+    ("RTX 4000 Ada 20GB * 4", 56.64, 2413.07, 20.65, 7.36, 282.28),
+    ("A100 PCIe 80GB", 140.62, 5981.04, 54.84, 22.31, 744.12),
+    ("A100 SXM 80GB", 135.04, 5947.64, 53.49, 24.61, 817.58),
+    ("H100 PCIe 80GB", 145.55, 8125.45, 68.03, 25.03, 1012.73),
+    ("RTX 5000 Ada 32GB * 4", 84.07, 4671.34, 32.1, 11.51, 502.37),
+    ("RTX A6000 48GB * 4", 96.48, 3712.99, 39.34, 14.44, 496.08),
+    ("RTX 6000 Ada 48GB * 4", 121.21, 6640.86, 50.61, 18.13, 656.61),
+    ("A40 48GB * 4", 85.91, 3321.27, 33.6, 11.99, 236.86),
+    ("L40S 48GB * 4", 107.53, 6125.69, 42.7, 15.12, 591.05),
+    ("A100 PCIe 80GB * 4", 119.28, 6076.58, 51.63, 22.91, 771.28),
+    ("A100 SXM 80GB * 4", 99.73, 4850.88, 45.53, 19.87, 468.86),
+    ("H100 PCIe 80GB * 4", 123.08, 8054.58, 64.0, 26.4, 1048.29),
+    ("M1 Max 32-Core GPU 64GB", 35.73, 408.23, 18.75, 4.34, 34.96),
+    ("M2 Ultra 76-Core GPU 192GB", 78.81, 994.04, 36.9, 12.48, 118.79),
+    ("M3 Max 40-Core GPU 64GB", 48.97, 693.32, 22.04, 7.65, 70.19),
+)
+# An M1 Max with 64 GB needs two thirds of its memory for this 70B file; the same chip is
+# published at 7.25 token/s in OLLAMA. Left out of the summary, not out of the table.
+LEFT_OUT = "M1 Max 32-Core GPU 64GB"
+
+# Llama 2 7B: tg128 and pp512 of Q4_0, tg128 of a larger file (shape, bits, tokens, rate).
+APPLE_F16 = (LLAMA2_7B, F16, 128)
+GPU_F16 = (LLAMA3_8B, F16, 512)
+NANO_8B = dict(layers=36, hidden=4096, heads=32, kv_heads=8, intermediate=12288)  # Qwen3 8B
+GIB = 2**30
+DEVICES = {
+    # name: (tg128, pp512, second point or assumption, usable GiB, bus bytes/s)
+    "Mac mini M4 16 GB": (24.11, 221.29, (APPLE_F16, 7.43), 12, None),
+    "Mac mini M6 32 GB": (35.74, 988.93, (APPLE_F16, 11.59), 24, None),
+    "Mac mini M5 Pro 64 GB": (67.59, 1340.44, (APPLE_F16, 21.39), 56, None),
+    "Jetson AGX Orin 64 GB": (35.88, 1171.96, dict(launch_s=17e-6), 60, None),
+    "Strix Halo 128 GB": (46.5, 998.0, dict(memory_Bps=215e9), 110, None),
+    "RTX 3090 desktop": (161.89, 5560.06, (GPU_F16, 47.40), 23.5, 24e9),
+    "RTX 4090 desktop": (188.96, 14770.63, (GPU_F16, 54.84), 23.5, 24e9),
+    "RTX 5090 desktop": (300.40, 14970.15, "RTX 4090 desktop", 31.5, 56.3e9),
+}
+HOST = P.Dev(1e12, 60e9, 5e-6, 56 * GIB)  # assumed: processor and main memory of a desktop
+
+
+def device(name):
+    if name == "Jetson Orin NX 16 GB":  # assumed equal to an Orin Nano: Qwen3 8B, 12.6 / 355
+        m = model(NANO_8B, 4.80)
+        d = fit([(m, 12.6)], (m, 355.0), launch_s=17e-6)
+        return P.Dev(d.flops, d.mem_Bps, d.launch_s, 14 * GIB, name)
+    rate, pp, extra, usable, _ = DEVICES[name]
+    m = model(LLAMA2_7B, Q4_0)
+    points, known = [(m, rate)], {}
+    if isinstance(extra, tuple):
+        (shape, bits, tokens), other = extra
+        larger = model(shape, bits)
+        # the published rate is a mean over ``tokens`` contexts; bring it to 128
+        shift = decode_bytes(larger, tokens) / decode_bytes(larger)
+        points.append((larger, other * (shift if tokens != 128 else 1)))
+    elif isinstance(extra, str):
+        known = dict(launch_s=device(extra).launch_s)
+    else:
+        known = extra
+    d = fit(points, (m, pp), **known)
+    return P.Dev(d.flops, d.mem_Bps, d.launch_s, usable * GIB, name)
+
+
+# --------------------------------------------------------------------------------------
+# Held-out tests
+# --------------------------------------------------------------------------------------
+
+# 70B Q4_K_M, generated tokens/s and prompt tokens/s at 512, not used in any fit.
+HELD_OUT = (
+    ("RTX 4090 desktop", "two cards in one computer", 19.22, None, GPUS),
+    ("RTX 3090 desktop", "two cards in one computer", 16.57, None, GPUS),
+    ("Strix Halo 128 GB", "alone, Vulkan", 5.0, None, STRIX),
+    ("Strix Halo 128 GB", "alone, HIP", 4.5, 94.7, STRIX),
+    ("Strix Halo 128 GB", "alone, Vulkan, another tester", 5.01, None, CLUSTER),
+)
+APPLE_70B = (  # tg128 of 7B Q4_0, F16, pp512; published 70B with ollama (format not stated)
+    ("M1 Max", 61.19, 23.03, 530.06, 7.25),
+    ("M1 Ultra", 83.73, 37.01, 1030.04, 9.84),
+    ("M3 Ultra", 92.14, 39.78, 1471.24, 14.08),
+)
+# Batched decoding of Qwen2.5 Coder 7B Q8_0 after 4096 prompt tokens, seconds for 32 tokens
+# with 1, 2, 4, 8, 16 and 32 sequences; github.com/ggml-org/llama.cpp, benches/.
+BATCHED = {
+    "DGX Spark": (1.831, (1.125, 1.253, 1.380, 1.617, 2.081, 2.814)),
+    "M2 Ultra": (2.730, (0.431, 0.524, 0.662, 1.158, 1.901, 2.325)),
+}
+QWEN2_7B = dict(layers=28, hidden=3584, heads=28, kv_heads=4, intermediate=18944)
+
+
+def size_errors():
+    """Predicted / published 70B rates from two 8B files, and from one file alone."""
+    q, f, big = (
+        model(LLAMA3_8B, Q4_K_M_8B), model(LLAMA3_8B, F16), model(LLAMA3_70B, Q4_K_M_70B),
+    )  # fmt: skip
+    shift = decode_bytes(f) / decode_bytes(f, 512)
+    rows = []
+    for name, rate, pp, rate_f, rate70, pp70 in SIZES:
+        two = fit([(q, rate), (f, rate_f)], (q, pp))
+        one = fit([(q, rate)], (q, pp), launch_s=0.0)
+        rows.append((
+            name, two, 1 / decode_s(big, two, 512) / rate70 - 1,
+            1 / decode_s(big, one, 512) / rate70 - 1, 512 / prompt_s(big, two) / pp70 - 1,
+        ))  # fmt: skip
+    assert 0.9 < shift < 1
+    return rows
+
+
+def batched_errors(name):
+    """Predicted / published time per step of a batch, after fitting the single sequence."""
+    m = model(QWEN2_7B, Q8_0)
+    prompt, totals = BATCHED[name]
+    memory = decode_bytes(m, 32, 4096) / (totals[0] / 32)
+
+    def prompt_time(flops):
+        d = P.Dev(flops, memory)
+        return prompt_s(m, d, 2048, 2048) + prompt_s(m, d, 2048, 4096)
+
+    d = P.Dev(bisect(1e10, 1e18, lambda x: prompt_time(x) > prompt), memory)
+    return [
+        m.layers * sum(P.layer_time(m, d, 1, 4112, batch=2**i)[:2]) / (total / 32) - 1
+        for i, total in enumerate(totals)
+    ]
+
+
+# --------------------------------------------------------------------------------------
+# Predictions for the study
+# --------------------------------------------------------------------------------------
+
+STUDY = model(LLAMA3_70B, 4.5)  # the study's "70b"
+SOFTWARE_S = 0.007  # per hop between computers, from CLUSTER: 5.5 to 6.7 ms
+UP, DOWN = 12.5e6, 37.5e6  # 100 and 300 Mbit/s
+GROUPS = (
+    ("Mac mini M4 16 GB", 4), ("Jetson Orin NX 16 GB", 3), ("Mac mini M6 32 GB", 2),
+    ("RTX 3090 desktop", 2), ("RTX 4090 desktop", 2), ("RTX 5090 desktop", 2),
+)  # fmt: skip
+LARGE = ("Mac mini M5 Pro 64 GB", "Jetson AGX Orin 64 GB", "Strix Halo 128 GB")
+CARDS = ("RTX 3090 desktop", "RTX 4090 desktop", "RTX 5090 desktop")
+
+
+def bus(name):
+    return ((5e-6, DEVICES[name][4]),)
+
+
+def fused(dev, layers):
+    """The device for stage-level operators: one launch has to cover nine per layer."""
+    return P.Dev(dev.flops, dev.mem_Bps, OPS * layers * dev.launch_s, dev.mem_bytes, dev.name)
+
+
+def sharing(name, count, delay_s, stage_level=False):
+    d = device(name)
+    devs = [fused(d, n) if stage_level else d for n in P.even_split(STUDY.layers, count)]
+    hop = ((delay_s + SOFTWARE_S, min(UP, DOWN)),)
+    if name in CARDS:
+        hop = bus(name) + hop + bus(name)
+    return devs, [hop] * count
+
+
+def one_request(devs, hops, steps=64):
+    r = P.pipeline_request(STUDY, devs, hops, prompt_length=256, decode_steps=steps)
+    return r["ttft_s"], r["tpot_s"]
+
+
+def card_alone(name):
+    """(layers on the card, first token, time per token) with the processor running the rest,
+    and (first token, time per token) with the rest re-read over the bus."""
+    d = device(name)
+    for kept in range(STUDY.layers, 0, -1):
+        r = P.lone_round(STUDY, d, HOST, bus(name), kept, 0, prompt_length=256,
+                         output_tokens=65, batch=1)  # fmt: skip
+        if r["fits"]:
+            break
+    again = P.spill_best_total(STUDY, d, bus(name), d.mem_bytes, prompt_length=256,
+                               output_tokens=65, ttft_max_s=1e9, tpot_max_s=1e9, max_batch=1)  # fmt: skip
+    return (kept, r["ttft_s"], r["tpot_s"]), again[2:4]
+
+
+def best_load(job):
+    """Largest total token/s with the prompts included: (rate, batch, batches, TTFT, TPOT)."""
+    kind, name, count, out, level = job
+    ttft, tpot = P.THRESHOLDS[level]
+    args = dict(prompt_length=256, output_tokens=out, ttft_max_s=ttft, tpot_max_s=tpot)
+    if kind == "reread":
+        r = P.spill_best_total(STUDY, device(name), bus(name), device(name).mem_bytes,
+                               max_batch=160, **args)  # fmt: skip
+        return r and (r[0], r[1], 1, r[2], r[3])
+    if kind == "share":
+        devs, hops = sharing(name, count, 0.03, stage_level=True)
+        r = P.best_total(STUDY, devs, hops, max_groups=24, **args)
+    else:
+        devs = [fused(device(name), STUDY.layers)]
+        r = P.best_total(STUDY, devs, [], max_batch=160, max_groups=2, **args)
+    return r and (
+        r["run_tokens_per_s"], r["batch"], r["groups"], r["ttft_last_s"], r["tpot_s"],
+    )  # fmt: skip
+
+
+def main():
+    import statistics
+    from concurrent.futures import ProcessPoolExecutor
+
+    print("Real devices from published benchmarks (docs/theory/predictions.md, section 15).")
+    print("Written on 2026-12-19 without having seen any simulator result of these devices.\n")
+    print("effective speeds (Llama 2 7B, Q4_0 plus a larger file where published)")
+    for name in (*DEVICES, "Jetson Orin NX 16 GB"):
+        d = device(name)
+        print(f"  {name}: memory {d.mem_Bps / 1e9:.1f} GB/s, {1e6 * d.launch_s:.1f} us per operator,"
+              f" {d.flops / 1e12:.1f} TFLOP/s")  # fmt: skip
+
+    print("\nheld out: 70B Q4_K_M predicted from 8B files of the same source (error)")
+    rows = size_errors()
+    for name, d, two, one, pp in rows:
+        print(f"  {name}: token/s {two:+.1%} (one file only {one:+.1%}), prompt {pp:+.1%};"
+              f" memory {d.mem_Bps / 1e9:.0f} GB/s, {1e6 * d.launch_s:.1f} us")  # fmt: skip
+    kept = [r for r in rows if r[0] != LEFT_OUT]
+    for label, i in (("two files", 2), ("one file", 3), ("prompt", 4)):
+        e = [r[i] for r in kept]
+        print(f"  {label}, {len(e)} set-ups: mean absolute {statistics.mean(map(abs, e)):.1%},"
+              f" median {statistics.median(e):+.1%}, {min(e):+.1%} to {max(e):+.1%}")  # fmt: skip
+    big = model(LLAMA3_70B, Q4_K_M_70B)
+    print("\nheld out: 70B Q4_K_M predicted from the devices above")
+    for name, setup, rate, pp, _ in HELD_OUT:
+        d = device(name)
+        got = 1 / decode_s(big, d)
+        text = f"  {name}, {setup}: {got:.2f} against {rate} token/s ({got / rate - 1:+.1%})"
+        if pp:
+            p = 512 / prompt_s(big, d)
+            text += f"; prompt {p:.1f} against {pp} ({p / pp - 1:+.1%})"
+        print(text)
+    for name, rate, larger, pp, rate70 in APPLE_70B:
+        m = model(LLAMA2_7B, Q4_0)
+        d = fit([(m, rate), (model(LLAMA2_7B, F16), larger)], (m, pp))
+        got = 1 / decode_s(big, d)
+        print(f"  {name}, alone: {got:.2f} against {rate70} ({got / rate70 - 1:+.1%})")
+    print("\nheld out: time per step of a batch of 1, 2, 4, 8, 16, 32 (error)")
+    for name in BATCHED:
+        print(f"  {name}: " + ", ".join(f"{e:+.0%}" for e in batched_errors(name)))
+
+    print("\none request, 70b, prompt 256, 64 decode steps: first token s / time per token s")
+    print(f"  {1e3 * SOFTWARE_S:.0f} ms of software are added to every hop between computers")
+    for name in LARGE:
+        a, b = one_request([device(name)], [])
+        print(f"  {name} alone: {a:.2f} / {b:.4f}")
+    for name in CARDS:
+        (n, a, b), (c, e) = card_alone(name)
+        print(f"  {name} alone: {a:.2f} / {b:.4f} with {80 - n} layers on the processor;"
+              f" {c:.2f} / {e:.4f} re-reading")  # fmt: skip
+    for name, count in GROUPS:
+        cells = []
+        for ms in (5, 30, 100):
+            a, b = one_request(*sharing(name, count, ms / 1e3))
+            cells.append(f"{ms} ms {a:.2f} / {b:.4f}")
+        print(f"  {count} x {name} sharing: " + ", ".join(cells))
+    mac = one_request([device(LARGE[0])], [])[1]
+    for name in CARDS:
+        base = one_request(*sharing(name, 2, -SOFTWARE_S))[1]
+        alone = min(card_alone(name)[0][2], card_alone(name)[1][1])
+        print(f"  2 x {name} are faster than one alone below {500 * (alone - base) - 7:.0f} ms one way,"
+              f" than a {LARGE[0]} below {500 * (mac - base) - 7:.0f} ms")  # fmt: skip
+
+    print("\nmany requests, 30 ms, prompt 256: total token/s with the prompts included"
+          " (batch x batches, first token, time per token)")  # fmt: skip
+    jobs = [
+        (kind, name, count, out, level)
+        for level in ("tolerable", "interactive")
+        for out in (65, 256)
+        for kind, name, count in (
+            *(("share", n, c) for n, c in GROUPS), *(("alone", n, 1) for n in LARGE),
+            *(("reread", n, 1) for n in CARDS),
+        )
+    ]  # fmt: skip
+    with ProcessPoolExecutor(8) as pool:
+        found = dict(zip(jobs, pool.map(best_load, jobs), strict=True))
+    for (kind, name, count, out, level), r in found.items():
+        label = f"{count} x {name} sharing" if kind == "share" else f"{name} alone"
+        text = "none" if not r else f"{r[0]:.1f} ({r[1]} x {r[2]}, {r[3]:.1f} s, {r[4]:.3f} s)"
+        print(f"  {level}, {out} out, {label}: {text}")
+        if kind == "reread" and r and (pair := found["share", name, 2, out, level]):
+            print(f"    two sharing over two alone: {pair[0] / 2 / r[0]:.2f}")
+
+
+if __name__ == "__main__":
+    main()

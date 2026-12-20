@@ -363,6 +363,23 @@ def part_a_lone_desktop():
               shared, rel=0.01)  # fmt: skip
 
 
+def part_a_calibration():
+    print("\nA12. Real devices calibrated from published benchmarks")
+    import calibration as C
+
+    small, large = C.model(C.LLAMA2_7B, C.Q4_0), C.model(C.LLAMA2_7B, C.F16)
+    for name, larger in (("Mac mini M4 16 GB", 7.43), ("Mac mini M6 32 GB", 11.59),
+                         ("Mac mini M5 Pro 64 GB", 21.39)):  # fmt: skip
+        d = C.device(name)
+        rate, prompt = C.DEVICES[name][:2]
+        check(f"{name}: 7B Q4_0 token/s", 1 / C.decode_s(small, d), rate, rel=1e-6)
+        check(f"{name}: 7B F16 token/s", 1 / C.decode_s(large, d), larger, rel=1e-6)
+        check(f"{name}: 7B Q4_0 prompt token/s", 512 / C.prompt_s(small, d), prompt, rel=1e-6)
+    d = C.device("RTX 4090 desktop")
+    check("RTX 4090: 8B F16 token/s over 512 tokens",
+          1 / C.decode_s(C.model(C.LLAMA3_8B, C.F16), d, 512), 54.84, rel=1e-4)  # fmt: skip
+
+
 def part_a_instability():
     print("\nA9. Random delay, disconnections, and the workbench's label")
     gpu = P.Dev(30e12, 400e9, 5e-6)
@@ -1146,6 +1163,7 @@ def main():
     part_a_supplement()
     part_a_totals()
     part_a_lone_desktop()
+    part_a_calibration()
     part_a_instability()
     if "--no-engine" not in sys.argv:
         part_b()

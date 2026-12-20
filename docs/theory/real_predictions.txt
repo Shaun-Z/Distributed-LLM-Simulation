@@ -1,0 +1,133 @@
+Real devices from published benchmarks (docs/theory/predictions.md, section 15).
+Written on 2026-12-19 without having seen any simulator result of these devices.
+
+effective speeds (Llama 2 7B, Q4_0 plus a larger file where published)
+  Mac mini M4 16 GB: memory 100.0 GB/s, 16.1 us per operator, 3.0 TFLOP/s
+  Mac mini M6 32 GB: memory 159.7 GB/s, 17.0 us per operator, 13.4 TFLOP/s
+  Mac mini M5 Pro 64 GB: memory 291.3 GB/s, 7.5 us per operator, 18.1 TFLOP/s
+  Jetson AGX Orin 64 GB: memory 160.4 GB/s, 17.0 us per operator, 16.0 TFLOP/s
+  Strix Halo 128 GB: memory 215.0 GB/s, 15.2 us per operator, 13.5 TFLOP/s
+  RTX 3090 desktop: memory 691.4 GB/s, 2.9 us per operator, 76.0 TFLOP/s
+  RTX 4090 desktop: memory 797.0 GB/s, 2.3 us per operator, 213.0 TFLOP/s
+  RTX 5090 desktop: memory 1385.4 GB/s, 2.3 us per operator, 208.5 TFLOP/s
+  Jetson Orin NX 16 GB: memory 56.7 GB/s, 17.0 us per operator, 5.2 TFLOP/s
+
+held out: 70B Q4_K_M predicted from 8B files of the same source (error)
+  3090 24GB * 2: token/s +0.0% (one file only -30.4%), prompt -1.6%; memory 808 GB/s, 12.7 us
+  4090 24GB * 2: token/s -3.0% (one file only -33.0%), prompt -10.1%; memory 913 GB/s, 11.6 us
+  3090 24GB * 4: token/s -4.1% (one file only -34.2%), prompt +31.7%; memory 806 GB/s, 13.5 us
+  4090 24GB * 4: token/s -6.6% (one file only -37.2%), prompt -12.8%; memory 922 GB/s, 12.8 us
+  3090 24GB * 6: token/s -5.7% (one file only -37.0%), prompt -22.2%; memory 806 GB/s, 14.9 us
+  4090 24GB * 8: token/s -3.3% (one file only -35.6%), prompt -18.3%; memory 917 GB/s, 13.2 us
+  RTX A6000 48GB: token/s -4.8% (one file only -26.0%), prompt -17.3%; memory 644 GB/s, 9.9 us
+  RTX 6000 Ada 48GB: token/s -2.7% (one file only -25.6%), prompt +8.5%; memory 835 GB/s, 8.3 us
+  A40 48GB: token/s +1.4% (one file only -18.7%), prompt +67.2%; memory 532 GB/s, 10.2 us
+  L40S 48GB: token/s -2.9% (one file only -22.8%), prompt -4.6%; memory 682 GB/s, 8.3 us
+  RTX 4000 Ada 20GB * 4: token/s -3.9% (one file only -20.5%), prompt -9.8%; memory 315 GB/s, 14.2 us
+  A100 PCIe 80GB: token/s -15.4% (one file only -34.9%), prompt -14.8%; memory 872 GB/s, 7.7 us
+  A100 SXM 80GB: token/s -25.1% (one file only -43.3%), prompt -22.8%; memory 859 GB/s, 8.4 us
+  H100 PCIe 80GB: token/s -4.7% (one file only -39.9%), prompt -13.1%; memory 1239 GB/s, 11.9 us
+  RTX 5000 Ada 32GB * 4: token/s -4.1% (one file only -24.5%), prompt -0.7%; memory 504 GB/s, 11.8 us
+  RTX A6000 48GB * 4: token/s -5.8% (one file only -31.0%), prompt -20.7%; memory 644 GB/s, 13.0 us
+  RTX 6000 Ada 48GB * 4: token/s -3.3% (one file only -30.9%), prompt +8.6%; memory 843 GB/s, 11.0 us
+  A40 48GB * 4: token/s -3.5% (one file only -26.0%), prompt +48.2%; memory 535 GB/s, 12.7 us
+  L40S 48GB * 4: token/s -2.6% (one file only -26.5%), prompt +11.1%; memory 687 GB/s, 10.7 us
+  A100 PCIe 80GB * 4: token/s -21.6% (one file only -46.2%), prompt -15.5%; memory 883 GB/s, 12.3 us
+  A100 SXM 80GB * 4: token/s -19.9% (one file only -48.1%), prompt +11.1%; memory 813 GB/s, 16.6 us
+  H100 PCIe 80GB * 4: token/s -14.0% (one file only -51.8%), prompt -15.4%; memory 1293 GB/s, 16.7 us
+  M1 Max 32-Core GPU 64GB: token/s +53.5% (one file only -14.9%), prompt +21.6%; memory 383 GB/s, 58.4 us
+  M2 Ultra 76-Core GPU 192GB: token/s +3.7% (one file only -34.8%), prompt -12.9%; memory 673 GB/s, 22.0 us
+  M3 Max 40-Core GPU 64GB: token/s +0.6% (one file only -33.9%), prompt +2.9%; memory 389 GB/s, 32.7 us
+  two files, 24 set-ups: mean absolute 6.8%, median -4.0%, -25.1% to +3.7%
+  one file, 24 set-ups: mean absolute 33.0%, median -33.4%, -51.8% to -18.7%
+  prompt, 24 set-ups: mean absolute 16.8%, median -9.9%, -22.8% to +67.2%
+
+held out: 70B Q4_K_M predicted from the devices above
+  RTX 4090 desktop, two cards in one computer: 18.70 against 19.22 token/s (-2.7%)
+  RTX 3090 desktop, two cards in one computer: 16.17 against 16.57 token/s (-2.4%)
+  Strix Halo 128 GB, alone, Vulkan: 4.93 against 5.0 token/s (-1.5%)
+  Strix Halo 128 GB, alone, HIP: 4.93 against 4.5 token/s (+9.5%); prompt 96.7 against 94.7 (+2.2%)
+  Strix Halo 128 GB, alone, Vulkan, another tester: 4.93 against 5.01 token/s (-1.7%)
+  M1 Max, alone: 7.45 against 7.25 (+2.8%)
+  M1 Ultra, alone: 12.22 against 9.84 (+24.2%)
+  M3 Ultra, alone: 13.09 against 14.08 (-7.0%)
+
+held out: time per step of a batch of 1, 2, 4, 8, 16, 32 (error)
+  DGX Spark: -0%, -7%, -10%, -14%, -19%, -18%
+  M2 Ultra: -0%, -15%, -28%, -54%, -66%, -54%
+
+one request, 70b, prompt 256, 64 decode steps: first token s / time per token s
+  7 ms of software are added to every hop between computers
+  Mac mini M5 Pro 64 GB alone: 1.97 / 0.1380
+  Jetson AGX Orin 64 GB alone: 2.23 / 0.2531
+  Strix Halo 128 GB alone: 2.64 / 0.1906
+  RTX 3090 desktop alone: 1.05 / 0.2717 with 29 layers on the processor; 1.04 / 0.6275 re-reading
+  RTX 4090 desktop alone: 0.75 / 0.2667 with 29 layers on the processor; 0.74 / 0.6197 re-reading
+  RTX 5090 desktop alone: 0.27 / 0.1145 with 11 layers on the processor; 0.26 / 0.1199 re-reading
+  4 x Mac mini M4 16 GB sharing: 5 ms 13.04 / 0.4499, 30 ms 13.14 / 0.5499, 100 ms 13.42 / 0.8299
+  3 x Jetson Orin NX 16 GB sharing: 5 ms 7.61 / 0.7327, 30 ms 7.68 / 0.8077, 100 ms 7.89 / 1.0177
+  2 x Mac mini M6 32 GB sharing: 5 ms 3.02 / 0.2795, 30 ms 3.07 / 0.3295, 100 ms 3.21 / 0.4695
+  2 x RTX 3090 desktop sharing: 5 ms 0.83 / 0.0833, 30 ms 0.88 / 0.1333, 100 ms 1.02 / 0.2733
+  2 x RTX 4090 desktop sharing: 5 ms 0.53 / 0.0755, 30 ms 0.58 / 0.1255, 100 ms 0.72 / 0.2655
+  2 x RTX 5090 desktop sharing: 5 ms 0.53 / 0.0549, 30 ms 0.58 / 0.1049, 100 ms 0.72 / 0.2449
+  2 x RTX 3090 desktop are faster than one alone below 99 ms one way, than a Mac mini M5 Pro 64 GB below 32 ms
+  2 x RTX 4090 desktop are faster than one alone below 101 ms one way, than a Mac mini M5 Pro 64 GB below 36 ms
+  2 x RTX 5090 desktop are faster than one alone below 35 ms one way, than a Mac mini M5 Pro 64 GB below 47 ms
+
+many requests, 30 ms, prompt 256: total token/s with the prompts included (batch x batches, first token, time per token)
+  tolerable, 65 out, 4 x Mac mini M4 16 GB sharing: 5.8 (1 x 6, 28.8 s, 0.597 s)
+  tolerable, 65 out, 3 x Jetson Orin NX 16 GB sharing: 5.8 (2 x 4, 29.3 s, 0.940 s)
+  tolerable, 65 out, 2 x Mac mini M6 32 GB sharing: 18.5 (5 x 3, 28.1 s, 0.386 s)
+  tolerable, 65 out, 2 x RTX 3090 desktop sharing: 103.3 (12 x 5, 28.2 s, 0.150 s)
+  tolerable, 65 out, 2 x RTX 4090 desktop sharing: 125.1 (15 x 5, 29.6 s, 0.146 s)
+  tolerable, 65 out, 2 x RTX 5090 desktop sharing: 131.8 (9 x 8, 27.9 s, 0.121 s)
+  tolerable, 65 out, Mac mini M5 Pro 64 GB alone: 25.3 (15 x 1, 29.3 s, 0.144 s)
+  tolerable, 65 out, Jetson AGX Orin 64 GB alone: 18.6 (13 x 1, 28.6 s, 0.263 s)
+  tolerable, 65 out, Strix Halo 128 GB alone: 17.3 (11 x 1, 28.7 s, 0.197 s)
+  tolerable, 65 out, RTX 3090 desktop alone: 43.5 (62 x 1, 29.9 s, 0.980 s)
+    two sharing over two alone: 1.19
+  tolerable, 65 out, RTX 4090 desktop alone: 65.6 (79 x 1, 14.4 s, 0.998 s)
+    two sharing over two alone: 0.95
+  tolerable, 65 out, RTX 5090 desktop alone: 168.7 (160 x 1, 27.9 s, 0.528 s)
+    two sharing over two alone: 0.39
+  tolerable, 256 out, 4 x Mac mini M4 16 GB sharing: 8.5 (1 x 6, 28.8 s, 0.597 s)
+  tolerable, 256 out, 3 x Jetson Orin NX 16 GB sharing: 7.6 (2 x 4, 29.3 s, 0.942 s)
+  tolerable, 256 out, 2 x Mac mini M6 32 GB sharing: 30.5 (7 x 2, 30.0 s, 0.344 s)
+  tolerable, 256 out, 2 x RTX 3090 desktop sharing: 230.0 (12 x 5, 28.2 s, 0.151 s)
+  tolerable, 256 out, 2 x RTX 4090 desktop sharing: 277.1 (14 x 5, 27.6 s, 0.145 s)
+  tolerable, 256 out, 2 x RTX 5090 desktop sharing: 313.3 (9 x 8, 27.9 s, 0.122 s)
+  tolerable, 256 out, Mac mini M5 Pro 64 GB alone: 57.8 (15 x 1, 29.3 s, 0.146 s)
+  tolerable, 256 out, Jetson AGX Orin 64 GB alone: 34.6 (13 x 1, 28.6 s, 0.265 s)
+  tolerable, 256 out, Strix Halo 128 GB alone: 35.5 (11 x 1, 28.7 s, 0.198 s)
+  tolerable, 256 out, RTX 3090 desktop alone: 44.1 (48 x 1, 23.4 s, 1.000 s)
+    two sharing over two alone: 2.61
+  tolerable, 256 out, RTX 4090 desktop alone: 51.4 (53 x 1, 10.0 s, 0.997 s)
+    two sharing over two alone: 2.70
+  tolerable, 256 out, RTX 5090 desktop alone: 201.1 (160 x 1, 28.0 s, 0.689 s)
+    two sharing over two alone: 0.78
+  interactive, 65 out, 4 x Mac mini M4 16 GB sharing: none
+  interactive, 65 out, 3 x Jetson Orin NX 16 GB sharing: none
+  interactive, 65 out, 2 x Mac mini M6 32 GB sharing: none
+  interactive, 65 out, 2 x RTX 3090 desktop sharing: 69.3 (5 x 4, 9.8 s, 0.139 s)
+  interactive, 65 out, 2 x RTX 4090 desktop sharing: 88.9 (5 x 5, 9.9 s, 0.131 s)
+  interactive, 65 out, 2 x RTX 5090 desktop sharing: 95.9 (5 x 5, 9.9 s, 0.111 s)
+  interactive, 65 out, Mac mini M5 Pro 64 GB alone: 17.4 (5 x 1, 9.8 s, 0.140 s)
+  interactive, 65 out, Jetson AGX Orin 64 GB alone: none
+  interactive, 65 out, Strix Halo 128 GB alone: 9.7 (3 x 1, 7.8 s, 0.192 s)
+  interactive, 65 out, RTX 3090 desktop alone: none
+  interactive, 65 out, RTX 4090 desktop alone: none
+  interactive, 65 out, RTX 5090 desktop alone: 129.3 (39 x 1, 6.9 s, 0.199 s)
+    two sharing over two alone: 0.37
+  interactive, 256 out, 4 x Mac mini M4 16 GB sharing: none
+  interactive, 256 out, 3 x Jetson Orin NX 16 GB sharing: none
+  interactive, 256 out, 2 x Mac mini M6 32 GB sharing: none
+  interactive, 256 out, 2 x RTX 3090 desktop sharing: 112.7 (5 x 4, 9.8 s, 0.140 s)
+  interactive, 256 out, 2 x RTX 4090 desktop sharing: 147.4 (5 x 5, 9.9 s, 0.132 s)
+  interactive, 256 out, 2 x RTX 5090 desktop sharing: 168.0 (5 x 5, 9.9 s, 0.111 s)
+  interactive, 256 out, Mac mini M5 Pro 64 GB alone: 28.1 (5 x 1, 9.8 s, 0.140 s)
+  interactive, 256 out, Jetson AGX Orin 64 GB alone: none
+  interactive, 256 out, Strix Halo 128 GB alone: 13.5 (3 x 1, 7.8 s, 0.192 s)
+  interactive, 256 out, RTX 3090 desktop alone: none
+  interactive, 256 out, RTX 4090 desktop alone: none
+  interactive, 256 out, RTX 5090 desktop alone: 120.5 (26 x 1, 4.6 s, 0.198 s)
+    two sharing over two alone: 0.70
