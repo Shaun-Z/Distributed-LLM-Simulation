@@ -1105,6 +1105,15 @@ def large_memory_parts(host):
     ]
 
 
+def price_note(key, r5):
+    """What the file says of prices, without the sentence on a graphics card for the computers
+    that have none."""
+    sentences = r5["purchase_usd"]["note"].split(". ")[1:]  # the first repeats the label
+    if key not in ("rtx4090", "rtx5090"):
+        sentences = [t for t in sentences if "graphics card" not in t]
+    return ". ".join(sentences)
+
+
 def r5_figures(key, r5):
     """Power and price of a computer of the study of many requests, where it has them."""
     power, price = r5["device_power_assumed"].get(key), r5["purchase_usd"].get(key)
@@ -1131,7 +1140,7 @@ def r5_figures(key, r5):
                 "USD",
                 "assumed",
                 sources=[price["source"]],
-                note=f"{price['why']}. {r5['purchase_usd']['note']}",
+                note=f"{price['why']}. {price_note(key, r5)}",
             ),
         }
     )

@@ -273,7 +273,7 @@ def series_info(key, support, checked=""):
                 "cost is below a price.",
             ),
             "split": (
-                f"{noun}, prompt cost calculated",
+                f"{noun}, generation run, prompts added by calculation",
                 f"{noun} in a chain, each holding its share of the layers; runs of generation "
                 f"alone. {support_text(tag, support)}",
             ),
@@ -702,6 +702,12 @@ def charts(present, support, effect, placed, costed):
         out[-1]["reading"] += (apart if tag in ("4090", "5090") else "") + curves_cost
         if tag == "strix":
             out[-1]["reading"] += " Electricity figures exist only for the runs at 30 ms."
+        if tag == "m5pro":
+            out[-1]["reading"] += (
+                " The combined points and the runs with real prompts agree for the same "
+                "setting; the lowest combined points are other settings, with batches of up to "
+                "116 requests where no run with real prompts has more than 55."
+            )
         hardware(
             tag,
             f"{title}: hardware bought for this costs less per token only with many requests "
@@ -751,9 +757,9 @@ def charts(present, support, effect, placed, costed):
                     "transfers in bunches, which leaves the upload idle part of the time, so "
                     "slower devices happen to give each user a little more: 71 batches of 2 give "
                     "1.79 token/s per user on calibrated devices and 2.01 on slower ones with a "
-                    "window of 24 tokens, 1.90 and 2.03 with 48 (the gap is smaller in longer "
-                    "runs but stays: calculated). If each upload sent one transfer after the "
-                    "other, both would reach the same 2.15 token/s (calculated)."
+                    "window of 24 tokens (simulated), 1.88 and 2.03 with 48 (calculated); the "
+                    "gap is smaller in longer runs but stays (calculated). If each upload sent "
+                    "one transfer after the other, both would reach the same 2.15 token/s (calculated)."
                 )
 
     # One chart must not join settings of different distances, so these hold one delay.
@@ -1228,12 +1234,12 @@ def build(rows, records, *, window, mixes, status, provenance, calculated=(), co
         "thresholds": [
             {
                 "id": "at-least-5",
-                "label": "At least 5 token/s per user",
+                "label": "Conversation speed",
                 "limits": [{"metric": "user_tokens_per_s", "min": 5}],
             },
             {
                 "id": "at-least-1",
-                "label": "At least 1 token/s per user",
+                "label": "Lowest usable speed",
                 "limits": [{"metric": "user_tokens_per_s", "min": 1}],
             },
         ],
