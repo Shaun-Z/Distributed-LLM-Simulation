@@ -84,7 +84,8 @@ class Dev:
 
 
 def slower(dev: Dev, factor):
-    """The device taking ``factor`` times as long for every operator."""
+    """The device taking ``factor`` times as long for every operator: arithmetic, its own
+    memory and the fixed cost alike. Re-reading over a bus and the network are not part of it."""
     if factor == 1:
         return dev
     return Dev(
@@ -786,7 +787,7 @@ def burst_request(
     """``burst_pipeline`` for a study configuration with stage-level operators: stage
     times from ``fused_step`` at the growing context, hops with their slowest segment
     shared between overlapping transfers and the other segments as delays. ``slow``
-    multiplies the computing time of the steps after the prompt.
+    multiplies all the time the devices spend on the steps after the prompt (see ``slower``).
     """
     later = [slower(d, slow) for d in devs]
     pre = fused_step(
@@ -861,7 +862,8 @@ def batched_point(
     batch's TTFT: from the replay (``burst_request``) when ``replay``, else the closed form
     ``burst_ttft``, which is a lower bound. With ``replay`` the dictionary also has what a
     run of ``decode_steps`` steps would report per batch, start-up and tail included.
-    ``slow`` multiplies the computing time of the steps after the prompt (a correction that
+    ``slow`` multiplies all the time the devices spend on the steps after the prompt, not the
+    network (see ``slower``; a correction that
     the simulator does not have; 1 = the simulator).
     """
     later = [slower(d, slow) for d in devs]
@@ -1109,7 +1111,7 @@ def lone_round(
     ``need`` is the GPU memory in whole layers. The GPU writes the prompt's KV of the layers
     that the CPU runs later. The engine never frees KV, so that copy stays on the GPU for the
     whole round; ``frees_prompt_kv`` drops it after the hand-over, as a real program could.
-    ``slow`` multiplies the computing time of both processors after the prompt, ``slow_cpu``
+    ``slow`` multiplies all the time both processors spend after the prompt (see ``slower``), ``slow_cpu``
     that of the CPU if it differs.
     """
     layers, weight = m.layers, m.layer_weight_bytes()

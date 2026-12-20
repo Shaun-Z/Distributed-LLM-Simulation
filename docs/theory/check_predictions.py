@@ -399,6 +399,11 @@ def part_a_calibration():
         P.layer_time(C.PHI4_MINI, P.slower(d, C.batch_slowdown(32)), 1, 192, batch=32)[:2]
     )
     check("batch correction: reproduces the published step of 32 sequences", step, 1.344 / 128)
+    factor = C.batch_slowdown(256, largest=256)
+    step = C.PHI4_MINI.layers * sum(
+        P.layer_time(C.PHI4_MINI, P.slower(d, factor), 1, 192, batch=256)[:2]
+    )
+    check("batch correction: reproduces the published step of 256 sequences", step, 9.583 / 128)
     # the new options at their neutral value give the committed predictions
     job = ("RTX 4090 desktop", 65, 160, 160, None, 60e9, None)
     check("two RTX 4090 sharing, as in the committed table", C.limited_load(("share", *job))[0],

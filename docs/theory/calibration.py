@@ -221,9 +221,15 @@ PARALLEL = {
 }  # fmt: skip
 
 
-def parallel_factors(name):
+# The same tests with 256 sequences. Only the tables of desktop() use them.
+PARALLEL_256 = {"RTX 3090": 9.583, "RTX 3060": 36.385, "desktop processor (285K)": 226.738}
+
+
+def parallel_factors(name, largest=128):
     """(device fitted to one sequence, published / predicted time per step of every batch)."""
     rate, seconds = PARALLEL[name]
+    if largest == 256:
+        seconds = (*seconds, PARALLEL_256[name])
     memory = decode_bytes(PHI4_MINI, 128, 128) / (seconds[0] / 128)
     flops = bisect(
         1e10, 1e18, lambda x: prompt_s(PHI4_MINI, P.Dev(x, memory)) > 512 / rate
@@ -235,21 +241,24 @@ def parallel_factors(name):
     ]
 
 
-def batch_slowdown(batch, name="RTX 3090"):
+def batch_slowdown(batch, name="RTX 3090", largest=128):
     """How much longer than the simulator says a step of ``batch`` sequences takes, from the
-    measurement of ``name`` (None: the simulator itself); linear in log(batch), constant beyond 128. A transfer of one small
+    measurement of ``name`` (None: the simulator itself); linear in log(batch), constant beyond
+    ``largest``. It is a ratio of whole step times, so ``P.slower`` applies it to all the time
+    the processor spends: arithmetic, its own memory and the fixed cost per operator. Re-reading
+    over the bus and the network stay as they are. A transfer of one small
     model's ratio to the 70B model and to other cards: APPROX."""
     if name is None:
         return 1.0
-    factors = _factors(name)
+    factors = _factors(name, largest)
     x = min(math.log2(batch), len(factors) - 1)
     i = min(int(x), len(factors) - 2)
     return factors[i] + (x - i) * (factors[i + 1] - factors[i])
 
 
 @functools.cache
-def _factors(name):
-    return parallel_factors(name)[1]
+def _factors(name, largest):
+    return parallel_factors(name, largest)[1]
 
 
 def size_errors():
@@ -382,7 +391,7 @@ def larger_group(name, count, delay_s, rate_Bps=UP, steps=8):
     return *one_request([d] * count, hops, steps, LARGER), free
 
 
-def limited_load(job, host_flops=HOST.flops, host_slow=None):
+def limited_load(job, host_flops=HOST.flops, host_slow=None, largest=128):
     """Largest total token/s of one way to serve many requests within the tolerable limits:
     (rate, batch, batches, first token, steady time per token), or None.
 
@@ -391,11 +400,12 @@ def limited_load(job, host_flops=HOST.flops, host_slow=None):
     as the simulator does, a name in PARALLEL slows them as measured on that processor.
     ``kind``: "share" (two computers), "reread", "host" (the processor runs some layers) and
     "mixed" (the same with two batches, which the simulator's default scheduler cannot do).
-    ``host_slow``: the entry of PARALLEL for the processor, if not ``slow``."""
+    ``host_slow``: the entry of PARALLEL for the processor, if not ``slow``;
+    ``largest``: see ``batch_slowdown``."""
     kind, name, out, cap, total, slow, host_Bps, bus_Bps = job
     ttft, tpot = P.THRESHOLDS["tolerable"]
     args = dict(prompt_length=256, output_tokens=out, ttft_max_s=ttft, tpot_max_s=tpot,
-                slow=functools.partial(batch_slowdown, name=slow))  # fmt: skip
+                slow=functools.partial(batch_slowdown, name=slow, largest=largest))  # fmt: skip
     d, cap = device(name), min(cap, total)
     link = ((5e-6, bus_Bps),) if bus_Bps else bus(name)
     host = P.Dev(host_flops, host_Bps, HOST.launch_s, HOST.mem_bytes)
@@ -416,7 +426,7 @@ def limited_load(job, host_flops=HOST.flops, host_slow=None):
         return r and (r[0], r[1], 1, r[2], r[3])
     groups = 2 if kind == "mixed" else 1
     if slow and host_slow:
-        args["slow_cpu"] = functools.partial(batch_slowdown, name=host_slow)
+        args["slow_cpu"] = functools.partial(batch_slowdown, name=host_slow, largest=largest)
     if total < groups:
         return None
     r = P.lone_best(
@@ -638,7 +648,8 @@ def desktop():
         "Lone desktops with the processor of a Core Ultra 9 285K: 1.54 TFLOP/s, main memory 64 GB/s"
     )
     print("(derived from a published benchmark; docs/theory/predictions.md, section 15.8).")
-    print("Written on 2026-12-19, before any simulator run with this processor.\n")
+    print("Written on 2026-12-20, without having seen a simulator result with this processor. Adds"
+          "\nlimits on the batch, the requests served and batch 256 to real_predictions_desktop.txt.\n")  # fmt: skip
     print("one request, 70b, prompt 256, 64 decode steps: first token s / time per token s of one"
           "\ndesktop alone, two sharing at 30 ms, how many times as fast, delay at which they are equal")  # fmt: skip
     for name in CARDS:
@@ -654,49 +665,48 @@ def desktop():
             print(f"    main memory {speed} GB/s: alone {a:.2f} / {b:.4f} ({way}), {b / shared:.2f}"
                   f" times, equal at {500 * (b - base) - 7:.0f} ms")  # fmt: skip
 
-    totals, slows = (1, 4, 8, 16, 32, 64), (None, "RTX 3090", "RTX 3060")
-    kinds = ("share", "reread", "host", "mixed")
-    jobs = [(k, n, out, 160, total, slow, DESKTOP.mem_Bps, None) for n in CARDS for out in (65, 256)
-            for total in totals for slow in slows for k in kinds]  # fmt: skip
+    print("\ntime per step of a batch, published over predicted: 1, 2, 4, 8, 16, 32, 64, 128, 256")
+    for name in PARALLEL:
+        print(f"  {name}: " + ", ".join(f"{x:.2f}" for x in parallel_factors(name, 256)[1]))
+
+    no = 160
+    limits = [(no, n, f"at most {2 * n} requests") for n in (1, 4, 8, 16, 32, 64)]
+    limits += [(no, no, "no limit"), (8, no, "batch at most 8"), (16, no, "batch at most 16")]
+    kinds, slows = ("share", "reread", "host", "mixed"), (None, "RTX 3090", "RTX 3060")
+    jobs = [(k, n, out, cap, total, slow, DESKTOP.mem_Bps, None) for n in CARDS for out in (65, 256)
+            for cap, total, _ in limits for slow in slows for k in kinds]  # fmt: skip
+    load = functools.partial(limited_load, host_flops=DESKTOP.flops, largest=256,
+                             host_slow="desktop processor (285K)")  # fmt: skip
     with ProcessPoolExecutor(8) as pool:
-        found = dict(
-            zip(
-                jobs,
-                pool.map(
-                    limited_load,
-                    jobs,
-                    [DESKTOP.flops] * len(jobs),
-                    ["desktop processor (285K)"] * len(jobs),
-                ),
-                strict=True,
-            )
-        )
+        found = dict(zip(jobs, pool.map(load, jobs), strict=True))
 
     def show(r):
         return f"{r[0]:.1f} ({r[1]} x {r[2]}, {r[3]:.1f} s, {r[4]:.3f} s)"
 
-    print("\nthe same number of requests on both sides, 30 ms, prompt 256, tolerable limits: two"
-          "\ndesktops sharing over the same two alone. Each alone takes the faster of re-reading and"
-          "\nletting the processor run some layers; in brackets, if it could also run two batches at"
-          "\nonce, which the simulator's default scheduler cannot do")  # fmt: skip
-    print("  (slowed: the card as named, the processor as measured on the 285K itself)")
-    print("  simulator | steps slowed as measured on an RTX 3090 | on an RTX 3060 || loads in the"
-          " simulator: total token/s of two sharing, of one alone")  # fmt: skip
+    print("\nmany requests, 30 ms, prompt 256, tolerable limits: total token/s of two desktops sharing"
+          "\nover the same two alone. Each alone takes the faster of re-reading and letting the"
+          "\nprocessor run some layers. Round brackets: if it could also run two batches at once, which"
+          "\nthe simulator's default scheduler cannot do. Square brackets: requests actually served at"
+          "\nonce by two sharing : by the two alone together")  # fmt: skip
+    print("  simulator | all time of the card and the processor after the prompt lengthened as"
+          " measured on an\n  RTX 3090 | on an RTX 3060 (the processor as measured on the 285K itself)"
+          " || loads in the simulator:\n  total token/s of two sharing, of one alone")  # fmt: skip
     for n in CARDS:
         for out in (65, 256):
             print(f"  {n}, {out} out")
-            for total in totals:
+            for cap, total, label in limits:
                 cells, loads = [], ""
                 for slow in slows:
-                    key = (n, out, 160, total, slow, DESKTOP.mem_Bps, None)
+                    key = (n, out, cap, total, slow, DESKTOP.mem_Bps, None)
                     share, again, host, mixed = (found[k, *key] for k in kinds)
                     best = max((again, host), key=lambda r: r[0])
                     both = max(best[0], mixed[0] if mixed else 0.0)
-                    cells.append(f"{share[0] / 2 / best[0]:.2f} ({share[0] / 2 / both:.2f})")
+                    cells.append(f"{share[0] / 2 / best[0]:.2f} ({share[0] / 2 / both:.2f})"
+                                 f" [{share[1] * share[2]}:{2 * best[1]}]")  # fmt: skip
                     if slow is None:
                         way = "re-reading" if best is again else "processor"
                         loads = f"{show(share)}, {show(best)} {way}"
-                print(f"    {2 * total} requests: " + " | ".join(cells) + " || " + loads)
+                print(f"    {label}: " + " | ".join(cells) + " || " + loads)
 
 
 def main():
