@@ -96,10 +96,11 @@ def distinct(experts, used, tokens):
     """Expected distinct experts of ``tokens`` tokens that choose uniformly and independently.
 
     PROVED upper bound on the mean for every popularity p_i with sum p_i = used: the mean is
-        sum_i 1 - (1 - p_i)^n, and 1 - (1 - p)^n is concave in p (Jensen). It also holds on average
-        over batches of independent requests from one population, each with its own topic. It does
-        NOT hold for a given batch of unlike requests: there the bound is min(experts, n * used),
-        less than e / (e - 1) = 1.58 times this value (predictions.md, 16.5)."""
+    sum_i 1 - (1 - p_i)^n, and 1 - (1 - p)^n is concave in p (Jensen). It also holds on average
+    over batches of independent requests from one population, each with its own topic, if the
+    tokens of a request are independent and identically distributed given its topic. It does
+    NOT hold for a given batch of unlike requests or tokens: there the bound is
+    min(experts, n * used), less than e / (e - 1) = 1.58 times this value (predictions.md, 16.5)."""
     return experts * (1 - (1 - used / experts) ** tokens)
 
 
