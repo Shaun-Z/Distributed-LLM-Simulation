@@ -5,6 +5,7 @@
     uv run python docs/theory/many_users.py --points   # predictions for the simulator
     uv run python docs/theory/many_users.py --mixed    # the same for runs with prompts
     uv run python docs/theory/many_users.py --cost     # electricity of those runs, two ways
+    uv run python docs/theory/many_users.py --cheapest # loads with the lowest electricity cost
     uv run python docs/theory/many_users.py --long     # runs too long to simulate, as CSV
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
     uv run python docs/theory/many_users.py --check    # self-checks only
@@ -210,10 +211,11 @@ def longest_chain(s, link, context):
 
 
 def one_best(s, link, n, context):
-    """PROVED: one-way delay (s) above which one setting, all ``n`` requests singly, is best in
-    both speeds."""
-    c, sent = s.step(1, context, 1), (s.count - 1) * s.act / link.rate
-    return (n * max(c) - sum(c) - sent) / s.count - link.software
+    """PROVED: one-way delay (s) above which all ``n`` requests singly are best in both speeds:
+    neither the slowest computer nor the upload is then busy for a whole round."""
+    c, sent = s.step(1, context, 1), s.act / link.rate
+    round_s = max(n * max(c), n * sent)
+    return (round_s - sum(c) - (s.count - 1) * sent) / s.count - link.software
 
 
 L = 2048  # a run starts with L - TAIL stored tokens and makes TAIL more
@@ -466,6 +468,41 @@ def long_runs():
             )
 
 
+def cheapest():
+    """APPROXIMATION (job): the load with the lowest electricity cost at 30 ms, requests of 1000
+    prompt and 500 output tokens, for the two ways of ``money`` to count power."""
+    link, p, m = net(30), 1000, 500
+    print("USD per million output tokens: load (groups x batch), by time computing / always at")
+    print("load power, last first token (s), token/s per user while generating")
+    for name, count in GROUPS:
+        for factors in ((1.0, 1.0), SLOW[name]):
+            s = Split(name, count, slow=factors)
+            n = s.contexts(p + m, p + m)
+            rows = []
+            for b in range(1, n + 1):
+                busy = sum(s.step(p, p, b)) + (m - 1) * sum(s.step(1, p + m // 2, b))
+                for g in range(1, n // b + 1):
+                    if g > 40 and g % 4 and g != n // b:
+                        continue
+                    total = s.job(link, b, g, p, m)
+                    used = count * IDLE[name] / total
+                    used += (WATTS[name] - IDLE[name]) * busy / (b * m)
+                    first = s.first_token(link, b, g, p)
+                    user = 1 / s.period(link, b, g, p + m // 2)[0]
+                    cost = [x / 3.6 * KWH_USD for x in (used, count * WATTS[name] / total)]
+                    rows.append((*cost, g, b, first, user))
+            for limit in (math.inf, 300, 60):
+                fits = [r for r in rows if r[4] <= limit]
+                for way, label in ((0, "computing"), (1, "always")):
+                    if fits:
+                        x = min(fits, key=lambda r: r[way])
+                        print(
+                            f"  {count} x {name} {factors}, first token within {limit} s, "
+                            f"lowest {label}: {x[2]} x {x[3]}, {x[0]:.3f} / {x[1]:.3f}, "
+                            f"{x[4]:.0f} s, {x[5]:.2f}"
+                        )
+
+
 def analysis():
     print("Best total token/s at 5, 2 and 1 token/s per user (generation only), and as published")
     for name, count in GROUPS:
@@ -593,6 +630,11 @@ def check():
                 assert hi[2] < lo[2] or c <= a * (1 + 1e-9), (name, d, lo, hi)
     print(f"formula against replay, {TAIL} tokens, largest difference {worst:.2%}")
     assert worst < 0.04
+    # a slow upload: more requests than it carries only slow every user
+    s, slow_link = Split(R5090, 8), net(100, 2.5e6)
+    n = s.contexts(L, TAIL)
+    assert one_best(s, slow_link, n, L) > slow_link.delay
+    assert s.period(slow_link, 1, 272, L)[0] < 0.9 * s.period(slow_link, 1, n, L)[0]
     s = Split(R4090, 8)
     fast = Net(0, math.inf, 0)  # free network: the sum of the computers, no upload limit
     assert math.isclose(s.round_s(fast, 4, L), sum(s.step(1, L, 4)))
@@ -611,6 +653,8 @@ def check():
 def main():
     if "--check" in sys.argv:
         check()
+    elif "--cheapest" in sys.argv:
+        cheapest()
     elif "--long" in sys.argv:
         long_runs()
     elif "--cost" in sys.argv:
