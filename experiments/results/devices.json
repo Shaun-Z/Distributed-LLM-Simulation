@@ -850,7 +850,7 @@
    "sources": [
     "llamacpp-apple"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 221.29,
    "run_dir": "checks/mac_m4_16-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only mac_m4_16-7b-prompt"
@@ -904,7 +904,7 @@
    "sources": [
     "llamacpp-apple"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 988.93,
    "run_dir": "checks/mac_m6_32-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only mac_m6_32-7b-prompt"
@@ -958,7 +958,7 @@
    "sources": [
     "llamacpp-apple"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 1340.44,
    "run_dir": "checks/mac_m5pro_64-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only mac_m5pro_64-7b-prompt"
@@ -1012,7 +1012,7 @@
    "sources": [
     "llamacpp-cuda"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 1171.96,
    "run_dir": "checks/agx_orin_64-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only agx_orin_64-7b-prompt"
@@ -1048,7 +1048,7 @@
    "sources": [
     "framework-strix"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 998.0,
    "run_dir": "checks/strix_128-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only strix_128-7b-prompt"
@@ -1084,7 +1084,7 @@
    "sources": [
     "llamacpp-cuda"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 5560.06,
    "run_dir": "checks/rtx3090-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only rtx3090-7b-prompt"
@@ -1138,7 +1138,7 @@
    "sources": [
     "llamacpp-cuda"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 14770.63,
    "run_dir": "checks/rtx4090-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only rtx4090-7b-prompt"
@@ -1192,7 +1192,7 @@
    "sources": [
     "llamacpp-cuda"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 14970.15,
    "run_dir": "checks/rtx5090-7b-prompt",
    "command": "uv run python experiments/devices_export.py --only rtx5090-7b-prompt"
@@ -1228,7 +1228,7 @@
    "sources": [
     "turingpi-nano"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 355.0,
    "run_dir": "checks/orin-nano-prompt",
    "command": "uv run python experiments/devices_export.py --only orin-nano-prompt"
@@ -1300,7 +1300,7 @@
    "sources": [
     "framework-strix"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 96.742311,
    "run_dir": "checks/strix-70b-prompt",
    "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
@@ -1318,7 +1318,7 @@
    "sources": [
     "framework-strix"
    ],
-   "note": "Far below the same tester's HIP run on the same machine; the cause is not known.",
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token. Far below the same tester's HIP run on the same machine; the cause is not known.",
    "simulated": 96.742311,
    "run_dir": "checks/strix-70b-prompt",
    "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
@@ -1336,7 +1336,7 @@
    "sources": [
     "cluster"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 96.742311,
    "run_dir": "checks/strix-70b-prompt",
    "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
@@ -1354,7 +1354,7 @@
    "sources": [
     "cluster"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 96.742311,
    "run_dir": "checks/strix-70b-prompt",
    "command": "uv run python experiments/devices_export.py --only strix-70b-prompt"
@@ -1462,7 +1462,7 @@
    "sources": [
     "gpu-repo"
    ],
-   "note": "With the figures worked out from 7B results instead (the M1 Max row with ollama), the simulation would be about 1.7 times too fast. Another tester measured 7.25 token/s on the same chip.",
+   "note": "Measured over 512 tokens, simulated over 63. With the figures worked out from 7B results instead (the M1 Max row with ollama), the simulation would be about 1.7 times too fast. Another tester measured 7.25 token/s on the same chip.",
    "simulated": 6.669855,
    "run_dir": "checks/m1max_8b-70b",
    "command": "uv run python experiments/devices_export.py --only m1max_8b-70b"
@@ -1498,7 +1498,7 @@
    "sources": [
     "ai-benchmarks-42"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 24.548324,
    "run_dir": "checks/m3ultra-405b-prompt",
    "command": "uv run python experiments/devices_export.py --only m3ultra-405b-prompt"
@@ -1552,7 +1552,7 @@
    "sources": [
     "cluster"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 16.535104,
    "run_dir": "checks/cluster-405b-prompt",
    "command": "uv run python experiments/devices_export.py --only cluster-405b-prompt"
@@ -1570,7 +1570,7 @@
    "sources": [
     "cluster"
    ],
-   "note": null,
+   "note": "Simulated with a prompt of 512 tokens: 512 divided by the time to the first token.",
    "simulated": 16.57822,
    "run_dir": "checks/cluster5g-405b-prompt",
    "command": "uv run python experiments/devices_export.py --only cluster5g-405b-prompt"
@@ -1824,5 +1824,5 @@
    "command": "uv run python experiments/devices_export.py --only petals-12"
   }
  ],
- "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. 3 of them are also among those 25."
+ "checks_note": "The texts on this page also quote a second check: the same method, calculated with formulas and not simulated, on 25 published 70B results that it had not used, was off by 9 percent on average and by 53 percent at worst. The rows here were simulated. Of them, the 9 70B decode speeds that were not used for any device figure were off by 12 percent on average and by 54 percent at worst; 3 of these are also among those 25."
 }

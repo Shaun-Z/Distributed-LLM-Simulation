@@ -38,18 +38,18 @@
   },
   {
    "key": "measure",
-   "label": "What the speed counts",
+   "label": "Time the speed is measured over",
    "unit": "",
-   "definition": "with prompts: from arrival to the last token. prompts excluded: only while every request is being answered."
+   "definition": "Both speeds count the tokens of the answers only, never those of the prompts. with prompts: the time runs from the arrival of the requests to the last token, so reading the prompts is included. prompts excluded: only the time while every request is being answered."
   }
  ],
  "metrics": [
   {
    "key": "tokens_per_s",
-   "label": "Total speed, prompts excluded",
+   "label": "Total speed, answer tokens only, while all requests are answered",
    "unit": "token/s",
    "better": "higher",
-   "definition": "Tokens delivered per second to all requests together, measured while every request is being answered."
+   "definition": "Tokens of answers delivered per second to all requests together, measured only while every request is being answered. The time to read the prompts, and the start and end, are left out."
   },
   {
    "key": "ttft_s",
@@ -67,10 +67,10 @@
   },
   {
    "key": "run_tokens_per_s",
-   "label": "Total speed including prompts",
+   "label": "Total speed, answer tokens only, prompt time counted",
    "unit": "token/s",
    "better": "higher",
-   "definition": "All tokens of all requests divided by the time from their arrival to the last token. Start and end, when some devices are idle, count too, which is slightly unfavourable to sharing."
+   "definition": "Tokens of all answers, divided by the time from the arrival of the requests to the last token. Reading the prompts takes time but its tokens are not counted. Start and end, when some devices are idle, count too, which is slightly unfavourable to sharing."
   },
   {
    "key": "longest_gap_s",
@@ -90,7 +90,7 @@
   },
   {
    "key": "share_8b_mixed",
-   "label": "4 small share 8B, mixed",
+   "label": "4 small share 8B, several batches at once",
    "role": "candidate",
    "baseline_id": null,
    "definition": "The split 8B model with several batches in flight.",
@@ -304,7 +304,7 @@
    "x_scale": "category",
    "y_scale": "linear",
    "id": "best-steady",
-   "title": "8B model: highest speed while all requests are being answered (prompts excluded)",
+   "title": "8B model: highest speed while all requests are being answered (prompt time left out)",
    "reading": "Higher is better. None means no tested load is within both limits.",
    "kind": "line",
    "metric": "tokens_per_s",
@@ -322,7 +322,7 @@
    "y_scale": "linear",
    "id": "loads-8b",
    "title": "Every tested mix of batch size and requests, 8B model on 4 small devices",
-   "reading": "Each cell is the total speed including prompts at 65 output tokens; its color shows which limits the load meets.",
+   "reading": "Each cell is the total speed with prompt time counted at 65 output tokens; its color shows which limits the load meets.",
    "kind": "heatmap",
    "metric": "run_tokens_per_s",
    "x": "batch_size"
@@ -340,7 +340,7 @@
    "x_scale": "log",
    "y_scale": "log",
    "id": "speed",
-   "title": "8B model: total speed including prompts",
+   "title": "8B model: total speed with prompt time counted",
    "reading": "Higher is better.",
    "kind": "line",
    "metric": "run_tokens_per_s",
@@ -388,7 +388,10 @@
   "command": "uv run python experiments/run_study.py q4-small-model",
   "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
   "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
-  "source_dirty": false
+  "source_dirty": false,
+  "aggregation_command": "uv run python experiments/run_study.py q4-small-model --reaggregate",
+  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
+  "aggregation_dirty": false
  },
  "points": [
   {

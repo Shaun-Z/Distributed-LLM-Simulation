@@ -222,12 +222,18 @@
   {
    "y": null,
    "where": {},
-   "series": null,
+   "series": [
+    "pipeline_4",
+    "mixed",
+    "single_gpu",
+    "single_gpu_cpu",
+    "single_gpu_hybrid"
+   ],
    "x_scale": "category",
    "y_scale": "linear",
    "id": "token-time",
    "title": "Time per token by how layers are divided (one option uses only two devices)",
-   "reading": "Lower is better.",
+   "reading": "Lower is better. The horizontal lines do not depend on the split: 4 small devices as a pipeline (0.51 s), and one desktop streaming to its card (0.93 s) or using its processor (0.40 s, two lines that coincide). One small device alone is not drawn: it takes 5.9 s per token.",
    "kind": "line",
    "metric": "tpot_s",
    "x": "layer_split"
@@ -265,7 +271,10 @@
   "command": "uv run python experiments/run_study.py q1-mixed",
   "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
   "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
-  "source_dirty": false
+  "source_dirty": false,
+  "aggregation_command": "uv run python experiments/run_study.py q1-mixed --reaggregate",
+  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
+  "aggregation_dirty": false
  },
  "points": [
   {

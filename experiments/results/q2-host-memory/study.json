@@ -14,9 +14,9 @@
  "variables": [
   {
    "key": "host_memory_GBps",
-   "label": "Main-memory bandwidth of the single desktop",
+   "label": "Main-memory speed of the desktop",
    "unit": "GB/s",
-   "definition": "Rate at which its processor reads the layers that do not fit on the graphics card."
+   "definition": "Speed at which its processor reads model weights; copies over PCIe cannot be faster. 64 GB/s is worked out from one public run; the other values show how much it matters."
   }
  ],
  "metrics": [
@@ -233,7 +233,10 @@
   "command": "uv run python experiments/run_study.py q2-host-memory",
   "source_revision": "c5d8f3662f49c2f1818c750ec8ac50d851b8e980",
   "source_sha256": "dd75231c9e6967e96bcbb1118b39c2a8f2f6d513a50a915cdfab0497070e83a3",
-  "source_dirty": false
+  "source_dirty": false,
+  "aggregation_command": "uv run python experiments/run_study.py q2-host-memory --reaggregate",
+  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
+  "aggregation_dirty": false
  },
  "points": [
   {

@@ -49,9 +49,9 @@
   },
   {
    "key": "measure",
-   "label": "What the speed counts",
+   "label": "Time the speed is measured over",
    "unit": "",
-   "definition": "with prompts: from arrival to the last token. prompts excluded: only while every request is being answered."
+   "definition": "Both speeds count the tokens of the answers only, never those of the prompts. with prompts: the time runs from the arrival of the requests to the last token, so reading the prompts is included. prompts excluded: only the time while every request is being answered."
   },
   {
    "key": "batch_limit",
@@ -69,10 +69,10 @@
  "metrics": [
   {
    "key": "tokens_per_s",
-   "label": "Total speed, prompts excluded",
+   "label": "Total speed, answer tokens only, while all requests are answered",
    "unit": "token/s",
    "better": "higher",
-   "definition": "Tokens delivered per second to all requests together, measured while every request is being answered."
+   "definition": "Tokens of answers delivered per second to all requests together, measured only while every request is being answered. The time to read the prompts, and the start and end, are left out."
   },
   {
    "key": "ttft_s",
@@ -90,10 +90,10 @@
   },
   {
    "key": "run_tokens_per_s",
-   "label": "Total speed including prompts",
+   "label": "Total speed, answer tokens only, prompt time counted",
    "unit": "token/s",
    "better": "higher",
-   "definition": "All tokens of all requests divided by the time from their arrival to the last token. Start and end, when some devices are idle, count too, which is slightly unfavourable to sharing."
+   "definition": "Tokens of all answers, divided by the time from the arrival of the requests to the last token. Reading the prompts takes time but its tokens are not counted. Start and end, when some devices are idle, count too, which is slightly unfavourable to sharing."
   },
   {
    "key": "longest_gap_s",
@@ -121,14 +121,14 @@
    "label": "Sharing gain with big batches slowed as on an RTX 3090 (calculated)",
    "unit": "\u00d7",
    "better": "higher",
-   "definition": "Not simulated. The same comparison calculated with every step of a batch lengthened as a published batched benchmark of that card measured (docs/theory/predictions.md, section 15.7). The simulated gain assumes no such slowing."
+   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes. Here every step is lengthened by the factors measured on an RTX 3090 (for the processor: on a Core Ultra 9 285K): on the card 1.7 times for 4 requests at once and 2.6 times for 8. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: each desktop alone falls from 24.2 to 11.7 token/s, the pair only from 70.7 to 59.1, so the gain goes from 1.46 to 2.52."
   },
   {
    "key": "speedup_slowed_3060",
    "label": "Sharing gain with big batches slowed as on an RTX 3060 (calculated)",
    "unit": "\u00d7",
    "better": "higher",
-   "definition": "Not simulated. The same comparison calculated with every step of a batch lengthened as a published batched benchmark of that card measured (docs/theory/predictions.md, section 15.7). The simulated gain assumes no such slowing."
+   "definition": "Calculated with formulas, not simulated. A published llama.cpp benchmark of a small model (Phi-4 mini) shows that a step of several requests takes longer than the simulator assumes. Here every step is lengthened by the factors measured on an RTX 3060 (for the processor: on a Core Ultra 9 285K): on the card 1.8 times for 4 requests at once and 2.9 times for 8. Using them for the 70B model is an assumption. Re-reading over PCIe and the network are not lengthened. The gain can rise because a desktop on its own runs larger batches than a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: each desktop alone falls from 24.2 to 11.5 token/s, the pair only from 70.7 to 57.3, so the gain goes from 1.46 to 2.48."
   }
  ],
  "series": [
@@ -465,7 +465,7 @@
   }
  ],
  "assumptions": [
-  "Device speeds are effective figures worked out from published benchmarks of a 7B model. Two checks against published 70B generation speeds differ. The method, calculated with formulas and not simulated, on 25 results it had not used, mostly of other hardware, was off by 9 percent on average and by 53 percent at worst. The simulator, run for 9 published results that no device figure was worked out from (three of them among the 25), was off by 12 percent on average and by 54 percent at worst; the table of published measurements lists them.",
+  "Device speeds are effective figures worked out from published benchmarks of 7B and 8B models. Two checks against published 70B generation speeds differ. The method, calculated with formulas and not simulated, on 25 results it had not used, mostly of other hardware, was off by 9 percent on average and by 53 percent at worst. The simulator, run for 9 published results that no device figure was worked out from (three of them among the 25), was off by 12 percent on average and by 54 percent at worst; the table of published measurements lists them.",
   "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
   "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
   "A lone desktop fills its graphics card with as many layers as fit. The sensitivity studies (Q1 to Q5) keep 2 GB free instead, so their lone-desktop figures are not directly comparable with these.",
@@ -473,7 +473,7 @@
   "All requests arrive at once and no more follow. A group's loads were chosen around an analytical prediction of its best one, so a best is the best of the tested loads.",
   "A desktop on its own serves one batch at a time, by whichever way is faster: re-reading over PCIe or running the rest on its processor.",
   "Two on their own are one simulated desktop with half of the requests, doubled.",
-  "The total speed counts the time to process the prompts as well as to generate.",
+  "The total speed counts the tokens of the answers only, over a time that includes reading the prompts.",
   "No usable public benchmark of the Jetson Orin NX 16 GB was found: a Jetson Orin Nano 8 GB in its 25 W mode, running Qwen3 8B, stands in for it."
  ],
  "limitations": [
@@ -761,8 +761,8 @@
    "x_scale": "linear",
    "y_scale": "linear",
    "id": "total-all-65",
-   "title": "Total speed at 30 ms: every set-up side by side, 65 output tokens",
-   "reading": "Longer is better. Two machines or more are 30 ms apart. Each set-up takes its own fastest load within the limits (first token within 30 s, 1 s per token), with no limit on the number of requests, so they serve different numbers of requests. The charts of how many times faster sharing is give both sides the same limit on requests instead. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
+   "title": "Total speed at 30 ms with no limit on requests: every set-up side by side, 65 output tokens",
+   "reading": "Longer is better. The number of requests is not limited here, so each set-up takes its own fastest load and serves a different number. The order can therefore differ from the charts of how many times faster sharing is, which give both sides the same limit on requests. For example, two RTX 4090 on their own take 158 requests at once here and total 131 token/s, against 125 for the sharing pair with 75, although sharing is ahead at every equal limit from 2 to 128 requests. Two machines or more are 30 ms apart. Limits: first token within 30 s, 1 s per token. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
    "kind": "ranking",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"
@@ -797,8 +797,8 @@
    "x_scale": "linear",
    "y_scale": "linear",
    "id": "total-all-256",
-   "title": "Total speed at 30 ms: every set-up side by side, 256 output tokens",
-   "reading": "Longer is better. Two machines or more are 30 ms apart. Each set-up takes its own fastest load within the limits (first token within 30 s, 1 s per token), with no limit on the number of requests, so they serve different numbers of requests. The charts of how many times faster sharing is give both sides the same limit on requests instead. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
+   "title": "Total speed at 30 ms with no limit on requests: every set-up side by side, 256 output tokens",
+   "reading": "Longer is better. The number of requests is not limited here, so each set-up takes its own fastest load and serves a different number. The order can therefore differ from the charts of how many times faster sharing is, which give both sides the same limit on requests. Two machines or more are 30 ms apart. Limits: first token within 30 s, 1 s per token. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
    "kind": "ranking",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"
@@ -1156,7 +1156,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r2-many-requests --reaggregate",
-  "aggregation_revision": "3df3b901ef8773e0ac9c4b6f91bf923bba0b818e",
+  "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
   "aggregation_dirty": false
  },
  "points": [
