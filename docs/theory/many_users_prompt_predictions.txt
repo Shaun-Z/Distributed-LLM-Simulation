@@ -1,0 +1,85 @@
+# Locked predictions for runs with prompts, Qwen3-235B-A22B, written 2026-12-20 after
+# many_users_predictions.txt and before any run with prompts. 1000 prompt and 500
+# output tokens, all requests present at time 0, nothing stored, 100 Mbit/s (1000 at
+# 0.2 ms). uploads: in_turn = the first transfer ready is sent first and the delay does
+# not hold the link; shared = equal shares. Device time is multiplied by two factors,
+# one for generation and one for the prompt. run_total: output token/s of the whole
+# run. user: slowest request, token/s after its first token, pauses included.
+# best and highest: by the formula job() with the larger factors.
+computers,delay_ms,groups,batch,generation_factor,prompt_factor,uploads,run_total,last_first_token_s,user,why
+4 x Mac mini M5 Pro 64 GB,30,9,2,1.0,1.0,in_turn,66.51,19.54,3.959,best with a first token within 30 s
+4 x Mac mini M5 Pro 64 GB,30,9,2,1.0,1.0,shared,66.27,20.03,3.965,best with a first token within 30 s
+4 x Mac mini M5 Pro 64 GB,30,9,2,1.5,1.7,in_turn,52.72,29.82,3.16,best with a first token within 30 s
+4 x Mac mini M5 Pro 64 GB,30,9,2,1.5,1.7,shared,52.63,30.13,3.168,best with a first token within 30 s
+4 x Mac mini M5 Pro 64 GB,30,9,4,1.0,1.0,in_turn,94.69,38.93,2.903,best within 60 s
+4 x Mac mini M5 Pro 64 GB,30,9,4,1.0,1.0,shared,94.21,39.95,2.906,best within 60 s
+4 x Mac mini M5 Pro 64 GB,30,9,4,1.5,1.7,in_turn,62.89,59.45,1.913,best within 60 s
+4 x Mac mini M5 Pro 64 GB,30,9,4,1.5,1.7,shared,62.83,60.04,1.918,best within 60 s
+4 x Mac mini M5 Pro 64 GB,30,5,55,1.0,1.0,in_turn,175.9,389.1,0.9304,highest total, memory full
+4 x Mac mini M5 Pro 64 GB,30,5,55,1.0,1.0,shared,174,397.3,0.9285,highest total, memory full
+4 x Mac mini M5 Pro 64 GB,30,5,55,1.5,1.7,in_turn,124.6,577.9,0.6551,highest total, memory full
+4 x Mac mini M5 Pro 64 GB,30,5,55,1.5,1.7,shared,124.5,578.9,0.6578,highest total, memory full
+4 x Mac mini M5 Pro 64 GB,30,18,1,1.0,1.0,in_turn,63.91,15.75,3.67,off: 18 requests singly
+4 x Mac mini M5 Pro 64 GB,30,18,1,1.0,1.0,shared,63.67,16.42,3.671,off: 18 requests singly
+4 x Mac mini M5 Pro 64 GB,30,18,1,1.5,1.7,in_turn,42.38,24.73,2.427,off: 18 requests singly
+4 x Mac mini M5 Pro 64 GB,30,18,1,1.5,1.7,shared,42.32,25.51,2.43,off: 18 requests singly
+4 x Mac mini M5 Pro 64 GB,30,3,6,1.0,1.0,in_turn,44.26,34.72,2.832,off: 18 requests in large groups
+4 x Mac mini M5 Pro 64 GB,30,3,6,1.0,1.0,shared,44.15,35.23,2.836,off: 18 requests in large groups
+4 x Mac mini M5 Pro 64 GB,30,3,6,1.5,1.7,in_turn,34.18,50.24,2.211,off: 18 requests in large groups
+4 x Mac mini M5 Pro 64 GB,30,3,6,1.5,1.7,shared,34.18,50.25,2.215,off: 18 requests in large groups
+4 x Mac mini M5 Pro 64 GB,0.2,6,3,1.0,1.0,in_turn,90.09,17.6,5.443,best within 30 s
+4 x Mac mini M5 Pro 64 GB,0.2,6,3,1.0,1.0,shared,90.04,17.74,5.462,best within 30 s
+4 x Mac mini M5 Pro 64 GB,0.2,6,3,1.5,1.7,in_turn,58.85,29.49,3.579,best within 30 s
+4 x Mac mini M5 Pro 64 GB,0.2,6,3,1.5,1.7,shared,58.83,29.7,3.589,best within 30 s
+4 x Mac mini M5 Pro 64 GB,100,22,1,1.0,1.0,in_turn,42.49,18.65,1.968,best within 30 s
+4 x Mac mini M5 Pro 64 GB,100,22,1,1.0,1.0,shared,42.34,19.54,1.972,best within 30 s
+4 x Mac mini M5 Pro 64 GB,100,22,1,1.5,1.7,in_turn,38.95,29.33,1.812,best within 30 s
+4 x Mac mini M5 Pro 64 GB,100,22,1,1.5,1.7,shared,38.82,30.28,1.815,best within 30 s
+4 x Strix Halo 128 GB,30,6,1,1.0,1.0,in_turn,24.69,9.717,4.307,best within 60 s
+4 x Strix Halo 128 GB,30,6,1,1.0,1.0,shared,24.67,9.793,4.326,best within 60 s
+4 x Strix Halo 128 GB,30,6,1,1.5,6.9,in_turn,16.23,54.58,3.129,best within 60 s
+4 x Strix Halo 128 GB,30,6,1,1.5,6.9,shared,16.21,54.74,3.144,best within 60 s
+4 x Strix Halo 128 GB,30,9,4,1.0,1.0,in_turn,69.75,48.54,2.111,best within 300 s
+4 x Strix Halo 128 GB,30,9,4,1.0,1.0,shared,69.67,49.06,2.117,best within 300 s
+4 x Strix Halo 128 GB,30,9,4,1.5,6.9,in_turn,29.9,287.7,0.9951,best within 300 s
+4 x Strix Halo 128 GB,30,9,4,1.5,6.9,shared,29.9,288.6,0.9989,best within 300 s
+4 x Strix Halo 128 GB,30,12,79,1.0,1.0,in_turn,203.7,1156,0.2617,highest total, memory full
+4 x Strix Halo 128 GB,30,12,79,1.0,1.0,shared,203.7,1162,0.2626,highest total, memory full
+4 x Strix Halo 128 GB,30,12,79,1.5,6.9,in_turn,53.75,7062,0.07289,highest total, memory full
+4 x Strix Halo 128 GB,30,12,79,1.5,6.9,shared,53.82,7074,0.07317,highest total, memory full
+4 x Strix Halo 128 GB,30,36,1,1.0,1.0,in_turn,45.79,35.3,1.29,off: 36 requests singly
+4 x Strix Halo 128 GB,30,36,1,1.0,1.0,shared,45.76,37.08,1.29,off: 36 requests singly
+4 x Strix Halo 128 GB,30,36,1,1.5,6.9,in_turn,23.44,231.1,0.6729,off: 36 requests singly
+4 x Strix Halo 128 GB,30,36,1,1.5,6.9,shared,23.46,232.5,0.6737,off: 36 requests singly
+8 x RTX 4090 desktop,30,38,1,1.0,1.0,in_turn,100.8,29.35,2.725,best within 30 s
+8 x RTX 4090 desktop,30,38,1,1.0,1.0,shared,69.12,115.7,3.028,best within 30 s
+8 x RTX 4090 desktop,30,38,1,1.5,3.8,in_turn,98.04,29.98,2.658,best within 30 s
+8 x RTX 4090 desktop,30,38,1,1.5,3.8,shared,75.69,87.2,2.837,best within 30 s
+8 x RTX 4090 desktop,30,80,1,1.0,1.0,in_turn,185.1,56.88,2.369,best within 60 s
+8 x RTX 4090 desktop,30,80,1,1.0,1.0,shared,99.62,242.3,2.759,best within 60 s
+8 x RTX 4090 desktop,30,80,1,1.5,3.8,in_turn,180.7,57.5,2.318,best within 60 s
+8 x RTX 4090 desktop,30,80,1,1.5,3.8,shared,116.8,178.7,2.525,best within 60 s
+8 x RTX 4090 desktop,30,48,3,1.0,1.0,in_turn,256.2,107.1,1.876,highest total, memory full
+8 x RTX 4090 desktop,30,48,3,1.0,1.0,shared,115.6,448.7,2.295,highest total, memory full
+8 x RTX 4090 desktop,30,48,3,1.5,3.8,in_turn,246.2,108.9,1.81,highest total, memory full
+8 x RTX 4090 desktop,30,48,3,1.5,3.8,shared,136.7,343.1,1.905,highest total, memory full
+8 x RTX 4090 desktop,30,12,12,1.0,1.0,in_turn,193.7,144.4,1.592,off: 144 requests in large groups
+8 x RTX 4090 desktop,30,12,12,1.0,1.0,shared,100.7,487.9,1.833,off: 144 requests in large groups
+8 x RTX 4090 desktop,30,12,12,1.5,3.8,in_turn,177.9,151.5,1.47,off: 144 requests in large groups
+8 x RTX 4090 desktop,30,12,12,1.5,3.8,shared,112,389.6,1.514,off: 144 requests in large groups
+8 x RTX 4090 desktop,0.2,11,13,1.0,1.0,in_turn,689.1,17.28,5.262,highest total, memory full
+8 x RTX 4090 desktop,0.2,11,13,1.0,1.0,shared,623.6,28.14,5.158,highest total, memory full
+8 x RTX 4090 desktop,0.2,11,13,1.5,3.8,in_turn,495.2,29.73,3.906,highest total, memory full
+8 x RTX 4090 desktop,0.2,11,13,1.5,3.8,shared,493.9,30.11,3.922,highest total, memory full
+8 x RTX 5090 desktop,30,80,1,1.0,1.0,in_turn,188.2,56.87,2.409,best within 60 s
+8 x RTX 5090 desktop,30,80,1,1.0,1.0,shared,100,244.2,2.809,best within 60 s
+8 x RTX 5090 desktop,30,80,1,1.5,3.8,in_turn,185.1,57.48,2.376,best within 60 s
+8 x RTX 5090 desktop,30,80,1,1.5,3.8,shared,117.4,182.2,2.613,best within 60 s
+8 x RTX 5090 desktop,30,53,6,1.0,1.0,in_turn,384,233.6,1.298,highest total, memory full
+8 x RTX 5090 desktop,30,53,6,1.0,1.0,shared,135,997.5,1.75,highest total, memory full
+8 x RTX 5090 desktop,30,53,6,1.5,3.8,in_turn,371.2,237.2,1.263,highest total, memory full
+8 x RTX 5090 desktop,30,53,6,1.5,3.8,shared,165.6,770.3,1.387,highest total, memory full
+8 x RTX 5090 desktop,0.2,12,26,1.0,1.0,in_turn,1341,36.33,5.059,highest total, memory full
+8 x RTX 5090 desktop,0.2,12,26,1.0,1.0,shared,1107,60.8,4.669,highest total, memory full
+8 x RTX 5090 desktop,0.2,12,26,1.5,3.8,in_turn,934.6,63.13,3.739,highest total, memory full
+8 x RTX 5090 desktop,0.2,12,26,1.5,3.8,shared,932.4,63.53,3.756,highest total, memory full

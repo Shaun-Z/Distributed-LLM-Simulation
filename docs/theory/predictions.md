@@ -1230,9 +1230,23 @@ Strix Halo 的范围很宽，因为公开的提示速度（Vulkan）比预测慢
 | 标为 does not fit 的 4 个点 | 因内存失败 | 成功运行 |
 | 有提示的 4 个点 | 最后一个首 token 的时间相差 2% 以内 | 超过 5%：先查同时传输怎样分带宽 |
 
+**含提示的运行**另锁定在 `many_users_prompt_predictions.txt`（2026-12-20 写下，晚于第一张表，早于任何含提示的运行；`--mixed` 重新生成）。19 个设置，每个给出两种设备速度和两种上行方式：依次传输（新的仿真选项）和平分。可检验的规律：4090、5090 组在 30 ms 时，依次传输的总速度是平分的 1.3 – 2.8 倍；Mac mini 和 Strix Halo 组的差别不超过 1.1%。
+
+**哪个输入会推翻电费结论（30 ms，1000 入 500 出，每次只改一个输入，以修正值为起点）**：
+
+| 组与负载 | 总功率或电价升高，或 API 价格降低 | 生成再慢 | 提示再慢 |
+|---|---|---|---|
+| 4×M5 Pro，9×2（首 token 30 s） | 1.8 倍（每台 163 W；Apple 的最大值是 145 W） | 2.0 倍 | 6.4 倍 |
+| 4×M5 Pro，不限首 token | 4.3 倍 | 9.4 倍 | 10 倍 |
+| 4×Strix Halo，不限首 token | 1.11 倍（每台 166 W） | 1.6 倍 | 1.14 倍 |
+
+Strix Halo 在首 token 不超过 300 s 时本来就不达标（30 对 49 token/s）；提示要比公开的 Vulkan 结果快约 2.4 倍才会达标。
+
+**隐状态改为 8 位（30 ms，只有计算，不限首 token）**：电费与最便宜 API 价格之比，5090 组从 1.13 降到 0.82（仿真设备速度下 1.02 降到 0.72），结论由无法判断变成低于价格；4090 组从 1.31 降到 1.07（1.20 降到 0.96），仍无法判断。对回答质量的影响不在模型内。
+
 ### 17.10 没有做的
 
-没有计算网络波动或机器离线；链越长越脆弱，这里的长流水线会受影响（第 6、13 节）。没有连续批处理：各组大小固定。没有降低隐状态的位数（8 位可使上行限制减半）。请求的专家选择假设为均匀独立，真实的一批不同主题的请求可能多读一些，界限见 16.5。没有计算硬件费用。没有计算 gpt-oss-120b。
+没有计算网络波动或机器离线；链越长越脆弱，这里的长流水线会受影响（第 6、13 节）。没有连续批处理：各组大小固定。没有仿真隐状态的降位（计算见 17.9）。请求的专家选择假设为均匀独立，真实的一批不同主题的请求可能多读一些，界限见 16.5。没有计算硬件费用。没有计算 gpt-oss-120b。
 
 **界面说明（英文）**：*Many people can share one large model that is split over computers in different places. While one computer works on one request, the others work on other requests, so the delay between places mostly limits how fast each user gets an answer and not how much the group produces. This only works while the computers have memory for enough conversations. Groups of fast graphics cards run out of memory first, and far apart they stand idle much of the time. Small computers with a lot of memory keep most of their total speed, but each user then gets only about one token per second if the memory is full, and about three if fewer people share the group.*
 

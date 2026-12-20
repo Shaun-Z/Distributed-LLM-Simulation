@@ -3,6 +3,7 @@
 
     uv run python docs/theory/many_users.py            # analysis
     uv run python docs/theory/many_users.py --points   # predictions for the simulator
+    uv run python docs/theory/many_users.py --mixed    # the same for runs with prompts
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
     uv run python docs/theory/many_users.py --check    # self-checks only
 
@@ -113,20 +114,32 @@ class Split:
         t, _ = self.period(link, b, groups, context)
         return sum(idle + (busy - idle) * groups * c / t for c in self.step(1, context, b))
 
-    def burst(self, link, b, groups, p, m, start=0):
+    def burst(self, link, b, groups, p, m, start=0, in_turn=False):
         """Replay of the simulator's run: all requests present at time 0. ``start`` tokens of
-        context are already stored. Returns burst_pipeline's times."""
-        hops = [(link.delay + link.software, 0.0)] * self.count
+        context are already stored. Transfers ready at the same time share an upload equally, or
+        with ``in_turn`` the first ready is sent first. Returns burst_pipeline's times."""
+        last, hop = self.count - 1, link.delay + link.software
+
+        def size(tokens, h):
+            return b * (P.TOKEN_BYTES if h == last else self.act * tokens)
 
         def step(tokens, context):
-            return P.StepTime(0, 0, 0, 0, 0, self.step(tokens, context, b), [h for h, _ in hops])
+            stages, hops = self.step(tokens, context, b), [hop] * self.count
+            if in_turn:  # an upload is one more place that serves one at a time
+                sent = [size(tokens, h) / link.rate for h in range(self.count)]
+                stages = [x for pair in zip(stages, sent, strict=True) for x in pair]
+                hops = [x for _ in sent for x in (0.0, hop)]
+            return P.StepTime(0, 0, 0, 0, 0, stages, hops)
 
         def shared(k, h):
-            size = P.TOKEN_BYTES if h == self.count - 1 else self.act * (p if k == 0 else 1)
-            return hops[h][0], b * size, link.rate
+            return hop, size(p if k == 0 else 1, h), link.rate
 
         return P.burst_pipeline(
-            step(p, start + p), lambda k: step(1, start + p + k), groups, m - 1, shared
+            step(p, start + p),
+            lambda k: step(1, start + p + k),
+            groups,
+            m - 1,
+            None if in_turn else shared,
         )
 
     def first_token(self, link, b, groups, p):
@@ -327,6 +340,59 @@ def first_token_boundary():
                 print(f"  factors {slow}, {d} ms: {'; '.join(cells)}")
 
 
+# (name, computers, delay ms, groups, batch, where): 1000 prompt and 500 output tokens
+MIXED = (
+    (PRO, 4, 30, 9, 2, "best with a first token within 30 s"),
+    (PRO, 4, 30, 9, 4, "best within 60 s"),
+    (PRO, 4, 30, 5, 55, "highest total, memory full"),
+    (PRO, 4, 30, 18, 1, "off: 18 requests singly"),
+    (PRO, 4, 30, 3, 6, "off: 18 requests in large groups"),
+    (PRO, 4, 0.2, 6, 3, "best within 30 s"),
+    (PRO, 4, 100, 22, 1, "best within 30 s"),
+    (STRIX, 4, 30, 6, 1, "best within 60 s"),
+    (STRIX, 4, 30, 9, 4, "best within 300 s"),
+    (STRIX, 4, 30, 12, 79, "highest total, memory full"),
+    (STRIX, 4, 30, 36, 1, "off: 36 requests singly"),
+    (R4090, 8, 30, 38, 1, "best within 30 s"),
+    (R4090, 8, 30, 80, 1, "best within 60 s"),
+    (R4090, 8, 30, 48, 3, "highest total, memory full"),
+    (R4090, 8, 30, 12, 12, "off: 144 requests in large groups"),
+    (R4090, 8, 0.2, 11, 13, "highest total, memory full"),
+    (R5090, 8, 30, 80, 1, "best within 60 s"),
+    (R5090, 8, 30, 53, 6, "highest total, memory full"),
+    (R5090, 8, 0.2, 12, 26, "highest total, memory full"),
+)
+
+
+def mixed():
+    """Whole runs with prompts, uploads in turn or shared."""
+    print("# Locked predictions for runs with prompts, Qwen3-235B-A22B, written 2026-12-20 after")
+    print("# many_users_predictions.txt and before any run with prompts. 1000 prompt and 500")
+    print("# output tokens, all requests present at time 0, nothing stored, 100 Mbit/s (1000 at")
+    print("# 0.2 ms). uploads: in_turn = the first transfer ready is sent first and the delay does")
+    print("# not hold the link; shared = equal shares. Device time is multiplied by two factors,")
+    print("# one for generation and one for the prompt. run_total: output token/s of the whole")
+    print("# run. user: slowest request, token/s after its first token, pauses included.")
+    print("# best and highest: by the formula job() with the larger factors.")
+    print(
+        "computers,delay_ms,groups,batch,generation_factor,prompt_factor,uploads,"
+        "run_total,last_first_token_s,user,why"
+    )
+    for name, count, d, g, b, why in MIXED:
+        for factors in ((1.0, 1.0), SLOW[name]):
+            s = Split(name, count, slow=factors)
+            for in_turn in (True, False):
+                t = s.burst(net(d), b, g, 1000, 500, in_turn=in_turn)
+                total = g * b * 500 / max(x[-1] for x in t)
+                first = max(x[0] for x in t)
+                user = min(499 / (x[-1] - x[0]) for x in t)
+                print(
+                    f"{count} x {name},{d},{g},{b},{factors[0]},{factors[1]},"
+                    f"{'in_turn' if in_turn else 'shared'},{total:.4g},{first:.4g},{user:.4g},{why}",
+                    flush=True,
+                )
+
+
 def analysis():
     print("Best total token/s at 5, 2 and 1 token/s per user (generation only), and as published")
     for name, count in GROUPS:
@@ -472,6 +538,8 @@ def check():
 def main():
     if "--check" in sys.argv:
         check()
+    elif "--mixed" in sys.argv:
+        mixed()
     elif "--first-token" in sys.argv:
         first_token_boundary()
     elif "--points" in sys.argv:
