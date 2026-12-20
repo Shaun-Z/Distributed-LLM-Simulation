@@ -1,0 +1,6 @@
+# Predictions for runs with prompts that were added after the first results, written
+# 2026-12-20 before these runs. Model, units and columns as in
+# many_users_prompt_predictions.txt; that file is unchanged.
+computers,delay_ms,groups,batch,generation_factor,prompt_factor,uploads,run_total,last_first_token_s,user,why
+4 x Mac mini M5 Pro 64 GB,10,9,4,1.0,1.0,shared,94.38,39.92,2.907,chosen by lead after the first results
+4 x Mac mini M5 Pro 64 GB,10,9,4,1.5,1.7,shared,62.9,60.06,1.919,chosen by lead after the first results

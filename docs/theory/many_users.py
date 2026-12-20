@@ -8,6 +8,7 @@
     uv run python docs/theory/many_users.py --cheapest # loads with the lowest electricity cost
     uv run python docs/theory/many_users.py --long     # runs too long to simulate, as CSV
     uv run python docs/theory/many_users.py --first-token  # waiting time against total speed
+    uv run python docs/theory/many_users.py --added    # runs added after the first results
     uv run python docs/theory/many_users.py --bus      # what copies to the cards add to it
     uv run python docs/theory/many_users.py --check    # self-checks only
 
@@ -375,6 +376,8 @@ MIXED = (
     (R5090, 8, 0.2, 12, 26, "highest total, memory full"),
 )
 
+ADDED = ((PRO, 4, 10, 9, 4, "chosen by lead after the first results"),)
+
 
 def mixed():
     """Whole runs with prompts, uploads in turn or shared."""
@@ -386,14 +389,19 @@ def mixed():
     print("# one for generation and one for the prompt. run_total: output token/s of the whole")
     print("# run. user: slowest request, token/s after its first token, pauses included.")
     print("# best and highest: by the formula job() with the larger factors.")
+    prompt_rows(MIXED, (True, False))
+
+
+def prompt_rows(settings, ways):
+    """The table of runs with prompts; ``ways``: uploads in turn (True), shared (False)."""
     print(
         "computers,delay_ms,groups,batch,generation_factor,prompt_factor,uploads,"
         "run_total,last_first_token_s,user,why"
     )
-    for name, count, d, g, b, why in MIXED:
+    for name, count, d, g, b, why in settings:
         for factors in ((1.0, 1.0), SLOW[name]):
             s = Split(name, count, slow=factors)
-            for in_turn in (True, False):
+            for in_turn in ways:
                 t = s.burst(net(d), b, g, 1000, 500, in_turn=in_turn)
                 total = g * b * 500 / max(x[-1] for x in t)
                 first = max(x[0] for x in t)
@@ -403,6 +411,14 @@ def mixed():
                     f"{'in_turn' if in_turn else 'shared'},{total:.4g},{first:.4g},{user:.4g},{why}",
                     flush=True,
                 )
+
+
+def added():
+    """The runs asked for after the first results."""
+    print("# Predictions for runs with prompts that were added after the first results, written")
+    print("# 2026-12-20 before these runs. Model, units and columns as in")
+    print("# many_users_prompt_predictions.txt; that file is unchanged.")
+    prompt_rows(ADDED, (False,))
 
 
 def with_bus():
@@ -687,6 +703,8 @@ def main():
         money()
     elif "--mixed" in sys.argv:
         mixed()
+    elif "--added" in sys.argv:
+        added()
     elif "--bus" in sys.argv:
         with_bus()
     elif "--first-token" in sys.argv:
