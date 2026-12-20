@@ -7,6 +7,7 @@ a step reads all weights that are not experts, but only the distinct experts its
 
     uv run python docs/theory/moe.py > docs/theory/moe_predictions.txt
     uv run python docs/theory/moe.py --check    # self-checks only
+    uv run python docs/theory/moe.py --offload  # published runs with experts in main memory
 """
 
 from __future__ import annotations
@@ -590,8 +591,69 @@ def check():
     print("self-checks passed\n")
 
 
+def offload():
+    """Time per layer whose experts are in main memory, worked out from published runs that kept
+    their other settings equal. Written after the predictions; the table of 16.4 is unchanged.
+
+    The batch settings of MOVED change with the number of layers, so its slope is unreliable."""
+    m, small, name = OSS_120, OSS_20, "RTX 4090 desktop"
+    f16 = dict(other_bits=16.0, output_bits=16.0)
+    pool = layer_work(m, 0, 1, 64)[3]
+
+    def card(dev, m, moved, slow=1.0):
+        """Seconds per token on the card with ``moved`` expert layers elsewhere."""
+        work = [layer_work(m, i, 1, 64) for i in range(m.layers)]
+        nbytes = sum(w[1] for w in work) + sum(w[3] for w in work[moved:]) + output(m)[1]
+        return slow * ((9 * m.layers - 2 * moved) * dev.launch_s + nbytes / dev.mem_Bps)
+
+    def span(label, values):
+        print(f"  {label}: {min(values) * 1e3:.2f} to {max(values) * 1e3:.2f} ms")
+
+    print(f"time per layer with its experts ({pool / 1e6:.1f} MB) in main memory; predicted"
+          f" {(pool / DESKTOP.mem_Bps + 2 * DESKTOP.launch_s) * 1e3:.2f} ms")  # fmt: skip
+    span("RTX 3090, Core Ultra 7 265K, DDR5-5200, whole gap put on these layers or after the card"
+         " factor 1.42",
+         [(1 / v - card(C.device("RTX 3090 desktop"), m, k, f)) / k
+          for k, v in MOVED.items() for f in (1, 1.42)])  # fmt: skip
+    # https://zenn.dev/kota_iizuka/articles/d5dbb66008305a : RTX 4090, Core i5-13400F, memory not
+    # stated; processor only, all 36 layers, 28 layers
+    only, runs, dev = 1 / 9.41, {36: 17.77, 28: 21.96}, C.device(name)
+    span("RTX 4090, Core i5-13400F, 28 and 36 layers",
+         [(1 / v - card(dev, m, k, f)) / k for k, v in runs.items() for f in (1, 1.5)])  # fmt: skip
+    more = [
+        1 / runs[36] - 1 / runs[28] - card(dev, m, 36, f) + card(dev, m, 28, f) for f in (1, 1.5)
+    ]
+    span("  the same from the difference of the two runs", [x / 8 for x in more])
+    total = sum(w[1] + w[3] for w in (layer_work(m, i, 1, 64) for i in range(36))) + output(m)[1]
+    speeds = [total / (only - 36 * C.OPS * x) for x in (0, 20e-6)]
+    print("  the same machine without its card reads all weights at"
+          f" {speeds[0] / 1e9:.1f} to {speeds[1] / 1e9:.1f} GB/s")  # fmt: skip
+    span("  at that speed the experts of a layer need", [pool / x for x in speeds])
+    for k, v in runs.items():
+        t = sum(machine_s(m, name, range(36), k, seq=1, context=64).values())
+        print(f"  {k} layers: predicted {1 / t:.1f}, published {v}, ratio {1 / t / v:.2f}")
+    # comment by the owner of an RTX 4060 laptop in GUIDE: Core i7-14700HX, DDR5-5200; the card
+    # is not calibrated, so a wide range of speeds; 20b and 120b files with the same settings
+    values = []
+    for bits, (a, ta), (b, tb) in (({}, (14, 42.32), (34, 18.85)), (f16, (17, 32.73), (35, 17.41))):
+        for bps in (150e9, 256e9):
+            for launch in (5e-6, 20e-6):
+                dev = replace(C.device(name), mem_Bps=bps, launch_s=launch)
+                x = 1 / tb - card(dev, replace(m, **bits), b)
+                x -= 1 / ta - card(dev, replace(small, **bits), a)
+                values.append(x / (b - a))
+    span("RTX 4060 laptop, Core i7-14700HX, DDR5-5200, from the difference of two models", values)
+    fast, slow = DESKTOP.mem_Bps, pool / 1.3e-3
+    print("what would separate the causes on the RTX 3090 machine, processor only:"
+          f" {1 / (total / fast + 324 * 5e-6):.1f} token/s if main memory gives 64 GB/s,"
+          f" {1 / (total / slow + 324 * 5e-6):.1f} if it gives {slow / 1e9:.0f}")  # fmt: skip
+
+
 if __name__ == "__main__":
     check()
+    if "--offload" in sys.argv:
+        offload()
+        sys.exit()
     if "--check" not in sys.argv:
         against_published()
         tables()

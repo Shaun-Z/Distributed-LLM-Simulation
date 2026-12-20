@@ -1005,6 +1005,7 @@ $$B(n)=\underbrace{b_o\,[\,2h(q+v)+3\,s\,h\,w\,]/8}_{\text{每步都读}}+\under
 | Strix Halo 单机，gpt-oss 20b 与 120b | 1.07 – 1.08 |
 | RTX 4090、3090、5090，gpt-oss-20b | 1.21、1.42、1.50 |
 | RTX 3090 台式机，24 – 32 层专家在主存 | 1.47 – 1.61 |
+| RTX 4090 台式机（Core i5-13400F，内存型号未说明），28 与 36 层专家在主存；预测表提交后才找到 | 1.69 |
 | 4 台 Strix Halo，gpt-oss-120b；DeepSeek-R1 Q2 | 0.74；1.30 |
 | 提示处理，Mac；RTX；Strix Halo | 1.1 – 1.7；2.1 – 3.8；3.8 – 6.9 |
 
@@ -1012,7 +1013,12 @@ M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲�
 
 **系统误差**，没有通过改设备参数掩盖：
 - 生成速度几乎总是偏乐观。设备时间实际约为预测的 1.0 – 1.5 倍，多出的时间每层约 30 – 120 µs。原因没有证据，可能是专家选择和零散读取。
-- 专家放在主存时，每多一层实际多 1.66 ms，预测 0.83 ms，约差一倍。因此**台式机用主存的结果最不可靠**，应读修正后的数字。
+- 专家放在主存时，每层实际约需 1.25 – 1.5 ms，预测 0.84 ms，即 1.5 – 1.8 倍。因此**台式机用主存的结果最不可靠**，应读修正后的数字，范围上端取 1.7 倍。依据是三台机器（`moe.py --offload`，反推值，属近似）：
+  - RTX 3090 + Core Ultra 7 265K：1.25 – 1.43 ms，由每次测量的总时间反推。
+  - RTX 4090 + Core i5-13400F：1.41 – 1.51 ms。
+  - RTX 4060 笔记本 + Core i7-14700HX：1.29 – 1.48 ms，由设置相同的 20b 与 120b 两次测量之差得出。
+- **更正**：`moe_predictions.txt` 中「每多一层 1.66 ms」不能用。那五次测量在增加层数的同时也增大了批设置（2048 到 16384），设置相同的只有 25 与 26 层，而两者之差小于测量误差。该表按提交时的样子保留。
+- **原因**：更可能是处理器读取并计算专家的速度低，而不是显卡与处理器之间的交接。4090 那台机器不用显卡时为 9.41 token/s，折合 33 – 36 GB/s；按这个速度，一层专家要 1.49 – 1.59 ms，已经能解释全部时间，没有给交接留下余量。这只来自一台机器，不能证明 265K 那台也是如此。后者不用显卡时若约为 17.5 token/s，原因是交接；若约为 11 token/s，原因是处理器一侧。没有找到这个测量。
 - 首 token 时间偏乐观得多，只能当下限。
 - 7 ms 每跳偏大。公开的多机结果折算为每跳约 2 – 5 ms（稠密和 MoE 一致；DeepSeek-V3.1 那组为 −2.4 和 0.2，因为它的单机成绩反常地慢）。30 ms 时这使每跳时间最多少约七分之一，只在同一房间里会改变结论。
 
@@ -1060,6 +1066,6 @@ M5 Ultra 的三个公开速度在计算之前我已经看到，所以不是盲�
 
 **界面说明（英文）**：*A mixture-of-experts model reads only a small part of its weights for each token, so the devices finish much sooner and the network becomes the main delay. If one computer can hold the model, as with gpt-oss-120b, use that computer: sharing over the internet is several times slower. At most, desktops whose graphics card is too small can gain a little by sharing within one building. If no small computer can hold the model, as with Qwen3-235B, sharing becomes usable for conversation: two or three computers with a lot of memory are predicted to need about 0.15 to 0.19 seconds per token at 30 ms delay. A dense model of the same size would need about 0.75 seconds. Few large computers work better than many small ones, and a single computer with enough memory is still much faster.*
 
-**界面说明，可信程度（英文）**：*These figures use device speeds worked out from dense models. Checked against published speeds of mixture-of-experts models, the devices need up to 1.5 times as long as predicted, and desktops that keep experts in main memory up to 1.6 times as long. The time to the first token is too optimistic by more, so read it as the best case.*
+**界面说明，可信程度（英文）**：*These figures use device speeds worked out from dense models. Checked against published speeds of mixture-of-experts models, the devices need up to 1.5 times as long as predicted, and desktops that keep experts in main memory about 1.5 to 1.7 times as long. The time to the first token is too optimistic by more, so read it as the best case.*
 
 **界面说明，批处理（英文）**：*Different requests use different experts. The more requests run together, the more of the model must be read in each step: with 16 tokens per step most of the advantage over a dense model is gone, and with 64 almost all of it. The simulator assumes that all experts are equally popular, which overstates the reading, so real batches should read somewhat less.*
