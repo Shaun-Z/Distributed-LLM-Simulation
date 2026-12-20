@@ -2,14 +2,306 @@
  "schema_version": 1,
  "status": "final",
  "question": "Is it worth building collaborative inference of a large model across small devices in different places?",
- "answer": "Worth continuing for desktops with graphics cards that share a model too large for any one card's memory, if measurements confirm that a desktop alone is about as slow as assumed here. With many requests at once on a steady network, within the tolerable limits, two desktops 30 ms apart deliver about 1.6 times the total speed of two working alone with 65-token answers and about 3.4 times with 256-token answers; if each could copy data from main memory to its graphics card at 50 instead of the assumed 20 GB/s, only about 1.0 and 1.4 times. A single request with a 256-token prompt takes 0.16 s per token on the two and 0.40 s on the strongest single desktop; with main memory of 150 instead of the assumed 50 GB/s, the single desktop is almost as fast as the two. So measure these two speeds on the target desktops before building more. For small devices in different places, sharing makes such a model usable but not fast, and four of them deliver less than one desktop alone. The other main risk is devices that lose their connection, above all for long or often; temporary losses were tested with one request at a time only, and devices that leave for good were only estimated by calculation. If a smaller model is good enough, one device running it alone answers each request faster; answer quality was not assessed.",
+ "answer": "For the small devices tested, no; for desktops with a fast graphics card that is too small for the model, it can be. This is a simulation with device speeds from published benchmarks and an assumed network. For a 70B model, groups of Mac mini M4, Mac mini M6 or Jetson Orin NX machines 30 ms apart are 2 to 6 times slower than one Mac mini M5 Pro with 64 GB, even for a single user: each token has to read the whole model from memory, and a better network does not change that. Two desktops with an RTX 4090 or RTX 3090, 30 ms apart, answer one request about twice as fast as one of them. With at most 64 requests on the two, they deliver about 1.5 to 3.5 times the total speed of the same two working separately. For short answers this gain shrinks to little or nothing with more requests or at 100 ms; for long answers about 1.8 to 2.7 times remain. With the larger RTX 5090, sharing gains little or makes it slower. A 405B model, too large for any one of these machines, can be shared, but at 0.8 to 1.3 s per token, and published results of other machines suggest that real ones are slower still. Not tested on these devices: machines that drop out, price, power, and models that read only part of their weights for each token.",
  "outcome": "mixed",
- "synthetic_note": "All device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the link between main memory and graphics card) at 20 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
+ "synthetic_note": "In the sensitivity analysis (Q1 to Q5) all device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the link between main memory and graphics card) at 20 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
  "questions": [
+  {
+   "id": "R1",
+   "label": "One request",
+   "question": "On hardware you can buy, how long does one request take when several machines share a 70B model?",
+   "group": "Real hardware, from published benchmarks",
+   "answer": "In this simulation, one machine with enough memory beats several small ones. With a 256-token prompt and machines 30 ms apart, a Mac mini M5 Pro 64 GB needs 0.14 s per token on its own; two Mac mini M6 32 GB need 0.33 s together, four Mac mini M4 16 GB 0.55 s and three Jetson Orin NX 16 GB 0.81 s. Even in one room the four M4 take 0.43 s. Sharing does help desktops whose graphics card is fast but too small: two with an RTX 4090 need 0.13 s instead of 0.25 s for one, and the RTX 3090 is alike. That is still only about 10 percent faster than the one Mac mini M5 Pro (3 percent for the RTX 3090), and only up to about 36 ms (32 ms). Two RTX 5090 desktops are about as fast as one if its main memory runs at 64 GB/s, as assumed, and their first token takes twice as long.",
+   "outcome": "mixed",
+   "confidence": "medium",
+   "confidence_note": "The simulation matches predictions written down beforehand, and the method was off by 9 percent on average, 53 percent at worst, on 25 published 70B results it had not used. Nothing was run on real machines by us, and the network is assumed.",
+   "evidence": [
+    {
+     "study": "r1-one-request",
+     "chart": "all-at-30",
+     "main": true
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "token-desktop",
+     "main": false
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "token-small",
+     "main": false
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "first-small",
+     "main": false
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "first-desktop",
+     "main": false
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "lone-desktop",
+     "main": false
+    },
+    {
+     "study": "r1-one-request",
+     "chart": "tensor-parallel",
+     "main": false
+    },
+    {
+     "study": "r1-host-memory",
+     "chart": "token",
+     "main": false
+    },
+    {
+     "study": "r1-host-memory",
+     "chart": "first",
+     "main": false
+    },
+    {
+     "study": "r1-long-prompt",
+     "chart": "first-small",
+     "main": false
+    },
+    {
+     "study": "r1-long-prompt",
+     "chart": "token-small",
+     "main": false
+    },
+    {
+     "study": "r1-long-prompt",
+     "chart": "first-desktop",
+     "main": false
+    },
+    {
+     "study": "r1-long-prompt",
+     "chart": "token-desktop",
+     "main": false
+    }
+   ],
+   "assumptions": [
+    "Device speeds are worked out from published benchmarks of a 7B model. The network, 7 ms of software per hop and the usable memory are assumed.",
+    "No published benchmark of the Orin NX 16 GB was found, so it is given the figures of an Orin Nano 8 GB at 25 W. Scaling down an AGX Orin instead gives 0.61 instead of 0.81 s per token at 30 ms, still far behind one Mac mini M5 Pro.",
+    "A lone desktop reads main memory at 64 GB/s, from one published run."
+   ],
+   "limitations": [],
+   "explanations": [
+    {
+     "text": "Why small machines stay slow: every token has to read the whole model once, 38.5 GB, one machine after another. How fast each machine reads its memory decides the time, and adding machines does not change that. With four M4, 70 percent of the time of a token is reading memory. Taking away all network and software time per hop, the three small groups would still need 1.8 to 5 times as long as the one Mac mini M5 Pro (calculated from the runs). A better network protocol cannot fix this.",
+     "basis": "simulation"
+    },
+    {
+     "text": "For two RTX 4090 desktops it is the other way round: reading memory takes 39 percent and the network with its software about 60 percent of a token, so the closer together they are, the more sharing helps. They stay ahead of one such desktop up to about 93 ms one way.",
+     "basis": "simulation"
+    },
+    {
+     "text": "How much faster two RTX 4090 desktops are than one depends on the main memory of the one, which holds the layers that do not fit on the card: 2.5 times at 50 GB/s, 2.0 at 64 and 1.5 at 90 GB/s. Two RTX 5090 desktops are 1.25 times as fast as one at 50 GB/s, about the same at 64, and slower from about 68 GB/s on.",
+     "basis": "simulation"
+    },
+    {
+     "text": "Longer prompts hurt small machines most. With 1024 tokens and 30 ms between machines, four M4 need 53 s before the first token, far past the 30 s limit; one Mac mini M5 Pro needs 8 s. Three Orin NX need 31 s, just past it, and their speed is the least certain here.",
+     "basis": "simulation"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "label": "Many requests",
+   "question": "On hardware you can buy, how many tokens per second can each set of machines deliver in total?",
+   "answer": "In this simulation, sharing pays for desktops with a fast but too small graphics card. Allow at most 64 requests on two computers 30 ms apart: two RTX 4090 desktops that share the model deliver 1.5 to 3.5 times the total speed of the same two working separately. With at most 128 requests this stays at 2.7 times for 256-token answers, but for 65-token answers the two ways are about equal (1.07 times). Two RTX 3090 desktops do much the same and keep a small gain for short answers too (1.19 times). Two RTX 5090 desktops gain at most a little with long answers, and with short answers sharing is slower, at 0.45 to 0.95 times. Groups of the small machines tested deliver less than one Mac mini M5 Pro 64 GB.",
+   "outcome": "mixed",
+   "confidence": "medium",
+   "confidence_note": "The simulation matches predictions written down beforehand, but it is too optimistic about large batches. Corrected for published batched benchmarks of two other cards, two RTX 4090 gain about 2.9 to 3.2 times with at most 64 requests and 256-token answers, and two RTX 5090 gain up to 1.3 times with at most 16. Clear gains and clear losses stay what they are; near ties can go either way. Nothing was run on real machines by us.",
+   "evidence": [
+    {
+     "study": "r2-many-requests",
+     "chart": "speedup-65",
+     "main": true
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "speedup-256",
+     "main": true
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-all-65",
+     "main": true
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-all-256",
+     "main": true
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "equal-65",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "served-65",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "equal-256",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "served-256",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "speedup-host-memory",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-small-65",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-desktop-65",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-small-256",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-desktop-256",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "delay",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-small-65-interactive",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-desktop-65-interactive",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-small-256-interactive",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "total-desktop-256-interactive",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "delay-interactive",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "host-memory-any",
+     "main": false
+    },
+    {
+     "study": "r2-many-requests",
+     "chart": "host-memory-8",
+     "main": false
+    },
+    {
+     "study": "r2-bus-speed",
+     "chart": "total-65",
+     "main": false
+    },
+    {
+     "study": "r2-bus-speed",
+     "chart": "speedup-65",
+     "main": false
+    },
+    {
+     "study": "r2-bus-speed",
+     "chart": "total-256",
+     "main": false
+    },
+    {
+     "study": "r2-bus-speed",
+     "chart": "speedup-256",
+     "main": false
+    }
+   ],
+   "assumptions": [
+    "Tolerable: first token within 30 s and at most 1 s per token. All requests arrive at the same moment with a 256-token prompt, and the total speed includes the time to process the prompts.",
+    "The limit on requests is the same for both sides, but each uses its fastest tested load within it and the limits above, so the numbers actually served can differ: with at most 32 requests a pair of RTX 4090 serves 32 when sharing and 24 on their own, with at most 128 and 65-token answers 75 and 128. The chart of requests served gives both.",
+    "A lone RTX 4090 desktop copies over PCIe at 24 GB/s. At 26 GB/s the gain with at most 128 requests falls from 1.07 to 1.00 for 65-token answers and from 2.70 to 2.25 for 256-token answers."
+   ],
+   "limitations": [
+    "A lone desktop works on one batch at a time, while sharing desktops keep several in progress. If the lone one could handle two, by calculation the highest gains would be smaller: 2.5 instead of 3.3 times for two RTX 4090 with at most 32 requests and 256-token answers.",
+    "New requests do not join a running batch, as many servers allow.",
+    "Connections are steady and both desktops are always there."
+   ],
+   "explanations": [
+    {
+     "text": "Sharing does not make the computers faster; it removes work. An RTX 4090 cannot hold the whole model, so with 64 requests on two computers each one working alone spends about 93 percent of its time copying the missing part from main memory, again for every token. Two cards together hold the whole model and skip that copying, so the pair can be more than twice as fast as the same two working separately. An RTX 5090 has more memory and copies faster, so there is less to save, and sending the prompts over the internet often costs more than sharing gains.",
+     "basis": "simulation"
+    },
+    {
+     "text": "Within the tolerable limits, two RTX 4090 desktops sharing reach 125 tokens per second in total with 65-token answers and 277 with 256-token answers. One Mac mini M5 Pro reaches 25 and 58, two Mac mini M6 18 and 30, four Mac mini M4 6 and 8. One RTX 5090 desktop alone reaches 170 and 203, so for short answers a single larger card does better than two RTX 4090 sharing.",
+     "basis": "simulation"
+    },
+    {
+     "text": "Within the interactive limits (first token within 10 s, at most 0.2 s per token), one RTX 4090 or RTX 3090 desktop alone meets them at no tested load. Two RTX 4090 sharing do, at 89 and 147 tokens per second in total.",
+     "basis": "simulation"
+    },
+    {
+     "text": "Closer is better: with 100 ms instead of 30 ms between them, and no limit on the number of requests, the gain of two RTX 4090 falls from 2.7 to 1.8 times with 256-token answers, and from 0.95 to 0.81 times with 65-token answers, so two on their own are then faster. At 100 ms no sharing group meets the interactive limits.",
+     "basis": "simulation"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "label": "Larger models",
+   "question": "Are several machines worth it for a model none of them can hold?",
+   "answer": "Sharing makes it possible, but too slow for conversation. A 405B model (226 GB at 4.5 bits) fits on none of the machines studied here. Five Mac mini M5 Pro 64 GB need 0.82 s per token in one room and 0.98 s when 30 ms apart; two Strix Halo 128 GB need about 1.1 s even in one room. Published results of two other set-ups with a model of this size took 23 and 31 percent longer per token than this method predicts, so expect real machines to miss or barely reach the tolerable limit of 1 s.",
+   "outcome": "mixed",
+   "confidence": "low",
+   "confidence_note": "The method was clearly too fast on both published results for a model of this size, and the published files are about 6 percent larger than assumed here.",
+   "evidence": [
+    {
+     "study": "r1-larger-model",
+     "chart": "token",
+     "main": true
+    },
+    {
+     "study": "r1-larger-model",
+     "chart": "first",
+     "main": false
+    }
+   ],
+   "assumptions": [],
+   "limitations": [
+    "Four Mac mini M5 Pro hold the model only if their graphics memory limit is raised to 56 GB; five also do with the default.",
+    "A single machine with 512 GB of memory can hold it: a published run on a Mac Studio M3 Ultra reached 1.96 tokens per second."
+   ]
+  },
   {
    "id": "Q1",
    "label": "Usability",
    "question": "When does collaborative inference reach a usable speed?",
+   "group": "Sensitivity analysis, assumed devices",
    "answer": "Small devices in different places can be usable, but not interactive: with a 256-token prompt, two of them (the fewest that hold the model) stay within the tolerable limits up to about 300 ms one-way delay, and four up to about 150 ms. At 1024 tokens both groups, 30 ms apart, miss the 30 s first-token limit (two only just). Two desktop GPUs are interactive up to about 49 ms.",
    "outcome": "mixed",
    "confidence": "medium",
@@ -523,11 +815,25 @@
  "glossary": [
   {
    "term": "Small device",
+   "questions": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5"
+   ],
    "name": "24 GB at 100 GB/s",
    "definition": "24 GB of usable memory read at 100 GB/s, 5 TFLOP/s of effective compute and a 3 GB/s SSD. Assumed, like a small unified-memory computer."
   },
   {
    "term": "Desktop",
+   "questions": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5"
+   ],
    "name": "Graphics card plus host memory",
    "definition": "A graphics card with 24 GB at 400 GB/s and 30 TFLOP/s, 56 GB of host memory at 50 GB/s, a PCIe link between the two at 20 GB/s and a 1 TFLOP/s processor. Assumed figures."
   },

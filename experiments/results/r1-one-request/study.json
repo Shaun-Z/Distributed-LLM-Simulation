@@ -1,0 +1,7181 @@
+{
+ "schema_version": 1,
+ "id": "r1-one-request",
+ "status": "final",
+ "status_note": null,
+ "title": "One request on real hardware",
+ "question": "On hardware you can buy, how long does one request take when several machines share a 70B model, compared with one machine?",
+ "question_ids": [
+  "R1"
+ ],
+ "synthetic_hardware": false,
+ "sample_unit": "one deterministic run per point (seed 0, fixed link speeds)",
+ "variables": [
+  {
+   "key": "one_way_latency_ms",
+   "label": "One-way delay between devices",
+   "unit": "ms",
+   "definition": "Propagation delay applied to every transfer between two devices."
+  }
+ ],
+ "metrics": [
+  {
+   "key": "ttft_s",
+   "label": "Time to first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From request arrival until the first token is back at the first device."
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time per output token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Mean interval between tokens after the first one, including the return of each token to the first device."
+  },
+  {
+   "key": "decode_tokens_per_s",
+   "label": "Decode speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "1 / time per output token, for a single request."
+  },
+  {
+   "key": "longest_gap_s",
+   "label": "Longest wait between tokens",
+   "unit": "s",
+   "better": "lower",
+   "definition": "Largest interval between two consecutive tokens of the request."
+  }
+ ],
+ "series": [
+  {
+   "key": "share_2x5090",
+   "label": "2 \u00d7 RTX 5090 desktops sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "2 machines, each holding a share of the layers (pipeline parallelism).",
+   "compare_with": "one_5090"
+  },
+  {
+   "key": "cpu_5090",
+   "label": "1 \u00d7 RTX 5090 desktop, the rest on its processor",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card run on the desktop's processor, the usual partial offload of local inference programs."
+  },
+  {
+   "key": "one_5090",
+   "label": "1 \u00d7 RTX 5090 desktop alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One desktop, by whichever is faster here: running the layers that do not fit on its processor, or re-reading them over PCIe for every token.",
+   "like": "cpu_5090"
+  },
+  {
+   "key": "reread_5090",
+   "label": "1 \u00d7 RTX 5090 desktop, the rest re-read over PCIe",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card stay in main memory and are copied to it again for every token."
+  },
+  {
+   "key": "share_2x4090",
+   "label": "2 \u00d7 RTX 4090 desktops sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "2 machines, each holding a share of the layers (pipeline parallelism).",
+   "compare_with": "one_4090"
+  },
+  {
+   "key": "share_2x3090",
+   "label": "2 \u00d7 RTX 3090 desktops sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "2 machines, each holding a share of the layers (pipeline parallelism).",
+   "compare_with": "one_3090"
+  },
+  {
+   "key": "tp_ideal_2x4090",
+   "label": "2 \u00d7 RTX 4090 desktops, tensor parallel, no software delay",
+   "role": "reference",
+   "baseline_id": null,
+   "definition": "The same without any software time per exchange: a best case that no current program over a network is known to reach.",
+   "like": "tp_2x4090"
+  },
+  {
+   "key": "alone_m5pro",
+   "label": "1 \u00d7 Mac mini M5 Pro 64 GB alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One machine with enough memory for the whole model."
+  },
+  {
+   "key": "alone_strix",
+   "label": "1 \u00d7 Strix Halo 128 GB alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One machine with enough memory for the whole model."
+  },
+  {
+   "key": "cpu_4090",
+   "label": "1 \u00d7 RTX 4090 desktop, the rest on its processor",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card run on the desktop's processor, the usual partial offload of local inference programs."
+  },
+  {
+   "key": "one_4090",
+   "label": "1 \u00d7 RTX 4090 desktop alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One desktop, by whichever is faster here: running the layers that do not fit on its processor, or re-reading them over PCIe for every token.",
+   "like": "cpu_4090"
+  },
+  {
+   "key": "alone_agx",
+   "label": "1 \u00d7 Jetson AGX Orin 64 GB alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One machine with enough memory for the whole model."
+  },
+  {
+   "key": "cpu_3090",
+   "label": "1 \u00d7 RTX 3090 desktop, the rest on its processor",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card run on the desktop's processor, the usual partial offload of local inference programs."
+  },
+  {
+   "key": "one_3090",
+   "label": "1 \u00d7 RTX 3090 desktop alone",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "One desktop, by whichever is faster here: running the layers that do not fit on its processor, or re-reading them over PCIe for every token.",
+   "like": "cpu_3090"
+  },
+  {
+   "key": "share_2m6",
+   "label": "2 \u00d7 Mac mini M6 32 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "2 machines, each holding a share of the layers (pipeline parallelism)."
+  },
+  {
+   "key": "tp_ideal_4m4",
+   "label": "4 \u00d7 Mac mini M4 16 GB, tensor parallel, no software delay",
+   "role": "reference",
+   "baseline_id": null,
+   "definition": "The same without any software time per exchange: a best case that no current program over a network is known to reach.",
+   "like": "tp_4m4"
+  },
+  {
+   "key": "share_4m4",
+   "label": "4 \u00d7 Mac mini M4 16 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "4 machines, each holding a share of the layers (pipeline parallelism)."
+  },
+  {
+   "key": "reread_4090",
+   "label": "1 \u00d7 RTX 4090 desktop, the rest re-read over PCIe",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card stay in main memory and are copied to it again for every token."
+  },
+  {
+   "key": "reread_3090",
+   "label": "1 \u00d7 RTX 3090 desktop, the rest re-read over PCIe",
+   "role": "baseline",
+   "baseline_id": null,
+   "definition": "The layers that do not fit on the card stay in main memory and are copied to it again for every token."
+  },
+  {
+   "key": "share_3nx",
+   "label": "3 \u00d7 Jetson Orin NX 16 GB sharing",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "3 machines, each holding a share of the layers (pipeline parallelism)."
+  },
+  {
+   "key": "tp_2x4090",
+   "label": "2 \u00d7 RTX 4090 desktops, tensor parallel",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Every machine computes a slice of every layer and they exchange results twice per layer, with 7 ms of software added to every exchange."
+  },
+  {
+   "key": "tp_4m4",
+   "label": "4 \u00d7 Mac mini M4 16 GB, tensor parallel",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "Every machine computes a slice of every layer and they exchange results twice per layer, with 7 ms of software added to every exchange."
+  }
+ ],
+ "thresholds": [
+  {
+   "id": "interactive",
+   "label": "Interactive",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 10
+    },
+    {
+     "metric": "tpot_s",
+     "max": 0.2
+    }
+   ]
+  },
+  {
+   "id": "tolerable",
+   "label": "Tolerable",
+   "limits": [
+    {
+     "metric": "ttft_s",
+     "max": 30
+    },
+    {
+     "metric": "tpot_s",
+     "max": 1.0
+    }
+   ]
+  }
+ ],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "70B class, 80 layers, 38.5 GB of weights (4.5 bits per element)",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Prompt",
+   "value": 256,
+   "unit": "tokens",
+   "basis": "assumed"
+  },
+  {
+   "label": "Link of each machine",
+   "value": "100 up, 300 down",
+   "unit": "Mbit/s",
+   "basis": "assumed"
+  },
+  {
+   "label": "In the same room",
+   "value": "1 Gbit/s both ways, 0.2 ms one way",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Software time added to every hop",
+   "value": 7,
+   "unit": "ms",
+   "basis": "benchmark",
+   "note": "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+   "sources": [
+    "cluster"
+   ]
+  }
+ ],
+ "assumptions": [
+  "Device speeds are effective figures worked out from published benchmarks of a 7B model; on 25 published 70B results that were not used for this, the predicted generation speed was off by 9 percent on average and by 53 percent at worst.",
+  "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
+  "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
+  "A lone desktop fills its graphics card with as many layers as fit. The sensitivity studies (Q1 to Q5) keep 2 GB free instead, so their lone-desktop figures are not directly comparable with these.",
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop.",
+  "No usable public benchmark of the Jetson Orin NX 16 GB was found: a Jetson Orin Nano 8 GB in its 25 W mode, running Qwen3 8B, stands in for it. Scaling an AGX Orin down by its specification instead would give 0.61 s per token for three of them at 30 ms, not 0.81 s."
+ ],
+ "limitations": [
+  "No real system was run by us. Published benchmarks come from different program versions.",
+  "The simulator is optimistic about large batches: on two machines with published batched figures its time per step was 7 to 66 percent too short. Totals for many requests are upper bounds, more so the larger the batch.",
+  "No price, power, failures or machines joining and leaving.",
+  "Models that read only part of their weights for each token (mixture of experts) cannot be represented; sharing such a model could come out quite differently."
+ ],
+ "breakdown_components": [
+  {
+   "key": "memory_read_s",
+   "label": "Memory read",
+   "definition": "Some device is in an operator limited by memory bandwidth."
+  },
+  {
+   "key": "arithmetic_s",
+   "label": "Arithmetic",
+   "definition": "Some device is in an operator limited by its compute rate."
+  },
+  {
+   "key": "operator_launch_s",
+   "label": "Operator start-up",
+   "definition": "Fixed overhead for every operator a device starts: 2.3 to 17 microseconds, by device."
+  },
+  {
+   "key": "weight_loading_s",
+   "label": "Weight streaming",
+   "definition": "Reading weights that do not fit in the device."
+  },
+  {
+   "key": "host_copy_s",
+   "label": "GPU-host copies",
+   "definition": "Moving activations and tokens between GPU and host."
+  },
+  {
+   "key": "network_transfer_s",
+   "label": "Network transfer",
+   "definition": "Bytes moving while no device is computing."
+  },
+  {
+   "key": "network_latency_s",
+   "label": "Network delay",
+   "definition": "Only waiting for data to cross the distance; the time the program takes for every hop is listed apart."
+  },
+  {
+   "key": "software_s",
+   "label": "Software per hop",
+   "definition": "7 ms that the program adds to every hop between computers, taken from one published cluster run."
+  },
+  {
+   "key": "other_s",
+   "label": "Other",
+   "definition": "Nothing in the simulation is active."
+  }
+ ],
+ "breakdown_of": "mean",
+ "charts": [
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 30
+   },
+   "series": [
+    "share_2x3090",
+    "share_2x4090",
+    "share_2x5090",
+    "one_3090",
+    "one_4090",
+    "one_5090",
+    "alone_m5pro",
+    "alone_agx",
+    "alone_strix",
+    "share_4m4",
+    "share_3nx",
+    "share_2m6"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "all-at-30",
+   "title": "Time per token at 30 ms: every set-up side by side",
+   "reading": "Shorter is better; fastest at the top. Two machines or more are 30 ms apart; a machine alone does not use the network. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_4m4",
+    "share_3nx",
+    "share_2m6",
+    "alone_m5pro",
+    "alone_agx",
+    "alone_strix"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-small",
+   "title": "Time per token: small machines sharing, or one bigger machine",
+   "reading": "Lower is better. A single machine has no network, so its line is flat. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_2x3090",
+    "share_2x4090",
+    "share_2x5090",
+    "one_3090",
+    "one_4090",
+    "one_5090",
+    "alone_m5pro",
+    "alone_strix"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "token-desktop",
+   "title": "Time per token: two desktops sharing, or one machine alone",
+   "reading": "Lower is better. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_4m4",
+    "share_3nx",
+    "share_2m6",
+    "alone_m5pro",
+    "alone_agx",
+    "alone_strix"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first-small",
+   "title": "Time to first token: small machines or one bigger machine",
+   "reading": "Lower is better. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "share_2x3090",
+    "share_2x4090",
+    "share_2x5090",
+    "one_3090",
+    "one_4090",
+    "one_5090",
+    "alone_m5pro",
+    "alone_strix"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "first-desktop",
+   "title": "Time to first token: two desktops or one machine",
+   "reading": "Lower is better. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster. The first point is the same room: 1 Gbit/s both ways instead of 100 up and 300 down, so its difference from the others is not delay alone.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 30
+   },
+   "series": [
+    "cpu_3090",
+    "reread_3090",
+    "cpu_4090",
+    "reread_4090",
+    "cpu_5090",
+    "reread_5090"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "lone-desktop",
+   "title": "One desktop: the rest on the processor, or re-read over PCIe",
+   "reading": "Each bar adds up to the time per token of that scenario.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms"
+  },
+  {
+   "y": null,
+   "where": {
+    "one_way_latency_ms": 0.2
+   },
+   "series": [
+    "tp_4m4",
+    "tp_ideal_4m4",
+    "share_4m4",
+    "tp_2x4090",
+    "tp_ideal_2x4090",
+    "share_2x4090",
+    "alone_m5pro"
+   ],
+   "x_scale": "linear",
+   "y_scale": "linear",
+   "id": "tensor-parallel",
+   "title": "Splitting every layer across machines in one room",
+   "reading": "Shorter is better. Tensor parallel exchanges results twice per layer, so the software time of every exchange adds up; sharing by layers (pipeline) crosses the network once per machine and token.",
+   "kind": "breakdown",
+   "x": "one_way_latency_ms"
+  }
+ ],
+ "hardware_basis": {
+  "kind": "public_benchmarks",
+  "note": "Device speeds are worked out from published llama.cpp benchmarks. The network and the usable memory are assumed. None of it was measured by us.",
+  "devices": [
+   "agx_orin_64",
+   "mac_m4_16",
+   "mac_m5pro_64",
+   "mac_m6_32",
+   "orin_nx_16",
+   "rtx3090",
+   "rtx4090",
+   "rtx5090",
+   "strix_128"
+  ]
+ },
+ "primary_baseline": "alone_m5pro",
+ "provenance": {
+  "command": "uv run python experiments/run_study.py r1-one-request",
+  "source_revision": "a8eefa7899eee019dd318747e691eb5f9e3ac463",
+  "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
+  "source_dirty": false,
+  "aggregation_command": "uv run python experiments/run_study.py r1-one-request --reaggregate",
+  "aggregation_revision": "4af890c043af3fcf5a05adcd316203424d358708",
+  "aggregation_dirty": false
+ },
+ "points": [
+  {
+   "series": "alone_m5pro",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.967873665914794,
+     "p50": 1.967873665914794,
+     "p95": null,
+     "min": 1.967873665914794,
+     "max": 1.967873665914794,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13795254539450957,
+     "p50": 0.13795254539450957,
+     "p95": null,
+     "min": 0.13795254539450957,
+     "max": 0.13795254539450957,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.248869509005807,
+     "p50": 7.248869509005807,
+     "p95": null,
+     "min": 7.248869509005807,
+     "max": 7.248869509005807,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.13795648226992085,
+     "p50": 0.13795648226992085,
+     "p95": null,
+     "min": 0.13795648226992085,
+     "max": 0.13795648226992085,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13258440250813655,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.005368142886373023,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_m5pro/m5pro-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_m5pro/m5pro-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.967873665914794,
+     "tpot_s": 0.13795254539450957,
+     "decode_tokens_per_s": 7.248869509005807,
+     "longest_gap_s": 0.13795648226992085,
+     "makespan_s": 3.0714940290708705
+    }
+   ]
+  },
+  {
+   "series": "alone_m5pro",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.967873665914794,
+     "p50": 1.967873665914794,
+     "p95": null,
+     "min": 1.967873665914794,
+     "max": 1.967873665914794,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13795254539450957,
+     "p50": 0.13795254539450957,
+     "p95": null,
+     "min": 0.13795254539450957,
+     "max": 0.13795254539450957,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.248869509005807,
+     "p50": 7.248869509005807,
+     "p95": null,
+     "min": 7.248869509005807,
+     "max": 7.248869509005807,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.13795648226992085,
+     "p50": 0.13795648226992085,
+     "p95": null,
+     "min": 0.13795648226992085,
+     "max": 0.13795648226992085,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13258440250813655,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.005368142886373023,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_m5pro/m5pro-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_m5pro/m5pro-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.967873665914794,
+     "tpot_s": 0.13795254539450957,
+     "decode_tokens_per_s": 7.248869509005807,
+     "longest_gap_s": 0.13795648226992085,
+     "makespan_s": 3.0714940290708705
+    }
+   ]
+  },
+  {
+   "series": "alone_m5pro",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.967873665914794,
+     "p50": 1.967873665914794,
+     "p95": null,
+     "min": 1.967873665914794,
+     "max": 1.967873665914794,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13795254539450957,
+     "p50": 0.13795254539450957,
+     "p95": null,
+     "min": 0.13795254539450957,
+     "max": 0.13795254539450957,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.248869509005807,
+     "p50": 7.248869509005807,
+     "p95": null,
+     "min": 7.248869509005807,
+     "max": 7.248869509005807,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.13795648226992085,
+     "p50": 0.13795648226992085,
+     "p95": null,
+     "min": 0.13795648226992085,
+     "max": 0.13795648226992085,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13258440250813655,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.005368142886373023,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_m5pro/m5pro-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_m5pro/m5pro-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.967873665914794,
+     "tpot_s": 0.13795254539450957,
+     "decode_tokens_per_s": 7.248869509005807,
+     "longest_gap_s": 0.13795648226992085,
+     "makespan_s": 3.0714940290708705
+    }
+   ]
+  },
+  {
+   "series": "alone_m5pro",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.967873665914794,
+     "p50": 1.967873665914794,
+     "p95": null,
+     "min": 1.967873665914794,
+     "max": 1.967873665914794,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13795254539450957,
+     "p50": 0.13795254539450957,
+     "p95": null,
+     "min": 0.13795254539450957,
+     "max": 0.13795254539450957,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.248869509005807,
+     "p50": 7.248869509005807,
+     "p95": null,
+     "min": 7.248869509005807,
+     "max": 7.248869509005807,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.13795648226992085,
+     "p50": 0.13795648226992085,
+     "p95": null,
+     "min": 0.13795648226992085,
+     "max": 0.13795648226992085,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.13258440250813655,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.005368142886373023,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_m5pro/m5pro-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_m5pro/m5pro-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.967873665914794,
+     "tpot_s": 0.13795254539450957,
+     "decode_tokens_per_s": 7.248869509005807,
+     "longest_gap_s": 0.13795648226992085,
+     "makespan_s": 3.0714940290708705
+    }
+   ]
+  },
+  {
+   "series": "alone_agx",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.234962196406918,
+     "p50": 2.234962196406918,
+     "p95": null,
+     "min": 2.234962196406918,
+     "max": 2.234962196406918,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25307846916986027,
+     "p50": 0.25307846916986027,
+     "p95": null,
+     "min": 0.25307846916986027,
+     "max": 0.25307846916986027,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.95134364167828,
+     "p50": 3.95134364167828,
+     "p95": null,
+     "min": 3.95134364167828,
+     "max": 3.95134364167828,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2530856204712961,
+     "p50": 0.2530856204712961,
+     "p95": null,
+     "min": 0.2530856204712961,
+     "max": 0.2530856204712961,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24083846916978913,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012240000000071138,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_agx/agx-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_agx/agx-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.234962196406918,
+     "tpot_s": 0.25307846916986027,
+     "decode_tokens_per_s": 3.95134364167828,
+     "longest_gap_s": 0.2530856204712961,
+     "makespan_s": 4.2595899497658
+    }
+   ]
+  },
+  {
+   "series": "alone_agx",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.234962196406918,
+     "p50": 2.234962196406918,
+     "p95": null,
+     "min": 2.234962196406918,
+     "max": 2.234962196406918,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25307846916986027,
+     "p50": 0.25307846916986027,
+     "p95": null,
+     "min": 0.25307846916986027,
+     "max": 0.25307846916986027,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.95134364167828,
+     "p50": 3.95134364167828,
+     "p95": null,
+     "min": 3.95134364167828,
+     "max": 3.95134364167828,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2530856204712961,
+     "p50": 0.2530856204712961,
+     "p95": null,
+     "min": 0.2530856204712961,
+     "max": 0.2530856204712961,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24083846916978913,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012240000000071138,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_agx/agx-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_agx/agx-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.234962196406918,
+     "tpot_s": 0.25307846916986027,
+     "decode_tokens_per_s": 3.95134364167828,
+     "longest_gap_s": 0.2530856204712961,
+     "makespan_s": 4.2595899497658
+    }
+   ]
+  },
+  {
+   "series": "alone_agx",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.234962196406918,
+     "p50": 2.234962196406918,
+     "p95": null,
+     "min": 2.234962196406918,
+     "max": 2.234962196406918,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25307846916986027,
+     "p50": 0.25307846916986027,
+     "p95": null,
+     "min": 0.25307846916986027,
+     "max": 0.25307846916986027,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.95134364167828,
+     "p50": 3.95134364167828,
+     "p95": null,
+     "min": 3.95134364167828,
+     "max": 3.95134364167828,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2530856204712961,
+     "p50": 0.2530856204712961,
+     "p95": null,
+     "min": 0.2530856204712961,
+     "max": 0.2530856204712961,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24083846916978913,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012240000000071138,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_agx/agx-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_agx/agx-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.234962196406918,
+     "tpot_s": 0.25307846916986027,
+     "decode_tokens_per_s": 3.95134364167828,
+     "longest_gap_s": 0.2530856204712961,
+     "makespan_s": 4.2595899497658
+    }
+   ]
+  },
+  {
+   "series": "alone_agx",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.234962196406918,
+     "p50": 2.234962196406918,
+     "p95": null,
+     "min": 2.234962196406918,
+     "max": 2.234962196406918,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25307846916986027,
+     "p50": 0.25307846916986027,
+     "p95": null,
+     "min": 0.25307846916986027,
+     "max": 0.25307846916986027,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.95134364167828,
+     "p50": 3.95134364167828,
+     "p95": null,
+     "min": 3.95134364167828,
+     "max": 3.95134364167828,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2530856204712961,
+     "p50": 0.2530856204712961,
+     "p95": null,
+     "min": 0.2530856204712961,
+     "max": 0.2530856204712961,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24083846916978913,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012240000000071138,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_agx/agx-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_agx/agx-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.234962196406918,
+     "tpot_s": 0.25307846916986027,
+     "decode_tokens_per_s": 3.95134364167828,
+     "longest_gap_s": 0.2530856204712961,
+     "makespan_s": 4.2595899497658
+    }
+   ]
+  },
+  {
+   "series": "alone_strix",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.6389293477935767,
+     "p50": 2.6389293477935767,
+     "p95": null,
+     "min": 2.6389293477935767,
+     "max": 2.6389293477935767,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19056717369762705,
+     "p50": 0.19056717369762705,
+     "p95": null,
+     "min": 0.19056717369762705,
+     "max": 0.19056717369762705,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.247493472232002,
+     "p50": 5.247493472232002,
+     "p95": null,
+     "min": 5.247493472232002,
+     "max": 5.247493472232002,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19057250802355297,
+     "p50": 0.19057250802355297,
+     "p95": null,
+     "min": 0.19057250802355297,
+     "max": 0.19057250802355297,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1796471307908672,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.010920042906759853,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_strix/strix-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_strix/strix-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.6389293477935767,
+     "tpot_s": 0.19056717369762705,
+     "decode_tokens_per_s": 5.247493472232002,
+     "longest_gap_s": 0.19057250802355297,
+     "makespan_s": 4.163466737374593
+    }
+   ]
+  },
+  {
+   "series": "alone_strix",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.6389293477935767,
+     "p50": 2.6389293477935767,
+     "p95": null,
+     "min": 2.6389293477935767,
+     "max": 2.6389293477935767,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19056717369762705,
+     "p50": 0.19056717369762705,
+     "p95": null,
+     "min": 0.19056717369762705,
+     "max": 0.19056717369762705,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.247493472232002,
+     "p50": 5.247493472232002,
+     "p95": null,
+     "min": 5.247493472232002,
+     "max": 5.247493472232002,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19057250802355297,
+     "p50": 0.19057250802355297,
+     "p95": null,
+     "min": 0.19057250802355297,
+     "max": 0.19057250802355297,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1796471307908672,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.010920042906759853,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_strix/strix-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_strix/strix-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.6389293477935767,
+     "tpot_s": 0.19056717369762705,
+     "decode_tokens_per_s": 5.247493472232002,
+     "longest_gap_s": 0.19057250802355297,
+     "makespan_s": 4.163466737374593
+    }
+   ]
+  },
+  {
+   "series": "alone_strix",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.6389293477935767,
+     "p50": 2.6389293477935767,
+     "p95": null,
+     "min": 2.6389293477935767,
+     "max": 2.6389293477935767,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19056717369762705,
+     "p50": 0.19056717369762705,
+     "p95": null,
+     "min": 0.19056717369762705,
+     "max": 0.19056717369762705,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.247493472232002,
+     "p50": 5.247493472232002,
+     "p95": null,
+     "min": 5.247493472232002,
+     "max": 5.247493472232002,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19057250802355297,
+     "p50": 0.19057250802355297,
+     "p95": null,
+     "min": 0.19057250802355297,
+     "max": 0.19057250802355297,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1796471307908672,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.010920042906759853,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_strix/strix-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_strix/strix-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.6389293477935767,
+     "tpot_s": 0.19056717369762705,
+     "decode_tokens_per_s": 5.247493472232002,
+     "longest_gap_s": 0.19057250802355297,
+     "makespan_s": 4.163466737374593
+    }
+   ]
+  },
+  {
+   "series": "alone_strix",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.6389293477935767,
+     "p50": 2.6389293477935767,
+     "p95": null,
+     "min": 2.6389293477935767,
+     "max": 2.6389293477935767,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.19056717369762705,
+     "p50": 0.19056717369762705,
+     "p95": null,
+     "min": 0.19056717369762705,
+     "max": 0.19056717369762705,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 5.247493472232002,
+     "p50": 5.247493472232002,
+     "p95": null,
+     "min": 5.247493472232002,
+     "max": 5.247493472232002,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.19057250802355297,
+     "p50": 0.19057250802355297,
+     "p95": null,
+     "min": 0.19057250802355297,
+     "max": 0.19057250802355297,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.1796471307908672,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.010920042906759853,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/alone_strix/strix-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only alone_strix/strix-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.6389293477935767,
+     "tpot_s": 0.19056717369762705,
+     "decode_tokens_per_s": 5.247493472232002,
+     "longest_gap_s": 0.19057250802355297,
+     "makespan_s": 4.163466737374593
+    }
+   ]
+  },
+  {
+   "series": "cpu_3090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "cpu_3090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "cpu_3090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "cpu_3090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "reread_3090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0405984810811122,
+     "p50": 1.0405984810811122,
+     "p95": null,
+     "min": 1.0405984810811122,
+     "max": 1.0405984810811122,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6275208357153789,
+     "p50": 0.6275208357153789,
+     "p95": null,
+     "min": 0.6275208357153789,
+     "max": 0.6275208357153789,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.5935725845023008,
+     "p50": 1.5935725845023008,
+     "p95": null,
+     "min": 1.5935725845023008,
+     "max": 1.5935725845023008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.6275224944468221,
+     "p50": 0.6275224944468221,
+     "p95": null,
+     "min": 0.6275224944468221,
+     "max": 0.6275224944468221,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501506695,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700290872,
+    "weight_loading_s": 0.569538552000021,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_3090/reread-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_3090/reread-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0405984810811122,
+     "tpot_s": 0.6275208357153789,
+     "decode_tokens_per_s": 1.5935725845023008,
+     "longest_gap_s": 0.6275224944468221,
+     "makespan_s": 6.060765166804143
+    }
+   ]
+  },
+  {
+   "series": "reread_3090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0405984810811122,
+     "p50": 1.0405984810811122,
+     "p95": null,
+     "min": 1.0405984810811122,
+     "max": 1.0405984810811122,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6275208357153789,
+     "p50": 0.6275208357153789,
+     "p95": null,
+     "min": 0.6275208357153789,
+     "max": 0.6275208357153789,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.5935725845023008,
+     "p50": 1.5935725845023008,
+     "p95": null,
+     "min": 1.5935725845023008,
+     "max": 1.5935725845023008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.6275224944468221,
+     "p50": 0.6275224944468221,
+     "p95": null,
+     "min": 0.6275224944468221,
+     "max": 0.6275224944468221,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501506695,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700290872,
+    "weight_loading_s": 0.569538552000021,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_3090/reread-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_3090/reread-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0405984810811122,
+     "tpot_s": 0.6275208357153789,
+     "decode_tokens_per_s": 1.5935725845023008,
+     "longest_gap_s": 0.6275224944468221,
+     "makespan_s": 6.060765166804143
+    }
+   ]
+  },
+  {
+   "series": "reread_3090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0405984810811122,
+     "p50": 1.0405984810811122,
+     "p95": null,
+     "min": 1.0405984810811122,
+     "max": 1.0405984810811122,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6275208357153789,
+     "p50": 0.6275208357153789,
+     "p95": null,
+     "min": 0.6275208357153789,
+     "max": 0.6275208357153789,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.5935725845023008,
+     "p50": 1.5935725845023008,
+     "p95": null,
+     "min": 1.5935725845023008,
+     "max": 1.5935725845023008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.6275224944468221,
+     "p50": 0.6275224944468221,
+     "p95": null,
+     "min": 0.6275224944468221,
+     "max": 0.6275224944468221,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501506695,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700290872,
+    "weight_loading_s": 0.569538552000021,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_3090/reread-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_3090/reread-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0405984810811122,
+     "tpot_s": 0.6275208357153789,
+     "decode_tokens_per_s": 1.5935725845023008,
+     "longest_gap_s": 0.6275224944468221,
+     "makespan_s": 6.060765166804143
+    }
+   ]
+  },
+  {
+   "series": "reread_3090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0405984810811122,
+     "p50": 1.0405984810811122,
+     "p95": null,
+     "min": 1.0405984810811122,
+     "max": 1.0405984810811122,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6275208357153789,
+     "p50": 0.6275208357153789,
+     "p95": null,
+     "min": 0.6275208357153789,
+     "max": 0.6275208357153789,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.5935725845023008,
+     "p50": 1.5935725845023008,
+     "p95": null,
+     "min": 1.5935725845023008,
+     "max": 1.5935725845023008,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.6275224944468221,
+     "p50": 0.6275224944468221,
+     "p95": null,
+     "min": 0.6275224944468221,
+     "max": 0.6275224944468221,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501506695,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700290872,
+    "weight_loading_s": 0.569538552000021,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_3090/reread-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_3090/reread-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0405984810811122,
+     "tpot_s": 0.6275208357153789,
+     "decode_tokens_per_s": 1.5935725845023008,
+     "longest_gap_s": 0.6275224944468221,
+     "makespan_s": 6.060765166804143
+    }
+   ]
+  },
+  {
+   "series": "cpu_4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "cpu_4090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "cpu_4090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "cpu_4090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "reread_4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7414234304229576,
+     "p50": 0.7414234304229576,
+     "p95": null,
+     "min": 0.7414234304229576,
+     "max": 0.7414234304229576,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6196713366728407,
+     "p50": 0.6196713366728407,
+     "p95": null,
+     "min": 0.6196713366728407,
+     "max": 0.6196713366728407,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.6137586827385502,
+     "p50": 1.6137586827385502,
+     "p95": null,
+     "min": 1.6137586827385502,
+     "max": 1.6137586827385502,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.619672775594367,
+     "p50": 0.619672775594367,
+     "p95": null,
+     "min": 0.619672775594367,
+     "max": 0.619672775594367,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289010724,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782714268,
+    "weight_loading_s": 0.5695385520000192,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_4090/reread-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_4090/reread-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7414234304229576,
+     "tpot_s": 0.6196713366728407,
+     "decode_tokens_per_s": 1.6137586827385502,
+     "longest_gap_s": 0.619672775594367,
+     "makespan_s": 5.698794123805683
+    }
+   ]
+  },
+  {
+   "series": "reread_4090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7414234304229576,
+     "p50": 0.7414234304229576,
+     "p95": null,
+     "min": 0.7414234304229576,
+     "max": 0.7414234304229576,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6196713366728407,
+     "p50": 0.6196713366728407,
+     "p95": null,
+     "min": 0.6196713366728407,
+     "max": 0.6196713366728407,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.6137586827385502,
+     "p50": 1.6137586827385502,
+     "p95": null,
+     "min": 1.6137586827385502,
+     "max": 1.6137586827385502,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.619672775594367,
+     "p50": 0.619672775594367,
+     "p95": null,
+     "min": 0.619672775594367,
+     "max": 0.619672775594367,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289010724,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782714268,
+    "weight_loading_s": 0.5695385520000192,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_4090/reread-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_4090/reread-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7414234304229576,
+     "tpot_s": 0.6196713366728407,
+     "decode_tokens_per_s": 1.6137586827385502,
+     "longest_gap_s": 0.619672775594367,
+     "makespan_s": 5.698794123805683
+    }
+   ]
+  },
+  {
+   "series": "reread_4090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7414234304229576,
+     "p50": 0.7414234304229576,
+     "p95": null,
+     "min": 0.7414234304229576,
+     "max": 0.7414234304229576,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6196713366728407,
+     "p50": 0.6196713366728407,
+     "p95": null,
+     "min": 0.6196713366728407,
+     "max": 0.6196713366728407,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.6137586827385502,
+     "p50": 1.6137586827385502,
+     "p95": null,
+     "min": 1.6137586827385502,
+     "max": 1.6137586827385502,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.619672775594367,
+     "p50": 0.619672775594367,
+     "p95": null,
+     "min": 0.619672775594367,
+     "max": 0.619672775594367,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289010724,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782714268,
+    "weight_loading_s": 0.5695385520000192,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_4090/reread-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_4090/reread-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7414234304229576,
+     "tpot_s": 0.6196713366728407,
+     "decode_tokens_per_s": 1.6137586827385502,
+     "longest_gap_s": 0.619672775594367,
+     "makespan_s": 5.698794123805683
+    }
+   ]
+  },
+  {
+   "series": "reread_4090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7414234304229576,
+     "p50": 0.7414234304229576,
+     "p95": null,
+     "min": 0.7414234304229576,
+     "max": 0.7414234304229576,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.6196713366728407,
+     "p50": 0.6196713366728407,
+     "p95": null,
+     "min": 0.6196713366728407,
+     "max": 0.6196713366728407,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.6137586827385502,
+     "p50": 1.6137586827385502,
+     "p95": null,
+     "min": 1.6137586827385502,
+     "max": 1.6137586827385502,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.619672775594367,
+     "p50": 0.619672775594367,
+     "p95": null,
+     "min": 0.619672775594367,
+     "max": 0.619672775594367,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289010724,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782714268,
+    "weight_loading_s": 0.5695385520000192,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_4090/reread-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_4090/reread-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7414234304229576,
+     "tpot_s": 0.6196713366728407,
+     "decode_tokens_per_s": 1.6137586827385502,
+     "longest_gap_s": 0.619672775594367,
+     "makespan_s": 5.698794123805683
+    }
+   ]
+  },
+  {
+   "series": "cpu_5090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "cpu_5090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "cpu_5090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "cpu_5090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "reread_5090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26364778313415954,
+     "p50": 0.26364778313415954,
+     "p95": null,
+     "min": 0.26364778313415954,
+     "max": 0.26364778313415954,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.11993893614258047,
+     "p50": 0.11993893614258047,
+     "p95": null,
+     "min": 0.11993893614258047,
+     "max": 0.11993893614258047,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.337576037953385,
+     "p50": 8.337576037953385,
+     "p95": null,
+     "min": 8.337576037953385,
+     "max": 8.337576037953385,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.11993976397149053,
+     "p50": 0.11993976397149053,
+     "p95": null,
+     "min": 0.11993976397149053,
+     "max": 0.11993976397149053,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400740685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826875741,
+    "weight_loading_s": 0.09038626095915221,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_5090/reread-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_5090/reread-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26364778313415954,
+     "tpot_s": 0.11993893614258047,
+     "decode_tokens_per_s": 8.337576037953385,
+     "longest_gap_s": 0.11993976397149053,
+     "makespan_s": 1.2231592722748033
+    }
+   ]
+  },
+  {
+   "series": "reread_5090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26364778313415954,
+     "p50": 0.26364778313415954,
+     "p95": null,
+     "min": 0.26364778313415954,
+     "max": 0.26364778313415954,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.11993893614258047,
+     "p50": 0.11993893614258047,
+     "p95": null,
+     "min": 0.11993893614258047,
+     "max": 0.11993893614258047,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.337576037953385,
+     "p50": 8.337576037953385,
+     "p95": null,
+     "min": 8.337576037953385,
+     "max": 8.337576037953385,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.11993976397149053,
+     "p50": 0.11993976397149053,
+     "p95": null,
+     "min": 0.11993976397149053,
+     "max": 0.11993976397149053,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400740685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826875741,
+    "weight_loading_s": 0.09038626095915221,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_5090/reread-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_5090/reread-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26364778313415954,
+     "tpot_s": 0.11993893614258047,
+     "decode_tokens_per_s": 8.337576037953385,
+     "longest_gap_s": 0.11993976397149053,
+     "makespan_s": 1.2231592722748033
+    }
+   ]
+  },
+  {
+   "series": "reread_5090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26364778313415954,
+     "p50": 0.26364778313415954,
+     "p95": null,
+     "min": 0.26364778313415954,
+     "max": 0.26364778313415954,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.11993893614258047,
+     "p50": 0.11993893614258047,
+     "p95": null,
+     "min": 0.11993893614258047,
+     "max": 0.11993893614258047,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.337576037953385,
+     "p50": 8.337576037953385,
+     "p95": null,
+     "min": 8.337576037953385,
+     "max": 8.337576037953385,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.11993976397149053,
+     "p50": 0.11993976397149053,
+     "p95": null,
+     "min": 0.11993976397149053,
+     "max": 0.11993976397149053,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400740685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826875741,
+    "weight_loading_s": 0.09038626095915221,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_5090/reread-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_5090/reread-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26364778313415954,
+     "tpot_s": 0.11993893614258047,
+     "decode_tokens_per_s": 8.337576037953385,
+     "longest_gap_s": 0.11993976397149053,
+     "makespan_s": 1.2231592722748033
+    }
+   ]
+  },
+  {
+   "series": "reread_5090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26364778313415954,
+     "p50": 0.26364778313415954,
+     "p95": null,
+     "min": 0.26364778313415954,
+     "max": 0.26364778313415954,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.11993893614258047,
+     "p50": 0.11993893614258047,
+     "p95": null,
+     "min": 0.11993893614258047,
+     "max": 0.11993893614258047,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.337576037953385,
+     "p50": 8.337576037953385,
+     "p95": null,
+     "min": 8.337576037953385,
+     "max": 8.337576037953385,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.11993976397149053,
+     "p50": 0.11993976397149053,
+     "p95": null,
+     "min": 0.11993976397149053,
+     "max": 0.11993976397149053,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400740685,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826875741,
+    "weight_loading_s": 0.09038626095915221,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/reread_5090/reread-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only reread_5090/reread-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26364778313415954,
+     "tpot_s": 0.11993893614258047,
+     "decode_tokens_per_s": 8.337576037953385,
+     "longest_gap_s": 0.11993976397149053,
+     "makespan_s": 1.2231592722748033
+    }
+   ]
+  },
+  {
+   "series": "share_4m4",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 12.115368289898514,
+     "p50": 12.115368289898514,
+     "p95": null,
+     "min": 12.115368289898514,
+     "max": 12.115368289898514,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.42707701265038267,
+     "p50": 0.42707701265038267,
+     "p95": null,
+     "min": 0.42707701265038267,
+     "max": 0.42707701265038267,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.3414980679810746,
+     "p50": 2.3414980679810746,
+     "p95": null,
+     "min": 2.3414980679810746,
+     "max": 2.3414980679810746,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.42708848395857046,
+     "p50": 0.42708848395857046,
+     "p95": null,
+     "min": 0.42708848395857046,
+     "max": 0.42708848395857046,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3863258007345216,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.011557963915862501,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.00039324800000173354,
+    "network_latency_s": 0.0007999999999999084,
+    "other_s": 0.0,
+    "software_s": 0.02799999999999692
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_4m4/4m4-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_4m4/4m4-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 12.115368289898514,
+     "tpot_s": 0.42707701265038267,
+     "decode_tokens_per_s": 2.3414980679810746,
+     "longest_gap_s": 0.42708848395857046,
+     "makespan_s": 15.531984391101576
+    }
+   ]
+  },
+  {
+   "series": "share_4m4",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 13.040538241898567,
+     "p50": 13.040538241898567,
+     "p95": null,
+     "min": 13.040538241898567,
+     "max": 13.040538241898567,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.4498162446502989,
+     "p50": 0.4498162446502989,
+     "p95": null,
+     "min": 0.4498162446502989,
+     "max": 0.4498162446502989,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.223130026745546,
+     "p50": 2.223130026745546,
+     "p95": null,
+     "min": 2.223130026745546,
+     "max": 2.223130026745546,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.4498277159580155,
+     "p50": 0.4498277159580155,
+     "p95": null,
+     "min": 0.4498277159580155,
+     "max": 0.4498277159580155,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.38632580073465417,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.011557963915637126,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000005789,
+    "network_latency_s": 0.020000000000000757,
+    "other_s": 0.0,
+    "software_s": 0.028000000000001062
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_4m4/4m4-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_4m4/4m4-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 13.040538241898567,
+     "tpot_s": 0.4498162446502989,
+     "decode_tokens_per_s": 2.223130026745546,
+     "longest_gap_s": 0.4498277159580155,
+     "makespan_s": 16.639068199100958
+    }
+   ]
+  },
+  {
+   "series": "share_4m4",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 13.14053824189857,
+     "p50": 13.14053824189857,
+     "p95": null,
+     "min": 13.14053824189857,
+     "max": 13.14053824189857,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.549816244650214,
+     "p50": 0.549816244650214,
+     "p95": null,
+     "min": 0.549816244650214,
+     "max": 0.549816244650214,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.8187894769027553,
+     "p50": 1.8187894769027553,
+     "p95": null,
+     "min": 1.8187894769027553,
+     "max": 1.8187894769027553,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.5498277159580098,
+     "p50": 0.5498277159580098,
+     "p95": null,
+     "min": 0.5498277159580098,
+     "max": 0.5498277159580098,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.3863258007347836,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.011557963915422853,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000006899,
+    "network_latency_s": 0.12000000000000047,
+    "other_s": 0.0,
+    "software_s": 0.02800000000000011
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_4m4/4m4-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_4m4/4m4-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 13.14053824189857,
+     "tpot_s": 0.549816244650214,
+     "decode_tokens_per_s": 1.8187894769027553,
+     "longest_gap_s": 0.5498277159580098,
+     "makespan_s": 17.53906819910028
+    }
+   ]
+  },
+  {
+   "series": "share_4m4",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 13.420538241898578,
+     "p50": 13.420538241898578,
+     "p95": null,
+     "min": 13.420538241898578,
+     "max": 13.420538241898578,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.8298162446500863,
+     "p50": 0.8298162446500863,
+     "p95": null,
+     "min": 0.8298162446500863,
+     "max": 0.8298162446500863,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.2050860735097757,
+     "p50": 1.2050860735097757,
+     "p95": null,
+     "min": 1.2050860735097757,
+     "max": 1.2050860735097757,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.829827715958011,
+     "p50": 0.829827715958011,
+     "p95": null,
+     "min": 0.829827715958011,
+     "max": 0.829827715958011,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.386325800734981,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.011557963915099778,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.003932480000008232,
+    "network_latency_s": 0.39999999999999747,
+    "other_s": 0.0,
+    "software_s": 0.027999999999999824
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_4m4/4m4-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_4m4/4m4-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 13.420538241898578,
+     "tpot_s": 0.8298162446500863,
+     "decode_tokens_per_s": 1.2050860735097757,
+     "longest_gap_s": 0.829827715958011,
+     "makespan_s": 20.05906819909927
+    }
+   ]
+  },
+  {
+   "series": "share_3nx",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 6.986976949495699,
+     "p50": 6.986976949495699,
+     "p95": null,
+     "min": 6.986976949495699,
+     "max": 6.986976949495699,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.715777478320131,
+     "p50": 0.715777478320131,
+     "p95": null,
+     "min": 0.715777478320131,
+     "max": 0.715777478320131,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.3970822361537765,
+     "p50": 1.3970822361537765,
+     "p95": null,
+     "min": 1.3970822361537765,
+     "max": 1.3970822361537765,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.7157977195451934,
+     "p50": 0.7157977195451934,
+     "p95": null,
+     "min": 0.7157977195451934,
+     "max": 0.7157977195451934,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6816753023203391,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012239999999792417,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.00026217600000144614,
+    "network_latency_s": 0.0005999999999999443,
+    "other_s": 0.0,
+    "software_s": 0.02099999999999812
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_3nx/3nx-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_3nx/3nx-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 6.986976949495699,
+     "tpot_s": 0.715777478320131,
+     "decode_tokens_per_s": 1.3970822361537765,
+     "longest_gap_s": 0.7157977195451934,
+     "makespan_s": 12.713196776056748
+    }
+   ]
+  },
+  {
+   "series": "share_3nx",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 7.605357013495692,
+     "p50": 7.605357013495692,
+     "p95": null,
+     "min": 7.605357013495692,
+     "max": 7.605357013495692,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.7325370623201638,
+     "p50": 0.7325370623201638,
+     "p95": null,
+     "min": 0.7325370623201638,
+     "max": 0.7325370623201638,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.3651186423697133,
+     "p50": 1.3651186423697133,
+     "p95": null,
+     "min": 1.3651186423697133,
+     "max": 1.3651186423697133,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.7325573035451995,
+     "p50": 0.7325573035451995,
+     "p95": null,
+     "min": 0.7325573035451995,
+     "max": 0.7325573035451995,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6816753023203664,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012239999999792417,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0026217600000036922,
+    "network_latency_s": 0.01500000000000052,
+    "other_s": 0.0,
+    "software_s": 0.021000000000000733
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_3nx/3nx-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_3nx/3nx-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 7.605357013495692,
+     "tpot_s": 0.7325370623201638,
+     "decode_tokens_per_s": 1.3651186423697133,
+     "longest_gap_s": 0.7325573035451995,
+     "makespan_s": 13.465653512057003
+    }
+   ]
+  },
+  {
+   "series": "share_3nx",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 7.6803570134956916,
+     "p50": 7.6803570134956916,
+     "p95": null,
+     "min": 7.6803570134956916,
+     "max": 7.6803570134956916,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.8075370623201698,
+     "p50": 0.8075370623201698,
+     "p95": null,
+     "min": 0.8075370623201698,
+     "max": 0.8075370623201698,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 1.238333256342262,
+     "p50": 1.238333256342262,
+     "p95": null,
+     "min": 1.238333256342262,
+     "max": 1.238333256342262,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.8075573035452006,
+     "p50": 0.8075573035452006,
+     "p95": null,
+     "min": 0.8075573035452006,
+     "max": 0.8075573035452006,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6816753023203713,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012239999999792417,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0026217600000036922,
+    "network_latency_s": 0.09000000000000188,
+    "other_s": 0.0,
+    "software_s": 0.02100000000000044
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_3nx/3nx-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_3nx/3nx-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 7.6803570134956916,
+     "tpot_s": 0.8075370623201698,
+     "decode_tokens_per_s": 1.238333256342262,
+     "longest_gap_s": 0.8075573035452006,
+     "makespan_s": 14.14065351205705
+    }
+   ]
+  },
+  {
+   "series": "share_3nx",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 7.890357013495692,
+     "p50": 7.890357013495692,
+     "p95": null,
+     "min": 7.890357013495692,
+     "max": 7.890357013495692,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 1.0175370623201747,
+     "p50": 1.0175370623201747,
+     "p95": null,
+     "min": 1.0175370623201747,
+     "max": 1.0175370623201747,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.9827651856924141,
+     "p50": 0.9827651856924141,
+     "p95": null,
+     "min": 0.9827651856924141,
+     "max": 0.9827651856924141,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 1.017557303545198,
+     "p50": 1.017557303545198,
+     "p95": null,
+     "min": 1.017557303545198,
+     "max": 1.017557303545198,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.6816753023203802,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012239999999792417,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0026217600000038033,
+    "network_latency_s": 0.29999999999999827,
+    "other_s": 0.0,
+    "software_s": 0.020999999999999883
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_3nx/3nx-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_3nx/3nx-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 7.890357013495692,
+     "tpot_s": 1.0175370623201747,
+     "decode_tokens_per_s": 0.9827651856924141,
+     "longest_gap_s": 1.017557303545198,
+     "makespan_s": 16.03065351205709
+    }
+   ]
+  },
+  {
+   "series": "share_2m6",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 2.7034835344953123,
+     "p50": 2.7034835344953123,
+     "p95": null,
+     "min": 2.7034835344953123,
+     "max": 2.7034835344953123,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2686853544042298,
+     "p50": 0.2686853544042298,
+     "p95": null,
+     "min": 0.2686853544042298,
+     "max": 0.2686853544042298,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.7218254869803107,
+     "p50": 3.7218254869803107,
+     "p95": null,
+     "min": 3.7218254869803107,
+     "max": 3.7218254869803107,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2686925370111499,
+     "p50": 0.2686925370111499,
+     "p95": null,
+     "min": 0.2686925370111499,
+     "max": 0.2686925370111499,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24189274461100407,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012261505793224603,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0001311040000009367,
+    "network_latency_s": 0.0004000000000000045,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000186
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2m6/2m6-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2m6/2m6-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 2.7034835344953123,
+     "tpot_s": 0.2686853544042298,
+     "decode_tokens_per_s": 3.7218254869803107,
+     "longest_gap_s": 0.2686925370111499,
+     "makespan_s": 4.852966369729151
+    }
+   ]
+  },
+  {
+   "series": "share_2m6",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.0150737104953267,
+     "p50": 3.0150737104953267,
+     "p95": null,
+     "min": 3.0150737104953267,
+     "max": 3.0150737104953267,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.279465290404331,
+     "p50": 0.279465290404331,
+     "p95": null,
+     "min": 0.279465290404331,
+     "max": 0.279465290404331,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.5782618963277972,
+     "p50": 3.5782618963277972,
+     "p95": null,
+     "min": 3.5782618963277972,
+     "max": 3.5782618963277972,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.27947247301114864,
+     "p50": 0.27947247301114864,
+     "p95": null,
+     "min": 0.27947247301114864,
+     "max": 0.27947247301114864,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2418927446110532,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012261505793277505,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0013110400000007627,
+    "network_latency_s": 0.009999999999999799,
+    "other_s": 0.0,
+    "software_s": 0.013999999999999723
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2m6/2m6-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2m6/2m6-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 3.0150737104953267,
+     "tpot_s": 0.279465290404331,
+     "decode_tokens_per_s": 3.5782618963277972,
+     "longest_gap_s": 0.27947247301114864,
+     "makespan_s": 5.250796033729975
+    }
+   ]
+  },
+  {
+   "series": "share_2m6",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.0650737104953274,
+     "p50": 3.0650737104953274,
+     "p95": null,
+     "min": 3.0650737104953274,
+     "max": 3.0650737104953274,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.3294652904043781,
+     "p50": 0.3294652904043781,
+     "p95": null,
+     "min": 0.3294652904043781,
+     "max": 0.3294652904043781,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.0352210965004023,
+     "p50": 3.0352210965004023,
+     "p95": null,
+     "min": 3.0352210965004023,
+     "max": 3.0352210965004023,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.32947247301114935,
+     "p50": 0.32947247301114935,
+     "p95": null,
+     "min": 0.32947247301114935,
+     "max": 0.32947247301114935,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24189274461107646,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012261505793300986,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0013110400000008182,
+    "network_latency_s": 0.05999999999999987,
+    "other_s": 0.0,
+    "software_s": 0.01399999999999997
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2m6/2m6-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2m6/2m6-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 3.0650737104953274,
+     "tpot_s": 0.3294652904043781,
+     "decode_tokens_per_s": 3.0352210965004023,
+     "longest_gap_s": 0.32947247301114935,
+     "makespan_s": 5.700796033730352
+    }
+   ]
+  },
+  {
+   "series": "share_2m6",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 3.2050737104953315,
+     "p50": 3.2050737104953315,
+     "p95": null,
+     "min": 3.2050737104953315,
+     "max": 3.2050737104953315,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.4694652904044606,
+     "p50": 0.4694652904044606,
+     "p95": null,
+     "min": 0.4694652904044606,
+     "max": 0.4694652904044606,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.1300829271924777,
+     "p50": 2.1300829271924777,
+     "p95": null,
+     "min": 2.1300829271924777,
+     "max": 2.1300829271924777,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.4694724730111499,
+     "p50": 0.4694724730111499,
+     "p95": null,
+     "min": 0.4694724730111499,
+     "max": 0.4694724730111499,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.24189274461111532,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.012261505793344007,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.0013110400000008737,
+    "network_latency_s": 0.20000000000000037,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000028
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2m6/2m6-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2m6/2m6-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 3.2050737104953315,
+     "tpot_s": 0.4694652904044606,
+     "decode_tokens_per_s": 2.1300829271924777,
+     "longest_gap_s": 0.4694724730111499,
+     "makespan_s": 6.960796033731016
+    }
+   ]
+  },
+  {
+   "series": "share_2x3090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.5193839187477578,
+     "p50": 0.5193839187477578,
+     "p95": null,
+     "min": 0.5193839187477578,
+     "max": 0.5193839187477578,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.07253475338181353,
+     "p50": 0.07253475338181353,
+     "p95": null,
+     "min": 0.07253475338181353,
+     "max": 0.07253475338181353,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 13.786494795620655,
+     "p50": 13.786494795620655,
+     "p95": null,
+     "min": 13.786494795620655,
+     "max": 13.786494795620655,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.07253641211295214,
+     "p50": 0.07253641211295214,
+     "p95": null,
+     "min": 0.07253641211295214,
+     "max": 0.07253641211295214,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501485608,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0021202487002902615,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666994798e-05,
+    "network_transfer_s": 0.0001311040000001873,
+    "network_latency_s": 0.0003999999999999993,
+    "other_s": 0.0,
+    "software_s": 0.01400000000000001
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x3090/2x3090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x3090/2x3090-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.5193839187477578,
+     "tpot_s": 0.07253475338181353,
+     "decode_tokens_per_s": 13.786494795620655,
+     "longest_gap_s": 0.07253641211295214,
+     "makespan_s": 1.099661945802266
+    }
+   ]
+  },
+  {
+   "series": "share_2x3090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.8309740947477852,
+     "p50": 0.8309740947477852,
+     "p95": null,
+     "min": 0.8309740947477852,
+     "max": 0.8309740947477852,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.08331468938184249,
+     "p50": 0.08331468938184249,
+     "p95": null,
+     "min": 0.08331468938184249,
+     "max": 0.08331468938184249,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 12.002685329796584,
+     "p50": 12.002685329796584,
+     "p95": null,
+     "min": 12.002685329796584,
+     "max": 12.002685329796584,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.08331634811295197,
+     "p50": 0.08331634811295197,
+     "p95": null,
+     "min": 0.08331634811295197,
+     "max": 0.08331634811295197,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501488497,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0021202487002902615,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666994798e-05,
+    "network_transfer_s": 0.0013110400000002354,
+    "network_latency_s": 0.010000000000000007,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000014
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x3090/2x3090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x3090/2x3090-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.8309740947477852,
+     "tpot_s": 0.08331468938184249,
+     "decode_tokens_per_s": 12.002685329796584,
+     "longest_gap_s": 0.08331634811295197,
+     "makespan_s": 1.497491609802525
+    }
+   ]
+  },
+  {
+   "series": "share_2x3090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.8809740947477851,
+     "p50": 0.8809740947477851,
+     "p95": null,
+     "min": 0.8809740947477851,
+     "max": 0.8809740947477851,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.13331468938184932,
+     "p50": 0.13331468938184932,
+     "p95": null,
+     "min": 0.13331468938184932,
+     "max": 0.13331468938184932,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.501048868933937,
+     "p50": 7.501048868933937,
+     "p95": null,
+     "min": 7.501048868933937,
+     "max": 7.501048868933937,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1333163481129518,
+     "p50": 0.1333163481129518,
+     "p95": null,
+     "min": 0.1333163481129518,
+     "max": 0.1333163481129518,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501489195,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0021202487002902615,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666994798e-05,
+    "network_transfer_s": 0.0013110400000002492,
+    "network_latency_s": 0.05999999999999989,
+    "other_s": 0.0,
+    "software_s": 0.013999999999999974
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x3090/2x3090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x3090/2x3090-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.8809740947477851,
+     "tpot_s": 0.13331468938184932,
+     "decode_tokens_per_s": 7.501048868933937,
+     "longest_gap_s": 0.1333163481129518,
+     "makespan_s": 1.9474916098025796
+    }
+   ]
+  },
+  {
+   "series": "share_2x3090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0209740947477852,
+     "p50": 1.0209740947477852,
+     "p95": null,
+     "min": 1.0209740947477852,
+     "max": 1.0209740947477852,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.273314689381823,
+     "p50": 0.273314689381823,
+     "p95": null,
+     "min": 0.273314689381823,
+     "max": 0.273314689381823,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.6587861496276597,
+     "p50": 3.6587861496276597,
+     "p95": null,
+     "min": 3.6587861496276597,
+     "max": 3.6587861496276597,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.27331634811288064,
+     "p50": 0.27331634811288064,
+     "p95": null,
+     "min": 0.27331634811288064,
+     "max": 0.27331634811288064,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.05586203501494799,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207883,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666495198e-05,
+    "network_transfer_s": 0.0013110400000004019,
+    "network_latency_s": 0.2000000000000002,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000016
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x3090/2x3090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x3090/2x3090-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0209740947477852,
+     "tpot_s": 0.273314689381823,
+     "decode_tokens_per_s": 3.6587861496276597,
+     "longest_gap_s": 0.27331634811288064,
+     "makespan_s": 3.207491609802369
+    }
+   ]
+  },
+  {
+   "series": "share_2x4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.22020886808962042,
+     "p50": 0.22020886808962042,
+     "p95": null,
+     "min": 0.22020886808962042,
+     "max": 0.22020886808962042,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.0646852543393946,
+     "p50": 0.0646852543393946,
+     "p95": null,
+     "min": 0.0646852543393946,
+     "max": 0.0646852543393946,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 15.459473881839255,
+     "p50": 15.459473881839255,
+     "p95": null,
+     "min": 15.459473881839255,
+     "max": 15.459473881839255,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.06468669326062104,
+     "p50": 0.06468669326062104,
+     "p95": null,
+     "min": 0.06468669326062104,
+     "max": 0.06468669326062104,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289004227,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.00167341178268543,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666828265e-05,
+    "network_transfer_s": 0.00013110400000010403,
+    "network_latency_s": 0.0003999999999999976,
+    "other_s": 0.0,
+    "software_s": 0.01399999999999997
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x4090/2x4090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x4090/2x4090-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.22020886808962042,
+     "tpot_s": 0.0646852543393946,
+     "decode_tokens_per_s": 15.459473881839255,
+     "longest_gap_s": 0.06468669326062104,
+     "makespan_s": 0.7376909028047772
+    }
+   ]
+  },
+  {
+   "series": "share_2x4090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.5317990440896212,
+     "p50": 0.5317990440896212,
+     "p95": null,
+     "min": 0.5317990440896212,
+     "max": 0.5317990440896212,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.07546519033940335,
+     "p50": 0.07546519033940335,
+     "p95": null,
+     "min": 0.07546519033940335,
+     "max": 0.07546519033940335,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 13.251142619564302,
+     "p50": 13.251142619564302,
+     "p95": null,
+     "min": 13.251142619564302,
+     "max": 13.251142619564302,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.07546662926072778,
+     "p50": 0.07546662926072778,
+     "p95": null,
+     "min": 0.07546662926072778,
+     "max": 0.07546662926072778,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289005593,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826802258,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666994798e-05,
+    "network_transfer_s": 0.0013110400000001798,
+    "network_latency_s": 0.010000000000000007,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000014
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x4090/2x4090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x4090/2x4090-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.5317990440896212,
+     "tpot_s": 0.07546519033940335,
+     "decode_tokens_per_s": 13.251142619564302,
+     "longest_gap_s": 0.07546662926072778,
+     "makespan_s": 1.135520566804848
+    }
+   ]
+  },
+  {
+   "series": "share_2x4090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.5817990440896194,
+     "p50": 0.5817990440896194,
+     "p95": null,
+     "min": 0.5817990440896194,
+     "max": 0.5817990440896194,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1254651903394422,
+     "p50": 0.1254651903394422,
+     "p95": null,
+     "min": 0.1254651903394422,
+     "max": 0.1254651903394422,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 7.970338205318391,
+     "p50": 7.970338205318391,
+     "p95": null,
+     "min": 7.970338205318391,
+     "max": 7.970338205318391,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1254666292607276,
+     "p50": 0.1254666292607276,
+     "p95": null,
+     "min": 0.1254666292607276,
+     "max": 0.1254666292607276,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289006674,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117827083006,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666994798e-05,
+    "network_transfer_s": 0.0013110400000002215,
+    "network_latency_s": 0.05999999999999994,
+    "other_s": 0.0,
+    "software_s": 0.013999999999999986
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x4090/2x4090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x4090/2x4090-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.5817990440896194,
+     "tpot_s": 0.1254651903394422,
+     "decode_tokens_per_s": 7.970338205318391,
+     "longest_gap_s": 0.1254666292607276,
+     "makespan_s": 1.5855205668051569
+    }
+   ]
+  },
+  {
+   "series": "share_2x4090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7217990440896161,
+     "p50": 0.7217990440896161,
+     "p95": null,
+     "min": 0.7217990440896161,
+     "max": 0.7217990440896161,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2654651903394151,
+     "p50": 0.2654651903394151,
+     "p95": null,
+     "min": 0.2654651903394151,
+     "max": 0.2654651903394151,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.766972229848413,
+     "p50": 3.766972229848413,
+     "p95": null,
+     "min": 3.766972229848413,
+     "max": 3.766972229848413,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.26546662926056763,
+     "p50": 0.26546662926056763,
+     "p95": null,
+     "min": 0.26546662926056763,
+     "max": 0.26546662926056763,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.04845937289007725,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826707334,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.1365666666633976e-05,
+    "network_transfer_s": 0.0013110400000003603,
+    "network_latency_s": 0.20000000000000015,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000012
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x4090/2x4090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x4090/2x4090-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7217990440896161,
+     "tpot_s": 0.2654651903394151,
+     "decode_tokens_per_s": 3.766972229848413,
+     "longest_gap_s": 0.26546662926056763,
+     "makespan_s": 2.8455205668049373
+    }
+   ]
+  },
+  {
+   "series": "share_2x5090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.22138498468300546,
+     "p50": 0.22138498468300546,
+     "p95": null,
+     "min": 0.22138498468300546,
+     "max": 0.22138498468300546,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.044104361350375196,
+     "p50": 0.044104361350375196,
+     "p95": null,
+     "min": 0.044104361350375196,
+     "max": 0.044104361350375196,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 22.673494624619316,
+     "p50": 22.673494624619316,
+     "p95": null,
+     "min": 22.673494624619316,
+     "max": 22.673494624619316,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.04410518917915518,
+     "p50": 0.04410518917915518,
+     "p95": null,
+     "min": 0.04410518917915518,
+     "max": 0.04410518917915518,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400716593,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826956788,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.0582166962879178e-05,
+    "network_transfer_s": 0.00013110400000007627,
+    "network_latency_s": 0.0003999999999999976,
+    "other_s": 0.0,
+    "software_s": 0.013999999999999974
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x5090/2x5090-0.2ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x5090/2x5090-0.2ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.22138498468300546,
+     "tpot_s": 0.044104361350375196,
+     "decode_tokens_per_s": 22.673494624619316,
+     "longest_gap_s": 0.04410518917915518,
+     "makespan_s": 0.5742198754860071
+    }
+   ]
+  },
+  {
+   "series": "share_2x5090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.5329751606830114,
+     "p50": 0.5329751606830114,
+     "p95": null,
+     "min": 0.5329751606830114,
+     "max": 0.5329751606830114,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.05488429735036082,
+     "p50": 0.05488429735036082,
+     "p95": null,
+     "min": 0.05488429735036082,
+     "max": 0.05488429735036082,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 18.220147624672574,
+     "p50": 18.220147624672574,
+     "p95": null,
+     "min": 18.220147624672574,
+     "max": 18.220147624672574,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.054885125179155225,
+     "p50": 0.054885125179155225,
+     "p95": null,
+     "min": 0.054885125179155225,
+     "max": 0.054885125179155225,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.0278792634007341,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826633366,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.0582166963212245e-05,
+    "network_transfer_s": 0.001311040000000152,
+    "network_latency_s": 0.010000000000000007,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000014
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x5090/2x5090-5ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x5090/2x5090-5ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.5329751606830114,
+     "tpot_s": 0.05488429735036082,
+     "decode_tokens_per_s": 18.220147624672574,
+     "longest_gap_s": 0.054885125179155225,
+     "makespan_s": 0.972049539485898
+    }
+   ]
+  },
+  {
+   "series": "share_2x5090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.5829751606830088,
+     "p50": 0.5829751606830088,
+     "p95": null,
+     "min": 0.5829751606830088,
+     "max": 0.5829751606830088,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.10488429735043407,
+     "p50": 0.10488429735043407,
+     "p95": null,
+     "min": 0.10488429735043407,
+     "max": 0.10488429735043407,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.534315672238819,
+     "p50": 9.534315672238819,
+     "p95": null,
+     "min": 9.534315672238819,
+     "max": 9.534315672238819,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.10488512517929727,
+     "p50": 0.10488512517929727,
+     "p95": null,
+     "min": 0.10488512517929727,
+     "max": 0.10488512517929727,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400767407,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117827033046,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.0582166963212245e-05,
+    "network_transfer_s": 0.0013110400000002076,
+    "network_latency_s": 0.05999999999999995,
+    "other_s": 0.0,
+    "software_s": 0.01399999999999999
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x5090/2x5090-30ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x5090/2x5090-30ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.5829751606830088,
+     "tpot_s": 0.10488429735043407,
+     "decode_tokens_per_s": 9.534315672238819,
+     "longest_gap_s": 0.10488512517929727,
+     "makespan_s": 1.4220495394864814
+    }
+   ]
+  },
+  {
+   "series": "share_2x5090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7229751606830047,
+     "p50": 0.7229751606830047,
+     "p95": null,
+     "min": 0.7229751606830047,
+     "max": 0.7229751606830047,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.24488429735045475,
+     "p50": 0.24488429735045475,
+     "p95": null,
+     "min": 0.24488429735045475,
+     "max": 0.24488429735045475,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 4.083561138135765,
+     "p50": 4.083561138135765,
+     "p95": null,
+     "min": 4.083561138135765,
+     "max": 4.083561138135765,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2448851251792088,
+     "p50": 0.2448851251792088,
+     "p95": null,
+     "min": 0.2448851251792088,
+     "max": 0.2448851251792088,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.027879263400812926,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826783246,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 2.058216696304571e-05,
+    "network_transfer_s": 0.0013110400000003325,
+    "network_latency_s": 0.2000000000000001,
+    "other_s": 0.0,
+    "software_s": 0.014000000000000009
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/share_2x5090/2x5090-100ms-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only share_2x5090/2x5090-100ms-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7229751606830047,
+     "tpot_s": 0.24488429735045475,
+     "decode_tokens_per_s": 4.083561138135765,
+     "longest_gap_s": 0.2448851251792088,
+     "makespan_s": 2.6820495394866426
+    }
+   ]
+  },
+  {
+   "series": "tp_4m4",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 24.536356056381834,
+     "p50": 24.536356056381834,
+     "p95": null,
+     "min": 24.536356056381834,
+     "max": 24.536356056381834,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 7.064779833551242,
+     "p50": 7.064779833551242,
+     "p95": null,
+     "min": 7.064779833551242,
+     "max": 7.064779833551242,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.14154722773538034,
+     "p50": 0.14154722773538034,
+     "p95": null,
+     "min": 0.14154722773538034,
+     "max": 0.14154722773538034,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 7.064780550620071,
+     "p50": 7.064780550620071,
+     "p95": null,
+     "min": 7.064780550620071,
+     "max": 7.064780550620071,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.19756796046750402,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.051267238178954955,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.07049406907556843,
+    "network_latency_s": 0.18737362682858905,
+    "other_s": 0.0,
+    "software_s": 6.5580769390006255
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/tp_4m4/tp-4m4-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only tp_4m4/tp-4m4-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 24.536356056381834,
+     "tpot_s": 7.064779833551242,
+     "decode_tokens_per_s": 0.14154722773538034,
+     "longest_gap_s": 7.064780550620071,
+     "makespan_s": 52.7954753905868
+    }
+   ]
+  },
+  {
+   "series": "tp_ideal_4m4",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 17.544322106256633,
+     "p50": 17.544322106256633,
+     "p95": null,
+     "min": 17.544322106256633,
+     "max": 17.544322106256633,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.344992129783142,
+     "p50": 0.344992129783142,
+     "p95": null,
+     "min": 0.344992129783142,
+     "max": 0.344992129783142,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 2.8986168485309745,
+     "p50": 2.8986168485309745,
+     "p95": null,
+     "min": 2.8986168485309745,
+     "max": 2.8986168485309745,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.34562932541475533,
+     "p50": 0.34562932541475533,
+     "p95": null,
+     "min": 0.34562932541475533,
+     "max": 0.34562932541475533,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.12520511548377478,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.03725545771441219,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0,
+    "network_transfer_s": 0.06701637968330232,
+    "network_latency_s": 0.1155151769016527,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/tp_ideal_4m4/tp_ideal-4m4-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only tp_ideal_4m4/tp_ideal-4m4-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 17.544322106256633,
+     "tpot_s": 0.344992129783142,
+     "decode_tokens_per_s": 2.8986168485309745,
+     "longest_gap_s": 0.34562932541475533,
+     "makespan_s": 18.9242906253892
+    }
+   ]
+  },
+  {
+   "series": "tp_2x4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 13.142443572108448,
+     "p50": 13.142443572108448,
+     "p95": null,
+     "min": 13.142443572108448,
+     "max": 13.142443572108448,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 2.3554714592075916,
+     "p50": 2.3554714592075916,
+     "p95": null,
+     "min": 2.3554714592075916,
+     "max": 2.3554714592075916,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 0.42454345863159465,
+     "p50": 0.42454345863159465,
+     "p95": null,
+     "min": 0.42454345863159465,
+     "max": 0.42454345863159465,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 2.3555694548628985,
+     "p50": 2.3555694548628985,
+     "p95": null,
+     "min": 2.3555694548628985,
+     "max": 2.3555694548628985,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.048527259142211676,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.005578039277180924,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.006861166754969172,
+    "network_transfer_s": 0.04352764667856013,
+    "network_latency_s": 0.06252714853762953,
+    "other_s": 0.0,
+    "software_s": 2.18845019881704
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/tp_2x4090/tp-2x4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only tp_2x4090/tp-2x4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 13.142443572108448,
+     "tpot_s": 2.3554714592075916,
+     "decode_tokens_per_s": 0.42454345863159465,
+     "longest_gap_s": 2.3555694548628985,
+     "makespan_s": 22.564329408938814
+    }
+   ]
+  },
+  {
+   "series": "tp_ideal_2x4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 10.902443572108535,
+     "p50": 10.902443572108535,
+     "p95": null,
+     "min": 10.902443572108535,
+     "max": 10.902443572108535,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.11586467520330412,
+     "p50": 0.11586467520330412,
+     "p95": null,
+     "min": 0.11586467520330412,
+     "max": 0.11586467520330412,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 8.630758237964516,
+     "p50": 8.630758237964516,
+     "p95": null,
+     "min": 8.630758237964516,
+     "max": 8.630758237964516,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.1171423188629852,
+     "p50": 0.1171423188629852,
+     "p95": null,
+     "min": 0.1171423188629852,
+     "max": 0.1171423188629852,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.044162892921127295,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.004607111813044629,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 0.0060026703571627316,
+    "network_transfer_s": 0.03555890087787006,
+    "network_latency_s": 0.02553309923409941,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/tp_ideal_2x4090/tp_ideal-2x4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only tp_ideal_2x4090/tp_ideal-2x4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 10.902443572108535,
+     "tpot_s": 0.11586467520330412,
+     "decode_tokens_per_s": 8.630758237964516,
+     "longest_gap_s": 0.1171423188629852,
+     "makespan_s": 11.365902272921751
+    }
+   ]
+  },
+  {
+   "series": "one_3090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "one_3090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "one_3090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "one_3090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 1.0533911559144473,
+     "p50": 1.0533911559144473,
+     "p95": null,
+     "min": 1.0533911559144473,
+     "max": 1.0533911559144473,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.2565124828556089,
+     "p50": 0.2565124828556089,
+     "p95": null,
+     "min": 0.2565124828556089,
+     "max": 0.2565124828556089,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.898445755417294,
+     "p50": 3.898445755417294,
+     "p95": null,
+     "min": 3.898445755417294,
+     "max": 3.898445755417294,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.25652003629663644,
+     "p50": 0.25652003629663644,
+     "p95": null,
+     "min": 0.25652003629663644,
+     "max": 0.25652003629663644,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2543815513220679,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.002120248700207772,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0682833333247599e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_3090/cpu-3090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_3090/cpu-3090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 1.0533911559144473,
+     "tpot_s": 0.2565124828556089,
+     "decode_tokens_per_s": 3.898445755417294,
+     "longest_gap_s": 0.25652003629663644,
+     "makespan_s": 3.1054910187593188
+    }
+   ]
+  },
+  {
+   "series": "one_4090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "one_4090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "one_4090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "one_4090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.7542161052562912,
+     "p50": 0.7542161052562912,
+     "p95": null,
+     "min": 0.7542161052562912,
+     "max": 0.7542161052562912,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.25134644883346496,
+     "p50": 0.25134644883346496,
+     "p95": null,
+     "min": 0.25134644883346496,
+     "max": 0.25134644883346496,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 3.9785722242790533,
+     "p50": 3.9785722242790533,
+     "p95": null,
+     "min": 3.9785722242790533,
+     "max": 3.9785722242790533,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.2513538621456761,
+     "p50": 0.2513538621456761,
+     "p95": null,
+     "min": 0.2513538621456761,
+     "max": 0.2513538621456761,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.2496623542174586,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.001673411782673051,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.068283333330311e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_4090/cpu-4090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_4090/cpu-4090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.7542161052562912,
+     "tpot_s": 0.25134644883346496,
+     "decode_tokens_per_s": 3.9785722242790533,
+     "longest_gap_s": 0.2513538621456761,
+     "makespan_s": 2.764987695924011
+    }
+   ]
+  },
+  {
+   "series": "one_5090",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "one_5090",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "one_5090",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  },
+  {
+   "series": "one_5090",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "ttft_s": {
+     "mean": 0.26760261510574046,
+     "p50": 0.26760261510574046,
+     "p95": null,
+     "min": 0.26760261510574046,
+     "max": 0.26760261510574046,
+     "n": 1
+    },
+    "tpot_s": {
+     "mean": 0.1087111035493071,
+     "p50": 0.1087111035493071,
+     "p95": null,
+     "min": 0.1087111035493071,
+     "max": 0.1087111035493071,
+     "n": 1
+    },
+    "decode_tokens_per_s": {
+     "mean": 9.19869238146809,
+     "p50": 9.19869238146809,
+     "p95": null,
+     "min": 9.19869238146809,
+     "max": 9.19869238146809,
+     "n": 1
+    },
+    "longest_gap_s": {
+     "mean": 0.108714281551759,
+     "p50": 0.108714281551759,
+     "p95": null,
+     "min": 0.108714281551759,
+     "max": 0.108714281551759,
+     "n": 1
+    }
+   },
+   "breakdown": {
+    "memory_read_s": 0.10702740068313929,
+    "arithmetic_s": 0.0,
+    "operator_launch_s": 0.0016734117826862696,
+    "weight_loading_s": 0.0,
+    "host_copy_s": 1.0291083481550611e-05,
+    "network_transfer_s": 0.0,
+    "network_latency_s": 0.0,
+    "other_s": 0.0,
+    "software_s": 0.0
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r1-one-request/cpu_5090/cpu-5090-seed0",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_study.py r1-one-request --only cpu_5090/cpu-5090-seed0",
+     "weight_bytes": 38503710720,
+     "ttft_s": 0.26760261510574046,
+     "tpot_s": 0.1087111035493071,
+     "decode_tokens_per_s": 9.19869238146809,
+     "longest_gap_s": 0.108714281551759,
+     "makespan_s": 1.1372914435001973
+    }
+   ]
+  }
+ ],
+ "predictions": [
+  {
+   "series": "alone_m5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.967873665914727,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 1.967873665914727,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 1.967873665914727,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.967873665914727,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.13795254539442703,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.13795254539442703,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.13795254539442703,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_m5pro",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.13795254539442703,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.2349621964068773,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 2.2349621964068773,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 2.2349621964068773,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 2.2349621964068773,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.25307846916956467,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.25307846916956467,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.25307846916956467,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_agx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.25307846916956467,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.6389293477935096,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 2.6389293477935096,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 2.6389293477935096,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 2.6389293477935096,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.19056717369742437,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.19056717369742437,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.19056717369742437,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "alone_strix",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.19056717369742437,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.0532063930810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 1.0532063930810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 1.0532063930810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.0532063930810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.2565124828555384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.2565124828555384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.2565124828555384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.2565124828555384,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 1.0405984810810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 1.0405984810810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 1.0405984810810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.0405984810810802,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.6275208357150778,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.6275208357150778,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.6275208357150778,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.6275208357150778,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.7540313424229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.7540313424229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.7540313424229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.7540313424229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.25134644883342233,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.25134644883342233,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.25134644883342233,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.25134644883342233,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.7414234304229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.7414234304229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.7414234304229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.7414234304229516,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.6196713366727202,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.6196713366727202,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.6196713366727202,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.6196713366727202,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.2675181158517376,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.2675181158517376,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.2675181158517376,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.2675181158517376,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.10871110354927985,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.10871110354927985,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.10871110354927985,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "cpu_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.10871110354927985,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.26364778313415327,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.26364778313415327,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.26364778313415327,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.26364778313415327,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.11993893614254086,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.11993893614254086,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.11993893614254086,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "reread_5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.11993893614254086,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 12.115368289898107,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.427077012649122,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 13.040538241898108,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.449816244649122,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 13.140538241898108,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.549816244649122,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 13.42053824189811,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.829816244649122,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 6.9869769494955545,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.7157774783199458,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 7.605357013495555,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.7325370623199459,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 7.680357013495554,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.8075370623199458,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 7.890357013495555,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_3nx",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.0175370623199458,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.7034835344952293,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.26868535440385927,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 3.0150737104952294,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.27946529040385926,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 3.0650737104952293,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.32946529040385925,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 3.2050737104952294,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2m6",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.46946529040385926,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.5193839187477469,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.07253475338174446,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.8309740947477469,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.08331468938174447,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.8809740947477469,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.13331468938174446,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 1.020974094747747,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x3090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.27331468938174447,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.22020886808961823,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.06468525433938688,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.5317990440896183,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.07546519033938688,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.5817990440896182,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.12546519033938686,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.7217990440896183,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.26546519033938687,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.22138498468299872,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.04410436135035614,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.5329751606829987,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 5
+   },
+   "value": 0.05488429735035614,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.5829751606829987,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 30
+   },
+   "value": 0.10488429735035615,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.7229751606829987,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "share_2x5090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 100
+   },
+   "value": 0.24488429735035613,
+   "source": "theorist",
+   "label": "Analytical prediction",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 18.05269124876397,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 7.064748601548122,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_ideal_4m4",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 11.332691248763973,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_ideal_4m4",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.3447486015481224,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 7.82667421580445,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 2.3554386912020737,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_ideal_2x4090",
+   "metric": "ttft_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 5.586674215804451,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  },
+  {
+   "series": "tp_ideal_2x4090",
+   "metric": "tpot_s",
+   "x": {
+    "one_way_latency_ms": 0.2
+   },
+   "value": 0.11543869120207405,
+   "source": "theorist",
+   "label": "Ideal: both link directions at once",
+   "formula_ref": "docs/theory/predictions.py"
+  }
+ ]
+}
