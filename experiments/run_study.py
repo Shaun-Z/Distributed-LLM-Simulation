@@ -645,14 +645,31 @@ def add_calculated(values, points):
                     point["metrics"][metric] = {**summarize([value]), "n": 0}
 
 
-def sort_by_time(series, summaries, at):
-    """Bar charts list their series in the study's order: fastest first at ``at``."""
-    times = {
+def times_at(summaries, at):
+    return {
         s["series"]: s["metrics"]["tpot_s"]["mean"]
         for s in summaries
         if all(s["x"].get(k, v) == v for k, v in at.items())
+        and s["metrics"]["tpot_s"]["mean"] is not None
     }
-    return sorted(series, key=lambda entry: times.get(entry["key"]) or math.inf)
+
+
+def sort_by_time(series, summaries, at, then=((), {})):
+    """Bar charts list their series in the study's order: fastest first at ``at``. ``then`` =
+    (series of a second bar chart, its conditions): those of them that have no point at
+    ``at`` go before the first of that chart's series that is slower under its conditions."""
+    placed, later = times_at(summaries, at), times_at(summaries, then[1])
+    out = sorted((e for e in series if e["key"] in placed), key=lambda e: placed[e["key"]])
+    rest = [e for e in series if e["key"] not in placed]
+    for entry in sorted(rest, key=lambda e: later.get(e["key"], math.inf)):
+        value = later.get(entry["key"], math.inf)
+        slower = (
+            i
+            for i, e in enumerate(out)
+            if e["key"] in then[0] and later.get(e["key"], math.inf) > value
+        )
+        out.insert(next(slower, len(out)), entry)
+    return out
 
 
 def predictions(points, summaries):
@@ -747,8 +764,10 @@ def build_study(study_id, meta, points, tasks, records):
     if calculated := meta.pop("derived_calculated", None):
         add_calculated(calculated, equal)
     faster = faster_of(meta.pop("derived_faster", ()), summaries)
+    then = meta.pop("sort_series_then", ((), {}))
     if at := meta.pop("sort_series_at", None):
-        meta["series"] = sort_by_time(meta["series"], spread(summaries + faster, repeat), at)
+        every = spread(summaries + faster, repeat)
+        meta["series"] = sort_by_time(meta["series"], every, at, then)
     return {
         "schema_version": 1,
         "id": study_id,

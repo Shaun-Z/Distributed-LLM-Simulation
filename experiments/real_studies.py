@@ -173,7 +173,7 @@ def _series():
     for tag in CARDS:
         name = f"RTX {tag}"
         rows[f"one_{tag}"] = (
-            f"1 × {name} desktop alone, faster way",
+            f"1 × {name} desktop alone",
             "baseline",
             None,
             "One desktop, by whichever is faster here: running the layers that do not fit on "
@@ -224,7 +224,25 @@ studies.COMPARE_WITH.update(
     | {f"share_2x{tag}": f"one_{tag}" for tag in CARDS}
     | {f"best_2x{tag}": f"apart_2x{tag}" for tag in CARDS}
 )
+# The line where sharing gains nothing, drawn across every chart of a gain.
+EQUALLY_FAST = [
+    {
+        "y": 1,
+        "label": "Equally fast",
+        "above": "sharing is faster",
+        "below": "two on their own are faster",
+    }
+]
 FASTER = [(f"one_{tag}", (f"cpu_{tag}", f"reread_{tag}")) for tag in CARDS]
+FASTER_NOTE = (
+    " A desktop alone: layers that do not fit on the card run on its processor or are re-read "
+    "over PCIe, whichever is faster."
+)
+NX_NOTE = (
+    "No usable public benchmark of the Jetson Orin NX 16 GB was found: a Jetson Orin Nano 8 GB "
+    "in its 25 W mode, running Qwen3 8B, stands in for it. Scaling an AGX Orin down by its "
+    "specification instead would give 0.61 s per token for three of them at 30 ms, not 0.81 s."
+)
 studies.VARIABLES.update(
     {
         "host_memory_GBps": (
@@ -462,7 +480,7 @@ def one_request():
                 "all-at-30", "Time per token at 30 ms: every set-up side by side", x, every
             ),
             "reading": "Shorter is better; fastest at the top. Two machines or more are 30 ms "
-            "apart; a machine alone does not use the network.",
+            "apart; a machine alone does not use the network." + FASTER_NOTE,
             "where": {x: 30},
         },
         studies.line(
@@ -476,7 +494,7 @@ def one_request():
         studies.line(
             "token-desktop",
             "Time per token: two desktops sharing, or one machine alone",
-            "Lower is better." + ROOM_NOTE,
+            "Lower is better." + FASTER_NOTE + ROOM_NOTE,
             "tpot_s",
             x,
             large,
@@ -492,7 +510,7 @@ def one_request():
         studies.line(
             "first-desktop",
             "Time to first token: two desktops or one machine",
-            "Lower is better." + ROOM_NOTE,
+            "Lower is better." + FASTER_NOTE + ROOM_NOTE,
             "ttft_s",
             x,
             large,
@@ -541,6 +559,11 @@ def one_request():
     meta["derived_faster"] = FASTER
     meta["series"] += [studies.series_entry(name) for name, _ in FASTER]
     meta["sort_series_at"] = {x: 30}
+    meta["sort_series_then"] = (
+        next(c for c in charts if c["id"] == "tensor-parallel")["series"],
+        {x: SAME_ROOM_MS},
+    )
+    meta["assumptions"] = [*meta["assumptions"], NX_NOTE]
     meta["primary_baseline"] = "alone_m5pro"
     return meta, points
 
@@ -558,6 +581,18 @@ def host_memory():
         for tag, key in CARDS.items()
         for rate in HOST_GBPS
     ]
+    points += [
+        studies.point(
+            f"reread_{tag}",
+            f"reread-{tag}-{rate}",
+            {"host_memory_GBps": rate},
+            lone(key, rate),
+            "spill",
+            {**WORKLOAD, "reserve_bytes": card_reserve(tag, "spill")},
+        )
+        for tag, key in CARDS.items()
+        for rate in HOST_GBPS
+    ]
     slow = ASSUMED_HOST["memory_GBps"]
     points += [
         studies.point(
@@ -571,19 +606,25 @@ def host_memory():
         for tag, key in CARDS.items()
     ]
     x = "host_memory_GBps"
-    series = [f"{s}_{t}" for s in ("cpu", "cpu_assumed") for t in CARDS]
+    series = [f"{s}_{t}" for s in ("one", "cpu_assumed") for t in CARDS]
+    reading = (
+        " Each desktop uses the faster of its two ways at every speed: the processor runs the "
+        "layers that do not fit, or they are re-read over PCIe, which is faster only for the "
+        "RTX 5090 at 50 GB/s. The single points are the slower processor assumed before, "
+        "processor way only."
+    )
     charts = [
         studies.line(
             "token",
             "Time per token of one desktop against its main-memory speed",
-            "Lower is better. The single points are the slower processor assumed before.",
+            "Lower is better." + reading,
             "tpot_s",
             x,
             series,
         ),
         studies.line(
-            "first", "Time to first token against main-memory speed", "Lower is better.",
-            "ttft_s", x, series,
+            "first", "Time to first token against main-memory speed",
+            "Lower is better." + reading, "ttft_s", x, series,
         ),
     ]  # fmt: skip
     meta, points = _meta(
@@ -594,7 +635,9 @@ def host_memory():
         charts,
         list(CARDS.values()),
     )
-    meta["primary_baseline"] = "cpu_4090"
+    meta["derived_faster"] = FASTER
+    meta["series"] += [studies.series_entry(name) for name, _ in FASTER]
+    meta["primary_baseline"] = "one_4090"
     return meta, points
 
 
@@ -831,7 +874,7 @@ def long_prompt():
         studies.line(
             f"{metric}-{name}",
             f"{title} against prompt length, {who}",
-            "Lower is better. 30 ms one way.",
+            "Lower is better. 30 ms one way." + (FASTER_NOTE if name == "desktop" else ""),
             key,
             x,
             shown,
@@ -854,6 +897,7 @@ def long_prompt():
         [k for k, _, _ in GROUPS.values()] + [k for k, _ in LARGE.values()],
     )
     meta["fixed"] = [f for f in meta["fixed"] if f["label"] != "Prompt"]
+    meta["assumptions"] = [*meta["assumptions"], NX_NOTE]
     meta["derived_faster"] = FASTER
     meta["series"] += [studies.series_entry(name) for name, _ in FASTER]
     meta["primary_baseline"] = "alone_m5pro"
@@ -1000,13 +1044,14 @@ def bus_speed():
             ),
             "where": {"output_tokens": output, "requests_limit": max(limits),
                       "measure": "with prompts"},
+            "reference_lines": EQUALLY_FAST if key == "speedup" else [],
         }
         for output in (65, 256)
         for metric, key, title, reading in (
             ("total", "run_tokens_per_s", "Total speed against PCIe speed",
              "Higher is better. Each set-up at its best load for that speed."),
             ("speedup", "speedup", "Sharing against two on their own, by PCIe speed",
-             "Above 1: sharing delivers more. Each set-up at its best load for that speed."),
+             "Each set-up at its best load for that speed."),
         )
     ]  # fmt: skip
     meta, points = _meta(
@@ -1055,7 +1100,7 @@ def equal_charts():
                 "speedup",
                 "speedup",
                 "Two desktops sharing against the same two on their own",
-                "Above 1: sharing delivers more. " + limit,
+                limit,
                 shared,
             ),
             (
@@ -1085,6 +1130,7 @@ def equal_charts():
                         x_scale="log",
                     ),
                     "where": {**where, "output_tokens": output},
+                    "reference_lines": EQUALLY_FAST if cid == "speedup" else [],
                 }
             )
     charts.append(
@@ -1092,8 +1138,7 @@ def equal_charts():
             **studies.line(
                 "speedup-host-memory",
                 "Sharing against two on their own, by a desktop's main-memory speed",
-                "Above 1: sharing delivers more. At most 8 requests on the two computers, 65 "
-                "output tokens.",
+                "At most 8 requests on the two computers, 65 output tokens.",
                 "speedup",
                 "host_memory_GBps",
                 ["eq_2x3090", "eq_2x4090"],
@@ -1105,6 +1150,7 @@ def equal_charts():
                 "output_tokens": 65,
                 "requests_limit": 8,
             },
+            "reference_lines": EQUALLY_FAST,
         }
     )
     return charts
