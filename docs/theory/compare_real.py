@@ -1,14 +1,17 @@
 """Formal results of the real devices against the predictions (predictions.md, section 15.9).
 
-Reads experiments/results/r1-*/study.json. The predictions are the functions that wrote the
+Reads experiments/results/r1-*/study.json and, for many requests, r2-*/study.json and the loads
+in experiments/real_loads.json. For r1 the predictions are the functions that wrote the
 committed tables: one request of 70b with 64 decode steps, or of the 405B model with 8.
 
-    uv run python docs/theory/compare_real.py
+    uv run python docs/theory/compare_real.py            # one request
+    uv run python docs/theory/compare_real.py --loads    # many requests
 """
 
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -78,6 +81,149 @@ def predicted(series, x):
     return lone(name, speed, C.HOST.flops if "assumed" in series else C.DESKTOP.flops)
 
 
+def many():
+    """Every simulated load of r2-* against the formula, then the best load of each search."""
+    listed = {}  # (card, output, batch, main memory or None) -> bytes kept free of weights
+    for e in json.loads((HERE.parents[1] / "experiments" / "real_loads.json").read_text()):
+        for batch, _, free in e["loads"]:
+            if e["kind"] in ("reread", "cpu"):
+                key = e["setup"], e["output_tokens"], batch, e.get("host_memory_GBps")
+                listed[key] = free
+    single = {"m5pro": "Mac mini M5 Pro 64 GB", "agx": "Jetson AGX Orin 64 GB",
+              "strix": "Strix Halo 128 GB"}  # fmt: skip
+
+    def formula(series, x):
+        out, batch = x["output_tokens"], x["batch_size"]
+        groups, pcie = x["concurrent_requests"] // batch, x.get("pcie_GBps")
+        tag = series.removeprefix("load_")
+        sizes = dict(prompt_length=256, batch=batch)
+        if f"share_{tag}" in GROUPS or tag in single:
+            if tag in single:
+                devs, hops = [C.fused(C.device(single[tag]), C.STUDY.layers)], []
+            else:
+                name, count = GROUPS[f"share_{tag}"]
+                devs, hops = C.sharing(name, count, x["one_way_latency_ms"] / 1e3
+                                       if "one_way_latency_ms" in x else 0.03, stage_level=True)  # fmt: skip
+            r = P.batched_point(C.STUDY, devs, hops, decode_steps=out - 1, groups=groups, **sizes)
+            return r["ttft_last_s"], r["run_tokens_per_s"], r["fits"]
+        memory = x.get("host_memory_GBps", 64)
+        name = CARDS[tag[-4:]]
+        card = C.device(name)
+        link = ((5e-6, pcie * 1e9),) if pcie else C.bus(name, memory * 1e9)
+        if tag.startswith("cpu_"):
+            free = listed[tag[-4:], out, batch, memory]
+            kept = round((card.mem_bytes - free) / C.STUDY.layer_weight_bytes())
+            host = P.Dev(C.DESKTOP.flops, memory * 1e9, C.HOST.launch_s)
+            r = P.lone_round(C.STUDY, card, host, link, kept, 0, output_tokens=out, **sizes)
+            return r["ttft_s"], r["run_tokens_per_s"], r["fits"]
+        r = P.spill_best_total(
+            C.STUDY,
+            card,
+            link,
+            card.mem_bytes,
+            prompt_length=256,
+            output_tokens=out,
+            ttft_max_s=1e9,
+            tpot_max_s=1e9,
+            max_batch=batch,
+            reserve_bytes=listed[tag, out, batch, None],
+        )  # the fastest batch up to this one; checked below to be this one
+        return (r[2], r[0], True) if r and r[1] == batch else (math.nan, math.nan, False)
+
+    for study in ("r2-many-requests", "r2-bus-speed"):
+        data = json.loads((RESULTS / study / "study.json").read_text())
+        gaps, blocked, odd = {}, [], []
+        for p in data["points"]:
+            x, series = p["x"], p["series"]
+            if not series.startswith("load_"):
+                continue
+            ttft, rate, fits = formula(series, x)
+            ran = p["n_failed"] == 0
+            if ran != fits:
+                odd.append((series, x, "simulator " + ("ran" if ran else "blocked")))
+            if not ran:
+                blocked.append((series, x["batch_size"], x["concurrent_requests"]))
+                continue
+            m = p["metrics"]
+            got = m["ttft_s"]["mean"], m["run_tokens_per_s"]["mean"]
+            kind = "processor" if "_cpu_" in series else (
+                "re-reading" if series[5:] in CARDS else "group or one machine")  # fmt: skip
+            for what, a, b in (("first token", ttft, got[0]), ("total token/s", rate, got[1])):
+                gaps.setdefault((kind, what), []).append((a / b - 1, series, x))
+        print(f"{study}: {sum(map(len, gaps.values())) // 2} loads ran, {len(blocked)} blocked;"
+              f" runs and fits disagree in {len(odd)}")  # fmt: skip
+        for row in odd:
+            print("   ", *row)
+        for key, rows in gaps.items():
+            worst = max(rows, key=lambda g: abs(g[0]) if g[0] == g[0] else 9)
+            print(
+                f"  {key[0]}, {key[1]}: {len(rows)}, at most {worst[0]:+.2%} ({worst[1]} {worst[2]})"
+            )
+
+
+def best_loads():
+    """The best simulated load of every search against the one named before the runs."""
+    entries = json.loads((HERE.parents[1] / "experiments" / "real_loads.json").read_text())
+    named = {}  # (setup, output, delay, level, cap) -> [(batch, batches, token/s, way)]
+    for e in entries:
+        if "study" not in e and e.get("host_memory_GBps", 64) == 64:
+            for label, best in e["predicted_best (batch, batches, token/s)"].items():
+                level, cap = label.split(", batch at most ")
+                key = e["setup"], e["output_tokens"], e["one_way_latency_ms"], level, cap
+                named.setdefault(key, []).append(best and (*best, e["kind"]))
+    data = json.loads((RESULTS / "r2-many-requests" / "study.json").read_text())
+    same, differ = 0, []
+    for p in data["points"]:
+        x = p["x"]
+        if not p["series"].startswith("best_") or x["measure"] != "with prompts":
+            continue
+        if x["host_memory_GBps"] != 64:
+            continue
+        key = (p["series"][5:], x["output_tokens"], x["one_way_latency_ms"],
+               x["limit_level"].lower(), x["batch_limit"])  # fmt: skip
+        told = max((b for b in named[key] if b), key=lambda b: b[2], default=None)
+        rate = p["metrics"]["run_tokens_per_s"]["mean"]
+        run = p["runs"][0] if rate else None
+        got = run and (run["batch_size"], run["requests_in_flight"])
+        if (told and tuple(told[:2])) == got:
+            same += 1
+        else:
+            differ.append((key, "named", told, "found", got, rate))
+    print(
+        f"\nbest loads, each set-up, 30 and 100 ms, both limits: {same} as named, {len(differ)} not"
+    )
+    for row in differ:
+        print("   ", *row)
+
+
+def why():
+    """Where sharing gains and loses at 64 requests: simulated times, calculated copies."""
+    data = json.loads((RESULTS / "r2-many-requests" / "study.json").read_text())
+    print("\nat most 64 requests on two desktops, simulated: prompts of all requests, then one token"
+          "\nfor each of them; copies from main memory are calculated")  # fmt: skip
+    for tag in CARDS:
+        for out in (65, 256):
+            rows = {}
+            for p in data["points"]:
+                x = p["x"]
+                if (p["series"] in (f"eq_2x{tag}", f"eq_apart_{tag}") and x["requests_limit"] == 64
+                        and x["output_tokens"] == out and x["measure"] == "with prompts"
+                        and x["host_memory_GBps"] == 64):  # fmt: skip
+                    m = {k: v["mean"] for k, v in p["metrics"].items()}
+                    rows[p["series"][3:5]] = (m, p["runs"][0]["batch_size"])
+            (pair, _), (alone, batch) = rows["2x"], rows["ap"]
+            card, M = C.device(CARDS[tag]), C.STUDY
+            kept = card.mem_bytes - max(M.weight_tensor_bytes().values()) - P.working_bytes(
+                M, M.layers, prompt_length=256, decode_steps=out - 1, batch=batch
+            )  # fmt: skip
+            copied = M.layers * M.layer_weight_bytes() - P.spill_plan(M, kept)[0]
+            copy_s = copied / C.bus(CARDS[tag], 64e9)[0][1]
+            print(f"  RTX {tag}, {out} out: sharing {pair['ttft_s']:.1f} s, {pair['tpot_s']:.3f} s;"
+                  f" alone {alone['ttft_s']:.1f} s, {alone['tpot_s']:.3f} s, of which copying"
+                  f" {copied / 1e9:.1f} GB {copy_s:.3f} s ({copy_s / alone['tpot_s']:.0%});"
+                  f" {pair['speedup']:.2f} times")  # fmt: skip
+
+
 def main():
     gaps = []
     for study in ("r1-one-request", "r1-larger-model", "r1-host-memory"):
@@ -135,4 +281,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--loads" in sys.argv:
+        many()
+        best_loads()
+        why()
+    else:
+        main()

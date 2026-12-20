@@ -773,7 +773,7 @@ M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一
 
 - **Mac 的可用内存**：表中的 12、24、56 GiB 需要调高系统给 GPU 的默认上限。按默认上限（社区报告约为 32 GB 以下取三分之二、以上取四分之三），70B 的台数和负载都不变：仍是四台 M4、两台 M6、一台 M5 Pro。405B 需要五台 M5 Pro，四台放不下。
 - **同一房间**（0.2 ms，1 Gbit/s，仍含每跳 7 ms）的单个请求也已补充在表中。
-- **没有做**：没有考虑价格和功耗；5090 单机的最优批碰到了搜索上限 160，真实最优可能更大，只会让协作更不利；没有预测同一房间的张量并行。
+- **没有做**：没有考虑价格和功耗；5090 单机的最优批碰到了搜索上限 160（仿真的最优为 171 到 172，吞吐只高不到 1%，见 15.9）；没有预测同一房间的张量并行。
 
 ### 15.6 单台都放不下的模型（405B 级）
 
@@ -879,7 +879,7 @@ M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一
 
 ### 15.9 与正式结果的比较（2026-12-20，看到结果之后写）
 
-正式结果 `r1-one-request`、`r1-larger-model`、`r1-host-memory`（提交 a8eefa7，94 个运行）。命令：`uv run python docs/theory/compare_real.py`。这里比较的是理论和仿真，不说明仿真与真实设备是否一致。
+正式结果 `r1-one-request`、`r1-larger-model`、`r1-host-memory`（提交 a8eefa7；`r1-host-memory` 后来从 f76debc 重跑）。命令：`uv run python docs/theory/compare_real.py`。这里比较的是理论和仿真，不说明仿真与真实设备是否一致。
 
 - **预测与仿真一致**：首 token 和每 token 时间的最大差异为 0.39%（单台 4090，主存 90 GB/s；用表中舍入后的数算是 0.40%）。不含由 CPU 承担一部分层的台式机时，最大差异为 0.02%。
 - **0.39% 的来源**：主要是 CPU 启动一个算子的固定开销。预测用 5 µs，仿真中 CPU 沿用显卡的 2.3 µs，29 层乘 9 个算子共差 0.70 ms，占 0.37%；其余 0.02% 是因为预测取 64 步、运行取 8 步。两项都改成与仿真相同后，差异小于 0.001%。两个值都是假设，这个差别不影响任何结论。
@@ -895,7 +895,47 @@ M1 Max 64 GB 的 +53% 是最差的一项：该来源测得 4.34 token/s，同一
 | 2 × RTX 4090 | 0.125 s | 0.049（39%） | 0.060（48%） | 0.014（11%） | 0.001（1%） | 0.002（1%） |
 
   小设备协作的瓶颈是读内存，不是网络：去掉全部网络时间后，三组仍为 0.398、0.694、0.254 s，是一台 M5 Pro 的 2.9、5.0、1.8 倍。两台台式机则相反，网络占一半以上。时延到 100 ms 时，四台 M4 的网络时间也会超过一半。
-- **尚未比较**：多请求和总线速度（`r2-*`）还在运行；prompt 1024 的结果没有事先的预测，不算盲测。
+- **尚未比较**：prompt 1024 的结果没有事先的预测，不算盲测。
+
+**多请求和总线速度**（`r2-many-requests`、`r2-bus-speed`，运行用提交 a8eefa7）。命令：`uv run python docs/theory/compare_real.py --loads`，约 15 秒。
+
+- **每个负载都一致**：跑通的 476 个负载（70 个是总线研究，其中一部分与主研究设置相同），首 token 最多差 0.13%，总吞吐最多差 0.35%。0.35% 仍来自由 CPU 承担一部分层的台式机，原因同上。总线重读的 79 个负载差异小于 0.01%。
+- **内存判断一致**：13 个运行因内存不足停止（`CAPACITY_BLOCKED`），全部是公式判为放不下的；公式判为放得下的全部跑通。它们都是两台 3090 或 4090、输出 256、合计至少 72 条请求的情形。
+- **最优负载**：运行前指定的最优负载，在 216 次比较中全部与仿真找到的相同，其中 78 次是两边都没有负载满足时限。15.8 的主表单独核对（54 行，两台协作与单台各一个最优）：只有两处不同，都是 5090 单台、请求不限时：仿真的最优批为 172（65 个 token）和 171（256 个），表中为搜索上限 160。吞吐分别高 0.7% 和 0.8%，协作的倍数由 0.39 / 0.78 变为 0.39 / 0.77。更大的批会使首 token 超过 30 s。
+- **这项检验的限度**：实验只跑预测的最优负载和它的相邻负载，所以不能直接排除远处有更好的负载。间接的依据是：公式在批 1 到 189 的所有已跑负载上误差不超过 0.35%，而搜索覆盖了更大的范围，所以远处的负载即使更好，也只应好这个量级。
+- **倍数**：30 ms 时，仿真与 15.8 表中的 54 个倍数最多相差 0.01。总线为 26 GB/s、请求不限时，4090 为 0.83 / 2.25，与预测相同。
+- **单向 100 ms**（15.8 的表没有这一档；总吞吐，协作对两台各自独立，请求不限）：4090 为 0.81 / 1.80 倍（65 / 256 个 token），3090 为 1.03 / 1.84，5090 为 0.32 / 0.52。即时延升到 100 ms 时，4090 的短输出由持平变为协作更慢，长输出仍然更快。此时没有任何一组协作能达到可交互档。这些是仿真值，不含批处理修正。
+
+**为什么 4090 协作能超过两倍，而 5090 不能**（两台电脑合计最多 64 条请求，30 ms，仿真；搬运量由公式算出。比较对象是同样两台各自独立，不是一台）。一步是指给每条在途请求各生成一个 token：
+
+| | 协作：全部 prompt / 一步 | 各自独立：全部 prompt / 一步 | 独立时一步中搬运权重 | 倍数 |
+|---|---|---|---|---|
+| RTX 4090，65 个 token | 25.5 s / 0.148 s | 6.2 s / 0.771 s | 17.2 GB，93% | 1.59 |
+| RTX 4090，256 个 token | 25.5 s / 0.148 s | 6.2 s / 0.845 s | 18.9 GB，93% | 3.50 |
+| RTX 5090，65 个 token | 24.8 s / 0.121 s | 5.6 s / 0.185 s | 8.5 GB，82% | 0.54 |
+| RTX 5090，256 个 token | 24.6 s / 0.116 s | 5.7 s / 0.217 s | 10.3 GB，85% | 1.11 |
+
+协作不是让两台机器算得更快，而是省掉一项工作：两张卡合起来放得下整个模型，不必每步从主存搬运权重。4090 因此每步快 5.2 到 5.7 倍。代价是 prompt 要经 100 Mbit/s 上行传输，多花约 19 s；输出越长，这笔代价摊得越薄。5090 显存更大、总线更快，每步只快 1.5 到 1.9 倍，大多抵不过这笔代价。合计 8 条时单台由 CPU 分担放不下的层，不搬运，但道理相同。
+
+**主图上哪些倍数可信**：每格是仿真值与两种批处理修正值（15.8）的最小到最大，数字取自 `real_predictions_limits.txt`：
+
+| | 最多 8 条 | 最多 64 条 | 最多 128 条 |
+|---|---|---|---|
+| RTX 3090，65 个 token | 1.55 – 2.34 | 1.49 – 1.63 | 1.13 – 1.30 |
+| RTX 3090，256 个 token | 1.84 – 2.84 | 2.51 – 3.28 | 2.38 – 2.61 |
+| RTX 4090，65 个 token | 1.59 – 2.47 | 1.55 – 1.59 | 1.01 – 1.07 |
+| RTX 4090，256 个 token | 1.91 – 2.99 | 2.94 – 3.50 | 2.50 – 2.70 |
+| RTX 5090，65 个 token | 0.83 – 1.00 | 0.54 – 0.59 | 0.44 – 0.48 |
+| RTX 5090，256 个 token | 1.02 – 1.25 | 1.07 – 1.13 | 0.87 – 0.92 |
+
+- **方向可信**：3090 和 4090 在 8 和 64 条时协作更快；256 个 token 时，128 条也更快。5090 在 65 个 token、64 和 128 条时协作更慢。
+- **只能说差不多**：4090 在 65 个 token、128 条时（总线为 26 GB/s 时是 1.00）；5090 在 256 个 token 时的三格，以及 65 个 token、8 条时。3090 在 65 个 token、128 条时只有小幅优势。
+- **大小不可信到小数**：8 条时仿真值是最低的一端；64 和 128 条、256 个 token 时，4090 和 3090 的仿真值是最高的一端，应说「约 3 倍」，不说 3.50。
+- **范围没有包括的**：设备速度本身的误差、总线速度、主存速度，以及单台同时跑两批（64 条时使 4090 的仿真值由 3.50 降到 3.21，由 1.59 降到 1.53）。修正系数来自 3090 和 3060 上的小模型，用到 4090 和 5090 是近似。
+
+**界面说明，为什么协作能超过两倍（英文）**：*Sharing does not make the computers faster; it removes work. An RTX 4090 cannot hold the whole model, so with 64 requests on two computers each one working alone spends about 93 percent of its time copying the missing part from main memory, again for every token. Two cards together hold the whole model and skip that copying. This is why, with long answers, sharing can be more than twice as fast as the same two computers working separately. An RTX 5090 has more memory and copies faster, so there is less to save, and sending the prompts over the internet often costs more than sharing gains.*
+
+**界面说明，批处理误差（英文）**：*The simulator is inaccurate when many requests are processed together. After correcting for published measurements, sharing two RTX 4090 or 3090 desktops is still faster at 8 and at 64 requests, and at 128 requests when answers are long: about 2.5 to 3.5 times as fast at 64 requests with 256-token answers. With 65-token answers and 128 requests, two RTX 4090 desktops are about equally fast either way. Two RTX 5090 desktops gain little at best, and with short answers and many requests they are clearly slower when sharing.*
 
 **界面说明（英文）**：*These devices use speeds worked out from published benchmarks of a 7B model. Tested on 25 published 70B results that were not used for this, the predicted generation speed was off by 9 percent on average and by 53 percent at worst. The main finding is that one computer with enough memory beats several small ones: a single 64 GB Mac mini answers faster than two, three or four small devices sharing the model. The main reason is memory speed, not the network. Every token requires reading the whole model from memory, one device after the other, and that Mac mini reads about 2 to 5 times as fast as the small devices. Even without any network delay they would be slower. Two desktops with RTX 4090 cards answer one request about twice as fast as one of them alone (1.5 to 2.5 times, depending on that desktop's main memory), but only 10 percent faster than that Mac mini. With RTX 5090 cards, sharing brings little or nothing.*
 
