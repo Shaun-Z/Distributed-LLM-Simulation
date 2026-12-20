@@ -64,3 +64,14 @@ uv run python experiments/devices_export.py --jobs 6      # 设备表和核对�
 已提交的结果：gpt-oss 和 DeepSeek 的运行来自 4441cad，Qwen3 的运行整组来自 6ec1ca3（该版本改了 RTX 5090 低速内存对照的 PCIe 速度，一个研究只记一个源码版本，所以整组重跑）。三个研究最后在 6d40992 的干净副本里只用 `--reaggregate` 重新汇总。`devices.json` 在 6d40992 上用 `--reuse` 写出，复用 4441cad 的核对运行（仿真器代码未变，且硬件、负载、放置、配置的哈希逐项一致）。
 
 已提交的 r2 结果分两段跑成，代码版本相同（a8eefa7 的干净副本）：第一段的进程在后台任务的 2 小时上限处停止（完成 71/489），第二段复用这 71 个已完成运行（记录从它们保存的 `manifest.json`、`summary.json`、`requests.csv` 组装，逐个核对过源码哈希；抽查 5 个重新仿真，逐字段一致）并跑完其余。之后只用 `--reaggregate` 按当前定义重新汇总，不重跑仿真。完整重跑 `r2-many-requests` 和 `r2-bus-speed` 约需 3 小时（12 进程；64 核机器上另有约 90 的负载时，单卡桌面机输出 256 的运行每个约 25–35 分钟），超过 2 小时上限，请放在不受限的终端里跑，或分批。
+
+## 多请求混合专家模型研究（r5）
+
+定义在 `many_users.py`（一次运行）、`run_many_users.py`（运行全部设置）、`many_users_study.py`（汇总）。设置取自仿真前锁定的理论预测 `docs/theory/many_users_predictions.txt`（已持有上下文、只生成）和 `many_users_prompt_predictions.txt`（带提示词的整段运行）。功耗、价格、数据中心公开数据在 `hardware_sources.json` 的 `r5_sources`。单种子、确定性网络。
+
+```sh
+uv run python experiments/run_many_users.py --pilot --jobs 6 --runs-dir runs/r5-pilot/runs --results-dir runs/r5-pilot/results   # 试跑
+uv run python experiments/run_many_users.py --jobs 6             # 全部；--in-turn 另加上行逐个发送的提示词运行
+```
+
+一次运行只保存指标和输入哈希（`runs/studies/r5-many-users/records/`），不保存 trace；页面先展示的设置和部分提示词运行另写完整产物（`full/`），其中三个做 replay。`--reuse` 复用同一源码写出的记录。8 个生成 token 的运行另用 64 个 token 复核；带提示词的费用有两种：整段运行直接得到的，和“生成运行加一次提示词计算”合成的，两者的差写在页面的固定条件里。

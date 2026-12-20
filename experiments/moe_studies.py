@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from distributed_llm_simulation.spec import HardwareSpec, PlacementPlan, WorkloadSpec
+from distributed_llm_simulation.spec import HardwareSpec, WorkloadSpec
 from distributed_llm_simulation.workloads import TransformerConfig, TransformerWorkloadBuilder
 from experiments import real_studies as R
 from experiments import studies
@@ -265,8 +265,13 @@ def moe_workload(devices, *, model, prompt_length, decode_steps, fuse_stages, la
             (f"d{i}/cpu", f"d{i}/ram", n) if n else None for i, n in enumerate(offload)
         ),
     )
+    return embedding_in_main_memory(workload, config, devices), plan
+
+
+def embedding_in_main_memory(workload, config, devices):
+    """A desktop keeps the input embedding in main memory, not on its graphics card."""
     if not devices[0].device_class.host_memory_bytes:
-        return workload, plan
+        return workload
     size = config.weight_bytes()["embedding"]
     tensors = []
     for tensor in workload.tensors:
@@ -286,7 +291,7 @@ def moe_workload(devices, *, model, prompt_length, decode_steps, fuse_stages, la
     workload = WorkloadSpec.model_validate(
         {**workload.model_dump(), "tensors": [t.model_dump() for t in tensors]}
     )
-    return workload, PlacementPlan.model_validate(plan.model_dump())
+    return workload
 
 
 def processor_launch(hardware):

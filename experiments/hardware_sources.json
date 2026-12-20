@@ -1356,5 +1356,1098 @@
       }
     ],
     "models_note": "stored_tensors totals the tensor table in the header of each published GGUF file (first 24 MB of every part read), by kind of tensor."
+  },
+  "r5_sources": {
+    "accessed": "2026-12-20",
+    "note": "Public figures for whether computers in different places can match a data center with many requests at once. Read by automated fetch; none measured by us.",
+    "sources": {
+      "mlenergy-gptoss": {
+        "title": "ML.ENERGY Benchmark v3, gpt-oss-120b",
+        "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/openai__gpt-oss-120b__gpqa.json",
+        "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+      },
+      "mlenergy-qwen": {
+        "title": "ML.ENERGY Benchmark v3, qwen3-235b-bf16",
+        "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/Qwen__Qwen3-235B-A22B-Instruct-2507__lm-arena-chat.json",
+        "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+      },
+      "mlenergy-qwen-fp8": {
+        "title": "ML.ENERGY Benchmark v3, qwen3-235b-fp8",
+        "url": "https://raw.githubusercontent.com/ml-energy/leaderboard/master/public/data/models/Qwen__Qwen3-235B-A22B-Instruct-2507-FP8__lm-arena-chat.json",
+        "note": "Measured. Energy of the graphics cards only (not wall power), per output token."
+      },
+      "mlenergy-paper": {
+        "title": "ML.ENERGY benchmark v3 paper",
+        "url": "https://arxiv.org/html/2601.22076v2",
+        "note": "Method: vLLM, steady state, GPU energy."
+      },
+      "inferencex-h100": {
+        "title": "InferenceX, gpt-oss-120b on H100",
+        "url": "https://inferencex.semianalysis.com/run/gptoss-120b-on-h100",
+        "note": "The page read says it is an unofficial deployment that may be out of date."
+      },
+      "inferencex-b200": {
+        "title": "InferenceX, gpt-oss-120b on B200",
+        "url": "https://inferencex.semianalysis.com/run/gptoss-120b-on-b200",
+        "note": "The page read says it is an unofficial deployment that may be out of date."
+      },
+      "deepinfra-gptoss": {
+        "title": "DeepInfra, gpt-oss-120b",
+        "url": "https://deepinfra.com/openai/gpt-oss-120b",
+        "note": "Provider's own price page."
+      },
+      "deepinfra-qwen": {
+        "title": "DeepInfra, Qwen3-235B-A22B-Instruct-2507",
+        "url": "https://deepinfra.com/Qwen/Qwen3-235B-A22B-Instruct-2507",
+        "note": "Provider's own price page. fp8."
+      },
+      "fireworks": {
+        "title": "Fireworks pricing",
+        "url": "https://fireworks.ai/pricing",
+        "note": "Provider's own price page."
+      },
+      "openrouter-gptoss": {
+        "title": "OpenRouter, gpt-oss-120b providers",
+        "url": "https://openrouter.ai/openai/gpt-oss-120b",
+        "note": "Aggregator's list of provider prices."
+      },
+      "openrouter-qwen": {
+        "title": "OpenRouter, Qwen3-235B-A22B-Instruct-2507 providers",
+        "url": "https://openrouter.ai/qwen/qwen3-235b-a22b-2507",
+        "note": "Aggregator's list of provider prices."
+      },
+      "llm-serving-benchmark": {
+        "title": "chenboju, gpt-oss-20b serving benchmark on an RTX 4090",
+        "url": "https://raw.githubusercontent.com/chenboju/llm-serving-benchmark/refs/heads/main/rtx4090-wsl2/analysis/output/dataset-cell-summary-rtx4090.csv",
+        "note": "Card power, average. WSL2."
+      },
+      "cloudrift": {
+        "title": "CloudRift, RTX GPUs for LLM inference",
+        "url": "https://www.cloudrift.ai/blog/benchmarking-rtx-gpus-for-llm-inference",
+        "note": "vLLM, 1000 input and 1000 output tokens, up to 400 requests at once."
+      },
+      "geerling-ai": {
+        "title": "geerlingguy/ai-benchmarks",
+        "url": "https://github.com/geerlingguy/ai-benchmarks/blob/main/README.md",
+        "note": "Column 'Power (Peak)'; the meter is not stated."
+      },
+      "geerling-strix-llm": {
+        "title": "Framework Desktop benchmarks, ai-benchmarks issue 21",
+        "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
+        "note": "Power 'around' the figure; wall or chip not stated."
+      },
+      "geerling-strix-idle": {
+        "title": "Framework Desktop mainboard, sbc-reviews issue 80",
+        "url": "https://github.com/geerlingguy/sbc-reviews/issues/80",
+        "note": "Idle power at the wall."
+      },
+      "apple-power": {
+        "title": "Apple, Mac mini power consumption",
+        "url": "https://support.apple.com/en-us/103253",
+        "note": "Wall power. 'Max' is a processor test, not a language model."
+      },
+      "strix-speeds": {
+        "title": "huppiflupp/strix-halo-llm-speeds",
+        "url": "https://github.com/huppiflupp/strix-halo-llm-speeds",
+        "note": "One request at a time; read as a search summary."
+      },
+      "bls-electricity": {
+        "title": "U.S. Bureau of Labor Statistics, average price of electricity, U.S. city average (series APU000072610, as shown by FRED)",
+        "url": "https://fred.stlouisfed.org/series/APU000072610",
+        "note": "Household price, monthly. November 2026: 0.194 USD per kWh."
+      },
+      "deepinfra-tiers": {
+        "title": "DeepInfra, service tiers",
+        "url": "https://docs.deepinfra.com/chat/overview.md",
+        "note": "Flex: 20% off; a request may wait up to 10 minutes or be rejected when the model is busy."
+      },
+      "dgx-b200": {
+        "title": "NVIDIA DGX B200",
+        "url": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+        "note": "8 B200 cards, system power about 14.3 kW at most."
+      },
+      "google-pue": {
+        "title": "Google data centers, efficiency",
+        "url": "https://datacenters.google/efficiency/",
+        "note": "Fleet PUE 1.09 in 2025; quotes Uptime Institute's global average of 1.54."
+      }
+    },
+    "device_power": [
+      {
+        "device": "rtx4090",
+        "state": "load",
+        "watts": 355,
+        "scope": "graphics card",
+        "what": "vLLM, gpt-oss-20b, 16 to 64 requests at once: 354 to 358 W",
+        "source": "llm-serving-benchmark"
+      },
+      {
+        "device": "rtx4090",
+        "state": "load",
+        "watts": 509,
+        "scope": "computer, peak",
+        "what": "gpt-oss-20b, one request, with a Core 265K",
+        "source": "geerling-ai"
+      },
+      {
+        "device": "strix_128",
+        "state": "load",
+        "watts": 140,
+        "scope": "unstated",
+        "what": "llama.cpp on the integrated graphics, 3B to 70B models, one request: 133 to 153 W",
+        "source": "geerling-strix-llm"
+      },
+      {
+        "device": "strix_128",
+        "state": "idle",
+        "watts": 12.5,
+        "scope": "wall",
+        "what": "board idle",
+        "source": "geerling-strix-idle"
+      },
+      {
+        "device": "mac_m5pro_64",
+        "state": "idle",
+        "watts": 6,
+        "scope": "wall",
+        "what": "only the file manager open",
+        "source": "apple-power"
+      },
+      {
+        "device": "mac_m5pro_64",
+        "state": "maximum",
+        "watts": 145,
+        "scope": "wall",
+        "what": "processor test, not a language model",
+        "source": "apple-power"
+      }
+    ],
+    "device_power_assumed": {
+      "rtx4090": {
+        "busy_W": 500,
+        "low_W": 420,
+        "high_W": 550,
+        "idle_W": 70,
+        "why": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+      },
+      "rtx5090": {
+        "busy_W": 650,
+        "low_W": 500,
+        "high_W": 750,
+        "idle_W": 80,
+        "why": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+      },
+      "strix_128": {
+        "busy_W": 150,
+        "low_W": 130,
+        "high_W": 180,
+        "idle_W": 12.5,
+        "why": "Published readings of 133 to 153 W."
+      },
+      "mac_m5pro_64": {
+        "busy_W": 90,
+        "low_W": 60,
+        "high_W": 145,
+        "idle_W": 6,
+        "why": "No measurement with a language model found. Between idle and Apple's maximum."
+      }
+    },
+    "electricity_usd_per_kWh": {
+      "residential": {
+        "value": 0.194,
+        "basis": "BLS U.S. city average, November 2026",
+        "source": "bls-electricity"
+      },
+      "industrial": {
+        "value": 0.09,
+        "basis": "assumed; no primary page with a current figure was read",
+        "source": null
+      }
+    },
+    "api_prices": [
+      {
+        "model": "qwen3-235b",
+        "provider": "DeepInfra",
+        "tier": "flex (cheapest found)",
+        "input_usd_per_M": 0.072,
+        "output_usd_per_M": 0.44,
+        "source": "deepinfra-qwen",
+        "conditions": "A request may wait up to 10 minutes or be rejected when the model is busy.",
+        "conditions_source": "deepinfra-tiers"
+      },
+      {
+        "model": "qwen3-235b",
+        "provider": "DeepInfra",
+        "tier": "standard",
+        "input_usd_per_M": 0.09,
+        "output_usd_per_M": 0.55,
+        "source": "deepinfra-qwen"
+      },
+      {
+        "model": "qwen3-235b",
+        "provider": "Parasail",
+        "tier": "typical",
+        "input_usd_per_M": 0.14,
+        "output_usd_per_M": 0.8,
+        "source": "openrouter-qwen"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "provider": "NEAR AI",
+        "tier": "cheapest found",
+        "input_usd_per_M": 0.03,
+        "output_usd_per_M": 0.15,
+        "source": "openrouter-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "provider": "DeepInfra",
+        "tier": "standard",
+        "input_usd_per_M": 0.037,
+        "output_usd_per_M": 0.17,
+        "source": "deepinfra-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "provider": "Fireworks",
+        "tier": "typical",
+        "input_usd_per_M": 0.15,
+        "output_usd_per_M": 0.6,
+        "source": "fireworks"
+      }
+    ],
+    "data_center": [
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 1,
+        "requests_at_once": 64,
+        "output_tok_s": 4220.2,
+        "median_time_between_tokens_ms": 14.0,
+        "power_W_all_cards": 762,
+        "J_per_output_token": 0.1806,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 1,
+        "requests_at_once": 256,
+        "output_tok_s": 11888.6,
+        "median_time_between_tokens_ms": 20.7,
+        "power_W_all_cards": 952,
+        "J_per_output_token": 0.0801,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 1,
+        "requests_at_once": 1024,
+        "output_tok_s": 17765.8,
+        "median_time_between_tokens_ms": 47.4,
+        "power_W_all_cards": 779,
+        "J_per_output_token": 0.0438,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 64,
+        "output_tok_s": 7088.7,
+        "median_time_between_tokens_ms": 8.8,
+        "power_W_all_cards": 1463,
+        "J_per_output_token": 0.2063,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 256,
+        "output_tok_s": 15662.0,
+        "median_time_between_tokens_ms": 15.7,
+        "power_W_all_cards": 1659,
+        "J_per_output_token": 0.1059,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 1024,
+        "output_tok_s": 21031.5,
+        "median_time_between_tokens_ms": 40.8,
+        "power_W_all_cards": 1512,
+        "J_per_output_token": 0.0719,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "H100",
+        "gpus": 1,
+        "requests_at_once": 64,
+        "output_tok_s": 2571.9,
+        "median_time_between_tokens_ms": 24.2,
+        "power_W_all_cards": 688,
+        "J_per_output_token": 0.2676,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "H100",
+        "gpus": 2,
+        "requests_at_once": 64,
+        "output_tok_s": 3906.2,
+        "median_time_between_tokens_ms": 16.0,
+        "power_W_all_cards": 1164,
+        "J_per_output_token": 0.298,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "H100",
+        "gpus": 2,
+        "requests_at_once": 256,
+        "output_tok_s": 8222.6,
+        "median_time_between_tokens_ms": 30.5,
+        "power_W_all_cards": 1238,
+        "J_per_output_token": 0.1506,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "H100",
+        "gpus": 2,
+        "requests_at_once": 1024,
+        "output_tok_s": 11938.7,
+        "median_time_between_tokens_ms": 79.7,
+        "power_W_all_cards": 1139,
+        "J_per_output_token": 0.0954,
+        "source": "mlenergy-gptoss"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 8,
+        "output_tok_s": 396.8,
+        "median_time_between_tokens_ms": 19.7,
+        "power_W_all_cards": 2562,
+        "J_per_output_token": 6.4568,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 16,
+        "output_tok_s": 636.6,
+        "median_time_between_tokens_ms": 24.5,
+        "power_W_all_cards": 2897,
+        "J_per_output_token": 4.5504,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 32,
+        "output_tok_s": 1043.6,
+        "median_time_between_tokens_ms": 29.8,
+        "power_W_all_cards": 3186,
+        "J_per_output_token": 3.0528,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 64,
+        "output_tok_s": 1528.4,
+        "median_time_between_tokens_ms": 40.8,
+        "power_W_all_cards": 3123,
+        "J_per_output_token": 2.043,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 128,
+        "output_tok_s": 2603.3,
+        "median_time_between_tokens_ms": 47.1,
+        "power_W_all_cards": 3143,
+        "J_per_output_token": 1.2073,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 256,
+        "output_tok_s": 4506.3,
+        "median_time_between_tokens_ms": 53.3,
+        "power_W_all_cards": 3204,
+        "J_per_output_token": 0.711,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 512,
+        "output_tok_s": 6506.2,
+        "median_time_between_tokens_ms": 67.1,
+        "power_W_all_cards": 3012,
+        "J_per_output_token": 0.463,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 1024,
+        "output_tok_s": 8735.1,
+        "median_time_between_tokens_ms": 103.9,
+        "power_W_all_cards": 3002,
+        "J_per_output_token": 0.3437,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 1536,
+        "output_tok_s": 9509.0,
+        "median_time_between_tokens_ms": 135.5,
+        "power_W_all_cards": 3007,
+        "J_per_output_token": 0.3162,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 2048,
+        "output_tok_s": 12211.7,
+        "median_time_between_tokens_ms": 143.6,
+        "power_W_all_cards": 3268,
+        "J_per_output_token": 0.2677,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 3072,
+        "output_tok_s": 13158.6,
+        "median_time_between_tokens_ms": 118.5,
+        "power_W_all_cards": 3231,
+        "J_per_output_token": 0.2456,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 4,
+        "requests_at_once": 4096,
+        "output_tok_s": 13303.3,
+        "median_time_between_tokens_ms": 67.8,
+        "power_W_all_cards": 3196,
+        "J_per_output_token": 0.2402,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 8,
+        "output_tok_s": 469.5,
+        "median_time_between_tokens_ms": 16.6,
+        "power_W_all_cards": 3942,
+        "J_per_output_token": 8.396,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 16,
+        "output_tok_s": 824.9,
+        "median_time_between_tokens_ms": 18.7,
+        "power_W_all_cards": 4604,
+        "J_per_output_token": 5.5811,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 32,
+        "output_tok_s": 1078.4,
+        "median_time_between_tokens_ms": 28.8,
+        "power_W_all_cards": 4530,
+        "J_per_output_token": 4.2006,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 64,
+        "output_tok_s": 1876.8,
+        "median_time_between_tokens_ms": 33.0,
+        "power_W_all_cards": 4770,
+        "J_per_output_token": 2.5417,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 128,
+        "output_tok_s": 3305.9,
+        "median_time_between_tokens_ms": 36.9,
+        "power_W_all_cards": 5000,
+        "J_per_output_token": 1.5123,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 256,
+        "output_tok_s": 5403.3,
+        "median_time_between_tokens_ms": 43.5,
+        "power_W_all_cards": 5078,
+        "J_per_output_token": 0.9397,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 512,
+        "output_tok_s": 7220.3,
+        "median_time_between_tokens_ms": 58.9,
+        "power_W_all_cards": 4867,
+        "J_per_output_token": 0.6741,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 1024,
+        "output_tok_s": 8316.0,
+        "median_time_between_tokens_ms": 112.5,
+        "power_W_all_cards": 4509,
+        "J_per_output_token": 0.5422,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 1536,
+        "output_tok_s": 10208.3,
+        "median_time_between_tokens_ms": 143.6,
+        "power_W_all_cards": 4780,
+        "J_per_output_token": 0.4682,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 2048,
+        "output_tok_s": 11727.2,
+        "median_time_between_tokens_ms": 155.6,
+        "power_W_all_cards": 4924,
+        "J_per_output_token": 0.4199,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "B200",
+        "gpus": 8,
+        "requests_at_once": 4096,
+        "output_tok_s": 14457.1,
+        "median_time_between_tokens_ms": 240.9,
+        "power_W_all_cards": 5396,
+        "J_per_output_token": 0.3732,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 8,
+        "output_tok_s": 387.9,
+        "median_time_between_tokens_ms": 20.2,
+        "power_W_all_cards": 2829,
+        "J_per_output_token": 7.2926,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 16,
+        "output_tok_s": 615.8,
+        "median_time_between_tokens_ms": 25.3,
+        "power_W_all_cards": 3189,
+        "J_per_output_token": 5.1783,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 32,
+        "output_tok_s": 907.6,
+        "median_time_between_tokens_ms": 34.7,
+        "power_W_all_cards": 3472,
+        "J_per_output_token": 3.8255,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 64,
+        "output_tok_s": 1547.5,
+        "median_time_between_tokens_ms": 40.3,
+        "power_W_all_cards": 3705,
+        "J_per_output_token": 2.394,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 96,
+        "output_tok_s": 2113.9,
+        "median_time_between_tokens_ms": 43.7,
+        "power_W_all_cards": 3846,
+        "J_per_output_token": 1.8191,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 128,
+        "output_tok_s": 2626.4,
+        "median_time_between_tokens_ms": 46.6,
+        "power_W_all_cards": 3903,
+        "J_per_output_token": 1.4862,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 192,
+        "output_tok_s": 3471.8,
+        "median_time_between_tokens_ms": 52.4,
+        "power_W_all_cards": 3987,
+        "J_per_output_token": 1.1485,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-bf16",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 256,
+        "output_tok_s": 3695.8,
+        "median_time_between_tokens_ms": 55.5,
+        "power_W_all_cards": 4038,
+        "J_per_output_token": 1.0927,
+        "source": "mlenergy-qwen"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 8,
+        "output_tok_s": 214.4,
+        "median_time_between_tokens_ms": 36.7,
+        "power_W_all_cards": 1806,
+        "J_per_output_token": 8.4211,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 16,
+        "output_tok_s": 389.4,
+        "median_time_between_tokens_ms": 40.4,
+        "power_W_all_cards": 1818,
+        "J_per_output_token": 4.6699,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 32,
+        "output_tok_s": 721.2,
+        "median_time_between_tokens_ms": 43.2,
+        "power_W_all_cards": 1895,
+        "J_per_output_token": 2.6272,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 64,
+        "output_tok_s": 1285.4,
+        "median_time_between_tokens_ms": 47.8,
+        "power_W_all_cards": 1892,
+        "J_per_output_token": 1.472,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 128,
+        "output_tok_s": 2255.5,
+        "median_time_between_tokens_ms": 53.9,
+        "power_W_all_cards": 1853,
+        "J_per_output_token": 0.8217,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "B200",
+        "gpus": 2,
+        "requests_at_once": 256,
+        "output_tok_s": 3776.4,
+        "median_time_between_tokens_ms": 64.5,
+        "power_W_all_cards": 1891,
+        "J_per_output_token": 0.5007,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 8,
+        "output_tok_s": 223.8,
+        "median_time_between_tokens_ms": 35.2,
+        "power_W_all_cards": 2120,
+        "J_per_output_token": 9.4714,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 16,
+        "output_tok_s": 420.7,
+        "median_time_between_tokens_ms": 37.3,
+        "power_W_all_cards": 2210,
+        "J_per_output_token": 5.253,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 32,
+        "output_tok_s": 731.6,
+        "median_time_between_tokens_ms": 42.8,
+        "power_W_all_cards": 2202,
+        "J_per_output_token": 3.0094,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 64,
+        "output_tok_s": 1262.3,
+        "median_time_between_tokens_ms": 49.0,
+        "power_W_all_cards": 2198,
+        "J_per_output_token": 1.7413,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 96,
+        "output_tok_s": 1752.5,
+        "median_time_between_tokens_ms": 52.7,
+        "power_W_all_cards": 2222,
+        "J_per_output_token": 1.2681,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 128,
+        "output_tok_s": 2294.9,
+        "median_time_between_tokens_ms": 53.1,
+        "power_W_all_cards": 2526,
+        "J_per_output_token": 1.1008,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 4,
+        "requests_at_once": 192,
+        "output_tok_s": 3015.6,
+        "median_time_between_tokens_ms": 60.3,
+        "power_W_all_cards": 2534,
+        "J_per_output_token": 0.8402,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 8,
+        "output_tok_s": 315.8,
+        "median_time_between_tokens_ms": 24.7,
+        "power_W_all_cards": 3596,
+        "J_per_output_token": 11.3896,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 16,
+        "output_tok_s": 577.8,
+        "median_time_between_tokens_ms": 26.8,
+        "power_W_all_cards": 3638,
+        "J_per_output_token": 6.2969,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 32,
+        "output_tok_s": 1016.9,
+        "median_time_between_tokens_ms": 30.2,
+        "power_W_all_cards": 3706,
+        "J_per_output_token": 3.6444,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 64,
+        "output_tok_s": 1760.5,
+        "median_time_between_tokens_ms": 34.7,
+        "power_W_all_cards": 3725,
+        "J_per_output_token": 2.116,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 96,
+        "output_tok_s": 2346.7,
+        "median_time_between_tokens_ms": 38.7,
+        "power_W_all_cards": 3817,
+        "J_per_output_token": 1.6267,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 128,
+        "output_tok_s": 2840.0,
+        "median_time_between_tokens_ms": 42.1,
+        "power_W_all_cards": 3874,
+        "J_per_output_token": 1.3641,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 192,
+        "output_tok_s": 3609.4,
+        "median_time_between_tokens_ms": 49.6,
+        "power_W_all_cards": 3985,
+        "J_per_output_token": 1.104,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 256,
+        "output_tok_s": 4321.7,
+        "median_time_between_tokens_ms": 54.9,
+        "power_W_all_cards": 4107,
+        "J_per_output_token": 0.9503,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 384,
+        "output_tok_s": 5023.2,
+        "median_time_between_tokens_ms": 66.6,
+        "power_W_all_cards": 4149,
+        "J_per_output_token": 0.8259,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "qwen3-235b-fp8",
+        "gpu": "H100",
+        "gpus": 8,
+        "requests_at_once": 512,
+        "output_tok_s": 5342.0,
+        "median_time_between_tokens_ms": 75.8,
+        "power_W_all_cards": 3961,
+        "J_per_output_token": 0.7415,
+        "source": "mlenergy-qwen-fp8"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "H100",
+        "gpus": 1,
+        "tok_s_per_gpu_at_50_tok_s_per_user": 8973,
+        "note": "8000 input and 1000 output tokens; the page's text counts input and output tokens together. Not comparable with output-only figures.",
+        "source": "inferencex-h100"
+      },
+      {
+        "model": "gpt-oss-120b",
+        "gpu": "B200",
+        "gpus": 1,
+        "tok_s_per_gpu_at_50_tok_s_per_user": 44489,
+        "note": "8000 input and 1000 output tokens; the page's text counts input and output tokens together. Not comparable with output-only figures.",
+        "source": "inferencex-b200"
+      }
+    ],
+    "batched_speeds_small_devices": [
+      {
+        "device": "rtx4090",
+        "model": "gpt-oss-20b",
+        "engine": "vLLM",
+        "requests_at_once": 64,
+        "output_tok_s": 1064.7,
+        "note": "About 284 input and 128 output tokens.",
+        "source": "llm-serving-benchmark"
+      },
+      {
+        "device": "rtx4090",
+        "model": "gpt-oss-20b",
+        "engine": "llama.cpp",
+        "requests_at_once": 16,
+        "output_tok_s": 342.5,
+        "note": "About 285 input and 128 output tokens.",
+        "source": "llm-serving-benchmark"
+      },
+      {
+        "device": "rtx4090",
+        "model": "Qwen3-Coder-30B-A3B (AWQ)",
+        "engine": "vLLM",
+        "requests_at_once": 400,
+        "output_tok_s": 2259,
+        "source": "cloudrift"
+      },
+      {
+        "device": "rtx5090",
+        "model": "Qwen3-Coder-30B-A3B (AWQ)",
+        "engine": "vLLM",
+        "requests_at_once": 400,
+        "output_tok_s": 4570,
+        "source": "cloudrift"
+      }
+    ],
+    "purchase_usd": {
+      "note": "Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread.",
+      "life_years": 3,
+      "rtx4090": {
+        "value": 4000,
+        "why": "used card about 3000 (2300 to 3500), December 2026, plus 1000",
+        "source": "price-4090"
+      },
+      "rtx5090": {
+        "value": 7500,
+        "why": "card about 6500 in shops, December 2026 (list price 1999), plus 1000",
+        "source": "price-5090"
+      },
+      "strix_128": {
+        "value": 3449,
+        "why": "Framework Desktop 128 GB without drive or system",
+        "source": "price-strix"
+      },
+      "mac_m5pro_64": {
+        "value": 2699,
+        "why": "Mac mini M5 Pro 64 GB",
+        "source": "price-mac"
+      }
+    },
+    "purchase_sources": {
+      "price-4090": {
+        "title": "DealHunter, used RTX 4090 prices",
+        "url": "https://dealhunter.io/prices/rtx-4090",
+        "note": "Asking prices; completed sales elsewhere are lower."
+      },
+      "price-5090": {
+        "title": "Thunder Compute, RTX 5090 price",
+        "url": "https://www.thundercompute.com/blog/nvidia-rtx-5090-pricing",
+        "note": "Street price."
+      },
+      "price-strix": {
+        "title": "aigearwatch, Framework Desktop 128 GB",
+        "url": "https://aigearwatch.com/hardware/framework-desktop-ryzen-ai-max-395-128gb/",
+        "note": "Price tracker."
+      },
+      "price-mac": {
+        "title": "computingforgeeks, 128 GB mini PCs and Macs",
+        "url": "https://computingforgeeks.com/ryzen-ai-max-395-mini-pc-comparison/",
+        "note": "Comparison article."
+      }
+    },
+    "not_found": [
+      "Wall power under a language model for any RTX desktop, Mac mini M5 Pro or Jetson.",
+      "Any power reading for an RTX 5090 under a language model.",
+      "Batched speed of a mixture-of-experts model on Strix Halo or a Mac mini.",
+      "Data-center figures for Qwen3-235B outside ML.ENERGY.",
+      "Data-center wall or whole-facility power measured for either model."
+    ],
+    "data_center_overhead": {
+      "note": "Electricity of a whole data center over that of the graphics cards alone: the server's maximum power over its 8 cards of 1000 W (14.3 / 8 = 1.79), times the power usage effectiveness of the building. Maximum powers, so an approximation.",
+      "server_over_cards": 1.79,
+      "pue": {
+        "low": 1.09,
+        "central": 1.3,
+        "high": 1.54
+      },
+      "factor": {
+        "low": 1.95,
+        "central": 2.33,
+        "high": 2.76
+      },
+      "card_power_W": {
+        "value": 1000,
+        "basis": "B200 card limit, as InferenceX's blog states it"
+      },
+      "sources": [
+        "dgx-b200",
+        "google-pue"
+      ]
+    }
   }
 }

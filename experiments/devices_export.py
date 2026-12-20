@@ -1228,7 +1228,9 @@ def main():
         for key, url in urls.items()
         if key in cited and key not in data["sources"]
     }
-    read = dict.fromkeys((data["accessed"], data["moe_checks"]["accessed"]))
+    r5 = data["r5_sources"]  # prices, power and data centers: cited by the R5 study
+    sources |= r5["sources"] | r5["purchase_sources"]
+    read = dict.fromkeys((data["accessed"], data["moe_checks"]["accessed"], r5["accessed"]))
     out = {
         "schema_version": 1,
         "accessed": " and ".join(read),

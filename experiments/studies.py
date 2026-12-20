@@ -2226,6 +2226,12 @@ def index(available, status):
             "Mixture of experts",
             "Does sharing pay off when each token reads only part of the weights?",
         ),
+        (
+            "R5",
+            "Against a data center",
+            "With many requests at once, can computers in different places match a data center "
+            "in speed and electricity?",
+        ),
         ("Q1", "Usability", "When does collaborative inference reach a usable speed?"),
         ("Q2", "Net benefit", "When is it better than one machine working alone?"),
         ("Q3", "Bottleneck", "Where does the time for each token go?"),
@@ -2280,6 +2286,12 @@ def index(available, status):
             for chart in ("total", "speedup")
         ],
         "R3": [("r1-larger-model", "token"), ("r1-larger-model", "first")],
+        "R5": [
+            ("r5-many-users", f"{what}-{of}")
+            for of in ("4090", "strix", "m5pro", "5090", "computers", "context", "upload")
+            for what in ("cost", "total")
+        ]
+        + [("r5-many-users", f"{what}-prompts") for what in ("cost", "wait")],
         "R4": [
             (f"r4-moe-{model}", chart)
             for model in ("gpt-oss", "qwen3")
@@ -2376,6 +2388,8 @@ def index(available, status):
         ("R3", "r1-larger-model", "token"),
         ("R4", "r4-moe-gpt-oss", "all-at-30"),
         ("R4", "r4-moe-qwen3", "all-at-30"),
+        ("R5", "r5-many-users", "cost-4090"),
+        ("R5", "r5-many-users", "cost-strix"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
