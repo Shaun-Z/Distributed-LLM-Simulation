@@ -277,7 +277,35 @@ export function SweepChart({
           });
         }
       }
-      const visible = varying.filter((p) => typical(p, metric.key) !== null);
+      const known = varying.filter((p) => typical(p, metric.key) !== null);
+      // Zero without a run stands for a search that found nothing. A line must not lead there.
+      const visible = known.filter((p) => bars || p.n_runs > 0);
+      const nothing = known.filter((p) => !visible.includes(p));
+      if (nothing.length)
+        lines.push({
+          name: name(key) + " nothing found",
+          type: "line",
+          symbol: symbols[variant(key)],
+          symbolSize: 10,
+          lineStyle: { width: 0 },
+          z: 4,
+          itemStyle: {
+            color: surface,
+            borderColor: color(key),
+            borderWidth: 2,
+          },
+          label: {
+            show: true,
+            position: "top",
+            color: palette.text,
+            fontSize: 12,
+            formatter: "none",
+          },
+          data: nothing.map((p) => ({
+            value: [at(p.x[chart.x]), typical(p, metric.key)],
+            point: p,
+          })),
+        });
       for (const p of varying) {
         const value = typical(p, metric.key);
         const range = spread(p, metric.key);
@@ -290,7 +318,7 @@ export function SweepChart({
         note(
           p.x[chart.x],
           key,
-          (bars && !p.n_runs
+          (!p.n_runs
             ? "none within the limits"
             : quantity(value, metric.unit)) +
             (range

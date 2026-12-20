@@ -707,10 +707,13 @@ def many_requests():
                 **studies.line(
                     f"total-all-{output}",
                     f"Total speed at 30 ms: every set-up side by side, {output} output tokens",
-                    "Longer is better. Two machines or more are 30 ms apart. Each at its own "
-                    "best batch, with no limit on the number of requests; limits: first token "
-                    "within 30 s, 1 s per token. A sharing pair holds several batches at once "
-                    "and a lone desktop one. Larger batches are less trustworthy." + FASTER_NOTE,
+                    "Longer is better. Two machines or more are 30 ms apart. Each set-up takes "
+                    "its own fastest load within the limits (first token within 30 s, 1 s per "
+                    "token), with no limit on the number of requests, so they serve different "
+                    "numbers of requests. The charts of how many times faster sharing is give "
+                    "both sides the same limit on requests instead. A sharing pair holds several "
+                    "batches at once and a lone desktop one. Larger batches are less "
+                    "trustworthy." + FASTER_NOTE,
                     "run_tokens_per_s",
                     "output_tokens",
                     list(dict.fromkeys(small + desktop)),

@@ -644,6 +644,32 @@ describe("results page", () => {
       ]);
     },
   );
+  it("leads no line to a search that found nothing", async () => {
+    const response = study();
+    const [point] = response.study.points;
+    response.study.charts = [
+      { ...response.study.charts![0], kind: "line", y: null },
+    ];
+    response.study.points = [
+      point,
+      {
+        ...point,
+        x: { latency_ms: 90, rate: 100 },
+        n_runs: 0,
+        runs: [],
+        metrics: { tpot_s: { n: 0, mean: 0 } },
+      },
+    ];
+    show(catalog(), response);
+    await screen.findByText(/Select a point to see its runs/);
+    const { series, tooltip } = drawn.option;
+    const of = (name: string) => series.find((s: any) => s.name === name);
+    expect(of("Pipeline").data).toHaveLength(1);
+    expect(of("Pipeline nothing found").data[0].value).toEqual([90, 0]);
+    expect(tooltip.formatter([{ value: [90, 0] }])).toContain(
+      "none within the limits",
+    );
+  });
   it("ranks set-ups and says which of them found nothing", async () => {
     const response = study();
     const [point] = response.study.points;
