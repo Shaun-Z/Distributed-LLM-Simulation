@@ -121,6 +121,10 @@ def test_devices_lead_to_their_sources_and_runs(studies):
     write(study | {"hardware_basis": basis})
     (warning,) = client.get("/api/studies/latency").json()["warnings"]
     assert "does not describe: 'lost'" in warning
+    series = [study["series"][0] | {"devices": ["mini", "elsewhere"]}, *study["series"][1:]]
+    write(study | {"hardware_basis": basis | {"devices": ["mini"]}, "series": series})
+    (warning,) = client.get("/api/studies/latency").json()["warnings"]
+    assert warning.endswith("outside the hardware basis: elsewhere")
     assert client.get("/api/runs").json()[0]["study"]["hardware_note"] == "From a thread."
 
 

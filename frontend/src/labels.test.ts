@@ -3,7 +3,14 @@ import { placeLabel, type Rect } from "./labels";
 
 const box = { x: 0, y: 0, width: 400, height: 300 };
 const size = { width: 100, height: 14 };
-const free = { box, taken: [] as Rect[], points: [], lines: [] };
+const free = {
+  box,
+  taken: [] as Rect[],
+  points: [],
+  lines: [],
+  mine: [],
+  others: [] as [number, number][],
+};
 const apart = (a: Rect, b: Rect) =>
   a.x + a.width <= b.x ||
   b.x + b.width <= a.x ||
@@ -41,8 +48,19 @@ describe("names in a chart", () => {
         [200, 100],
         [200, 66],
       ],
+      others: [[200, 66]],
     })!;
     expect(rect.y).toBeGreaterThan(80);
+    // Between two curves that run close together there is no place for it.
+    expect(
+      placeLabel(size, [[200, 100]], {
+        ...free,
+        others: Array.from({ length: 60 }, (_, i): [number, number] => [
+          i * 7,
+          i % 2 ? 90 : 110,
+        ]),
+      }),
+    ).toBe(null);
   });
   it("are left out where every place is taken", () => {
     expect(placeLabel(size, [[200, 100]], { ...free, taken: [box] })).toBe(

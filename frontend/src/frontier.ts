@@ -4,6 +4,7 @@ import {
   fits,
   loadBehind,
   lower,
+  phrase,
   order,
   plural,
   quantity,
@@ -137,9 +138,12 @@ export function curvesOf(
     parts.some((other) => other[i] !== part || i === other.length - 1),
   );
   const nameOf = (s: SeriesInfo, v: number | string) => {
-    const value = variable!.unit
-      ? coordinate(v, variable!.unit)
-      : `${coordinate(v)} ${lower(variable!.label)}`;
+    const value =
+      variable!.phrase || variable!.values
+        ? phrase(variable!, v)
+        : variable!.unit
+          ? coordinate(v, variable!.unit)
+          : `${coordinate(v)} ${lower(variable!.label)}`;
     return shared
       ? `${value}, ${lower(s.label.split(", ").slice(common).join(", "))}`
       : value;
@@ -192,12 +196,7 @@ export function curvesOf(
     ...c,
     along: c.published
       ? ""
-      : same
-          .map(
-            (v) =>
-              `${lower(v.label)} ${coordinate(c.points[0].x[v.key], v.unit)}`,
-          )
-          .join(", "),
+      : same.map((v) => phrase(v, c.points[0].x[v.key])).join(", "),
   }));
 }
 

@@ -2216,3 +2216,28 @@ a:focus-visible {
 .run-group > .scroll-hint {
   margin: 0 22px 10px;
 }
+
+/* Where a value comes from; on the results and on run pages. */
+.basis.assumed {
+  color: var(--fg);
+}
+.basis svg {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--viz-startup);
+}
+.ref {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.device-figures {
+  margin-top: -9px;
+  padding: 0;
+  list-style: none;
+}
+.device-figures small {
+  display: inline;
+  font-size: inherit;
+}

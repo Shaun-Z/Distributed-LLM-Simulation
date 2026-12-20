@@ -422,6 +422,56 @@
       "apple-mini-current"
      ],
      "note": "Separated from the memory speed with a second file size of the same model."
+    },
+    {
+     "label": "Power while computing, as assumed",
+     "value": 90,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "apple-power"
+     ],
+     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+    },
+    {
+     "label": "Power while computing, low assumption",
+     "value": 60,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "apple-power"
+     ],
+     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+    },
+    {
+     "label": "Power while computing, high assumption",
+     "value": 145,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "apple-power"
+     ],
+     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+    },
+    {
+     "label": "Power while waiting (idle)",
+     "value": 6,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "apple-power"
+     ],
+     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+    },
+    {
+     "label": "Price of one computer",
+     "value": 2699,
+     "unit": "USD",
+     "basis": "assumed",
+     "sources": [
+      "price-mac"
+     ],
+     "note": "Mac mini M5 Pro 64 GB. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -564,6 +614,60 @@
       "framework-strix"
      ],
      "note": "What remains of the measured decode time at the measured memory bandwidth."
+    },
+    {
+     "label": "Power while computing, as assumed",
+     "value": 150,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-strix-idle",
+      "geerling-strix-llm"
+     ],
+     "note": "Published readings of 133 to 153 W."
+    },
+    {
+     "label": "Power while computing, low assumption",
+     "value": 130,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-strix-idle",
+      "geerling-strix-llm"
+     ],
+     "note": "Published readings of 133 to 153 W."
+    },
+    {
+     "label": "Power while computing, high assumption",
+     "value": 180,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-strix-idle",
+      "geerling-strix-llm"
+     ],
+     "note": "Published readings of 133 to 153 W."
+    },
+    {
+     "label": "Power while waiting (idle)",
+     "value": 12.5,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-strix-idle",
+      "geerling-strix-llm"
+     ],
+     "note": "Published readings of 133 to 153 W."
+    },
+    {
+     "label": "Price of one computer",
+     "value": 3449,
+     "unit": "USD",
+     "basis": "assumed",
+     "sources": [
+      "price-strix"
+     ],
+     "note": "Framework Desktop 128 GB without drive or system. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -783,6 +887,60 @@
      "note": "Separated from the memory speed with a second file size of the same model."
     },
     {
+     "label": "Power while computing, as assumed",
+     "value": 500,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-ai",
+      "llm-serving-benchmark"
+     ],
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+    },
+    {
+     "label": "Power while computing, low assumption",
+     "value": 420,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-ai",
+      "llm-serving-benchmark"
+     ],
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+    },
+    {
+     "label": "Power while computing, high assumption",
+     "value": 550,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-ai",
+      "llm-serving-benchmark"
+     ],
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+    },
+    {
+     "label": "Power while waiting (idle)",
+     "value": 70,
+     "unit": "W",
+     "basis": "assumed",
+     "sources": [
+      "geerling-ai",
+      "llm-serving-benchmark"
+     ],
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+    },
+    {
+     "label": "Price of one computer",
+     "value": 4000,
+     "unit": "USD",
+     "basis": "assumed",
+     "sources": [
+      "price-4090"
+     ],
+     "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+    },
+    {
      "label": "PCIe",
      "value": 24,
      "unit": "GB/s",
@@ -887,6 +1045,44 @@
      "unit": "s",
      "basis": "assumed",
      "note": "Only one quantization was published; the fixed cost fitted for the RTX 4090 is used."
+    },
+    {
+     "label": "Power while computing, as assumed",
+     "value": 650,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+    },
+    {
+     "label": "Power while computing, low assumption",
+     "value": 500,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+    },
+    {
+     "label": "Power while computing, high assumption",
+     "value": 750,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+    },
+    {
+     "label": "Power while waiting (idle)",
+     "value": 80,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+    },
+    {
+     "label": "Price of one computer",
+     "value": 7500,
+     "unit": "USD",
+     "basis": "assumed",
+     "sources": [
+      "price-5090"
+     ],
+     "note": "card about 6500 in shops, December 2026 (list price 1999), plus 1000. Price of one computer. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     },
     {
      "label": "PCIe",

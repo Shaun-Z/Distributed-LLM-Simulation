@@ -67,6 +67,7 @@ import {
   judge,
   loadBehind,
   lower,
+  phrase,
   mainBaseline,
   overrideKey,
   percentText,
@@ -276,7 +277,20 @@ export function Results() {
     .flatMap((s) => s.thresholds.map((t) => ({ t, study: s })))
     .filter(
       ({ t }, i, all) => all.findIndex((other) => other.t.id === t.id) === i,
-    );
+    )
+    .map((x) => ({
+      ...x,
+      // The questions whose evidence is checked against this set.
+      questions: (index?.questions ?? [])
+        .filter((q) =>
+          q.evidence.some((e) =>
+            studies
+              .find((s) => s.id === e.study)
+              ?.thresholds.some((t) => t.id === x.t.id),
+          ),
+        )
+        .map((q) => q.id),
+    }));
   // The answers speak of these levels long before the place where they can be changed.
   const levels = thresholds.map(({ t, study }) => ({
     term: t.label,
@@ -541,10 +555,11 @@ function Limits({
   overrides,
   onChange,
 }: {
-  thresholds: { t: Threshold; study: Study }[];
+  thresholds: { t: Threshold; study: Study; questions: string[] }[];
   overrides: Overrides;
   onChange: (value: Overrides) => void;
 }) {
+  const everywhere = new Set(thresholds.flatMap((x) => x.questions)).size;
   // What is typed, including text that is no limit. It only takes effect once it is one.
   const [typed, setTyped] = useState<Record<string, string>>({});
   const changed = Object.keys(overrides).length > 0;
@@ -565,9 +580,14 @@ function Limits({
         </p>
       </div>
       <div className="limit-groups">
-        {thresholds.map(({ t, study }) => (
+        {thresholds.map(({ t, study, questions }) => (
           <fieldset key={t.id}>
-            <legend>{t.label}</legend>
+            <legend>
+              {t.label}
+              {questions.length > 0 && questions.length < everywhere && (
+                <small> for {questions.join(", ")} only</small>
+              )}
+            </legend>
             {t.limits.map((l) => {
               const metric = study.metrics.find((m) => m.key === l.metric);
               const key = overrideKey(t.id, l.metric);
@@ -807,7 +827,15 @@ function QuestionSection({
               {...shared}
             />
           ))}
-          {used && <Devices {...used} file={devices} />}
+          {used && (
+            <Devices
+              {...used}
+              file={devices}
+              cited={[...main, ...more].flatMap(({ chart }) =>
+                (chart.reference_lines ?? []).flatMap((l) => l.sources ?? []),
+              )}
+            />
+          )}
           {devices && checks && <Checks file={devices} questions={questions} />}
           {q.explanations.length > 0 && (
             <details className="why">
@@ -1843,7 +1871,7 @@ function ValueTable({
             `Every simulated setting: ${same
               .map((v) => {
                 const p = points.find((p) => p.x[v.key] !== undefined)!;
-                return `${lower(v.label)} ${coordinate(p.x[v.key], v.unit)}`;
+                return phrase(v, p.x[v.key]);
               })
               .join(", ")}. `}
           Select a setting to see its other {left} figures.
@@ -2072,7 +2100,23 @@ function PointPanel({
   const info = study.series.find((s) => s.key === point.series);
   const load = loadBehind(point);
   const main = chartMetrics(study, chart, thresholds);
-  const rest = study.metrics.filter((m) => !main.includes(m));
+  const given = (m: Metric) => typical(point, m.key) !== null;
+  // A figure that another name already gives, with the same value and unit, is left out.
+  const rest = study.metrics.filter(
+    (m, i) =>
+      !main.includes(m) &&
+      given(m) &&
+      ![...main, ...study.metrics.slice(0, i)].some(
+        (o) =>
+          o !== m &&
+          given(o) &&
+          o.unit === m.unit &&
+          typical(point, o.key) === typical(point, m.key),
+      ),
+  );
+  const missing = study.metrics.filter((m) => !main.includes(m) && !given(m));
+  const repeated =
+    study.metrics.length - main.length - rest.length - missing.length;
   // A run has its own figures only; those on slower devices come from another run.
   const ofRun = main.filter(
     (m) => ![chart.slow?.x, chart.slow?.metric].includes(m.key),
@@ -2152,7 +2196,10 @@ function PointPanel({
         </button>
       </div>
       <dl className="point-metrics">
-        {figures(main)}
+        {figures(
+          // A publication gives no figures on slower devices.
+          point.basis === "published" ? main.filter(given) : main,
+        )}
         {thresholds.map((t) => {
           const verdict = judge(point, t, study);
           return (
@@ -2166,10 +2213,18 @@ function PointPanel({
           );
         })}
       </dl>
-      {rest.length > 0 && (
+      {rest.length + missing.length > 0 && (
         <details>
           <summary>Other figures of this setting ({rest.length})</summary>
           <dl className="point-metrics">{figures(rest)}</dl>
+          {missing.length + repeated > 0 && (
+            <p className="hint">
+              {missing.length > 0 &&
+                `${missing.length} other ${missing.length === 1 ? "figure of the study is" : "figures of the study are"} not given for this setting. `}
+              {repeated > 0 &&
+                `${repeated} with the same value as one above, under another name, ${repeated === 1 ? "is" : "are"} left out.`}
+            </p>
+          )}
         </details>
       )}
       <HowCalculated study={study} points={[point]} />

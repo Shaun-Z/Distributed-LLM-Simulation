@@ -34,6 +34,8 @@ export function placeLabel(
     taken,
     points,
     lines,
+    mine,
+    others,
   }: {
     /** The area of the chart. */
     box: Rect;
@@ -43,12 +45,13 @@ export function placeLabel(
     points: Spot[];
     /** Places along the lines of the chart. */
     lines: Spot[];
+    /** The points of this curve and places along its line. */
+    mine: Spot[];
+    /** The same of every other curve: none may be nearer to the name than this curve. */
+    others: Spot[];
   },
 ): Rect | null {
   const { width, height } = size;
-  const others = points.filter(
-    ([x, y]) => !own.some(([a, b]) => a === x && b === y),
-  );
   let best: { rect: Rect; cost: number } | null = null;
   own.forEach(([px, py], i) => {
     const middle = { x: px - width / 2, y: py - height / 2 };
@@ -76,10 +79,13 @@ export function placeLabel(
         taken.some((t) => cut(t, rect))
       )
         return;
-      const gap = away([px, py], rect);
+      // A name nearer to another curve would be taken for its name.
+      const gap = Math.min(
+        ...mine.map((p) => away(p, rect)),
+        away([px, py], rect),
+      );
+      if (others.some((p) => away(p, rect) < gap)) return;
       const cost =
-        // A name nearer to another curve would be taken for its name.
-        (others.some((p) => away(p, rect) < gap) ? 15 : 0) +
         20 * points.filter((p) => within(p, rect, 6)).length +
         2 * lines.filter((p) => within(p, rect, 1)).length +
         3 * i +

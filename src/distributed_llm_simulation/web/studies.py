@@ -34,6 +34,10 @@ class Variable(Entry):
     label: str
     unit: str = ""
     definition: str | None = None
+    # How a setting reads in a sentence, "{value} computers in the chain", and words for
+    # text values that take the place of {value}.
+    phrase: str | None = None
+    values: dict[str, str] | None = None
 
 
 class Metric(Variable):
@@ -51,6 +55,8 @@ class SeriesInfo(Entry):
     # The baseline this series is compared with first, instead of the primary one of the study.
     compare_with: str | None = None
     definition: str | None = None
+    # Keys in devices.json of the devices that the runs of this series use.
+    devices: list[str] | None = None
 
 
 class Limit(Entry):
@@ -708,6 +714,10 @@ class StudyStore:
             lost = [f"'{d}'" for d in basis.devices if d not in known]
             if lost:
                 warnings.append(f"devices.json does not describe: {', '.join(lost)}")
+        named = {d for s in study.series for d in s.devices or ()}
+        lost = sorted(named - set(basis.devices if basis else ()))
+        if lost:
+            warnings.append(f"Series name devices outside the hardware basis: {', '.join(lost)}")
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)

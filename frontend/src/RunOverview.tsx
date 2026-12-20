@@ -10,6 +10,7 @@ import {
   chartPoints,
   delayParts,
   judge,
+  lower,
   partColor,
   quantity,
   secondOf,
@@ -17,9 +18,11 @@ import {
   type Metric as StudyMetric,
   type Point,
   type Study,
+  type StudyCatalog,
   type StudyResponse,
   type Threshold,
 } from "./study";
+import { DeviceFigures } from "./Devices";
 import {
   Card,
   ErrorBox,
@@ -132,6 +135,14 @@ export function RunOverview({
   // The files of a run hold its operators, not the settings the model was built from.
   const modelOf = study?.fixed.find((f) => f.label === "Model");
   const own = study && place ? ownPoint(study, place, d) : null;
+  /** The devices of this run in the file of public figures, where the study names them. */
+  const devices =
+    study?.series?.find((s) => s.key === own?.shared.series)?.devices ?? [];
+  const catalog = useQuery({
+    queryKey: ["studies"],
+    queryFn: () => api<StudyCatalog>("/studies"),
+    enabled: devices.length > 0,
+  });
   const m = d.summary.metrics ?? {};
   const assumed = d.summary.assumptions ?? [];
   const ok = d.summary.status === "SUCCESS";
@@ -300,7 +311,25 @@ export function RunOverview({
               </span>
             ))}
             .
+            {charted
+              .filter(
+                ({ info, value }) =>
+                  info.unit === "token/s" &&
+                  info.definition &&
+                  d.tokens?.output_tokens_per_s != null &&
+                  Math.abs(value / d.tokens.output_tokens_per_s - 1) > 0.01,
+              )
+              .map(({ info }) => (
+                <span key={info.key}>
+                  {" "}
+                  {info.label} is not “All requests together” above, because the
+                  study counts it another way: {lower(info.definition!)}
+                </span>
+              ))}
           </p>
+        )}
+        {catalog.data?.devices && (
+          <DeviceFigures keys={devices} file={catalog.data.devices} />
         )}
         {place && <ErrorBox error={studyQuery.error} />}
         {own ? (

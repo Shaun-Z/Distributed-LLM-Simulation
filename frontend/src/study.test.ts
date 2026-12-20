@@ -41,6 +41,7 @@ import {
   type Point,
   type Question,
   type Study,
+  phrase,
 } from "./study";
 
 const point = (extra: Partial<Point>): Point => ({
@@ -894,6 +895,36 @@ describe("number wording", () => {
   it("labels a short logarithmic axis with more than powers of ten", () => {
     expect(logTicks(0.13, 9)).toEqual([0.2, 0.5, 1, 2, 5]);
     expect(logTicks(0.001, 1000)).toEqual([0.001, 0.01, 0.1, 1, 10, 100, 1000]);
+    // Less than a decade with a single round number gets finer steps.
+    expect(logTicks(0.21, 0.66)).toEqual([0.3, 0.4, 0.5, 0.6]);
+  });
+  it("words a setting as the study asks, or as label and value", () => {
+    const delay = { label: "One-way delay", unit: "ms" };
+    expect(phrase(delay, 30)).toBe("one-way delay 30 ms");
+    const chain = {
+      label: "Computers",
+      unit: "",
+      phrase: "{value} computers in the chain",
+    };
+    expect(phrase(chain, 4)).toBe("4 computers in the chain");
+    const uploads = {
+      label: "Transfers over one upload",
+      unit: "",
+      phrase: "{value}",
+      values: { shared: "transfers over one upload share it" },
+    };
+    expect(phrase(uploads, "shared")).toBe(
+      "transfers over one upload share it",
+    );
+    // A value without words of its own is shown as it is.
+    expect(phrase(uploads, "in turn")).toBe("in turn");
+    // Without a phrase the words follow the label.
+    expect(
+      phrase(
+        { ...uploads, phrase: null, values: { shared: "shared" } },
+        "shared",
+      ),
+    ).toBe("transfers over one upload shared");
   });
   it("calls a difference within 5% about the same, in counts and ratios", () => {
     expect([0.94, 0.96, 1.05, 1.06].map(standing)).toEqual([-1, 0, 0, 1]);

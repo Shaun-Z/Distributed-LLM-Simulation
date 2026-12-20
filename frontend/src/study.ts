@@ -9,6 +9,10 @@ export type Variable = {
   label: string;
   unit: string;
   definition?: string | null;
+  /** How a setting reads in a sentence: "{value} computers in the chain". */
+  phrase?: string | null;
+  /** Words for text values, put in place of {value}. */
+  values?: Record<string, string> | null;
 };
 export type Metric = Variable & { better: "lower" | "higher" };
 export type SeriesInfo = {
@@ -19,6 +23,8 @@ export type SeriesInfo = {
   definition?: string | null;
   like?: string | null;
   compare_with?: string | null;
+  /** Keys in devices.json of the devices that its runs use. */
+  devices?: string[] | null;
 };
 export type Limit = {
   metric: string;
@@ -219,6 +225,19 @@ export const coordinate = (value: number | string | undefined, unit = "") =>
 /** In the middle of a sentence, but "SSD" and "TPOT" stay as they are. */
 export const lower = (label: string) =>
   /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+
+/** A setting in the middle of a sentence: "one-way delay 30 ms", or as the study words it. */
+export const phrase = (
+  variable: Pick<Variable, "label" | "unit" | "phrase" | "values">,
+  value: number | string | undefined,
+) => {
+  const shown =
+    (typeof value === "string" && variable.values?.[value]) ||
+    coordinate(value, variable.unit);
+  return variable.phrase
+    ? variable.phrase.replaceAll("{value}", shown)
+    : `${lower(variable.label)} ${shown}`;
+};
 
 /** "1×: Equally fast (above: sharing is faster)", for the legend and for screen readers. */
 export const referenceText = (line: ReferenceLine, unit = "") => {
@@ -1146,15 +1165,23 @@ export function overtaking(
 /** Labels for a logarithmic axis: powers of ten alone leave a short range almost bare. */
 export function logTicks(low: number, high: number): number[] {
   const decades = Math.log10(high / low);
-  const steps = decades < 2.5 ? [1, 2, 5] : [1];
   const every = decades < 8 ? 1 : 2;
-  const ticks: number[] = [];
-  for (let e = Math.floor(Math.log10(low)); 10 ** e <= high; e += every)
-    for (const s of steps) {
-      const tick = Number((s * 10 ** e).toPrecision(1));
-      if (tick >= low && tick <= high) ticks.push(tick);
-    }
-  return ticks;
+  const within = (steps: number[]) => {
+    const ticks: number[] = [];
+    for (let e = Math.floor(Math.log10(low)); 10 ** e <= high; e += every)
+      for (const s of steps) {
+        const tick = Number((s * 10 ** e).toPrecision(2));
+        if (tick >= low && tick <= high) ticks.push(tick);
+      }
+    return ticks;
+  };
+  const ticks = within(decades < 2.5 ? [1, 2, 5] : [1]);
+  // Within less than a decade one number alone would not show the scale.
+  return ticks.length >= 2
+    ? ticks
+    : within([1, 1.5, 2, 3, 4, 5, 6, 7, 8]).filter(
+        (_, i, all) => all.length <= 6 || i % 2 === 0,
+      );
 }
 
 /** Validated with the palette checker against both card surfaces, in this order. */

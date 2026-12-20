@@ -498,8 +498,11 @@ export function TimelineChart({
     const ends: Record<string, number[]> = {};
     const data: any[] = [];
     const marked = new Set(critical);
-    for (const row of rows) {
-      if (row.start_s == null) continue;
+    // In the order of their start: a device gets a second row only where two steps overlap.
+    const started = rows
+      .filter((row) => row.start_s != null)
+      .sort((p, q) => p.start_s! - q.start_s!);
+    for (const row of started as (TimelineRow & { start_s: number })[]) {
       const a = acts[row.activity_id];
       const source = replicas[a?.input_replica_ids[0]];
       const target = replicas[a?.output_replica_ids[0]];
@@ -664,14 +667,22 @@ export function TimelineChart({
     return { opt, lanes };
   }, [rows, specs, critical, selected, cursor, theme, from, to]);
   return rows.length ? (
-    <Chart
-      option={option.opt}
-      height={Math.min(900, Math.max(310, option.lanes.length * 46 + 110))}
-      onClick={(value) => {
-        const row = value as { value: unknown[] };
-        if (row?.value) onSelect(String(row.value[3]));
-      }}
-    />
+    <>
+      {option.lanes.some((lane) => / · \d+$/.test(lane)) && (
+        <p className="hint">
+          A device or link has a second row (“· 2”) and more only where its
+          steps overlap in time, for example transfers that share one link.
+        </p>
+      )}
+      <Chart
+        option={option.opt}
+        height={Math.min(900, Math.max(310, option.lanes.length * 46 + 110))}
+        onClick={(value) => {
+          const row = value as { value: unknown[] };
+          if (row?.value) onSelect(String(row.value[3]));
+        }}
+      />
+    </>
   ) : (
     <Empty title="No activities in this view">
       Adjust the filters or select another time range.

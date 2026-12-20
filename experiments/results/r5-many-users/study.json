@@ -34,7 +34,8 @@
   {
    "key": "computers",
    "label": "Computers in the chain",
-   "unit": ""
+   "unit": "",
+   "phrase": "{value} computers in the chain"
   },
   {
    "key": "context_tokens",
@@ -49,7 +50,12 @@
   {
    "key": "uploads",
    "label": "Transfers over one upload",
-   "unit": ""
+   "unit": "",
+   "phrase": "{value}",
+   "values": {
+    "shared": "transfers over one upload share it",
+    "in turn": "transfers over one upload are sent one after the other"
+   }
   }
  ],
  "metrics": [
@@ -401,7 +407,7 @@
    "label": "Hardware cost per million answer tokens, bought for 3 years, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The price of the computers divided by the answer tokens of 3 years day and night at the total speed of this run. For runs of generation alone that speed leaves out reading prompts, so the true cost is higher. Not part of the electricity cost."
+   "definition": "The same cost for the run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The total speed is that of the slower run, so the cost is higher."
   },
   {
    "key": "hardware_usd_per_million_tokens_5y",
@@ -415,7 +421,7 @@
    "label": "Hardware cost per million answer tokens, bought for 5 years, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The price of the computers divided by the answer tokens of 5 years day and night at the total speed of this run. For runs of generation alone that speed leaves out reading prompts, so the true cost is higher. Not part of the electricity cost."
+   "definition": "The same cost for the run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The total speed is that of the slower run, so the cost is higher."
   },
   {
    "key": "hardware_usd",
@@ -432,7 +438,10 @@
    "role": "candidate",
    "baseline_id": null,
    "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price.",
-   "like": "prompt_8x4090"
+   "like": "prompt_8x4090",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "calc_8x5090",
@@ -440,84 +449,120 @@
    "role": "candidate",
    "baseline_id": null,
    "definition": "An analytical replay of the run (docs/theory/many_users.py), for settings that take hours each to simulate: every request reads its prompt, and transfers over one upload go one after the other. In 6 short simulated runs of the same batches it agrees with the simulator within 0.1%. Never enough alone to say that a cost is below a price.",
-   "like": "prompt_8x5090"
+   "like": "prompt_8x5090",
+   "devices": [
+    "rtx5090"
+   ]
   },
   {
    "key": "context_8x4090",
    "label": "8 RTX 4090 desktops, other context lengths",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "As the reference, other context."
+   "definition": "As the reference, other context.",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "count_4090",
    "label": "RTX 4090 desktops, other numbers",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "The same computers, fewer or more of them in the chain."
+   "definition": "The same computers, fewer or more of them in the chain.",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "prompt_4xm5pro",
    "label": "4 Mac minis M5 Pro 64 GB, runs with real prompts",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload share it equally."
+   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload share it equally.",
+   "devices": [
+    "mac_m5pro_64"
+   ]
   },
   {
    "key": "prompt_4xstrix",
    "label": "4 Strix Halo 128 GB computers, runs with real prompts",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload share it equally."
+   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload share it equally.",
+   "devices": [
+    "strix_128"
+   ]
   },
   {
    "key": "prompt_8x4090",
    "label": "8 RTX 4090 desktops, runs with real prompts",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload go one after the other."
+   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload go one after the other.",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "prompt_8x5090",
    "label": "8 RTX 5090 desktops, runs with real prompts",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload go one after the other."
+   "definition": "Every request reads 1000 prompt tokens and gets 500; all arrive at once. Speeds and electricity of the whole run. Transfers over one upload go one after the other.",
+   "devices": [
+    "rtx5090"
+   ]
   },
   {
    "key": "split_4xm5pro",
    "label": "4 Mac minis M5 Pro 64 GB, prompt cost calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "4 Mac minis M5 Pro 64 GB in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those."
+   "definition": "4 Mac minis M5 Pro 64 GB in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those.",
+   "devices": [
+    "mac_m5pro_64"
+   ]
   },
   {
    "key": "split_4xstrix",
    "label": "4 Strix Halo 128 GB computers, prompt cost calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "4 Strix Halo 128 GB computers in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough."
+   "definition": "4 Strix Halo 128 GB computers in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough.",
+   "devices": [
+    "strix_128"
+   ]
   },
   {
    "key": "split_8x4090",
    "label": "8 RTX 4090 desktops, prompt cost calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "8 RTX 4090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given."
+   "definition": "8 RTX 4090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given.",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "split_8x5090",
    "label": "8 RTX 5090 desktops, prompt cost calculated",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "8 RTX 5090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough."
+   "definition": "8 RTX 5090 desktops in a chain, each holding its share of the layers; runs of generation alone. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough.",
+   "devices": [
+    "rtx5090"
+   ]
   },
   {
    "key": "upload_8x4090",
    "label": "8 RTX 4090 desktops, other upload speeds",
    "role": "candidate",
    "baseline_id": null,
-   "definition": "As the reference, other upload speed."
+   "definition": "As the reference, other upload speed.",
+   "devices": [
+    "rtx4090"
+   ]
   },
   {
    "key": "center_cards",
@@ -537,8 +582,8 @@
  "primary_baseline": null,
  "thresholds": [
   {
-   "id": "interactive",
-   "label": "Conversation",
+   "id": "at-least-5",
+   "label": "At least 5 token/s per user",
    "limits": [
     {
      "metric": "user_tokens_per_s",
@@ -547,8 +592,8 @@
    ]
   },
   {
-   "id": "tolerable",
-   "label": "Tolerable",
+   "id": "at-least-1",
+   "label": "At least 1 token/s per user",
    "limits": [
     {
      "metric": "user_tokens_per_s",
@@ -737,7 +782,7 @@
   "Network is a fluid model with fixed bandwidth; no packets, no losses, no other traffic. Transfers over one upload at the same time share it equally unless stated otherwise."
  ],
  "limitations": [
-  "The comparison with a data center is only roughly one of size: its figures come from other requests, the model in 8 bits against our 4, the middle user against our slowest user, and a building estimated from maximum powers.",
+  "The comparison with a data center shows only the rough size of the difference: its figures come from other requests, the model in 8 bits against our 4, the middle user against our slowest user, and a building estimated from maximum powers.",
   "The electricity results compare with API prices that include hardware. They hold only for computers that are already owned: see the charts of hardware cost.",
   "No real system was run by us.",
   "Power of the computers rests on few published readings; for the RTX desktops and the Mac mini no reading under a language model at the wall was found.",
@@ -809,7 +854,7 @@
   {
    "id": "hardware-4090",
    "title": "8 RTX 4090 desktops: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -818,7 +863,6 @@
     "metric": "hardware_usd_per_million_tokens_3y_slow"
    },
    "series": [
-    "split_8x4090",
     "prompt_8x4090",
     "calc_8x4090"
    ],
@@ -910,7 +954,7 @@
   {
    "id": "hardware-5090",
    "title": "8 RTX 5090 desktops: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -919,7 +963,6 @@
     "metric": "hardware_usd_per_million_tokens_3y_slow"
    },
    "series": [
-    "split_8x5090",
     "prompt_8x5090",
     "calc_8x5090"
    ],
@@ -969,7 +1012,7 @@
   {
    "id": "cost-strix",
    "title": "4 Strix Halo 128 GB computers: faster answers cost more electricity; whether it stays below the API price cannot be told",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers. Electricity figures exist only for the runs at 30 ms.",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. All curves have 100 Mbit/s upload. Electricity figures exist only for the runs at 30 ms.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1010,7 +1053,7 @@
   {
    "id": "hardware-strix",
    "title": "4 Strix Halo 128 GB computers: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1019,7 +1062,6 @@
     "metric": "hardware_usd_per_million_tokens_3y_slow"
    },
    "series": [
-    "split_4xstrix",
     "prompt_4xstrix"
    ],
    "where": {},
@@ -1109,7 +1151,7 @@
   {
    "id": "hardware-m5pro",
    "title": "4 Mac minis M5 Pro 64 GB: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. Points of runs of generation alone leave out reading prompts and are too low.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1118,7 +1160,6 @@
     "metric": "hardware_usd_per_million_tokens_3y_slow"
    },
    "series": [
-    "split_4xm5pro",
     "prompt_4xm5pro"
    ],
    "where": {},
@@ -1147,8 +1188,8 @@
   },
   {
    "id": "total-computers",
-   "title": "RTX 4090 desktops, 30 ms, other computers: more computers give more in total and less speed for each user",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the computers changed.",
+   "title": "RTX 4090 desktops, 30 ms, other numbers of computers: more computers give more in total and less speed for each user",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the numbers of computers changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "tokens_per_s",
@@ -1170,8 +1211,8 @@
   },
   {
    "id": "cost-computers",
-   "title": "RTX 4090 desktops, 30 ms, other computers: electricity for generating only, no prompts",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the computers changed.",
+   "title": "RTX 4090 desktops, 30 ms, other numbers of computers: electricity for generating only, no prompts",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the numbers of computers changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens",
@@ -1193,8 +1234,8 @@
   },
   {
    "id": "total-context",
-   "title": "RTX 4090 desktops, 30 ms, other context: shorter conversations leave room for more requests and more in total",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the context changed.",
+   "title": "RTX 4090 desktops, 30 ms, other context lengths: shorter conversations leave room for more requests and more in total",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the context lengths changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "tokens_per_s",
@@ -1215,8 +1256,8 @@
   },
   {
    "id": "cost-context",
-   "title": "RTX 4090 desktops, 30 ms, other context: electricity for generating only, no prompts",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the context changed.",
+   "title": "RTX 4090 desktops, 30 ms, other context lengths: electricity for generating only, no prompts",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the context lengths changed.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens",
@@ -1237,8 +1278,8 @@
   },
   {
    "id": "total-upload",
-   "title": "RTX 4090 desktops, 30 ms, other upload: more than 100 Mbit/s of upload hardly matters for generating, less costs speed",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the upload changed.",
+   "title": "RTX 4090 desktops, 30 ms, other upload speeds: more than 100 Mbit/s of upload hardly matters for generating, less costs speed",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the upload speeds changed. At 20 Mbit/s the upload is the limit, and it is shared equally by transfers that are ready at the same time. Faster computers hand over their transfers in bunches, which leaves the upload idle part of the time, so slower devices happen to give each user a little more: 71 batches of 2 give 1.79 token/s per user on calibrated devices and 2.01 on slower ones with a window of 24 tokens, 1.90 and 2.03 with 48 (the gap is smaller in longer runs but stays: calculated). If each upload sent one transfer after the other, both would reach the same 2.15 token/s (calculated).",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "tokens_per_s",
@@ -1260,8 +1301,8 @@
   },
   {
    "id": "cost-upload",
-   "title": "RTX 4090 desktops, 30 ms, other upload: electricity for generating only, no prompts",
-   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the upload changed.",
+   "title": "RTX 4090 desktops, 30 ms, other upload speeds: electricity for generating only, no prompts",
+   "reading": "Each point is one number of requests and their grouping into batches. 8 RTX 4090 desktops at 30 ms, with only the upload speeds changed. At 20 Mbit/s the upload is the limit, and it is shared equally by transfers that are ready at the same time. Faster computers hand over their transfers in bunches, which leaves the upload idle part of the time, so slower devices happen to give each user a little more: 71 batches of 2 give 1.79 token/s per user on calibrated devices and 2.01 on slower ones with a window of 24 tokens, 1.90 and 2.03 with 48 (the gap is smaller in longer runs but stays: calculated). If each upload sent one transfer after the other, both would reach the same 2.15 token/s (calculated).",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens",
@@ -1284,7 +1325,7 @@
   {
    "id": "cost-prompts",
    "title": "With real prompts, 30 ms apart: electricity can cost less than the API price, but each user gets far fewer tokens per second than in a data center",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The Mac minis and Strix Halo computers let transfers over one upload share it; the RTX groups send them one after the other, which is faster for them in the simulation. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1514,7 +1555,7 @@
  },
  "provenance": {
   "command": "uv run python experiments/run_many_users.py --stage rtx",
-  "source_revision": "e745cfae4217a1670b408b0223ee97ec44d9c52c",
+  "source_revision": "06eb77e1af2edddc78f878b3e311f92726e4d9f2",
   "source_sha256": "47d37c75d15a04ae00d68819b90306a487042a80f586b15dbdab9a7c53d5f570",
   "source_dirty": false,
   "replayed": [

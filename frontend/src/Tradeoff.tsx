@@ -37,6 +37,7 @@ import {
   setting,
   stairs,
   stretches,
+  type Axis,
   type Curve,
 } from "./frontier";
 
@@ -115,6 +116,19 @@ export function curveLooks(
     };
   });
 }
+
+/** The title of the vertical axis, and the room above and below the plot. */
+const frame = (y: Axis, log: boolean, narrow: boolean) => {
+  const title = wrapped(
+    axisTitle(y, ["↑", "↓"]) + (log ? " (log scale)" : ""),
+    narrow ? 42 : 120,
+  );
+  return {
+    title,
+    top: (narrow ? 62 : 50) + 14 * title.split("\n").length,
+    bottom: narrow ? 64 : 50,
+  };
+};
 
 /** Where a curve comes from if not from a simulation, for its name in a key or a table. */
 const origin = (c: Curve) =>
@@ -242,6 +256,10 @@ export function Tradeoff({
   const named = narrow && view.references.length > 1;
 
   const plot = useRef<HTMLDivElement>(null);
+  const placing = useRef<{
+    nameAt: (curve: number, size: Rect) => Rect | null;
+    state: { names: Rect[]; first: number; curveOf: number[] };
+  }>(null);
   const option = useMemo((): EChartsOption => {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
@@ -249,14 +267,9 @@ export function Tradeoff({
     const halo = { textBorderColor: surface, textBorderWidth: 3 };
     const series: any[] = [];
     const [sx, sy] = scales;
-    const title = wrapped(
-      axisTitle(y, ["↑", "↓"]) + (sy.log ? " (log scale)" : ""),
-      narrow ? 42 : 120,
-    );
-    const top = (narrow ? 62 : 50) + 14 * title.split("\n").length;
-    const bottom = narrow ? 64 : 50;
+    const { title, top, bottom } = frame(y, sy.log, narrow);
     /** Set again whenever the chart is laid out, beginning with the first name. */
-    let names: Rect[] = [];
+    const state = { names: [] as Rect[], first: -1, curveOf: [] as number[] };
     const texts: ((box: Rect) => Rect)[] = [];
     const nameAt = (i: number, size: Rect) => {
       const box = {
@@ -274,7 +287,7 @@ export function Tradeoff({
           const [a, b] = [x.of(p), y.of(p)];
           return a === null || b === null ? [] : [at([a, b])];
         });
-      const lines = drawn.flatMap((d) => {
+      const lineOf = (d: (typeof drawn)[number]) => {
         const ends = d.boundary.map(
           (p) => [x.of(p)!, y.of(p)!] as [number, number],
         );
@@ -287,7 +300,11 @@ export function Tradeoff({
             e + ((b - e) * k) / n,
           ]);
         });
-      });
+      };
+      const shapes = drawn.map((d) => [
+        ...places(d.curve.points),
+        ...lineOf(d),
+      ]);
       const across = [
         ...view.references.flatMap((l) => l.y ?? []),
         ...sy.near.map((l) => l.value),
@@ -301,16 +318,20 @@ export function Tradeoff({
       });
       const found = placeLabel(size, places(drawn[i].boundary).reverse(), {
         box: { ...box, width: box.width + right },
-        taken: [...names, ...texts.map((t) => t(box))],
+        taken: [...state.names, ...texts.map((t) => t(box))],
         points: places(points),
-        lines: [...lines, ...across],
+        lines: [...drawn.flatMap(lineOf), ...across],
+        mine: shapes[i],
+        others: shapes.filter((_, j) => j !== i).flat(),
       });
-      if (found) names.push(found);
+      if (found) state.names.push(found);
       return found;
     };
-    const first = drawn.findIndex(
+    state.first = drawn.findIndex(
       (d) => d.boundary.length && !d.curve.published,
     );
+    // The chart keeps the function of its first options, so it asks for the present ones.
+    placing.current = { nameAt, state };
     const dots = (
       list: Point[],
       look: CurveLook,
@@ -369,7 +390,8 @@ export function Tradeoff({
         dots(boundary, look, 13, 1, 5),
       );
       const last = boundary.at(-1);
-      if (last && !curve.published)
+      if (last && !curve.published) {
+        state.curveOf[series.length] = i;
         series.push({
           type: "line",
           symbolSize: 1,
@@ -387,15 +409,25 @@ export function Tradeoff({
             fontWeight: 600,
             ...halo,
           },
-          labelLayout: ({ labelRect }: { labelRect: Rect }) => {
-            if (i === first) names = [];
-            const found = nameAt(i, labelRect);
+          labelLayout: ({
+            labelRect,
+            seriesIndex,
+          }: {
+            labelRect: Rect;
+            seriesIndex: number;
+          }) => {
+            const now = placing.current!;
+            const curve = now.state.curveOf[seriesIndex];
+            if (curve === undefined) return { x: -9999 };
+            if (curve === now.state.first) now.state.names = [];
+            const found = now.nameAt(curve, labelRect);
             // Without a free place the key has to do.
             return found
               ? { x: found.x, y: found.y, align: "left", verticalAlign: "top" }
               : { x: -9999 };
           },
         });
+      }
       // Dots in two colors, one after the other: where prediction and simulation agree, one
       // of them shows on the simulated line whatever its color, the other beside it.
       if (predicted.length)
@@ -700,6 +732,23 @@ export function Tradeoff({
       (y.better > 0 ? 1 - up : up) < 0.16
     );
   });
+  // The word in the best corner moves off a line that would run through it.
+  const corner = (() => {
+    const { top, bottom } = frame(y, scales[1].log, narrow);
+    const tall = height - top - bottom;
+    const edge = y.better > 0 ? top : bottom;
+    const word = (y.better > 0 ? (narrow ? 100 : 74) : narrow ? 74 : 60) - edge;
+    const crossing = [
+      ...view.references.flatMap((l) => l.y ?? []),
+      ...scales[1].near.map((l) => l.value),
+    ]
+      .map((v) => {
+        const share = scales[1].share(v);
+        return (y.better > 0 ? 1 - share : share) * tall;
+      })
+      .filter((at) => at > word - 6 && at < word + 24);
+    return edge + (crossing.length ? Math.max(...crossing) + 8 : word);
+  })();
   const outside = view.limits.filter(
     (l) => !scales.some((s) => s.near.includes(l)),
   );
@@ -777,8 +826,7 @@ export function Tradeoff({
             style={{
               [x.better > 0 ? "right" : "left"]:
                 (x.better > 0 ? right : left) + 10,
-              [y.better > 0 ? "top" : "bottom"]:
-                y.better > 0 ? (narrow ? 100 : 74) : narrow ? 74 : 60,
+              [y.better > 0 ? "top" : "bottom"]: corner,
             }}
           >
             {y.better > 0

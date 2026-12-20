@@ -988,26 +988,12 @@ details.warning-box {
   font-size: 14px;
   line-height: 1.55;
 }
-.basis.assumed {
-  color: var(--fg);
-}
-.basis svg {
-  display: inline;
-  margin-right: 4px;
-  vertical-align: -1px;
-  color: var(--viz-startup);
-}
 .results .sources {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
   line-height: 1.55;
-}
-.ref {
-  margin-left: 2px;
-  font-size: 12px;
-  font-weight: 400;
 }
 .results .origin > .basis {
   display: inline;

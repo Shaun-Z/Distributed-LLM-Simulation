@@ -24,6 +24,7 @@ vi.mock("./Charts", () => ({
 }));
 import { Results } from "./Results";
 import { Explained } from "./ui";
+import { DeviceFigures } from "./Devices";
 
 const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
 const study = (): StudyResponse => ({
@@ -294,7 +295,7 @@ describe("results page", () => {
         /Of 1 published measurement .* too fast on 0, too slow on 1 and about right on 0/,
       ),
     ).toBeVisible();
-    const back = screen.getByRole("link", { name: "Back to Q2" });
+    const back = screen.getByRole("link", { name: "To question Q2" });
     expect(back).toHaveAttribute("href", "/#Q2");
     expect(back.closest("tr")).toHaveAttribute("id", "checks-benefit");
     expect(screen.getByText("Another test used formulas.")).toBeVisible();
@@ -1046,4 +1047,37 @@ it("explains terms as whole words only", () => {
     </p>,
   );
   expect(screen.getAllByRole("tooltip", { hidden: true })).toHaveLength(1);
+});
+
+describe("devices of a run", () => {
+  it("lists power and price of its devices with where they come from", () => {
+    const file = {
+      sources: { shop: { title: "Shop", url: "https://example.org/shop" } },
+      devices: [
+        {
+          key: "desk",
+          name: "Desktop",
+          parts: [],
+          other: [
+            { label: "Power under load", value: 500, unit: "W", basis: "assumed" as const, sources: ["shop"] }, // prettier-ignore
+            { label: "Price of one computer", value: 4000, unit: "USD", basis: "assumed" as const }, // prettier-ignore
+          ],
+        },
+        { key: "other", name: "Other", parts: [], other: [] },
+      ],
+      checks: [],
+    };
+    render(<DeviceFigures keys={["desk", "missing"]} file={file} />);
+    const [item] = screen.getAllByRole("listitem");
+    // The explanation of "assumed" is in the text too, for screen readers.
+    expect(item).toHaveTextContent(
+      /^Desktop, each one in this run, as the study counts it: power under load 500 W assumed.*\[1\]; price of one computer 4,000 USD assumed.*\.$/,
+    );
+    expect(screen.getByRole("link", { name: "Source 1: Shop" })).toBeVisible();
+    cleanup();
+    const { container } = render(
+      <DeviceFigures keys={["other"]} file={file} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
 });

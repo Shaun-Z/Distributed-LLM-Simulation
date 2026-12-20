@@ -16,7 +16,7 @@ import {
   type Hardware,
 } from "./hardware";
 import { memory } from "./format";
-import { quantity } from "./study";
+import { lower, quantity } from "./study";
 import { Badge, TableWrap, TermTip } from "./ui";
 
 const bases: Record<Basis, { label: string; definition: string }> = {
@@ -141,6 +141,43 @@ function Value({ of, file }: { of?: DeviceFigure | null; file: DeviceFile }) {
   );
 }
 
+/** The figures of the devices of a run that are not speeds, such as power and price. */
+export function DeviceFigures({
+  keys,
+  file,
+}: {
+  keys: string[];
+  file: DeviceFile;
+}) {
+  const devices = file.devices.filter(
+    (d) => keys.includes(d.key) && d.other.length > 0,
+  );
+  if (!devices.length) return null;
+  return (
+    <ul className="hint device-figures">
+      {devices.map((d) => (
+        <li key={d.key}>
+          {d.name}, each one in this run, as the study counts it:{" "}
+          {d.other.map((o, i) => (
+            <span key={o.label}>
+              {i > 0 && "; "}
+              {lower(o.label)}{" "}
+              <strong>
+                {o.unit === "GiB"
+                  ? memory(o.value * 1024 ** 3)
+                  : quantity(o.value, o.unit)}
+              </strong>{" "}
+              <BasisMark basis={o.basis} note={o.note} />{" "}
+              <Refs ids={o.sources} file={file} />
+            </span>
+          ))}
+          .
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DeviceTable({
   devices,
   file,
@@ -199,10 +236,13 @@ export function Devices({
   main,
   others,
   file,
+  cited = [],
 }: {
   main: Device[];
   others: Device[];
   file: DeviceFile;
+  /** Sources that the charts cite for other values, such as prices. */
+  cited?: string[];
 }) {
   const [first, rest] = main.length ? [main, others] : [others, []];
   if (!first.length) return null;
@@ -233,7 +273,10 @@ export function Devices({
           <DeviceTable devices={rest} file={file} />
         </details>
       )}
-      <SourceList ids={figures.flatMap((f) => f.sources ?? [])} file={file} />
+      <SourceList
+        ids={[...figures.flatMap((f) => f.sources ?? []), ...cited]}
+        file={file}
+      />
     </details>
   );
 }
@@ -384,7 +427,7 @@ export function Checks({
                           .filter((q) => q.label === name)
                           .map((q) => (
                             <Link to={"#" + q.id} key={q.id}>
-                              Back to {q.id}
+                              To question {q.id}
                             </Link>
                           ))}
                       </th>
