@@ -93,7 +93,7 @@ def setup_facts(hardware, workload, placement, config):
     facts = [
         ("Hardware profile", hardware.name, None),
         ("Devices used", f"{devices} on {len(hosts)} host{'s' * (len(hosts) != 1)}", None),
-        ("Memory next to each device", spread(memory), "byte"),
+        ("Memory next to each device", spread(memory), "memory byte"),
         ("Memory bandwidth of each device", spread(bandwidth), "byte/s"),
     ]
     if links:
@@ -173,9 +173,53 @@ def data_moved(hardware, resources, total):
     return {"between_hosts": moved[False], "inside_hosts": moved[True]}
 
 
+def down_times(changes):
+    """When each resource had no capacity, from the recorded changes: {id: [(start, end)]}."""
+    found, since = {}, {}
+    for row in sorted(changes, key=lambda r: r["sim_time"]):
+        name, time = row["resource_id"], row["sim_time"]
+        if row["capacity"] <= 0:
+            since.setdefault(name, time)
+        elif name in since:
+            found.setdefault(name, []).append((since.pop(name), time))
+    for name, time in since.items():
+        found.setdefault(name, []).append((time, inf))
+    return found
+
+
+def resources_of(activities):
+    """The resources that each activity needs for its bytes to move."""
+    return {
+        a["id"]: {
+            *a.get("exclusive_resources", ()),
+            *(name for name, _ in a.get("rate_demands", ())),
+            *(name for name, _ in a.get("service_work", ())),
+        }
+        for a in activities
+    }
+
+
+def apart(start, finish, gaps):
+    """An interval without the gaps, and the gaps inside it, each as intervals."""
+    kept, cut = [], []
+    for a, b in sorted(gaps):
+        a, b = max(a, start), min(b, finish)
+        if b <= a:
+            continue
+        kept.append((start, a))
+        cut.append((a, b))
+        start = b
+    return [*kept, (start, finish)], cut
+
+
 SPLIT = (
     ("computing", "Computing", "At least one device is running an operator."),
     ("moving", "Moving data", "No device computes; bytes are moving over some link."),
+    (
+        "down",
+        "Waiting for a link that is down",
+        "No device computes and no bytes move, because a link has no bandwidth at that time.",
+    ),
     (
         "delay",
         "Waiting for a fixed delay",
@@ -185,12 +229,22 @@ SPLIT = (
 )
 
 
-def time_split(timeline, requests, llm):
+# For a run with dropped links whose files do not say which transfer used which link.
+UNSEPARATED = (
+    "Moving data or waiting for a link that is down",
+    "No device computes; a transfer is under way, which includes the time it stands still "
+    "because a link has no bandwidth. The stored files do not tell the two apart.",
+)
+
+
+def time_split(timeline, requests, llm, down=None, needs=None):
     """Split elapsed time into parts that do not overlap and add up to the whole.
 
     With one request the interesting interval is the one between its first and last token;
-    otherwise it is the whole run.
+    otherwise it is the whole run. `down` holds the times at which a resource had no capacity
+    and `needs` the resources of each transfer.
     """
+    down = down or {}
     rows = [r for r in timeline or [] if r.get("start_s") is not None]
     if not rows or any(r.get("finish_s") is None for r in rows):
         return None
@@ -204,17 +258,24 @@ def time_split(timeline, requests, llm):
         low += tokens[0]["ttft_s"]
         count = len(tokens[0]["itl_s"])
         high = low + sum(tokens[0]["itl_s"])
-    groups = {"computing": [], "moving": [], "delay": []}
+    groups = {"computing": [], "moving": [], "down": [], "delay": []}
     for row in rows:
         start, finish = row["start_s"], row["finish_s"]
         if row["kind"] == "transfer":
             ready = start + (row.get("setup_s") or 0)
             groups["delay"].append((start, ready))
-            groups["moving"].append((ready, finish))
+            names = (needs or {}).get(row.get("activity_id"), ())
+            moving, still = apart(ready, finish, [g for n in names for g in down.get(n, ())])
+            groups["moving"] += moving
+            groups["down"] += still
         else:
             groups["computing"].append((start, finish))
     covered, seen, parts = [], 0.0, []
     for key, label, definition in SPLIT:
+        if key == "down" and (not down or needs is None):
+            continue
+        if key == "moving" and down and needs is None:
+            label, definition = UNSEPARATED
         if key in groups:
             covered += [
                 (max(a, low), min(b, high)) for a, b in groups[key] if min(b, high) > max(a, low)

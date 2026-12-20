@@ -50,6 +50,11 @@ const units: Record<string, string> = {
   "bit/s": "bit/s",
   FLOP: "FLOP",
 };
+/** Device memory is sold in GB and filled in GiB, so a size is always given in both. */
+export const memory = (value: unknown): string =>
+  typeof value === "number" && Number.isFinite(value) && value >= 1024 ** 3
+    ? `${bytes(value)} (${decimal(value, "B")})`
+    : bytes(value);
 /** A value that describes the setup: text, a number, or a [lowest, highest] range. */
 export function fact(value: unknown, unit?: string | null): string {
   if (Array.isArray(value)) {
@@ -57,6 +62,7 @@ export function fact(value: unknown, unit?: string | null): string {
     return low === high ? low : `${low} to ${high}`;
   }
   if (typeof value !== "number") return value == null ? "N/A" : String(value);
+  if (unit === "memory byte") return memory(value);
   if (unit === "s") return duration(Number(value.toPrecision(4)));
   return unit && units[unit]
     ? decimal(value, units[unit])

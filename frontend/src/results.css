@@ -1,5 +1,5 @@
 .results {
-  --level-0: #338ced;
+  --level-0: #8ec9ff;
   --level-0-ink: #07121f;
   --level-1: #1757ac;
   --level-1-ink: #ffffff;
@@ -540,6 +540,7 @@
 }
 .point-head {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
@@ -564,6 +565,9 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+td .command {
+  min-width: 420px;
 }
 .figure > details > .command {
   margin-top: 14px;
@@ -988,4 +992,14 @@ details.warning-box {
 }
 .results .devices td > div + div {
   margin-top: 6px;
+}
+.versus small + strong {
+  display: block;
+  margin-top: 8px;
+}
+.unfold {
+  margin-top: 16px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }

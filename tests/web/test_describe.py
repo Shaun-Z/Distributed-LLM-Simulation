@@ -10,6 +10,8 @@ from distributed_llm_simulation.application import run_experiment
 from distributed_llm_simulation.web.app import create_app
 from distributed_llm_simulation.web.describe import (
     data_moved,
+    down_times,
+    resources_of,
     sequence_load,
     setup_facts,
     time_split,
@@ -146,6 +148,42 @@ def test_time_split_counts_each_moment_once():
         "moving": 2,
         "delay": 1,
         "idle": 1,
+    }
+
+
+def test_time_split_tells_a_dropped_link_from_moving_data():
+    timeline = [
+        {"activity_id": "a", "kind": "compute", "start_s": 0, "finish_s": 1, "setup_s": 0},
+        # Ready at 2. Its link is down from 1.5 to 4 and again from 6 to 7.
+        {"activity_id": "b", "kind": "transfer", "start_s": 1, "finish_s": 8, "setup_s": 1},
+        # Another link moves bytes during a part of the second drop.
+        {"activity_id": "c", "kind": "transfer", "start_s": 6.5, "finish_s": 7, "setup_s": 0},
+    ]
+    changes = [
+        {"resource_id": name, "sim_time": time, "capacity": capacity}
+        for name, time, capacity in [
+            ("up", 0, 5), ("up", 1.5, 0), ("up", 4, 5), ("up", 6, 0), ("up", 6, 0), ("up", 7, 5),
+            ("other", 0, 5), ("other", 9, 0),
+        ]
+    ]  # fmt: skip
+    down = down_times(changes)
+    assert down == {"up": [(1.5, 4), (6, 7)], "other": [(9, math.inf)]}
+    needs = resources_of(
+        [
+            {"id": "b", "rate_demands": [["up", 1.0]]},
+            {"id": "c", "exclusive_resources": ["other"], "service_work": [["other", 3]]},
+        ]
+    )
+    requests = [{"arrival_s": "0"}]
+    split = time_split(timeline, requests, None, down, needs)
+    parts = {p["key"]: p["seconds"] for p in split["parts"]}
+    assert parts == {"computing": 1, "moving": 3.5, "down": 2.5, "delay": 1, "idle": 0}
+    # Without the links of each transfer the label has to say both.
+    (both,) = [p for p in time_split(timeline, requests, None, down)["parts"] if p["key"] in ("moving", "down")]  # fmt: skip # noqa: E501
+    assert both["seconds"] == 6 and "link that is down" in both["label"]
+    # Nothing new is shown for a run whose links never drop.
+    assert "down" not in {
+        p["key"] for p in time_split(timeline, requests, None, {}, needs)["parts"]
     }
 
 

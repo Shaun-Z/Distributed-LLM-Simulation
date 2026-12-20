@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Copy,
   Download,
@@ -52,6 +52,7 @@ const details: Record<string, string> = {
 export function RunDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [tab, setTab] = useState("overview"),
     [selected, setSelected] = useState(""),
     [search, setSearch] = useState(""),
@@ -150,6 +151,9 @@ export function RunDetail() {
   if (detail.isPending) return <Loading what="this run" />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data!;
+  // A run opened in a new tab does not know its chart, but it knows its study.
+  const from = (state as { from?: string } | null)?.from;
+  const back = from ?? (d.study && "study-" + d.study.id);
   const batch = d.tokens?.batch_size ?? 1;
   const busy = d.resources.filter((r) =>
     [r.service_integral, r.slot_utilization, r.exclusive_gate_fraction].some(
@@ -161,9 +165,17 @@ export function RunDetail() {
   const policy = d.setup?.find((f) => f.label === "Scheduler")?.value;
   return (
     <>
-      <button className="back-button" onClick={() => navigate("/runs")}>
-        <ArrowLeft size={14} /> Runs
-      </button>
+      <nav className="back" aria-label="Back">
+        {back && (
+          <Link className="back-button" to={"/#" + back}>
+            <ArrowLeft size={14} /> Back to the{" "}
+            {from === "checks" ? "published measurements" : "chart"} on Results
+          </Link>
+        )}
+        <Link className="back-button" to="/runs">
+          <ArrowLeft size={14} /> All runs
+        </Link>
+      </nav>
       <PageTitle
         eyebrow={d.study ? "Run in the study " + d.study.title : "Run"}
         title={d.study && d.label === d.directory ? d.study.series : d.label}

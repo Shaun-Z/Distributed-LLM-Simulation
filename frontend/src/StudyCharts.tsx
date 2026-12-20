@@ -377,7 +377,13 @@ export function SweepChart({
                         }),
                     // Without a run behind it, zero stands for a search that found nothing.
                     formatter: p.n_runs
-                      ? quantity(typical(p, metric.key))
+                      ? quantity(
+                          typical(p, metric.key),
+                          // Longer units stand at the axis only.
+                          ["s", "×", "share"].includes(metric.unit)
+                            ? metric.unit
+                            : "",
+                        )
                       : "none",
                   }
                 : {
@@ -572,15 +578,55 @@ export function SweepChart({
     const clear = (a: number, b: number) =>
       pixel(b) - pixel(a) >
       3.5 * (axisLabel(a).length + axisLabel(b).length) + 4;
-    const labelled = category
-      ? []
-      : ends.reduce<number[]>((kept, v, i) => {
-          const last = ends[ends.length - 1];
-          return (!kept.length || clear(kept[kept.length - 1], v)) &&
-            (i === ends.length - 1 || clear(v, last))
-            ? [...kept, v]
-            : kept;
-        }, []);
+    // A label without room beside the last one moves to the line below it.
+    const last = new Map<number, number>();
+    const line = new Map<number, number>();
+    for (const v of category ? [] : ends)
+      for (let i = 0; i < 3 && !line.has(v); i++)
+        if (!last.has(i) || clear(last.get(i)!, v)) {
+          last.set(i, v);
+          line.set(v, i);
+        }
+    const labelled = [...line.keys()];
+    const deeper = 15 * Math.max(0, last.size - 1);
+    /** Whether points lie where a label would stand: at one end, above or below a line. */
+    const crowded = (y: number, right: boolean, above: boolean) =>
+      points.some((p) => {
+        const x = p.x[chart.x];
+        const v = typical(p, metric.key);
+        if (x === undefined || v === null) return false;
+        const along = category
+          ? xs.indexOf(x) / Math.max(1, xs.length - 1)
+          : (scale(Number(x)) - low) / (high - low);
+        const up = range
+          ? Math.log(v / y) / Math.log(range[1] / range[0])
+          : (v - y) / (Math.max(...all) || 1);
+        const away = above ? up : -up;
+        return along > 0.5 === right && away > -0.02 && away < 0.1;
+      });
+    // Beside the plot, or on the line itself where the plot takes the whole width.
+    const onLine = (y: number) => ({
+      position: !narrow
+        ? ("end" as const)
+        : !crowded(y, true, true)
+          ? ("insideEndTop" as const)
+          : !crowded(y, false, true)
+            ? ("insideStartTop" as const)
+            : !crowded(y, true, false)
+              ? ("insideEndBottom" as const)
+              : !crowded(y, false, false)
+                ? ("insideStartBottom" as const)
+                : ("insideEndTop" as const),
+      color: palette.text,
+      fontSize: narrow ? 11 : 12,
+      distance: narrow ? 2 : 10,
+      textBorderColor: surface,
+      textBorderWidth: 3,
+    });
+    const title = wrapped(
+      metric.label + (log ? " (log scale)" : ""),
+      narrow ? 42 : 120,
+    );
     const option: EChartsOption = {
       animation: false,
       backgroundColor: "transparent",
@@ -588,8 +634,8 @@ export function SweepChart({
       grid: {
         left: 70,
         right: narrow || !(inside.length + references.length) ? 20 : 150,
-        top: 34,
-        bottom: narrow ? 70 : 52,
+        top: 20 + 14 * title.split("\n").length,
+        bottom: (narrow ? 70 : 52) + deeper,
       },
       tooltip: {
         trigger: "axis",
@@ -628,7 +674,7 @@ export function SweepChart({
           narrow ? 36 : 99,
         ),
         nameLocation: "middle",
-        nameGap: narrow && separate ? 46 : 30,
+        nameGap: (narrow && separate ? 46 : 30) + deeper,
         nameTextStyle: axisText,
         axisLabel: {
           ...axisText,
@@ -643,7 +689,10 @@ export function SweepChart({
             : {
                 // Label the values that were simulated, not round numbers between them.
                 customValues: labelled,
-                formatter: axisLabel,
+                formatter: (v: number) =>
+                  "\n".repeat(line.get(v) ?? 0) + axisLabel(v),
+                lineHeight: 15,
+                verticalAlign: "top",
               }),
         },
         axisTick: category ? {} : { customValues: ends },
@@ -655,7 +704,7 @@ export function SweepChart({
         ...(range
           ? { min: range[0], max: range[1] }
           : { min: 0, max: all.length ? Math.max(...all) * 1.1 : undefined }),
-        name: metric.label + (log ? " (log scale)" : ""),
+        name: title,
         nameLocation: "end",
         nameTextStyle: { ...axisText, align: "left", padding: [0, 0, 0, -58] },
         axisTick: { ...ticks },
@@ -689,12 +738,8 @@ export function SweepChart({
             data: [{ yAxis: l.value }],
             lineStyle: { color: palette.text, width: 1.5, type: [6, 4] },
             label: {
-              // A narrow plot has no free place; legend and text name the limits.
-              show: !narrow,
-              position: "end",
-              color: palette.text,
-              fontSize: 12,
-              distance: 10,
+              show: true,
+              ...onLine(l.value),
               formatter: () =>
                 `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
             },
@@ -718,13 +763,11 @@ export function SweepChart({
             // Solid: dashes are limits and dots are predictions.
             lineStyle: { color: palette.text, width: 2, type: "solid" },
             label: {
-              show: !narrow,
-              position: "end",
-              color: palette.text,
-              fontSize: 12,
+              show: true,
+              ...onLine(l.y),
               lineHeight: 15,
-              distance: 10,
-              formatter: () => besideLine(l),
+              // What each side means is in the legend.
+              formatter: () => (narrow ? l.label : besideLine(l)),
             },
           },
         })),
@@ -806,6 +849,11 @@ export function RankingChart({
     const longest = Math.max(...rows.map((p) => value(p) ?? 0)) || 1;
     // Units written as words take too much room at every tick.
     const apart = metric.unit.length > 1 && metric.unit !== "share";
+    // A name wider than the page would squeeze the bars.
+    const title = wrapped(
+      metric.label + (apart ? ` (${plural(metric.unit)})` : ""),
+      narrow ? 30 : 99,
+    );
     return {
       animation: false,
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
@@ -813,7 +861,7 @@ export function RankingChart({
         left: narrow ? 118 : 250,
         right: narrow ? 84 : 110,
         top: 10,
-        bottom: 46,
+        bottom: 32 + 14 * title.split("\n").length,
       },
       tooltip: {
         trigger: "axis",
@@ -836,7 +884,7 @@ export function RankingChart({
         min: 0,
         // The longest bar fills the plot; its value has a margin of its own.
         max: longest,
-        name: metric.label + (apart ? ` (${plural(metric.unit)})` : ""),
+        name: title,
         nameLocation: "middle",
         nameGap: 28,
         nameTextStyle: { color: palette.text, fontSize: 12 },
@@ -920,7 +968,7 @@ export function RankingChart({
       )}
       <Chart
         option={option}
-        height={rows.length * (narrow ? 52 : 36) + 56}
+        height={rows.length * (narrow ? 52 : 36) + (narrow ? 84 : 56)}
         label={`${chart.title}. The same values are in the table below.`}
         onClick={(data) => {
           const hit = (data as { point?: Point } | undefined)?.point;
@@ -1041,39 +1089,52 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
           overflow: "break",
         },
       },
-      series: parts.map((part, i) => ({
-        name: part.label,
-        type: "bar",
-        stack: "token",
-        barMaxWidth: 22,
-        itemStyle: {
-          color: partColor(study.breakdown_components, part.key, theme),
-          borderColor: surface,
-          borderWidth: 1,
-        },
-        data: rows.map((p) => ({
-          value: share
-            ? (value(p, part.key) / total(p)) * 100
-            : value(p, part.key),
-          point: p,
-          // The gap between parts would cover a part of a few pixels.
-          itemStyle:
-            value(p, part.key) / (share ? total(p) : longest) <
-            (narrow ? 0.03 : 0.006)
-              ? { borderWidth: 0 }
-              : { borderWidth: 1 },
+      series: [
+        ...parts.map((part) => ({
+          name: part.label,
+          type: "bar",
+          stack: "token",
+          barMaxWidth: 22,
+          itemStyle: {
+            color: partColor(study.breakdown_components, part.key, theme),
+            borderColor: surface,
+            borderWidth: 1,
+          },
+          data: rows.map((p) => ({
+            // A sum that rounds to more than the axis holds would lose its label.
+            value:
+              (1 - 1e-9) *
+              (share
+                ? (value(p, part.key) / total(p)) * 100
+                : value(p, part.key)),
+            point: p,
+            // The gap between parts would cover a part of a few pixels.
+            itemStyle:
+              value(p, part.key) / (share ? total(p) : longest) <
+              (narrow ? 0.03 : 0.006)
+                ? { borderWidth: 0 }
+                : { borderWidth: 1 },
+          })),
         })),
-        label:
-          i === parts.length - 1
-            ? {
-                show: true,
-                position: "right",
-                color: palette.text,
-                formatter: (item: any) =>
-                  quantity(total(rows[item.dataIndex]), "s"),
-              }
-            : undefined,
-      })),
+        {
+          // Of its own: a part that is missing from a bar would take the label with it.
+          name: "Total",
+          type: "bar",
+          stack: "token",
+          silent: true,
+          data: rows.map((p) => ({
+            value: 0,
+            point: p,
+          })),
+          label: {
+            show: true,
+            position: "right",
+            color: palette.text,
+            formatter: (item: any) =>
+              quantity(total(rows[item.dataIndex]), "s"),
+          },
+        },
+      ],
     } as EChartsOption;
   }, [study, chart, rows, share, theme, narrow]);
   if (!rows.length)
@@ -1201,6 +1262,9 @@ export function VerdictMap({
           <table className="verdict-map">
             <caption>
               {group.label}: {metric.label} in each cell
+              {points.some(
+                (p) => p.stochastic && p.metrics[metric.key]?.p50 != null,
+              ) && " (median of the runs)"}
             </caption>
             <thead>
               <tr>

@@ -503,6 +503,8 @@ textarea {
 }
 .table-wrap {
   overflow: auto;
+  /* Keeps what is placed inside it from widening the page. */
+  position: relative;
 }
 .table-wrap.wide {
   /* The shade shows that the table goes on past this edge. */
@@ -1227,11 +1229,20 @@ td select {
 .artifact-grid a:hover {
   background: #173030;
 }
+.back {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
 .back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   background: transparent;
   border: 0;
-  font-size: 10px;
+  font-size: 12px;
   margin-bottom: 19px;
   color: var(--muted);
 }

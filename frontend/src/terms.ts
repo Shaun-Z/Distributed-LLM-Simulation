@@ -15,9 +15,9 @@ export const simulatorTerms: Record<string, Term> = {
       "Average time between consecutive tokens after the first one, each counted when it is back at the first stage. 0.2 s means 5 tokens per second.",
   },
   makespan: {
-    term: "Makespan",
+    term: "Total run time",
     definition:
-      "From the arrival of the first request until the last request has finished.",
+      "From the arrival of the first request until the last request has finished. Also called makespan.",
   },
   criticalPath: {
     term: "Critical path",
@@ -40,13 +40,13 @@ export const simulatorTerms: Record<string, Term> = {
     term: "Model C",
     name: "Network changes on a fixed schedule",
     definition:
-      "Link speeds or delays follow a given sequence over time. Nothing is random, so a repeat gives the same result. Whether transfers share a link or wait for it is set separately (see exclusive and fluid).",
+      "Link speeds or delays follow a given sequence over time. Nothing is random, so a repeat gives the same result. Whether transfers on the same link share it or wait for each other is another setting, listed on the run page as “Links used by several transfers”.",
   },
   D: {
     term: "Model D",
     name: "Network changes at random",
     definition:
-      "Link speeds or delays follow a random sequence drawn from the seed before the run. One run is one sample, so a conclusion needs many seeds. Whether transfers share a link or wait for it is set separately (see exclusive and fluid).",
+      "Link speeds or delays follow a random sequence drawn from the seed before the run. One run is one sample, so a conclusion needs many seeds. Whether transfers on the same link share it or wait for each other is another setting, listed on the run page as “Links used by several transfers”.",
   },
   exclusive: {
     term: "exclusive",

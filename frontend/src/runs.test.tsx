@@ -232,6 +232,25 @@ describe("run overview", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/^No limits to check/)).toBeVisible();
   });
+  it("tells the waiting for a dropped link from moving data", () => {
+    const parts = [
+      { key: "moving", label: "Moving data", definition: "", seconds: 1 },
+      { key: "down", label: "Link down", definition: "", seconds: 3 },
+    ];
+    show(
+      <RunOverview
+        detail={detail("one", {
+          time_split: { scope: "run", seconds: 4, intervals: 1, parts },
+        })}
+        onTrace={() => {}}
+      />,
+      [],
+    );
+    expect(
+      screen.getByRole("img", { name: "Moving data 25%, Link down 75%" }),
+    ).toBeVisible();
+    expect(screen.getByText("Total")).toBeVisible();
+  });
   it("says assumptions in plain words and keeps the stored wording", () => {
     const stored =
       "Nonpreemptive fixed-duration kernels; exclusive kernel memory groups.";
@@ -408,7 +427,7 @@ describe("run overview", () => {
       "Measured while every request is being answered. 5.15 tokens/s for each of the 3 requests in a batch. The limits below are checked on this.",
     );
     expect(token).toHaveTextContent(
-      "Average over whole answers: 221 ms, median of 4 batches; slowest 274 ms. This includes the stalls while other prompts are processed.",
+      "Averaged over whole answers, as in the TPOT column below: 221 ms, median of 4 batches; slowest 274 ms. Those are longer because they include the stalls while the prompts of other batches are processed. The large number leaves the stalls out.",
     );
     // No other large number competes with the judged one.
     expect(screen.queryByText("221 ms", { selector: "strong" })).toBeNull();

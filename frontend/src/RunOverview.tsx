@@ -23,7 +23,7 @@ import {
   VerdictMark,
   TableWrap,
 } from "./ui";
-import { bytes, fact, number } from "./format";
+import { bytes, fact, memory, number } from "./format";
 import { latencies, loadOf, median, requestName } from "./runs";
 import { useTheme } from "./theme";
 
@@ -44,6 +44,10 @@ const sameAs: Record<string, string> = {
   delay: "network_latency_s",
   idle: "other",
 };
+
+/** No study has this part. Stripes, because every plain color stands for work or a delay. */
+const standstill =
+  "repeating-linear-gradient(45deg, var(--fg) 0 2px, transparent 2px 6px)";
 
 /** This run alone, in the shape the limits are checked in. */
 function ownPoint(
@@ -96,7 +100,8 @@ export function RunOverview({
   const waits = latencies(d);
   const samples = Number(m.latency_samples ?? 0);
   const size = d.tokens?.batch_size ?? 1;
-  const color = (key: string) => partColor([], sameAs[key], theme);
+  const color = (key: string) =>
+    key === "down" ? standstill : partColor([], sameAs[key], theme);
   const detailed =
     own && own.shared.n_runs === 1 && own.shared.breakdown
       ? study!.breakdown_components.flatMap((c): Part[] => {
@@ -162,7 +167,7 @@ export function RunOverview({
                       ? "N/A"
                       : `${number(d.tokens.output_tokens_per_s)} tokens/s`
                   }
-                  foot="Output tokens over the makespan"
+                  foot="Output tokens divided by the time from the first arrival to the last token"
                 />
               )}
             </>
@@ -218,7 +223,10 @@ export function RunOverview({
               : "From the first arrival to the end of the run. Each moment is counted once, under the first part that applies."
           }
         >
-          <SplitBar parts={parts} unit={perToken ? "per token" : "in total"} />
+          <SplitBar
+            parts={parts}
+            total={perToken ? "Total per token" : "Total"}
+          />
         </Card>
       )}
       <div className="builder-grid">
@@ -286,6 +294,7 @@ export function RunOverview({
                   </th>
                   <th>
                     <TermTip term="tpot" />
+                    <small>over the whole answer, stalls included</small>
                   </th>
                   <th>{inBatches ? "Tokens of the whole batch" : "Tokens"}</th>
                   <th>Gaps between tokens</th>
@@ -320,7 +329,7 @@ export function RunOverview({
           <summary>More measurements</summary>
           <dl className="facts">
             {[
-              ["Makespan", quantity(d.summary.makespan_s, "s")],
+              ["Total run time", quantity(d.summary.makespan_s, "s")],
               [
                 `${inBatches ? "Batches" : "Requests"} finished`,
                 number(m.completed_requests),
@@ -369,7 +378,7 @@ export function RunOverview({
               ],
               ...Object.entries(m.peak_memory_bytes ?? {}).map(([k, v]) => [
                 `Peak memory in ${k}`,
-                bytes(v),
+                memory(v),
               ]),
             ].map(([label, value]) => (
               <div key={label}>
@@ -458,8 +467,8 @@ function FailureCard({ d, onTrace }: { d: Detail; onTrace: () => void }) {
           .slice(0, 3)
           .map(([pool, need]) => (
             <p className="hint" key={pool}>
-              Memory <code>{pool}</code>: {bytes(need.required_bytes)} needed,{" "}
-              {bytes(need.free_bytes)} free.
+              Memory <code>{pool}</code>: {memory(need.required_bytes)} needed,{" "}
+              {memory(need.free_bytes)} free.
             </p>
           ))}
       <p className="hint">
@@ -553,10 +562,9 @@ function TokenFigure({
         second={
           first
             ? `All waits: ${own}.`
-            : `Average over whole answers: ${own}.` +
-              (d.tokens!.requests > 1 && value < p50
-                ? " This includes the stalls while other prompts are processed."
-                : "")
+            : d.tokens!.requests > 1 && value < p50
+              ? `Averaged over whole answers, as in the TPOT column below: ${own}. Those are longer because they include the stalls while the prompts of other ${unit} are processed. The large number leaves the stalls out.`
+              : `Average over whole answers, as in the TPOT column below: ${own}.`
         }
       />
     );
@@ -641,7 +649,7 @@ function Limits({
   );
 }
 
-function SplitBar({ parts, unit }: { parts: Part[]; unit: string }) {
+function SplitBar({ parts, total: name }: { parts: Part[]; total: string }) {
   const total = parts.reduce((sum, p) => sum + p.seconds, 0);
   if (!total) return <p className="hint">No time passed in this run.</p>;
   const share = (p: Part) => {
@@ -684,7 +692,7 @@ function SplitBar({ parts, unit }: { parts: Part[]; unit: string }) {
           </div>
         ))}
         <div className="total">
-          <dt>Total {unit}</dt>
+          <dt>{name}</dt>
           <dd>{quantity(total, "s")}</dd>
         </div>
       </dl>

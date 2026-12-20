@@ -136,11 +136,21 @@ const catalog = (): StudyCatalog => ({
     ],
   },
 });
-function show(index: StudyCatalog, response?: StudyResponse, address = "/") {
+function show(
+  index: StudyCatalog,
+  response?: StudyResponse | Record<string, StudyResponse>,
+  address = "/",
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const body = url === "/api/studies" ? index : response;
+      const id = url.split("/").at(-1)!;
+      const body =
+        url === "/api/studies"
+          ? index
+          : response && id in response
+            ? (response as Record<string, StudyResponse>)[id]
+            : response;
       return new Response(JSON.stringify(body ?? { detail: "broken file" }), {
         status: body ? 200 : 422,
       });
@@ -241,8 +251,8 @@ describe("results page", () => {
       await screen.findByText("Which devices are these? (1 real product)"),
     ).toBeVisible();
     expect(screen.queryByText(/Simulated on synthetic hardware/)).toBeNull();
-    expect(screen.getByText("12 GiB")).toBeVisible();
-    expect(screen.getByText("maker states 120 GB/s")).toBeVisible();
+    expect(screen.getByText("12 GiB (12.9 GB)")).toBeInTheDocument();
+    expect(screen.getByText("maker states 120 GB/s")).toBeInTheDocument();
     expect(screen.getByText(/values for them/)).toHaveTextContent(
       "The simulation used 2 values for them: 1 from public sources, 1 assumed.",
     );
@@ -283,6 +293,109 @@ describe("results page", () => {
     expect(
       screen.getAllByText("calculated, not simulated")[0].closest("details"),
     ).not.toBeNull();
+  });
+  it("folds the questions on assumed devices until they are asked for", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const index = catalog();
+    const [first, second] = index.index!.questions;
+    index.studies = ["latency", "real"];
+    Object.assign(first, { answer: "Below 50 ms. Above it is not." });
+    Object.assign(second, {
+      answer: "Yes. On real products.",
+      evidence: [{ study: "real", chart: "map", main: true }],
+    });
+    const real = study();
+    Object.assign(real.study, {
+      id: "real",
+      synthetic_hardware: false,
+      hardware_basis: { kind: "public_benchmarks", note: "", devices: [] },
+    });
+    const both = { latency: study(), real } as Record<string, StudyResponse>;
+    show(index, both, "/");
+    const open = await screen.findByRole("button", { name: /^Open Q1: / });
+    const section = within(open.closest("section")!);
+    // The conclusion stays: question, outcome, confidence and the first sentence.
+    expect(section.getByText("Below 50 ms.")).toBeVisible();
+    expect(section.getByText("Depends on conditions")).toBeVisible();
+    expect(section.queryByText("Above it is not.")).toBeNull();
+    expect(section.queryByText("Latency decides")).toBeNull();
+    // Real products are not folded.
+    expect(screen.getByText("On real products.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Q2/ })).toBeNull();
+    fireEvent.click(open);
+    expect(section.getByText("Above it is not.")).toBeVisible();
+    fireEvent.click(section.getByRole("button", { name: "Fold Q1 again" }));
+    expect(section.queryByText("Above it is not.")).toBeNull();
+    // So does its entry in the list of questions, also after folding it by hand.
+    fireEvent.click(screen.getByRole("link", { name: /^Q1/ }));
+    expect(section.getByText("Above it is not.")).toBeVisible();
+    expect(section.getByText("Latency decides")).toBeVisible();
+    cleanup();
+    for (const [address, id] of [
+      ["/#Q1", "Q1"],
+      ["/#study-latency", "figure-latency-map"],
+      ["/#figure-latency-map", "figure-latency-map"],
+    ]) {
+      show(index, both, address);
+      expect(
+        await screen.findByRole("button", { name: "Fold Q1 again" }),
+      ).toBeVisible();
+      expect(scroll.mock.contexts.at(-1)).toHaveAttribute("id", id);
+      cleanup();
+    }
+  });
+  it("compares medians and tails of random runs apart, and names them", async () => {
+    const response = study();
+    const s = response.study;
+    s.charts = [{ ...s.charts[0], kind: "line", y: null }];
+    const runs = Array.from({ length: 300 }, () => ({ ...run, tpot_s: 0.16 }));
+    s.points = [
+      {
+        series: "pipeline",
+        x: { latency_ms: 20, rate: 100 },
+        n_runs: 300,
+        n_success: 300,
+        n_failed: 0,
+        stochastic: true,
+        metrics: { tpot_s: { n: 300, p50: 0.16, p95: 26, min: 0.1, max: 90 } },
+        runs,
+      },
+      {
+        ...s.points[0],
+        series: "single",
+        metrics: { tpot_s: { n: 1, p50: 0.4 } },
+      },
+    ];
+    show(catalog(), response);
+    expect(
+      await screen.findByText("Median: 2.5× faster than Single", {
+        selector: "strong",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("95th percentile: 65× slower than Single", {
+        selector: "strong",
+      }),
+    ).toBeInTheDocument();
+  });
+  it("says that a calculated value has no run", async () => {
+    const response = study();
+    const [point] = response.study.points;
+    response.study.metrics.push({
+      key: "slowed",
+      label: "Slowed",
+      unit: "×",
+      better: "higher",
+    });
+    point.metrics.slowed = { n: 0, p50: 1.8 };
+    show(catalog(), response);
+    fireEvent.click(await screen.findByRole("button", { name: /^20 ms/ }));
+    const panel = within(
+      screen.getByRole("region", { name: "Selected point" }),
+    );
+    expect(panel.getByText("Calculated, no run")).toBeVisible();
+    expect(panel.queryByText("N/A")).toBeNull();
   });
   it("keeps the main evidence open and lists the rest", async () => {
     const index = catalog();

@@ -396,7 +396,7 @@ function hardwareGraph(
                   {n.kind === "memory"
                     ? "memory" +
                       (capacity != null
-                        ? " · " + fact(Number(capacity), "byte")
+                        ? " · " + fact(Number(capacity), "memory byte")
                         : "")
                     : (n.device_type ?? n.kind)}
                 </span>

@@ -15,11 +15,9 @@ import {
   type DeviceFile,
   type Hardware,
 } from "./hardware";
+import { memory } from "./format";
 import { quantity } from "./study";
 import { Badge, TableWrap, TermTip } from "./ui";
-
-/** More rows than this would push the rest of the answer out of sight. */
-const few = 5;
 
 const bases: Record<Basis, { label: string; definition: string }> = {
   benchmark: {
@@ -129,12 +127,12 @@ function SourceList({ ids, file }: { ids: string[]; file: DeviceFile }) {
 }
 function Value({ of, file }: { of?: DeviceFigure | null; file: DeviceFile }) {
   if (!of) return <>N/A</>;
+  const text = (value: number) =>
+    of.unit === "GiB" ? memory(value * 1024 ** 3) : quantity(value, of.unit);
   return (
     <>
-      <strong>{quantity(of.value, of.unit)}</strong>
-      {of.nominal != null && (
-        <small>maker states {quantity(of.nominal, of.unit)}</small>
-      )}
+      <strong>{text(of.value)}</strong>
+      {of.nominal != null && <small>maker states {text(of.nominal)}</small>}
       <small className="origin">
         <BasisMark basis={of.basis} note={of.note} />{" "}
         <Refs ids={of.sources} file={file} />
@@ -211,7 +209,7 @@ export function Devices({
   const figures = [...first, ...rest].flatMap(figuresOf);
   const assumed = figures.filter((f) => f.basis === "assumed").length;
   return (
-    <details className="more" open={first.length <= few}>
+    <details className="more">
       <summary>
         <h3>
           Which devices are these? ({first.length + rest.length} real{" "}
@@ -278,7 +276,7 @@ function CheckTable({
                 </td>
                 <td data-label="Simulated">
                   {c.run_id ? (
-                    <Link to={"/runs/" + c.run_id}>
+                    <Link to={"/runs/" + c.run_id} state={{ from: "checks" }}>
                       {quantity(c.simulated, c.unit)}
                     </Link>
                   ) : (
@@ -321,7 +319,7 @@ export function Checks({ file }: { file: DeviceFile }) {
     count((r) => 1 / r > 1 + close),
   ];
   return (
-    <section className="more checks">
+    <section className="more checks" id="checks">
       <h3>How close is the simulation to published measurements?</h3>
       {held.length ? (
         <>

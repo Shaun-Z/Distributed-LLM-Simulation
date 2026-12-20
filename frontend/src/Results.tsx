@@ -11,6 +11,8 @@ import { Link, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   CircleHelp,
   Copy,
   CornerDownRight,
@@ -41,7 +43,11 @@ import {
   limitSentence,
   limitWords,
   offAxis,
+  calculated,
   causeIn,
+  comparedNames,
+  hasTail,
+  requestsAtOnce,
   overtaking,
   ranked,
   reach,
@@ -73,6 +79,7 @@ import {
   typical,
   withOverrides,
   type ChartInfo,
+  type Compared,
   type Layout,
   type Placed,
   type Look,
@@ -264,7 +271,8 @@ export function Results() {
     overrides,
     terms,
     levels,
-    target: { id: target, visit: location.key },
+    // An address typed by hand has the same key as the one before it.
+    target: { id: target, visit: location.key + location.hash },
   };
   const problemList = failures.length > 0 && (
     <div className="warning-box" role="alert">
@@ -398,7 +406,7 @@ export function Results() {
           {index.questions.map((q) => (
             <Fragment key={q.id}>
               {opens(q) && <h2 className="group-name">{q.group}</h2>}
-              <a href={"#" + q.id}>
+              <Link to={"#" + q.id}>
                 <span className="q-id">{q.id}</span>
                 <span className="q-label">
                   <strong>
@@ -413,7 +421,7 @@ export function Results() {
                   <OutcomeTag of={q} />
                   {q.answer && <small>{confidences[q.confidence]}</small>}
                 </span>
-              </a>
+              </Link>
             </Fragment>
           ))}
         </nav>
@@ -465,6 +473,7 @@ export function Results() {
             mixed={mixed}
             devices={devices}
             checks={q === real[0]}
+            folded={mixed && !hardwareOf(q, studies).has("public")}
             {...shared}
             terms={[...local(q), ...terms]}
           />
@@ -640,6 +649,7 @@ function QuestionSection({
   mixed,
   devices,
   checks,
+  folded,
   ...shared
 }: {
   question: Question;
@@ -651,7 +661,22 @@ function QuestionSection({
   devices?: DeviceFile | null;
   /** The comparison with measurements is shown once, under the first answer it concerns. */
   checks: boolean;
+  /** Only the conclusion is shown until the reader asks for the rest. */
+  folded: boolean;
 } & Shared) {
+  const { target } = shared;
+  const aimed =
+    target.id === q.id ||
+    [...place.main, ...place.more].some(
+      (f) => figureId(f.study, f.chart) === target.id,
+    );
+  const [open, setOpen] = useState(!folded || aimed);
+  const [visit, setVisit] = useState(target.visit);
+  // During rendering, so that the chart exists when the page scrolls to it.
+  if (visit !== target.visit) {
+    setVisit(target.visit);
+    if (aimed) setOpen(true);
+  }
   const all = loaded.map((r) => r.study);
   const used = devices && devicesOf(q, all, devices);
   const find = (f: Placed) => {
@@ -681,6 +706,7 @@ function QuestionSection({
         );
       });
   const studies = new Set(more.map((f) => f.response.study.id)).size;
+  const charts = main.length + more.length;
   return (
     <section className="question" id={q.id}>
       <div className="eyebrow">
@@ -691,7 +717,7 @@ function QuestionSection({
       </p>
       {q.answer ? (
         <Answer
-          text={q.answer}
+          text={open ? q.answer : sentences(q.answer)[0]}
           terms={[...shared.terms, ...shared.levels]}
           heading
         />
@@ -729,62 +755,78 @@ function QuestionSection({
           </p>
         )}
       </div>
-      {place.missing.map((name) => (
-        <div className="warning-box" key={name}>
-          <TriangleAlert size={18} />
-          <span>The evidence {name} could not be found.</span>
-        </div>
-      ))}
-      {links(true)}
-      {main.map((f) => (
-        <Figure
-          key={f.response.study.id + f.chart.id}
-          response={f.response}
-          chart={f.chart}
-          {...shared}
-        />
-      ))}
-      {used && <Devices {...used} file={devices} />}
-      {devices && checks && <Checks file={devices} />}
-      {q.explanations.length > 0 && (
-        <details className="why">
-          <summary>Why is that?</summary>
-          {q.explanations.map(({ text, basis }) =>
-            basis === "calculation" ? (
-              <aside key={text}>
-                <strong>Calculated, not simulated</strong>
-                <p>{text}</p>
-              </aside>
-            ) : (
-              <p key={text}>{text}</p>
-            ),
-          )}
-        </details>
+      {folded && (
+        <button
+          className="unfold"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {open
+            ? `Fold ${q.id} again`
+            : `Open ${q.id}: the full answer, ${charts} ${charts === 1 ? "chart" : "charts"} and the assumptions`}
+        </button>
       )}
-      {(more.length > 0 || links(false).length > 0) && (
-        <details className="more">
-          <summary>
-            <h3>
-              More evidence
-              {more.length > 0 &&
-                ` (${more.length} ${more.length === 1 ? "chart" : "charts"} from ${studies} ${studies === 1 ? "study" : "studies"})`}
-            </h3>
-          </summary>
-          {links(false)}
-          {more.map((f) => (
-            <FoldedFigure
+      {open && (
+        <>
+          {place.missing.map((name) => (
+            <div className="warning-box" key={name}>
+              <TriangleAlert size={18} />
+              <span>The evidence {name} could not be found.</span>
+            </div>
+          ))}
+          {links(true)}
+          {main.map((f) => (
+            <Figure
               key={f.response.study.id + f.chart.id}
               response={f.response}
               chart={f.chart}
               {...shared}
             />
           ))}
-        </details>
+          {used && <Devices {...used} file={devices} />}
+          {devices && checks && <Checks file={devices} />}
+          {q.explanations.length > 0 && (
+            <details className="why">
+              <summary>Why is that?</summary>
+              {q.explanations.map(({ text, basis }) =>
+                basis === "calculation" ? (
+                  <aside key={text}>
+                    <strong>Calculated, not simulated</strong>
+                    <p>{text}</p>
+                  </aside>
+                ) : (
+                  <p key={text}>{text}</p>
+                ),
+              )}
+            </details>
+          )}
+          {(more.length > 0 || links(false).length > 0) && (
+            <details className="more">
+              <summary>
+                <h3>
+                  More evidence
+                  {more.length > 0 &&
+                    ` (${more.length} ${more.length === 1 ? "chart" : "charts"} from ${studies} ${studies === 1 ? "study" : "studies"})`}
+                </h3>
+              </summary>
+              {links(false)}
+              {more.map((f) => (
+                <FoldedFigure
+                  key={f.response.study.id + f.chart.id}
+                  response={f.response}
+                  chart={f.chart}
+                  {...shared}
+                />
+              ))}
+            </details>
+          )}
+          {!q.evidence.length && (
+            <p className="hint">No data has been linked to this question.</p>
+          )}
+          <Caveats assumptions={q.assumptions} limitations={q.limitations} />
+        </>
       )}
-      {!q.evidence.length && (
-        <p className="hint">No data has been linked to this question.</p>
-      )}
-      <Caveats assumptions={q.assumptions} limitations={q.limitations} />
     </section>
   );
 }
@@ -1118,7 +1160,8 @@ function Figure({
       )}
       {match && (
         <p className="figure-note">
-          <strong>Prediction against simulation:</strong> they differ by{" "}
+          <strong>Prediction against simulation:</strong>{" "}
+          {stochastic ? "predictions and medians" : "they"} differ by{" "}
           {match.gap < 0.001
             ? "less than 0.1%"
             : `at most ${quantity(match.gap * 100)}%`}{" "}
@@ -1158,6 +1201,7 @@ function Figure({
           point={selected}
           points={points}
           where={where(selected)}
+          figure={id}
           thresholds={thresholds}
           onClose={() => setSelected(undefined)}
         />
@@ -1235,6 +1279,9 @@ type FigureProps = {
 /** The chart in numbers: at how many points is each option usable, or ahead? */
 function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
+  // Every set-up of a ranking has its own load, which can explain its place.
+  const loads =
+    chart.kind === "ranking" && points.some((p) => requestsAtOnce(p) !== null);
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
   const rows = (
     chart.kind === "ranking"
@@ -1245,8 +1292,8 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   ).filter(
     (s) =>
       points.some((p) => p.series === s.key) &&
-      // Nothing but "Baseline" could be said of it.
-      (checked.length > 0 || s.role !== "baseline"),
+      // Nothing but "Baseline" could be said of it, unless it has a load.
+      (checked.length > 0 || loads || s.role !== "baseline"),
   );
   // A share of runs is judged by what is needed; a multiple of another share says little.
   const baselines = study.series.filter(
@@ -1269,10 +1316,15 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       thresholds.some((t) => t.limits.some((l) => l.metric === m.key)),
   );
   const weakest = (ratios: number[]) => Math.min(...ratios, Number.MAX_VALUE);
-  const ratiosOf = (key: string, baseline: string, of: string) =>
+  const ratiosOf = (
+    key: string,
+    baseline: string,
+    of: string,
+    by: Compared = "p50",
+  ) =>
     points
       .filter((p) => p.series === key)
-      .flatMap((p) => againstBaselines(study, p, of, points))
+      .flatMap((p) => againstBaselines(study, p, of, points, by))
       .filter((c) => c.baseline.key === baseline)
       .flatMap((c) => c.ratios);
   const comparisons = (key: string) =>
@@ -1314,31 +1366,50 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     }: { baseline: Study["series"][number]; ratios: number[] },
   ) => {
     const own = points.filter((p) => p.series === key);
-    const { headline, range } = (checked.length ? standingText : searchText)(
-      ratios,
-      metric.unit,
-      baseline.label,
-    );
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
+    /** Random runs have a median and a tail, and one can be ahead where the other is not. */
+    const said = (by: Compared, text: string) =>
+      own.some((p) => p.stochastic)
+        ? `${comparedNames[by]}: ${text}`
+        : capital(text);
     return (
       <div className="versus" key={baseline.key}>
-        <strong>{capital(turn ? turn.headline : headline)}</strong>
-        {turn && turn.detail && <small>{turn.detail}</small>}
-        {range && <small>{range}</small>}
-        {others.map((m) => {
-          const own = ratiosOf(key, baseline.key, m.key);
-          if (!own.length || own.every((r) => standing(r) === 0)) return null;
-          const text = standingText(own, m.unit);
-          const worse = own.some((r) => standing(r) < 0);
+        {ways(own, metric).map((by) => {
+          const values =
+            by === "p50" ? ratios : ratiosOf(key, baseline.key, metric.key, by);
+          if (!values.length) return null;
+          const { headline, range } = (
+            checked.length ? standingText : searchText
+          )(values, metric.unit, baseline.label);
+          const crossed = by === "p50" && turn;
           return (
-            <small key={m.key} className={worse ? "tradeoff" : ""}>
-              {worse && <TriangleAlert size={12} aria-hidden />}
-              {m.label}: {text.headline}
-              {text.range && ` (${text.range})`}
-            </small>
+            <Fragment key={by}>
+              <strong>{said(by, crossed ? crossed.headline : headline)}</strong>
+              {crossed && crossed.detail && <small>{crossed.detail}</small>}
+              {range && <small>{range}</small>}
+            </Fragment>
           );
         })}
+        {others.flatMap((m) =>
+          ways(own, m).map((by) => {
+            const ratios = ratiosOf(key, baseline.key, m.key, by);
+            if (!ratios.length || ratios.every((r) => standing(r) === 0))
+              return null;
+            const text = standingText(ratios, m.unit);
+            const worse = ratios.some((r) => standing(r) < 0);
+            return (
+              <small key={m.key + by} className={worse ? "tradeoff" : ""}>
+                {worse && <TriangleAlert size={12} aria-hidden />}
+                {m.label}
+                {own.some((p) => p.stochastic) &&
+                  `, ${comparedNames[by].toLowerCase()}`}
+                : {text.headline}
+                {text.range && ` (${text.range})`}
+              </small>
+            );
+          }),
+        )}
       </div>
     );
   };
@@ -1377,6 +1448,15 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 </small>
               </th>
             ))}
+            {loads && (
+              <>
+                <th scope="col">{metric.label}</th>
+                <th scope="col">
+                  Requests at once
+                  <small>the load it reached that with</small>
+                </th>
+              </>
+            )}
             {versusColumn && (
               <th scope="col">
                 {metric.label} against{" "}
@@ -1454,6 +1534,21 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                     </td>
                   );
                 })}
+                {loads && (
+                  <>
+                    <td data-label={metric.label}>
+                      <strong>{own[0] && found(own[0], metric)}</strong>
+                    </td>
+                    <td data-label="Requests at once">
+                      <strong>
+                        {own[0]?.n_runs
+                          ? quantity(requestsAtOnce(own[0]))
+                          : "None"}
+                      </strong>
+                      {own[0] && <small>{loadBehind(own[0])}</small>}
+                    </td>
+                  </>
+                )}
                 {versusColumn && (
                   <td data-label={`${metric.label} against a baseline`}>
                     {s.role === "baseline" ? (
@@ -1528,6 +1623,13 @@ const limitText = (threshold: Threshold, study: Study) =>
       return `${metric?.label ?? l.metric} ${l.max != null ? "≤" : "≥"} ${quantity(l.max ?? l.min, metric?.unit)}`;
     })
     .join(", ");
+
+/** The statistics in which a chart of these points shows a metric. */
+const ways = (points: Point[], metric: { key: string }): Compared[] =>
+  hasTail(points, metric.key) ? ["p50", "p95"] : ["p50"];
+/** "Median: " where a point has more than one value to compare by. */
+const named = (p: Point, by: Compared) =>
+  p.stochastic ? `${comparedNames[by]}: ` : "";
 
 function ValueTable({
   study,
@@ -1609,7 +1711,6 @@ function ValueTable({
                 {study.metrics.map((m) => {
                   const s = p.metrics[m.key];
                   const share = shareOfRuns(p, m.key);
-                  const [strongest] = againstBaselines(study, p, m.key, points);
                   return (
                     <td key={m.key}>
                       {found(p, m)}
@@ -1620,16 +1721,31 @@ function ValueTable({
                             : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
                         </small>
                       )}
-                      {strongest && (
-                        <small>
-                          {against(
-                            strongest.ratios,
-                            m.unit,
-                            !checked.length,
-                            strongest.baseline.label,
-                          )}
-                        </small>
+                      {calculated(p, m.key) && (
+                        <small>calculated, no run</small>
                       )}
+                      {ways([p], m).map((by) => {
+                        const [strongest] = againstBaselines(
+                          study,
+                          p,
+                          m.key,
+                          points,
+                          by,
+                        );
+                        return (
+                          strongest && (
+                            <small key={by}>
+                              {named(p, by)}
+                              {against(
+                                strongest.ratios,
+                                m.unit,
+                                !checked.length,
+                                strongest.baseline.label,
+                              )}
+                            </small>
+                          )
+                        );
+                      })}
                     </td>
                   );
                 })}
@@ -1685,6 +1801,7 @@ function PointPanel({
   point,
   points,
   where,
+  figure,
   thresholds,
   onClose,
 }: {
@@ -1692,6 +1809,8 @@ function PointPanel({
   point: Point;
   points: Point[];
   where: string;
+  /** The address of the chart, for the way back from a run. */
+  figure: string;
   thresholds: Threshold[];
   onClose: () => void;
 }) {
@@ -1732,6 +1851,9 @@ function PointPanel({
               <dt>{m.label}</dt>
               <dd>
                 <strong>{found(point, m)}</strong>
+                {calculated(point, m.key) && (
+                  <small>calculated from the results, no run of its own</small>
+                )}
                 {point.stochastic && s && !shareOfRuns(point, m.key) && (
                   <small>
                     median · p95 {quantity(s.p95, m.unit)} · range{" "}
@@ -1754,18 +1876,21 @@ function PointPanel({
                     {c.method && ` (${c.method})`}
                   </small>
                 ))}
-                {againstBaselines(study, point, m.key, points).map((c) => (
-                  <small key={c.baseline.key}>
-                    {against(
-                      c.ratios,
-                      m.unit,
-                      chosenByLimit(points, thresholds),
-                      c.baseline.label,
-                    )}
-                    {c.ratios.length > 1 &&
-                      `, over its ${c.ratios.length} points`}
-                  </small>
-                ))}
+                {ways([point], m).flatMap((by) =>
+                  againstBaselines(study, point, m.key, points, by).map((c) => (
+                    <small key={by + c.baseline.key}>
+                      {named(point, by)}
+                      {against(
+                        c.ratios,
+                        m.unit,
+                        chosenByLimit(points, thresholds),
+                        c.baseline.label,
+                      )}
+                      {c.ratios.length > 1 &&
+                        `, over its ${c.ratios.length} points`}
+                    </small>
+                  )),
+                )}
               </dd>
             </div>
           );
@@ -1807,11 +1932,21 @@ function PointPanel({
                   {r.failure_reason && <small>{r.failure_reason}</small>}
                 </td>
                 {study.metrics.map((m) => (
-                  <td key={m.key}>{quantity(r[m.key], m.unit)}</td>
+                  <td key={m.key}>
+                    {calculated(point, m.key) ? (
+                      <span className="muted">Calculated, no run</span>
+                    ) : (
+                      quantity(r[m.key], m.unit)
+                    )}
+                  </td>
                 ))}
                 <td>
                   {r.run_id ? (
-                    <Link className="text-link" to={"/runs/" + r.run_id}>
+                    <Link
+                      className="text-link"
+                      to={"/runs/" + r.run_id}
+                      state={{ from: figure }}
+                    >
                       Open run <ArrowUpRight size={14} />
                     </Link>
                   ) : (

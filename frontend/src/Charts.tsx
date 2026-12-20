@@ -24,7 +24,7 @@ echarts.use([
 ]);
 import type { EChartsOption } from "echarts";
 import type { Series, Specs, TimelineRow } from "./types";
-import { bytes, colors, duration, fact } from "./format";
+import { bytes, colors, duration, fact, memory } from "./format";
 import { networkNames } from "./topology";
 import { Empty } from "./ui";
 import { palettes, useTheme, type Theme } from "./theme";
@@ -184,7 +184,7 @@ export function ResourceStrips({
           top: values.reduce((most, p) => Math.max(most, Number(p[1])), 0),
           show: (v: number) =>
             kind === "memory"
-              ? fact(v, "byte")
+              ? memory(v)
               : network.has(s.id)
                 ? fact(v * 8, "bit/s")
                 : fact(v, "byte/s"),
@@ -413,7 +413,7 @@ export function ResourceChart({
           </label>
           <span>
             {items
-              .map((s) => `${s.id}: ${bytes(s.capacity)} capacity`)
+              .map((s) => `${s.id}: ${memory(s.capacity)} capacity`)
               .join(" · ")}
           </span>
         </div>

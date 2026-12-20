@@ -211,6 +211,27 @@ export function typical(point: Point, metric: string): number | null {
   return s ? (s.p50 ?? s.mean ?? null) : null;
 }
 
+/** What two results are compared by: the middle of the runs, or the slow end of them. */
+export type Compared = "p50" | "p95";
+export const comparedNames: Record<Compared, string> = {
+  p50: "Median",
+  p95: "95th percentile",
+};
+/** The value a comparison uses. A single run without chance is its own median and tail. */
+const compared = (point: Point, metric: string, by: Compared) =>
+  by === "p95" && point.stochastic
+    ? (point.metrics[metric]?.p95 ?? null)
+    : typical(point, metric);
+/** Whether a chart shows a tail next to the median, so that each needs its own comparison. */
+export const hasTail = (points: Point[], metric: string) =>
+  points.some((p) => p.stochastic && p.metrics[metric]?.p95 != null);
+
+/** A value that was worked out from the results, so there is no run that produced it. */
+export const calculated = (point: Point, metric: string) =>
+  point.n_runs > 0 &&
+  point.metrics[metric]?.n === 0 &&
+  typical(point, metric) !== null;
+
 /** A share of the runs has an interval, but no median and no tail. */
 export function shareOfRuns(point: Point, metric: string) {
   const s = point.metrics[metric];
@@ -518,10 +539,11 @@ export function againstBaselines(
   point: Point,
   metric: string,
   among: Point[] = study.points,
+  by: Compared = "p50",
 ): Comparison[] {
   const own = study.series.find((s) => s.key === point.series);
   const info = study.metrics.find((m) => m.key === metric);
-  const value = typical(point, metric);
+  const value = compared(point, metric, by);
   if (!info || value === null || own?.role === "baseline") return [];
   const main = mainBaseline(study, point.series);
   return study.series
@@ -538,7 +560,7 @@ export function againstBaselines(
             (covers(p.x, point.x) || covers(point.x, p.x)),
         )
         .flatMap((p) => {
-          const base = typical(p, metric);
+          const base = compared(p, metric, by);
           if (base === null) return [];
           const [over, under] =
             info.better === "lower" ? [base, value] : [value, base];
@@ -642,15 +664,15 @@ export function searchText(ratios: number[], unit: string, than?: string) {
 
 /**
  * Where the straight line between two tested points meets a value, or the line of another
- * series over the same two points. It is only given if lines that are straight on
- * logarithmic axes meet at nearly the same place: otherwise the points are too far apart to
- * say more than that the crossing lies between them.
+ * series over the same two points. Lines that are straight on logarithmic axes meet at
+ * another place; if that differs, both are given as a range. A range too wide to be of use
+ * is left out: then the crossing only lies somewhere between the points.
  */
 export function crossing(
   [x0, y0]: [number, number],
   [x1, y1]: [number, number],
   other: number | [number, number],
-): number | null {
+): [number, number] | null {
   const [z0, z1] = typeof other === "number" ? [other, other] : other;
   const [d0, d1] = [y0 - z0, y1 - z1];
   if (d0 === d1 || d0 * d1 > 0) return null;
@@ -662,10 +684,22 @@ export function crossing(
     const bent = Math.exp(
       zero(Math.log(x0), Math.log(x1), Math.log(y0 / z0), Math.log(y1 / z1)),
     );
-    if (Math.abs(bent - plain) > 0.1 * plain) return null;
+    const [low, high] = [Math.min(bent, plain), Math.max(bent, plain)];
+    if (high > 2 * low) return null;
+    if (high > 1.1 * low) return [low, high];
   }
-  return Number(plain.toPrecision(2));
+  return [plain, plain];
 }
+/** "about 34 ms", or "about 40 to 45 ms": two digits are all that a straight line gives. */
+const aboutText = ([low, high]: [number, number], unit: string) => {
+  const [a, b] = [low, high].map((v) => Number(v.toPrecision(2)));
+  return (
+    "about " +
+    (a === b
+      ? coordinate(a, unit)
+      : `${coordinate(a, unit).replace(` ${plural(unit)}`, "")} to ${coordinate(b, unit)}`)
+  );
+};
 /** There is nothing between two numbers of requests, and more of them queue in steps. */
 const smooth = (variable: Variable) => !!variable.unit;
 /** The points of one series along a numeric axis, if every one of them has its own place. */
@@ -769,13 +803,24 @@ export function reach(
       const level = (limit.max ?? limit.min)!;
       return holds(b[1], limit) ? [] : [crossing(a, b, level)];
     });
-    if (places.length && places.every((x) => x !== null)) {
-      const x = (rising ? Math.min : Math.max)(...(places as number[]));
+    const ends = [last.x, next!.x].sort((a, b) => a - b).map(at);
+    const between = `between ${ends[0]} and ${ends[1]}`;
+    const sure = places.filter((x) => x !== null);
+    // Two digits for one series and only the tested points for the next would not compare.
+    if (!places.length || sure.length < places.length)
       return {
-        headline: `${rising ? "Up to" : "From"} about ${at(x)}`,
-        detail: `interpolated between the tested ${at(Math.min(last.x, next!.x))} and ${at(Math.max(last.x, next!.x))}; ${why}`,
+        headline: `${rising ? "Up to" : "From"} a point ${between}`,
+        detail: `nothing was tested in between; ${why}`,
       };
-    }
+    const strictest = rising ? Math.min : Math.max;
+    const x: [number, number] = [
+      strictest(...sure.map((s) => s[0])),
+      strictest(...sure.map((s) => s[1])),
+    ];
+    return {
+      headline: `${rising ? "Up to" : "From"} ${aboutText(x, variable.unit)}`,
+      detail: `interpolated ${between.replace("between", "between the tested")}; ${why}`,
+    };
   }
   return {
     headline:
@@ -854,7 +899,7 @@ export function overtaking(
         detail: "",
       }
     : {
-        headline: `${first} up to about ${at(x)}, then ${then}`,
+        headline: `${first} up to ${aboutText(x, variable.unit)}, then ${then}`,
         detail: `interpolated between the tested ${at(a.x)} and ${at(b.x)}`,
       };
 }
@@ -945,6 +990,18 @@ export const sameRuns = (points: Point[]) => {
   const runs = points.map((p) => p.runs.map((r) => r.run_dir ?? "").join());
   return /[^,]/.test(runs[0]) && runs.every((r) => r === runs[0]);
 };
+/** All requests that were in progress at once, over all machines, as the runs record it. */
+export function requestsAtOnce(point: Point): number | null {
+  const totals = new Set(
+    point.runs.map((run) => {
+      const { batch_size: size, requests_in_flight: batches } = run;
+      return typeof size === "number" && typeof batches === "number"
+        ? size * batches * (Number(run.devices_apart) || 1)
+        : null;
+    }),
+  );
+  return totals.size === 1 ? [...totals][0] : null;
+}
 /**
  * The requests that the runs of a point had to serve, if the runs say so and agree. Runs
  * of machines that work apart give the load of each one.

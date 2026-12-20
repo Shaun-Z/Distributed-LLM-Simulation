@@ -14,7 +14,7 @@ import {
   TermTip,
   TableWrap,
 } from "./ui";
-import { bytes, delta, fact } from "./format";
+import { bytes, delta, fact, memory } from "./format";
 import { quantity, ratioText, sameWithin, standing } from "./study";
 import { latencies, latencyUnit, loadOf, median, runName } from "./runs";
 import type { simulatorTerms } from "./terms";
@@ -77,7 +77,7 @@ const rows: Row[] = [
         : null,
   },
   {
-    label: "Makespan",
+    label: "Total run time",
     about:
       "How long all requests take together. With a single request it equals the request latency.",
     term: "makespan",
@@ -485,7 +485,7 @@ function MemoryOverlay({ data }: { data: Detail[] }) {
                 <tr key={p}>
                   <th scope="row">{p}</th>
                   {data.map((d) => (
-                    <td key={d.id}>{bytes(peaks(d)[p])}</td>
+                    <td key={d.id}>{memory(peaks(d)[p])}</td>
                   ))}
                 </tr>
               ))}

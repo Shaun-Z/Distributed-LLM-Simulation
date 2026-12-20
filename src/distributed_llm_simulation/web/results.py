@@ -12,7 +12,14 @@ from pathlib import Path
 
 from ..spec import HardwareSpec
 from ..spec.schema import parse_spec
-from .describe import data_moved, setup_facts, time_split, token_summary
+from .describe import (
+    data_moved,
+    down_times,
+    resources_of,
+    setup_facts,
+    time_split,
+    token_summary,
+)
 from .drafts import SECTIONS, Draft
 
 FILES = {
@@ -279,6 +286,8 @@ class RunStore:
                 "requests.csv",
                 "resources.csv",
                 "summary.json",
+                "environment_trace.jsonl",
+                "execution.json",
             )
         )
         if rid not in self.descriptions or self.descriptions[rid][0] != stamp:
@@ -290,7 +299,10 @@ class RunStore:
             except (ValueError, TypeError, OSError, KeyError):
                 setup = None
             try:
-                split = time_split(read_json(d, "timeline.json"), read_csv(d, "requests.csv"), llm)
+                down, needs = self.outages(d)
+                split = time_split(
+                    read_json(d, "timeline.json"), read_csv(d, "requests.csv"), llm, down, needs
+                )
             except (ValueError, TypeError, KeyError):
                 split = None
             try:
@@ -304,6 +316,18 @@ class RunStore:
                 {"setup": setup, "time_split": split, "data_moved": moved},
             )
         return self.descriptions[rid][1]
+
+    @staticmethod
+    def outages(d):
+        """When resources had no capacity, and what each activity needs; None if not stored."""
+        trace = d / "environment_trace.jsonl"
+        if not trace.is_file():
+            return {}, None
+        with trace.open() as lines:
+            down = down_times(json.loads(line) for line in lines if line.strip())
+        # The execution of a large model is slow to read, and only a dropped link needs it.
+        execution = read_json(d, "execution.json") if down else None
+        return down, resources_of(execution["activities"]) if execution else None
 
     def specs(self, rid):
         d = self.directory(rid)

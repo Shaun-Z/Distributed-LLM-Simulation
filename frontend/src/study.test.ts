@@ -97,15 +97,48 @@ describe("what lies between tested points", () => {
     ).toBe("From about 25 ms");
   });
   it("does not estimate across points that are too far apart", () => {
-    expect(crossing([5, 0.1], [30, 0.25], 0.2)).toBeNull();
+    expect(crossing([1, 0.1], [1000, 0.3], 0.2)).toBeNull();
     expect(
-      reach(study, line([[5, 0.1], [30, 0.25]]), delay, limit)?.headline, // prettier-ignore
-    ).toBe("Up to 5 ms, not at 30 ms");
+      reach(study, line([[1, 0.1], [1000, 0.3]]), delay, limit), // prettier-ignore
+    ).toEqual({
+      headline: "Up to a point between 1 ms and 1,000 ms",
+      detail: "nothing was tested in between; limited by TPOT",
+    });
     // Nor between two numbers of requests.
     const count = { ...delay, unit: "" };
     expect(
       reach(study, line([[100, 0.15], [200, 0.25]]), count, limit)?.headline, // prettier-ignore
     ).toBe("Up to 100, not at 200");
+  });
+  it("gives a range where two ways to interpolate differ, so that rows compare", () => {
+    // The faster of two set-ups must not seem to reach less far than the slower one.
+    const one = { ...limit, limits: [{ metric: "tpot_s", max: 1 }] };
+    const read = (low: number, high: number) =>
+      reach(study, line([[30, low], [100, high]]), delay, one)?.headline; // prettier-ignore
+    expect(read(0.941, 1.221)).toBe("Up to about 40 to 45 ms");
+    expect(read(0.98, 1.33)).toBe("Up to about 34 ms");
+    const tokens = { ...delay, unit: "token" };
+    expect(
+      reach(study, line([[30, 0.941], [100, 1.221]]), tokens, one)?.headline, // prettier-ignore
+    ).toBe("Up to about 40 to 45 tokens");
+  });
+  it("compares the tail of random runs apart from their median", () => {
+    const own = point({
+      stochastic: true,
+      n_runs: 300,
+      metrics: { tpot_s: { n: 300, p50: 0.16, p95: 26 } },
+    });
+    const single = point({
+      series: "single",
+      metrics: { tpot_s: { n: 1, p50: 0.4 } },
+    });
+    const ratio = (by?: "p50" | "p95", p = own) =>
+      againstBaselines(study, p, "tpot_s", [p, single], by)[0]?.ratio;
+    expect(ratio()).toBeCloseTo(2.5);
+    expect(ratio("p95")).toBeCloseTo(0.4 / 26);
+    // Too few runs for a tail: nothing to compare, and no median in its place.
+    const few = { ...own, metrics: { tpot_s: { n: 5, p50: 0.16 } } };
+    expect(ratio("p95", few)).toBeUndefined();
   });
   it("names the ends when every or no point meets the limits", () => {
     expect(
