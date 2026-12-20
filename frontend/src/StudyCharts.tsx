@@ -23,6 +23,7 @@ import {
   referenceText,
   required,
   seriesColors,
+  scaled,
   separateCases,
   shareOfRuns,
   typical,
@@ -1040,9 +1041,18 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     const total = (p: Point) =>
       parts.reduce((sum, part) => sum + value(p, part.key), 0);
     const longest = Math.max(...rows.map(total)) || 1;
+    const named = (p?: Point) =>
+      study.series.find((s) => s.key === p?.series)?.label ?? "";
+    /** A calculated bar under the simulated one it comes from does not repeat its name. */
+    const short = (p: Point, i: number) => {
+      const before = named(rows[i - 1]) + ": ";
+      return scaled(p) && named(p).startsWith(before)
+        ? "↳ " + named(p).slice(before.length)
+        : label(p);
+    };
     const label = (p: Point) =>
       [
-        several && study.series.find((s) => s.key === p.series)?.label,
+        several && named(p),
         varies &&
           p.x[chart.x] !== undefined &&
           coordinate(p.x[chart.x], variable.unit),
@@ -1096,7 +1106,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       yAxis: {
         type: "category",
         inverse: true,
-        data: rows.map(label),
+        data: rows.map(short),
         name: varies ? variable.label + (several ? " of each option" : "") : "",
         nameLocation: "start",
         nameGap: 12,
@@ -1129,11 +1139,14 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
                 : value(p, part.key)),
             point: p,
             // The gap between parts would cover a part of a few pixels.
-            itemStyle:
-              value(p, part.key) / (share ? total(p) : longest) <
-              (narrow ? 0.03 : 0.006)
-                ? { borderWidth: 0 }
-                : { borderWidth: 1 },
+            itemStyle: {
+              borderWidth:
+                value(p, part.key) / (share ? total(p) : longest) <
+                (narrow ? 0.03 : 0.006)
+                  ? 0
+                  : 1,
+              opacity: scaled(p) ? 0.5 : 1,
+            },
           })),
         })),
         {
@@ -1177,6 +1190,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             {part.label}
           </span>
         ))}
+        {rows.some(scaled) && (
+          <span>
+            <i className="swatch paler" />
+            Paler: calculated from the bar above, not simulated
+          </span>
+        )}
         <div className="segmented">
           <button
             className={share ? "" : "selected"}

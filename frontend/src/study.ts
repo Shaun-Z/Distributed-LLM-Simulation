@@ -229,8 +229,12 @@ export const hasTail = (points: Point[], metric: string) =>
 /** A value that was worked out from the results, so there is no run that produced it. */
 export const calculated = (point: Point, metric: string) =>
   point.n_runs > 0 &&
-  point.metrics[metric]?.n === 0 &&
+  (scaled(point) || point.metrics[metric]?.n === 0) &&
   typical(point, metric) !== null;
+/** Nothing here was simulated: its runs are those of another series, with times lengthened. */
+export const scaled = (point: Point) =>
+  point.runs.length > 0 &&
+  point.runs.every((r) => typeof r.device_time_factor === "number");
 
 /** How far above its bar a number stands, in pixels, so that no line runs through it. */
 export function liftOver(
@@ -560,6 +564,8 @@ export function againstBaselines(
   const info = study.metrics.find((m) => m.key === metric);
   const value = compared(point, metric, by);
   if (!info || value === null || own?.role === "baseline") return [];
+  // The baselines are simulated without that correction, so the two sides would not be equal.
+  if (scaled(point)) return [];
   const main = mainBaseline(study, point.series);
   return study.series
     .filter((s) => s.role === "baseline")
@@ -971,6 +977,8 @@ const partColors: Record<string, number> = {
   arithmetic_s: 2,
   operator_launch_s: 3,
   weight_loading_s: 4,
+  // For weights that do not fit on the card as well: they are streamed or computed in place.
+  processor_s: 4,
   host_copy_s: 5,
   network_transfer_s: 6,
   network_latency_s: 7,

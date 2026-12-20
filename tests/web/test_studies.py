@@ -222,6 +222,19 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+def test_a_run_belongs_to_the_simulated_series_not_to_the_scaled_one(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    scaled = copy.deepcopy(study["points"][0])
+    scaled["series"] = "scaled"
+    scaled["runs"][0]["device_time_factor"] = 1.5
+    study["points"].insert(0, scaled)
+    study["series"].append({"key": "scaled", "label": "Scaled", "role": "reference"})
+    write(study)
+    place = client.get("/api/runs").json()[0]["study"]
+    assert place["series"] != "Scaled" and place["point"] == 1
+
+
 def test_unfinished_runs_may_rank_as_slowest_and_leave_an_interval_open(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

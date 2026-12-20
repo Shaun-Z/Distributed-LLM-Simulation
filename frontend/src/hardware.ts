@@ -37,6 +37,8 @@ export type Check = {
   used_for_calibration: boolean;
   sources: string[];
   note?: string | null;
+  /** Checks that belong together whatever their model, such as those of another kind. */
+  group?: string | null;
   command?: string | null;
   run_id?: string | null;
 };
@@ -87,26 +89,37 @@ export function optimismRange(checks: Check[]): string {
   }
   return `${from} to ${to}`;
 }
-export type CheckGroup = { title: string; checks: Check[] };
+export type CheckGroup = {
+  title: string;
+  checks: Check[];
+  group?: string | null;
+};
 /**
  * Checks of the same metric on models of the same size belong together: a good fit in one
  * says nothing about another. The worst comes first, both among the groups and inside them.
+ * Checks with a group of their own follow the others, so neither hides the misses of the other.
  */
 export function checkGroups(checks: Check[]): CheckGroup[] {
   const groups = new Map<string, Check[]>();
   for (const c of checks) {
     const parameters = /\b(\d+B)\b/.exec(c.model)?.[1];
-    const title = `${c.metric}, ${parameters ? `${parameters} model` : c.model}`;
-    groups.set(title, [...(groups.get(title) ?? []), c]);
+    const title = `${c.metric}, ${c.group ? c.model.split(",")[0] : parameters ? `${parameters} model` : c.model}`;
+    const key = JSON.stringify([c.group ?? null, title]);
+    groups.set(key, [...(groups.get(key) ?? []), c]);
   }
   const worst = (list: Check[]) =>
     Math.max(...list.map((c) => size(optimism(c))));
   return [...groups]
-    .map(([title, list]) => ({
-      title,
+    .map(([key, list]) => ({
+      title: JSON.parse(key)[1] as string,
+      group: list[0].group,
       checks: list.sort((a, b) => size(optimism(b)) - size(optimism(a))),
     }))
-    .sort((a, b) => worst(b.checks) - worst(a.checks));
+    .sort(
+      (a, b) =>
+        (a.group ?? "").localeCompare(b.group ?? "") ||
+        worst(b.checks) - worst(a.checks),
+    );
 }
 
 export type Hardware = "public" | "synthetic";

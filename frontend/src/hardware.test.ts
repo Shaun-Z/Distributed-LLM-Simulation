@@ -57,6 +57,20 @@ describe("real hardware", () => {
     ]);
     expect(groups[1].checks[0].measured).toBe(13);
   });
+  it("keeps checks with a group of their own apart, after the others", () => {
+    const own = { group: "Experts", model: "gpt-oss-20b, F16" };
+    const groups = checkGroups([
+      check(10, 30, own),
+      check(10, 20, { ...own, model: "gpt-oss-20b, MXFP4" }),
+      check(10, 40, { group: "Experts" }),
+      check(10, 10),
+    ]);
+    expect(groups.map((g) => [g.group, g.title, g.checks.length])).toEqual([
+      [undefined, "Decode speed, 70B model", 1],
+      ["Experts", "Decode speed, Llama 70B", 1],
+      ["Experts", "Decode speed, gpt-oss-20b", 2],
+    ]);
+  });
   it("lists the devices of the main charts before the others", () => {
     const file = {
       devices: ["a", "b", "c", "d"].map((key) => ({ key })),

@@ -600,6 +600,9 @@ class StudyStore:
                     for key, value in point.x.items()
                 ]
                 for run in point.runs:
+                    # A calculated series names the simulated run that it was scaled from.
+                    if getattr(run, "device_time_factor", None) is not None:
+                        continue
                     if run.run_dir in found and found[run.run_dir]["id"] == sid:
                         # A run that serves several points is not described by where they differ.
                         place = found[run.run_dir]

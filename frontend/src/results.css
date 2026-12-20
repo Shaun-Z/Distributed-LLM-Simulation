@@ -319,9 +319,24 @@
 .figure > details > summary {
   font-size: 13px;
 }
+.swatch.paler {
+  background: var(--fg-secondary);
+  opacity: 0.5;
+}
 .how-calculated {
   margin-top: 14px;
   font-size: 13px;
+}
+.point-panel .how-calculated {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+.results .check-group.kind > th {
+  padding-top: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
 }
 .how-calculated p {
   margin: 8px 0 0;

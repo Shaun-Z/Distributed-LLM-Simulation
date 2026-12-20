@@ -256,10 +256,11 @@ function CheckTable({
             <th scope="col">The simulation is</th>
           </tr>
         </thead>
-        {groups.map(({ title, checks }) => (
-          <tbody key={title}>
+        {groups.map(({ title, group, checks }) => (
+          <tbody key={(group ?? "") + title}>
             <tr className="check-group">
               <th scope="rowgroup" colSpan={4}>
+                {group && `${group}: `}
                 {title}
               </th>
             </tr>
@@ -312,25 +313,41 @@ export function Checks({ file }: { file: DeviceFile }) {
   const fitted = file.checks.filter((c) => c.used_for_calibration);
   if (!file.checks.length) return null;
   const groups = checkGroups(held);
-  const count = (is: (ratio: number) => boolean) =>
-    held.filter((c) => is(optimism(c))).length;
-  const [fast, slow] = [
-    count((r) => r > 1 + close),
-    count((r) => 1 / r > 1 + close),
-  ];
+  // Each named group has a count of its own: many good rows would hide the misses of another.
+  const sections = [...new Set(groups.map((g) => g.group ?? null))].map(
+    (name) => {
+      const own = held.filter((c) => (c.group ?? null) === name);
+      const count = (is: (ratio: number) => boolean) =>
+        own.filter((c) => is(optimism(c))).length;
+      const [fast, slow] = [
+        count((r) => r > 1 + close),
+        count((r) => 1 / r > 1 + close),
+      ];
+      return {
+        name,
+        size: own.length,
+        verdict: `too fast on ${fast}, too slow on ${slow} and about right on ${own.length - fast - slow}`,
+        groups: groups.filter((g) => (g.group ?? null) === name),
+      };
+    },
+  );
   return (
     <section className="more checks" id="checks">
       <h3>How close is the simulation to published measurements?</h3>
       {held.length ? (
         <>
           <p>
-            <strong>
-              Of {held.length} published{" "}
-              {held.length === 1 ? "measurement" : "measurements"} that the
-              device figures were not fitted to, the simulation is too fast on{" "}
-              {fast}, too slow on {slow} and about right on{" "}
-              {held.length - fast - slow}.
-            </strong>{" "}
+            {sections.map(({ name, size, verdict }, i) => (
+              <strong key={name}>
+                {name && `${name}: of `}
+                {!name && "Of "}
+                {size}{" "}
+                {i === 0
+                  ? `published ${size === 1 ? "measurement" : "measurements"} that the device figures were not fitted to`
+                  : "more"}
+                , the simulation is {verdict}.{" "}
+              </strong>
+            ))}
             About right means within {100 * close}%. Too fast means that real
             machines were slower than simulated, so take such results as a best
             case. The largest misses come first.
@@ -344,40 +361,50 @@ export function Checks({ file }: { file: DeviceFile }) {
                   <th scope="col">Furthest off</th>
                 </tr>
               </thead>
-              <tbody>
-                {groups.map(({ title, checks }) => (
-                  <tr key={title}>
-                    <th scope="row">
-                      {metrics[checks[0].metric] ? (
-                        <TermTip
-                          term={{
-                            term: checks[0].metric,
-                            definition: metrics[checks[0].metric],
-                          }}
-                        />
-                      ) : (
-                        checks[0].metric
-                      )}
-                      {title.slice(checks[0].metric.length)}
-                      <small>
-                        {checks.length}{" "}
-                        {checks.length === 1 ? "measurement" : "measurements"}
-                      </small>
-                    </th>
-                    <td data-label="The simulation is">
-                      <strong>{optimismRange(checks)}</strong>
-                    </td>
-                    <td data-label="Furthest off">
-                      {checks[0].setup}
-                      <small>
-                        published {quantity(checks[0].measured, checks[0].unit)}
-                        , simulated{" "}
-                        {quantity(checks[0].simulated, checks[0].unit)}
-                      </small>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              {sections.map(({ name, groups: own }) => (
+                <tbody key={name}>
+                  {name && (
+                    <tr className="check-group kind">
+                      <th scope="rowgroup" colSpan={3}>
+                        {name}
+                      </th>
+                    </tr>
+                  )}
+                  {own.map(({ title, checks }) => (
+                    <tr key={title}>
+                      <th scope="row">
+                        {metrics[checks[0].metric] ? (
+                          <TermTip
+                            term={{
+                              term: checks[0].metric,
+                              definition: metrics[checks[0].metric],
+                            }}
+                          />
+                        ) : (
+                          checks[0].metric
+                        )}
+                        {title.slice(checks[0].metric.length)}
+                        <small>
+                          {checks.length}{" "}
+                          {checks.length === 1 ? "measurement" : "measurements"}
+                        </small>
+                      </th>
+                      <td data-label="The simulation is">
+                        <strong>{optimismRange(checks)}</strong>
+                      </td>
+                      <td data-label="Furthest off">
+                        {checks[0].setup}
+                        <small>
+                          published{" "}
+                          {quantity(checks[0].measured, checks[0].unit)},
+                          simulated{" "}
+                          {quantity(checks[0].simulated, checks[0].unit)}
+                        </small>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </TableWrap>
           <details>
