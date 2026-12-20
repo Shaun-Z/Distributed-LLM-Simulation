@@ -86,8 +86,13 @@
       "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
       "note": "one published cluster"
     },
+    "ai-benchmarks-42": {
+      "title": "Mac Studio M3 Ultra 512 GB with llama.cpp (geerlingguy/ai-benchmarks, issue 42)",
+      "url": "https://github.com/geerlingguy/ai-benchmarks/issues/42",
+      "note": "one tester; read on 2026-12-20"
+    },
     "ollama-bench": {
-      "title": "geerlingguy/ai-benchmarks (ollama results for 70B and 405B)",
+      "title": "geerlingguy/ai-benchmarks (ollama results for 70B)",
       "url": "https://github.com/geerlingguy/ai-benchmarks",
       "note": "one tester; quantization not stated"
     },
@@ -147,7 +152,7 @@
         "pp512": 988.93,
         "tg128": 35.74,
         "source": "llamacpp-apple",
-        "note": "12-core GPU, llama.cpp commit c1d0e7a."
+        "note": "12-core GPU, llama.cpp build 0c1e570."
       },
       "spec_memory_GBps": {
         "value": 170,

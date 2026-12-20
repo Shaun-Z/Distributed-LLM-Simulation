@@ -5,11 +5,13 @@ published measurement beside a run of the simulator for the same setup.
 
     uv run python experiments/devices_export.py              # run every check and write
     uv run python experiments/devices_export.py --only NAME  # run one check again
+    uv run python experiments/devices_export.py --reuse      # run only what has no saved run
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -52,6 +54,7 @@ MODELS.update(
 # Machines used only to check the method, calibrated like the others (predictions.md 15).
 CHECK_ONLY = {
     "m1max": "Apple M1 Max (used only for checks)",
+    "m1max_8b": "Apple M1 Max, figures from its 8B results (used only for checks)",
     "m1ultra": "Apple M1 Ultra (used only for checks)",
     "m3ultra": "Apple M3 Ultra (used only for checks)",
     "dgx": "NVIDIA DGX Spark (used only for checks)",
@@ -59,9 +62,39 @@ CHECK_ONLY = {
 }
 
 
+M1MAX_8B = next(r for r in C.SIZES if r[0] == "M1 Max 32-Core GPU 64GB")
+
+
+def fitted_from(key):
+    """Which published run the figures of a check-only machine come from."""
+    if key == "m1max_8b":
+        _, rate, pp, f16, _, _ = M1MAX_8B
+        return "gpu-repo", (
+            f"Worked out from Llama 3 8B on the same set-up: {rate} token/s (Q4_K_M) and "
+            f"{f16} token/s (F16) generating, {pp} token/s on the prompt."
+        )
+    if key in ("dgx", "m2ultra"):
+        prompt, totals = C.BATCHED["DGX Spark" if key == "dgx" else "M2 Ultra"]
+        return "llama-benches", (
+            f"Worked out from Qwen2.5 Coder 7B Q8_0 with one sequence: {totals[0]} s for 32 "
+            f"tokens after a 4096-token prompt that took {prompt} s."
+        )
+    label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra", "m3ultra": "M3 Ultra"}[key]
+    _, rate, f16, pp, _ = next(r for r in C.APPLE_70B if r[0] == label)
+    return "llamacpp-apple", (
+        f"Worked out from Llama 2 7B: {rate} token/s (Q4_0) and {f16} token/s (F16) "
+        f"generating, {pp} token/s on a 512-token prompt."
+    )
+
+
 def fitted(key):
     """Device class of a check-only machine."""
-    if key in ("dgx", "m2ultra"):
+    if key == "m1max_8b":
+        _, rate, pp, f16, _, _ = M1MAX_8B
+        q = C.model(C.LLAMA3_8B, C.Q4_K_M_8B)
+        d = C.fit([(q, rate), (C.model(C.LLAMA3_8B, C.F16), f16)], (q, pp))
+        flops, memory, launch = d.flops, d.mem_Bps, d.launch_s
+    elif key in ("dgx", "m2ultra"):
         name = "DGX Spark" if key == "dgx" else "M2 Ultra"
         m = C.model(C.QWEN2_7B, C.Q8_0)
         prompt, totals = C.BATCHED[name]
@@ -317,6 +350,24 @@ def cases():
                     note="Far below the same tester's HIP run on the same machine; "
                     "the cause is not known.",
                 ),
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp Vulkan, another tester",
+                    _70B_Q4KM,
+                    PROMPT_SPEED,
+                    "token/s",
+                    36.44,
+                    ["cluster"],
+                ),
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp ROCm, another tester",
+                    _70B_Q4KM,
+                    PROMPT_SPEED,
+                    "token/s",
+                    23.13,
+                    ["cluster"],
+                ),
             ],
         )  # fmt: skip
     )
@@ -373,6 +424,30 @@ def cases():
         )
     out.append(
         case(
+            "m1max_8b-70b",
+            ("m1max_8b",),
+            "70b-q4km",
+            prompt=1,
+            steps=63,
+            read="decode",
+            rows=[
+                row(
+                    ["m1max_8b"],
+                    "1 × Apple M1 Max 64 GB, llama.cpp",
+                    _70B_Q4KM,
+                    DECODE,
+                    "token/s",
+                    M1MAX_8B[4],
+                    ["gpu-repo"],
+                    note="With the figures worked out from 7B results instead (the M1 Max row "
+                    "with ollama), the simulation would be about 1.7 times too fast. Another "
+                    "tester measured 7.25 token/s on the same chip.",
+                )
+            ],
+        )  # fmt: skip
+    )
+    out.append(
+        case(
             "m3ultra-405b",
             ("m3ultra",),
             "405b-q4km",
@@ -382,12 +457,33 @@ def cases():
             rows=[
                 row(
                     ["m3ultra"],
-                    "1 × Apple M3 Ultra 512 GB",
-                    "405B, format not stated",
+                    "1 × Apple M3 Ultra 512 GB, llama.cpp",
+                    "Hermes 3 405B, Q4_K_M",
                     DECODE,
                     "token/s",
                     1.96,
-                    ["ollama-bench"],
+                    ["ai-benchmarks-42"],
+                )
+            ],
+        )  # fmt: skip
+    )
+    out.append(
+        case(
+            "m3ultra-405b-prompt",
+            ("m3ultra",),
+            "405b-q4km",
+            prompt=512,
+            steps=0,
+            read="prompt",
+            rows=[
+                row(
+                    ["m3ultra"],
+                    "1 × Apple M3 Ultra 512 GB, llama.cpp",
+                    "Hermes 3 405B, Q4_K_M",
+                    PROMPT_SPEED,
+                    "token/s",
+                    13.74,
+                    ["ai-benchmarks-42"],
                 )
             ],
         )  # fmt: skip
@@ -432,7 +528,7 @@ def cases():
                 row(
                     ["strix_128"],
                     "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
-                    "Llama 3 405B",
+                    "Llama 3.1 405B, Q4_K_M",
                     DECODE,
                     "token/s",
                     0.70,
@@ -441,6 +537,32 @@ def cases():
             ],
         )  # fmt: skip
     )
+    for name, gbit, measured in (
+        ("cluster-405b-prompt", 2.5, 3.99),
+        ("cluster5g-405b-prompt", 5, 4.62),
+    ):
+        out.append(
+            case(
+                name,
+                four,
+                "405b-q4km",
+                prompt=512,
+                steps=0,
+                read="prompt",
+                link=(0.007, gbit * 1000 * MBIT),
+                rows=[
+                    row(
+                        ["strix_128"],
+                        f"4 × Framework Desktop over {gbit} Gbit/s, llama.cpp",
+                        "Llama 3.1 405B, Q4_K_M",
+                        PROMPT_SPEED,
+                        "token/s",
+                        measured,
+                        ["cluster"],
+                    )
+                ],
+            )  # fmt: skip
+        )
     for key, label in (("dgx", "DGX Spark"), ("m2ultra", "M2 Ultra")):
         _, totals = C.BATCHED[label]
         for i, total in enumerate(totals):
@@ -505,7 +627,9 @@ def cases():
     return out
 
 
-def simulate(task, output, link):
+def simulate(task, output, link, reuse=False):
+    """Token times and arrival of the run; with ``reuse``, from the saved run if it is of
+    exactly these inputs."""
     latency, rate = link
     # A check is about speed. The published run fitted in the memory of its own machine,
     # which may be larger than what the studies assume usable, so no limit is applied here.
@@ -530,23 +654,39 @@ def simulate(task, output, link):
         batch=task["batch"],
         layers=layers,
     )
-    result = run_experiment(
-        build_hardware(task["name"], devices),
-        workload,
-        plan,
-        SimulationConfig(network_mode="fluid", seed=0, max_events=20_000_000),
-        output,
-        overwrite=True,
-    )
+    hardware = build_hardware(task["name"], devices)
+    config = SimulationConfig(network_mode="fluid", seed=0, max_events=20_000_000)
+    if reuse and (found := saved(output, hardware, workload, plan, config)):
+        return found
+    result = run_experiment(hardware, workload, plan, config, output, overwrite=True)
     if result.status != "SUCCESS":
         raise RuntimeError(f"{task['name']}: {result.status} {result.failure_reason}")
     return token_times(result.requests[0]), result.requests[0]["arrival_s"]
 
 
+def saved(output, hardware, workload, plan, config):
+    """(token times, arrival) of a finished run of exactly these inputs, else None. It does
+    not look at the simulator's code: use it only if that has not changed."""
+    try:
+        manifest = json.loads((output / "manifest.json").read_text())
+        status = json.loads((output / "summary.json").read_text())["status"]
+        with (output / "requests.csv").open() as lines:
+            request = next(csv.DictReader(lines))
+    except (FileNotFoundError, StopIteration):
+        return None
+    inputs = {"hardware": hardware, "workload": workload, "placement": plan, "config": config}
+    if status != "SUCCESS" or any(
+        manifest["hashes"][key] != value.digest() for key, value in inputs.items()
+    ):
+        return None
+    request["markers"] = json.loads(request["markers"])
+    return token_times(request), float(request["arrival_s"])
+
+
 def execute(job):
-    task, runs_dir = job
+    task, runs_dir, reuse = job
     output = runs_dir / "checks" / task["name"]
-    times, arrival = simulate(task, output, task["link"])
+    times, arrival = simulate(task, output, task["link"], reuse)
     step = (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else None
     if task["read"] == "prompt":
         value = task["prompt"] / (times[0] - arrival)
@@ -555,7 +695,8 @@ def execute(job):
     elif task["read"] == "step":
         value = step
     else:
-        slow, _ = simulate(task, runs_dir / "checks" / f"{task['name']}-slow", task["slow_link"])
+        other = runs_dir / "checks" / f"{task['name']}-slow"
+        slow, _ = simulate(task, other, task["slow_link"], reuse)
         value = (slow[-1] - slow[0]) / (len(slow) - 1) - step
     return task["name"], value
 
@@ -609,6 +750,10 @@ def speeds(key, entry, table):
         src, basis = [bench["source"], *spec_src], "benchmark"
         memory_note = f"From {bench['tg128']} token/s decode, Llama 2 7B Q4_0. {bench['note']}"
         compute_note = f"From {bench['pp512']} token/s on a 512-token prompt."
+        measured = entry.get("measured_memory_GBps")
+        if measured:  # the bandwidth was measured itself, not worked out from token speed
+            src = [measured["source"], *spec_src]
+            memory_note = measured["note"]
         other = entry.get("benchmark_other_formats", {}).get("F16")
         if other:
             rate = other.get("tg128", other.get("tg512"))
@@ -617,6 +762,7 @@ def speeds(key, entry, table):
             )
             if "source" in other:
                 src.append(other["source"])
+    src = list(dict.fromkeys(src))
     memory = figure(
         c.memory_Bps / 1e9, "GB/s", basis, sources=src, note=memory_note, nominal=nominal
     )
@@ -671,8 +817,7 @@ def devices_table():
         out.append({"key": key, "name": entry["name"], "parts": parts, "other": other})
     for key, name in CHECK_ONLY.items():
         c = fitted(key)
-        source = "llama-benches" if key in ("dgx", "m2ultra") else "llamacpp-apple"
-        note = "Worked out from a small model's benchmark, in the same way as the others."
+        source, note = fitted_from(key)
         out.append(
             {
                 "key": key,
@@ -700,6 +845,12 @@ def main():
         "--only", nargs="+", help="run these checks again, without rewriting devices.json"
     )
     parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument(
+        "--reuse",
+        action="store_true",
+        help="take a saved run of the same inputs instead of running it; only if the "
+        "simulator's code has not changed since",
+    )
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=RESULTS)
     args = parser.parse_args()
@@ -711,7 +862,7 @@ def main():
     # Longest first, so that no long run is left to start when the others are done.
     order = sorted(todo, key=lambda t: -MODELS[t["model"]]["layers"] * (t["steps"] + 1))
     with ProcessPoolExecutor(args.jobs) as pool:
-        futures = {pool.submit(execute, (t, runs_dir)): t["name"] for t in order}
+        futures = {pool.submit(execute, (t, runs_dir, args.reuse)): t["name"] for t in order}
         for future in as_completed(futures):
             try:
                 name, value = future.result()

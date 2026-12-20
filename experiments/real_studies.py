@@ -364,8 +364,9 @@ ASSUMPTIONS = [
     "Two checks against published 70B generation speeds differ. The method, calculated with "
     "formulas and not simulated, on 25 results it had not used, mostly of other hardware, was "
     "off by 9 percent on average and by 53 percent at worst. The simulator, run for 9 published "
-    "results (two of them among the 25), was off by 6 percent on average and by 24 percent at "
-    "worst; the table of published measurements lists them.",
+    "results that no device figure was worked out from (three of them among the 25), was off by "
+    "12 percent on average and by 54 percent at worst; the table of published measurements "
+    "lists them.",
     "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics "
     "memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
     "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out "
@@ -983,6 +984,9 @@ def larger_model():
         "is. Read these times as optimistic by 20 to 30 percent.",
         "Published model files of this size at this quantization take 4.78 bits per element, "
         "not the 4.5 assumed here: about 6 percent more to read, a further optimism.",
+        "Their prompts were read far more slowly than simulated: 4.0 to 4.6 token/s on the four "
+        "Framework Desktops against 16.5, and 13.7 on the M3 Ultra against 24.5. Read the time "
+        "to first token here as a lower bound.",
     ]
     # None of the set-ups is a baseline: no single machine holds this model.
     meta.pop("primary_baseline", None)

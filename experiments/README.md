@@ -47,6 +47,7 @@ uv run python experiments/real_loads.py                       # 重新挑选负�
 uv run python experiments/run_study.py r1-one-request r1-long-prompt r1-larger-model r1-host-memory --jobs 12
 uv run python experiments/run_study.py r2-many-requests r2-bus-speed --jobs 12
 uv run python experiments/devices_export.py --jobs 8          # devices.json：设备表和对照公开基准的核对
+uv run python experiments/devices_export.py --reuse           # 只跑 runs/checks 里没有的项；仿真器代码没改过时才可用
 ```
 
 这两组研究和上面的研究一样，正式数据要在已提交版本的干净副本里生成（`git clone` 或 `git worktree add`，`--runs-dir`、`--results-dir` 指回主工作区）。单卡桌面机的长运行在写出 `manifest.json`、`summary.json`、`requests.csv` 后删除 trace，界面上没有回放链接；用记录的 `--only` 命令可重新生成完整运行。
