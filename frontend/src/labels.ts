@@ -1,0 +1,92 @@
+/** Where the names of curves stand in a chart, so that they do not cover each other. */
+export type Rect = { x: number; y: number; width: number; height: number };
+type Spot = [number, number];
+const cut = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+/** More than one covered point, or than a line along most of a name, is too much. */
+const limit = 30;
+/** From a place to the nearest edge of a text. */
+const away = ([x, y]: Spot, r: Rect) =>
+  Math.hypot(
+    Math.max(r.x - x, 0, x - r.x - r.width),
+    Math.max(r.y - y, 0, y - r.y - r.height),
+  );
+const within = ([x, y]: Spot, r: Rect, margin: number) =>
+  x > r.x - margin &&
+  x < r.x + r.width + margin &&
+  y > r.y - margin &&
+  y < r.y + r.height + margin;
+
+/**
+ * The best free place for a name beside one of the points of its curve, preferably the last
+ * one; null if every place covers another name or
+ * much of the data, which happens on a narrow screen. The key then has to do.
+ */
+export function placeLabel(
+  size: { width: number; height: number },
+  /** The points of the curve, the preferred one first. */
+  own: Spot[],
+  {
+    box,
+    taken,
+    points,
+    lines,
+  }: {
+    /** The area of the chart. */
+    box: Rect;
+    /** Other text. */
+    taken: Rect[];
+    /** Every point of the chart. */
+    points: Spot[];
+    /** Places along the lines of the chart. */
+    lines: Spot[];
+  },
+): Rect | null {
+  const { width, height } = size;
+  const others = points.filter(
+    ([x, y]) => !own.some(([a, b]) => a === x && b === y),
+  );
+  let best: { rect: Rect; cost: number } | null = null;
+  own.forEach(([px, py], i) => {
+    const middle = { x: px - width / 2, y: py - height / 2 };
+    const spots: Spot[] = [12, 24, 38].flatMap((gap): Spot[] => [
+      [middle.x, py - gap - height],
+      [middle.x, py + gap],
+      [px + gap, middle.y],
+      [px - gap - width, middle.y],
+      [px + 4, py - gap - height],
+      [px - 4 - width, py - gap - height],
+      [px + 4, py + gap],
+      [px - 4 - width, py + gap],
+    ]);
+    spots.forEach(([x, y], j) => {
+      // Beside the edge of the chart it moves inward rather than being cut off.
+      const rect = {
+        x: Math.max(box.x + 2, Math.min(x, box.x + box.width - width - 2)),
+        y,
+        width,
+        height,
+      };
+      if (
+        rect.y < box.y ||
+        rect.y + height > box.y + box.height ||
+        taken.some((t) => cut(t, rect))
+      )
+        return;
+      const gap = away([px, py], rect);
+      const cost =
+        // A name nearer to another curve would be taken for its name.
+        (others.some((p) => away(p, rect) < gap) ? 15 : 0) +
+        20 * points.filter((p) => within(p, rect, 6)).length +
+        2 * lines.filter((p) => within(p, rect, 1)).length +
+        3 * i +
+        4 * Math.floor(j / 8) +
+        (j % 8) * 0.1;
+      if (cost <= limit && (!best || cost < best.cost)) best = { rect, cost };
+    });
+  });
+  return (best as { rect: Rect } | null)?.rect ?? null;
+}

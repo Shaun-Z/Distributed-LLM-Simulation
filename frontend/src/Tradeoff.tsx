@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { EChartsOption } from "echarts";
 import { Chart } from "./Charts";
 import { Refs } from "./Devices";
@@ -17,11 +17,14 @@ import { TableWrap, TermTip } from "./ui";
 import {
   logTicks,
   lower,
+  order,
+  publishedSlots,
   quantity,
   seriesColors,
   type Look,
   type Point,
 } from "./study";
+import { placeLabel, type Rect } from "./labels";
 import {
   against,
   askedOf,
@@ -45,8 +48,6 @@ const ramp = {
   dark: ["#b9f2e3", "#4fc3e8", "#5b8df5", "#8d63dd"],
   light: ["#0f9d8a", "#1b7fc9", "#3a4fc4", "#3b1f7a"],
 };
-/** Published curves stay apart from what was simulated. */
-const published = [1, 4, 3].map((slot, i) => ({ slot, marker: 6 + (i % 2) }));
 /** Backgrounds of the strip, weak enough for the text on them. */
 const tints = {
   dark: ["#7a4518", "#1e6152", "#5d5214", "#7a2f52"],
@@ -67,23 +68,22 @@ export function curveLooks(
   slots: Record<string, Look>,
   ordered: boolean,
 ): CurveLook[] {
-  // A calculated curve has the color of the simulated one for the same value.
-  const valueOf = (c: Curve) => c.label.split(", ").at(-1);
-  const alike = (c: Curve) => {
-    const same = c.calculated
-      ? curves.filter(
-          (o) => !o.published && !o.calculated && valueOf(o) === valueOf(c),
-        )
-      : [];
-    return same.length === 1 ? same[0] : c;
-  };
-  const own = curves.filter((c) => !c.published && alike(c) === c);
+  // Curves of the same value have the same color, however their results were found.
+  const values = order(curves.flatMap((c) => c.value ?? []));
+  const own = curves.filter((c) => !c.published && !c.calculated);
+  const twice = own.some((c) =>
+    own.some((o) => o !== c && o.value !== undefined && o.value === c.value),
+  );
   const tones = ramp[theme];
   return curves.map((c) => {
     if (c.published) {
-      const { slot, marker } =
-        published[curves.filter((o) => o.published).indexOf(c) % 3];
-      return { color: seriesColors[theme][slot], marker, stroke: "dashdot" };
+      const i = curves.filter((o) => o.published).indexOf(c);
+      const slot = slots[c.series.key]?.slot ?? publishedSlots[i % 3];
+      return {
+        color: seriesColors[theme][slot],
+        marker: 6 + (i % 2),
+        stroke: "dashdot",
+      };
     }
     if (!ordered) {
       const look = slots[c.series.key];
@@ -94,16 +94,23 @@ export function curveLooks(
         hollow: c.calculated,
       };
     }
-    const i = own.indexOf(alike(c));
-    // Fewer curves than tones take them from the whole range; more than tones share them.
+    const rank = c.value === undefined ? 0 : values.indexOf(c.value);
+    // Fewer values than tones take them from the whole range; more than tones share them.
     const tone =
-      own.length < 2
+      values.length < 2
         ? 1
-        : Math.round((i / (own.length - 1)) * (tones.length - 1));
+        : Math.round((rank / (values.length - 1)) * (tones.length - 1));
+    const like = own.findIndex((o) =>
+      c.calculated ? o.value === c.value : o === c,
+    );
     return {
       color: tones[tone],
-      marker: i % 6,
-      stroke: c.calculated ? "dotted" : "solid",
+      marker: (like < 0 ? own.length + rank : like) % 6,
+      stroke: c.calculated
+        ? "dotted"
+        : twice && c.source > 0
+          ? "dashed"
+          : "solid",
       hollow: c.calculated,
     };
   });
@@ -150,11 +157,17 @@ export function Tradeoff({
   const { theme } = useTheme();
   const narrow = useNarrow();
   const [left, right] = narrow ? [58, 12] : [78, 30];
+  const height = narrow ? 400 : 440;
   const view = useMemo(() => {
     const axes = axesOf(study, chart, slow);
     const [x, y] = axes;
-    const curves = curvesOf(study, chart, points);
-    const looks = curveLooks(curves, theme, slots, !!chart.curves);
+    const every = curvesOf(study, chart, points);
+    const all = curveLooks(every, theme, slots, !!chart.curves);
+    const given = (c: Curve) =>
+      c.points.some((p) => x.of(p) !== null && y.of(p) !== null) ||
+      !c.points.some((p) => p.n_success > 0 || p.basis);
+    const curves = every.filter(given);
+    const looks = all.filter((_, i) => given(every[i]));
     const drawn = curves.map((curve) => ({
       curve,
       boundary: frontier(curve.points, axes),
@@ -211,6 +224,8 @@ export function Tradeoff({
       x,
       y,
       curves,
+      /** With finished runs, but without a value for this chart. */
+      without: every.filter((c) => !given(c)),
       looks,
       drawn,
       limits,
@@ -226,12 +241,76 @@ export function Tradeoff({
   // On a narrow screen the names of two lines would cover the points.
   const named = narrow && view.references.length > 1;
 
+  const plot = useRef<HTMLDivElement>(null);
   const option = useMemo((): EChartsOption => {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
     const label = { color: palette.text, fontSize: narrow ? 11 : 12 };
     const halo = { textBorderColor: surface, textBorderWidth: 3 };
     const series: any[] = [];
+    const [sx, sy] = scales;
+    const title = wrapped(
+      axisTitle(y, ["↑", "↓"]) + (sy.log ? " (log scale)" : ""),
+      narrow ? 42 : 120,
+    );
+    const top = (narrow ? 62 : 50) + 14 * title.split("\n").length;
+    const bottom = narrow ? 64 : 50;
+    /** Set again whenever the chart is laid out, beginning with the first name. */
+    let names: Rect[] = [];
+    const texts: ((box: Rect) => Rect)[] = [];
+    const nameAt = (i: number, size: Rect) => {
+      const box = {
+        x: left,
+        y: top,
+        width: (plot.current?.clientWidth ?? 900) - left - right,
+        height: height - top - bottom,
+      };
+      const at = ([a, b]: number[]): [number, number] => [
+        box.x + sx.share(a) * box.width,
+        box.y + (1 - sy.share(b)) * box.height,
+      ];
+      const places = (list: Point[]) =>
+        list.flatMap((p) => {
+          const [a, b] = [x.of(p), y.of(p)];
+          return a === null || b === null ? [] : [at([a, b])];
+        });
+      const lines = drawn.flatMap((d) => {
+        const ends = d.boundary.map(
+          (p) => [x.of(p)!, y.of(p)!] as [number, number],
+        );
+        const line = (d.curve.published ? ends : stairs(ends)).map(at);
+        return line.slice(1).flatMap(([a, b], j) => {
+          const [c, e] = line[j];
+          const n = Math.ceil(Math.hypot(a - c, b - e) / 8);
+          return Array.from({ length: n }, (_, k): [number, number] => [
+            c + ((a - c) * k) / n,
+            e + ((b - e) * k) / n,
+          ]);
+        });
+      });
+      const across = [
+        ...view.references.flatMap((l) => l.y ?? []),
+        ...sy.near.map((l) => l.value),
+      ].flatMap((value) => {
+        const line = box.y + (1 - sy.share(value)) * box.height;
+        const n = Math.ceil(box.width / 8);
+        return Array.from({ length: n }, (_, k): [number, number] => [
+          box.x + 8 * k,
+          line,
+        ]);
+      });
+      const found = placeLabel(size, places(drawn[i].boundary).reverse(), {
+        box: { ...box, width: box.width + right },
+        taken: [...names, ...texts.map((t) => t(box))],
+        points: places(points),
+        lines: [...lines, ...across],
+      });
+      if (found) names.push(found);
+      return found;
+    };
+    const first = drawn.findIndex(
+      (d) => d.boundary.length && !d.curve.published,
+    );
     const dots = (
       list: Point[],
       look: CurveLook,
@@ -301,13 +380,20 @@ export function Tradeoff({
           data: [place(last)],
           label: {
             show: true,
-            position: y.better > 0 ? "bottom" : "top",
-            distance: 10,
+            position: "top",
             formatter: () =>
               curve.label + (unsaid(curve) ? ", calculated" : ""),
             ...label,
             fontWeight: 600,
             ...halo,
+          },
+          labelLayout: ({ labelRect }: { labelRect: Rect }) => {
+            if (i === first) names = [];
+            const found = nameAt(i, labelRect);
+            // Without a free place the key has to do.
+            return found
+              ? { x: found.x, y: found.y, align: "left", verticalAlign: "top" }
+              : { x: -9999 };
           },
         });
       // Dots in two colors, one after the other: where prediction and simulation agree, one
@@ -330,7 +416,6 @@ export function Tradeoff({
           })),
         );
     });
-    const [sx, sy] = scales;
     const wide = narrow ? 250 : 900;
     const above = sx.near
       .filter((l) => !l.across)
@@ -396,6 +481,31 @@ export function Tradeoff({
         .map((place) => ({ place, n: covered(place) }))
         .sort((p, q) => p.n - q.n)[0].place;
     };
+    /** The text on a horizontal line, for the names of the curves to keep clear of. */
+    const onLine = (value: number, text: string, place: string) => {
+      const rows = wrapped(text, narrow ? 34 : 99).split("\n");
+      const width = Math.max(...rows.map((row) => row.length)) * 6.6 + 10;
+      const tall = rows.length * 14 + 6;
+      texts.push((box) => {
+        const line = box.y + (1 - sy.share(value)) * box.height;
+        return {
+          x: place.includes("Start") ? box.x : box.x + box.width - width,
+          y: place.endsWith("Top") ? line - tall : line,
+          width,
+          height: tall,
+        };
+      });
+      return { position: place };
+    };
+    const limitText = (l: (typeof view.limits)[number], unit: string) =>
+      `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, unit)}`;
+    // The word in the best corner.
+    texts.push((box) => ({
+      x: x.better > 0 ? box.x + box.width - 80 : box.x,
+      y: y.better > 0 ? box.y : box.y + box.height - 36,
+      width: 80,
+      height: 36,
+    }));
     series.push({
       // An empty series would be dropped together with its lines.
       type: "line",
@@ -416,7 +526,7 @@ export function Tradeoff({
               (sx.share(l.value) - sx.share(before.value)) * wide < 140;
             return mark(
               { xAxis: l.value },
-              `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, x.metric.unit)}`,
+              limitText(l, x.metric.unit),
               dashed,
               { position: "end", distance: close ? 20 : 5 },
             );
@@ -424,9 +534,9 @@ export function Tradeoff({
           ...sy.near.map((l) =>
             mark(
               { yAxis: l.value },
-              `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, y.metric.unit)}`,
+              limitText(l, y.metric.unit),
               dashed,
-              { position: "insideStartTop" },
+              onLine(l.value, limitText(l, y.metric.unit), "insideStartTop"),
             ),
           ),
           ...view.references.map((l) => ({
@@ -451,24 +561,17 @@ export function Tradeoff({
         precision: 20,
         z: 8,
         data: [
-          ...(named ? [] : view.references).map((l) =>
-            l.y != null
+          ...(named ? [] : view.references).map((l) => {
+            const name = `${l.label}: ${quantity(l.y ?? l.x, (l.y != null ? y : x).metric.unit)}`;
+            return l.y != null
               ? mark(
                   { yAxis: l.y },
-                  wrapped(
-                    `${l.label}: ${quantity(l.y, y.metric.unit)}`,
-                    narrow ? 34 : 99,
-                  ),
+                  wrapped(name, narrow ? 34 : 99),
                   { width: 0 },
-                  { position: emptiest(l.y, l.label.length + 10) },
+                  onLine(l.y, name, emptiest(l.y, l.label.length + 10)),
                 )
-              : mark(
-                  { xAxis: l.x! },
-                  `${l.label}: ${quantity(l.x, x.metric.unit)}`,
-                  { width: 0 },
-                  { position: "end" },
-                ),
-          ),
+              : mark({ xAxis: l.x! }, name, { width: 0 }, { position: "end" });
+          }),
         ],
       },
     });
@@ -494,10 +597,6 @@ export function Tradeoff({
         nameTextStyle: label,
       };
     };
-    const title = wrapped(
-      axisTitle(y, ["↑", "↓"]) + (sy.log ? " (log scale)" : ""),
-      narrow ? 42 : 120,
-    );
     return {
       animation: false,
       backgroundColor: "transparent",
@@ -505,8 +604,8 @@ export function Tradeoff({
       grid: {
         left,
         right,
-        top: (narrow ? 62 : 50) + 14 * title.split("\n").length,
-        bottom: narrow ? 64 : 50,
+        top,
+        bottom,
       },
       tooltip: {
         trigger: "item",
@@ -661,10 +760,10 @@ export function Tradeoff({
           </div>
         )}
       </div>
-      <div className="tradeoff-plot">
+      <div className="tradeoff-plot" ref={plot}>
         <Chart
           option={option}
-          height={narrow ? 400 : 440}
+          height={height}
           label={`${chart.title}. The best tested settings are in the table below.`}
           onClick={(data) => {
             const hit = points[(data as { index?: number })?.index ?? -1];
@@ -720,15 +819,11 @@ export function Tradeoff({
           </div>
           {rows.map((i) => (
             <div className="limiter-row" key={curves[i].key}>
-              <span style={{ width: left - 8 }}>
+              <span style={{ marginLeft: left }}>
                 {curves[i].label}
-                {unsaid(curves[i]) && (
-                  <small style={{ display: "block", fontSize: 10 }}>
-                    calculated
-                  </small>
-                )}
+                {unsaid(curves[i]) && ", calculated"}
               </span>
-              <div style={{ marginRight: right }}>
+              <div style={{ marginLeft: left, marginRight: right }}>
                 {segments[i].map((s) => {
                   const name = limiterOf(s.limit)?.label ?? unnamed;
                   return (
@@ -759,6 +854,13 @@ export function Tradeoff({
         </div>
       )}
       <Best {...{ study, chart, thresholds, curves, looks, slow }} />
+      {view.without.length > 0 && (
+        <p className="figure-note">
+          <strong>Not in this chart:</strong>{" "}
+          {view.without.map((c) => c.label).join("; ")}. These settings have
+          runs, but the study gives no such value for them.
+        </p>
+      )}
       {curves
         .filter(
           (c, i) =>
@@ -855,13 +957,7 @@ function Best({
       </small>
     );
     if (!tested) {
-      const ran = curve.points.some((p) => p.n_success > 0 || p.basis);
-      return (
-        <>
-          <strong>{ran ? "Not given" : "No finished run"}</strong>
-          {ran && <small>the study has no such value for this curve</small>}
-        </>
-      );
+      return <strong>No finished run</strong>;
     }
     if (!best) {
       return (

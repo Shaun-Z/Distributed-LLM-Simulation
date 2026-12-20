@@ -1285,6 +1285,11 @@ const strokes = {
 } as const;
 /** How many patterns of one color, and how many markers, can be told apart. */
 const patterns = 3;
+/**
+ * Published curves have these colors in every chart: beside curves of a variable, whose own
+ * colors run from green to purple, they stand out.
+ */
+export const publishedSlots = [1, 4, 3];
 export const markerCount = 8;
 /**
  * One look per series over the whole page, whatever a chart or filter shows. Series that
@@ -1374,7 +1379,19 @@ export function seriesLooks(
     names.length > count
       ? [...names].sort((a, b) => weight(b) - weight(a))
       : names;
-  for (const name of sorted) {
+  const outside = names.filter((name) => {
+    const own = studies.flatMap((s) =>
+      (s.points ?? []).filter((p) => p.series === name),
+    );
+    return own.length > 0 && own.every((p) => p.basis === "published");
+  });
+  for (const name of [...new Set([...outside, ...sorted])]) {
+    const given = publishedSlots[outside.indexOf(name)];
+    if (given !== undefined) {
+      slots.set(name, given);
+      uses[given]++;
+      continue;
+    }
     const cost = (slot: number) => [
       ...near.map(
         (n) => [...n.get(name)!].filter((k) => slots.get(k) === slot).length,

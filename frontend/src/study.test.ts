@@ -711,6 +711,26 @@ describe("number wording", () => {
     expect(looks.steady.marker).not.toBe(looks.four.marker);
     expect(looks.x.slot).not.toBe(looks.two.slot);
   });
+  it("gives published curves the same colors in every chart", () => {
+    const series = ["mini", "desktop", "cards", "facility"].map((key) => ({
+      key,
+      label: key,
+      role: "candidate",
+    }));
+    const looks = seriesLooks([
+      {
+        series,
+        points: [
+          { series: "mini" },
+          { series: "cards", basis: "published" },
+          { series: "facility", basis: "published" },
+        ],
+        charts: [{ id: "c", kind: "tradeoff" }],
+      } as never,
+    ]);
+    expect([looks.cards.slot, looks.facility.slot]).toEqual([1, 4]);
+    expect(new Set(Object.values(looks).map((l) => l.slot)).size).toBe(4);
+  });
   it("gives up a shared color when its patterns run out", () => {
     const keys = ["a", "b", "c", "d"];
     const looks = seriesLooks([

@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { placeLabel, type Rect } from "./labels";
+
+const box = { x: 0, y: 0, width: 400, height: 300 };
+const size = { width: 100, height: 14 };
+const free = { box, taken: [] as Rect[], points: [], lines: [] };
+const apart = (a: Rect, b: Rect) =>
+  a.x + a.width <= b.x ||
+  b.x + b.width <= a.x ||
+  a.y + a.height <= b.y ||
+  b.y + b.height <= a.y;
+
+describe("names in a chart", () => {
+  it("stand above the last point if nothing is there", () => {
+    expect(placeLabel(size, [[200, 100]], free)).toMatchObject({
+      x: 150,
+      y: 74,
+    });
+  });
+  it("never cover each other, also for curves that end together", () => {
+    const taken: Rect[] = [];
+    for (let i = 0; i < 5; i++)
+      taken.push(placeLabel(size, [[200 + i, 100]], { ...free, taken })!);
+    taken.forEach((a, i) =>
+      taken.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)),
+    );
+  });
+  it("stay inside the chart and off its points", () => {
+    const rect = placeLabel(size, [[398, 5]], {
+      ...free,
+      points: [[370, 25]],
+    })!;
+    expect(rect.x + rect.width).toBeLessThanOrEqual(400);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.y > 31 || rect.y + rect.height < 19 || rect.x > 376).toBe(true);
+  });
+  it("stand nearer to their own curve than to another one", () => {
+    const rect = placeLabel(size, [[200, 100]], {
+      ...free,
+      points: [
+        [200, 100],
+        [200, 66],
+      ],
+    })!;
+    expect(rect.y).toBeGreaterThan(80);
+  });
+  it("are left out where every place is taken", () => {
+    expect(placeLabel(size, [[200, 100]], { ...free, taken: [box] })).toBe(
+      null,
+    );
+    const crowded = Array.from({ length: 400 }, (_, i): [number, number] => [
+      20 * (i % 20),
+      15 * Math.floor(i / 20),
+    ]);
+    expect(placeLabel(size, [[200, 100]], { ...free, points: crowded })).toBe(
+      null,
+    );
+  });
+});

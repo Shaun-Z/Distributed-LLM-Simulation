@@ -1063,19 +1063,14 @@ details.warning-box {
   font-size: 14px;
 }
 .limiter-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 12px;
 }
 .limiter-row > span {
-  flex: none;
-  text-align: right;
+  display: block;
 }
 .limiter-row > div {
   position: relative;
-  flex: 1;
   height: 22px;
 }
 .limiter-row > div > span {

@@ -200,6 +200,43 @@ describe("the boundary between two metrics", () => {
     expect(looks[2].color).not.toBe(looks[0].color);
     expect(looks.map((l) => !!l.hollow)).toEqual([false, true, true]);
   });
+  it("gives one color to a value, also for several series", () => {
+    const s = {
+      ...study([]),
+      series: [
+        { key: "calc", label: "8 desktops, calculated", role: "candidate" },
+        { key: "real", label: "8 desktops, Runs", role: "candidate" },
+        { key: "split", label: "8 desktops, parts added", role: "candidate" },
+      ],
+    } as Study;
+    const all = [
+      at(0.2, 1, 1, 1, { series: "split" }),
+      at(30, 1, 1, 1, { series: "split" }),
+      at(30, 1, 1, 1, { series: "real" }),
+      at(30, 1, 1, 1, { series: "calc", basis: "calculated", runs: [] }),
+    ];
+    const curves = curvesOf(s, chart, all);
+    expect(curves.map((c) => c.label)).toEqual([
+      "0.2 ms, parts added",
+      "30 ms, runs",
+      "30 ms, parts added",
+      "30 ms, calculated",
+    ]);
+    const looks = curveLooks(curves, "light", {}, true);
+    expect(looks.map((l) => l.stroke)).toEqual([
+      "dashed",
+      "solid",
+      "dashed",
+      "dotted",
+    ]);
+    expect(new Set(looks.slice(1).map((l) => l.color)).size).toBe(1);
+    expect(looks[0].color).not.toBe(looks[1].color);
+    // Series that never share a value need no name beside it.
+    expect(curvesOf(s, chart, [all[0], all[2]]).map((c) => c.label)).toEqual([
+      "0.2 ms",
+      "30 ms",
+    ]);
+  });
   it("says with the curve what differs between the curves only", () => {
     const of = (delay: number, requests: number, upload: number) =>
       at(delay, requests, 1, 1, {

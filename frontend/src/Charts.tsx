@@ -9,6 +9,7 @@ import {
   MarkLineComponent,
   TitleComponent,
 } from "echarts/components";
+import { LabelLayout } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
 echarts.use([
   BarChart,
@@ -20,6 +21,7 @@ echarts.use([
   DataZoomComponent,
   MarkLineComponent,
   TitleComponent,
+  LabelLayout,
   CanvasRenderer,
 ]);
 import type { EChartsOption } from "echarts";

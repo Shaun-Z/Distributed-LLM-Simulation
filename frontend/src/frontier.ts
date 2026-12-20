@@ -29,6 +29,10 @@ export type Curve = {
   /** Worked out with a formula instead of simulated; its points have no run either. */
   calculated: boolean;
   points: Point[];
+  /** Of the variable that tells the curves apart. */
+  value?: number | string;
+  /** Which of the simulated series it belongs to; -1 without one. */
+  source: number;
   /** What else differs between the curves and is the same along this one. */
   along: string;
 };
@@ -78,6 +82,7 @@ export function axesOf(
   }) as [Axis, Axis];
 }
 
+const loadKeys = ["concurrent_requests", "batch_size"];
 /**
  * Variables that stay the same along each curve but differ between the curves: what a reader
  * would take for the effect of the curve's own variable may come from them.
@@ -85,7 +90,8 @@ export function axesOf(
 function alongOf(study: Study, chart: ChartInfo, curves: Curve[]) {
   const own = curves.filter((c) => !c.published);
   return study.variables.filter((v) => {
-    if (v.key === chart.curves) return false;
+    // The load belongs to each point, even where a curve has only one.
+    if ([chart.curves, "groups", ...loadKeys].includes(v.key)) return false;
     const each = own.map((c) => new Set(c.points.map((p) => p.x[v.key])));
     return (
       each.every((values) => values.size === 1) &&
@@ -106,39 +112,68 @@ export function curvesOf(
   const series = study.series.filter((s) =>
     points.some((p) => p.series === s.key),
   );
-  const calculatedOnly = (s: SeriesInfo) =>
-    points.every((p) => p.series !== s.key || p.basis === "calculated");
-  /** Curves of one kind are told apart by the variable alone. */
-  const several = (calculated: boolean) =>
-    series.filter(
-      (s) =>
-        calculatedOnly(s) === calculated &&
-        points.some((p) => p.series === s.key && valued(p) !== undefined),
-    ).length > 1;
+  const calculated = (p: Point) => p.basis === "calculated";
+  const named = series.filter((s) =>
+    points.some((p) => p.series === s.key && valued(p) !== undefined),
+  );
+  const simulated = named.filter((s) =>
+    points.some((p) => p.series === s.key && !p.basis),
+  );
+  const all = order(points.flatMap((p) => valued(p) ?? []));
+  /** Whether a value alone does not say which curve is meant. */
+  const shared = all.some((v) =>
+    [false, true].some(
+      (kind) =>
+        new Set(
+          points
+            .filter((p) => valued(p) === v && calculated(p) === kind)
+            .map((p) => p.series),
+        ).size > 1,
+    ),
+  );
+  /** Names begin with what they have in common: "8 desktops, runs", "8 desktops, calculated". */
+  const parts = named.map((s) => s.label.split(", "));
+  const common = parts[0]?.findIndex((part, i) =>
+    parts.some((other) => other[i] !== part || i === other.length - 1),
+  );
+  const nameOf = (s: SeriesInfo, v: number | string) => {
+    const value = variable!.unit
+      ? coordinate(v, variable!.unit)
+      : `${coordinate(v)} ${lower(variable!.label)}`;
+    return shared
+      ? `${value}, ${lower(s.label.split(", ").slice(common).join(", "))}`
+      : value;
+  };
   const curves = series
     // A series can hold both, but a line never joins what was simulated and what was not.
-    .flatMap((s) => [false, true].map((calculated) => ({ s, calculated })))
-    .flatMap(({ s, calculated }) => {
+    .flatMap((s) => [false, true].map((kind) => ({ s, kind })))
+    .flatMap(({ s, kind }) => {
       const own = points.filter(
-        (p) => p.series === s.key && (p.basis === "calculated") === calculated,
+        (p) => p.series === s.key && calculated(p) === kind,
       );
       const values = order(own.flatMap((p) => valued(p) ?? []));
       const rest = own.filter((p) => valued(p) === undefined);
-      const curve = (label: string, points: Point[]): Curve => ({
-        key: `${s.key}/${label}${calculated ? "/calculated" : ""}`,
+      const curve = (
+        label: string,
+        points: Point[],
+        value?: number | string,
+      ): Curve => ({
+        key: `${s.key}/${label}${kind ? "/calculated" : ""}`,
         label,
         series: s,
         published: points.every((p) => p.basis === "published"),
-        calculated,
+        calculated: kind,
         points,
+        value,
+        source: simulated.indexOf(s),
         along: "",
       });
       return [
         ...values.map((v) =>
           curve(
-            (several(calculatedOnly(s)) ? `${s.label}, ` : "") +
-              coordinate(v, variable!.unit),
+            nameOf(s, v),
             own.filter((p) => valued(p) === v),
+            v,
           ),
         ),
         ...(rest.length ? [curve(s.label, rest)] : []),
@@ -147,7 +182,10 @@ export function curvesOf(
     .sort(
       (a, b) =>
         Number(a.published) - Number(b.published) ||
-        Number(a.calculated) - Number(b.calculated),
+        Number(a.calculated) - Number(b.calculated) ||
+        (a.value === undefined || b.value === undefined
+          ? 0
+          : all.indexOf(a.value) - all.indexOf(b.value)),
     );
   const same = alongOf(study, chart, curves);
   return curves.map((c) => ({
@@ -309,7 +347,7 @@ export function setting(
   const others = study.variables.filter(
     (v) =>
       v.key !== chart.curves &&
-      !["concurrent_requests", "batch_size"].includes(v.key) &&
+      !loadKeys.includes(v.key) &&
       // The load already says how many batches there are.
       !(v.key === "groups" && load) &&
       !same.includes(v) &&
