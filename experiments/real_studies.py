@@ -1019,14 +1019,15 @@ CALCULATED_METRICS = [
         "better": "higher",
         "definition": "Calculated with formulas, not simulated. A published llama.cpp "
         "benchmark of a small model (Phi-4 mini) shows that a step of several requests takes "
-        "longer than the simulator assumes. Here every step is lengthened by the factors "
-        f"measured on an RTX {card} (for the processor: on a Core Ultra 9 285K): on the card "
-        f"{at_4} times for 4 requests at once and {at_8} times for 8. Using them for the 70B "
-        "model is an assumption. Re-reading over PCIe and the network are not lengthened. The "
-        "gain can rise because a desktop on its own runs larger batches than a sharing pair "
-        "and so loses more. Example, two RTX 4090, 65 output tokens, at most 16 requests: "
-        f"each desktop alone falls from 24.2 to {alone} token/s, the pair only from 70.7 to "
-        f"{pair}, so the gain goes from 1.46 to {gain}.",
+        "longer than the simulator assumes, so every step after the prompt is lengthened by "
+        f"its factors. On an RTX {card}: {at_4} times for 4 requests at once, {at_8} times "
+        "for 8. On the desktop processor (Core Ultra 9 285K): 1.7 and 2.2. Using them for "
+        "the 70B model is an assumption. Re-reading over PCIe and the network are not "
+        "lengthened. The gain can rise because a desktop on its own runs larger batches than "
+        "a sharing pair and so loses more. Example, two RTX 4090, 65 output tokens, at most "
+        f"16 requests: the two on their own fall from 24.2 to {alone} token/s each and now "
+        "serve 14 requests (batches of 7); the pair falls only from 70.7 to "
+        f"{pair} with 16 (four batches of 4). So the gain goes from 1.46 to {gain}.",
     }
     for card, (at_4, at_8, alone, pair, gain) in SLOWED.items()
 ]
