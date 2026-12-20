@@ -43,6 +43,7 @@ class DeviceClass:
     host_memory_Bps: float = 0.0
     pcie_Bps: float = 0.0
     cpu_flops: float = 0.0  # effective CPU throughput on a host with a separate memory pool
+    published: bool = False  # speeds worked out from published benchmarks of a real product
 
 
 DEVICE_CLASSES = {
@@ -333,7 +334,7 @@ def build_hardware(name, devices, *, dtype="bf16", latency_s=None):
     return HardwareSpec.model_validate(
         {
             "name": name,
-            "synthetic": True,
+            "synthetic": not all(d.device_class.published for d in devices),
             "resources": resources,
             "nodes": nodes,
             "channels": channels,

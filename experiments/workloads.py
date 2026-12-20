@@ -25,6 +25,34 @@ MODELS = {
         "intermediate": 14336,
         "weight_bits": 4.5,
     },
+    # The model of the public llama.cpp benchmarks, used to calibrate and check devices.
+    "7b": {
+        "layers": 32,
+        "hidden": 4096,
+        "heads": 32,
+        "kv_heads": 32,
+        "intermediate": 11008,
+        "weight_bits": 4.5,
+    },
+    # A 405B-class model that no single device here can hold.
+    "405b": {
+        "layers": 126,
+        "hidden": 16384,
+        "heads": 128,
+        "kv_heads": 8,
+        "intermediate": 53248,
+        "weight_bits": 4.5,
+    },
+    # The 70B model as published in the Q4_K_M mix of formats (39.59 GiB file), the one the
+    # public 70B measurements use.
+    "70b-q4km": {
+        "layers": 80,
+        "hidden": 8192,
+        "heads": 64,
+        "kv_heads": 8,
+        "intermediate": 28672,
+        "weight_bits": 4.82,
+    },
 }
 
 # Memory kept free of weights on a device that cannot hold the whole model, for KV,
@@ -75,7 +103,16 @@ def tensor_parallel(devices, *, model, prompt_length, decode_steps):
     )
 
 
-def single_gpu_cpu(device, *, model, prompt_length, decode_steps, prompt_on_gpu=False, batch=1):
+def single_gpu_cpu(
+    device,
+    *,
+    model,
+    prompt_length,
+    decode_steps,
+    prompt_on_gpu=False,
+    batch=1,
+    reserve_bytes=SPILL_RESERVE_BYTES,
+):
     """A desktop alone: the layers that do not fit in GPU memory are run by its CPU.
 
     This is the usual partial offload of local inference tools. With ``prompt_on_gpu`` the
@@ -85,7 +122,7 @@ def single_gpu_cpu(device, *, model, prompt_length, decode_steps, prompt_on_gpu=
     host = compute_id(0).split("/")[0]
     vram, ram, _ = pool_ids(0, device)
     cpu = f"{host}/cpu"
-    budget = device.device_class.usable_memory_bytes - SPILL_RESERVE_BYTES
+    budget = device.device_class.usable_memory_bytes - reserve_bytes
     on_gpu = min(budget // layer_weight_bytes(model), MODELS[model]["layers"] - 1)
     config = TransformerConfig(
         **MODELS[model], prompt_length=prompt_length, decode_steps=decode_steps, batch=batch

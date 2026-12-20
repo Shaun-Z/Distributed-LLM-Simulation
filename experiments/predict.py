@@ -23,6 +23,7 @@ def predict(point):
     model = theory.Model(**MODELS[point["workload"]["model"]])
     prompt, steps = point["workload"]["prompt_length"], point["workload"]["decode_steps"]
     devices, hops, reloads = theory.from_scenario(point["devices"])
+    reserve = point["workload"].get("reserve_bytes", SPILL_RESERVE_BYTES)
     if load := point.get("load"):
         if point["mode"] != "pipeline" or not load["fused"]:
             return {}  # no closed form for these loads
@@ -56,7 +57,7 @@ def predict(point):
     if point["mode"] == "cpu_offload":
         device = point["devices"][0].device_class
         cpu = theory.Dev(device.cpu_flops, device.host_memory_Bps, device.launch_s)
-        budget = devices[0].mem_bytes - SPILL_RESERVE_BYTES
+        budget = devices[0].mem_bytes - reserve
         on_gpu = min(int(budget // model.layer_weight_bytes()), model.layers - 1)
         pcie = ((5e-6, device.pcie_Bps),)
         request = theory.pipeline_request(
@@ -71,7 +72,7 @@ def predict(point):
     if point["mode"] == "cpu_hybrid":
         device = point["devices"][0].device_class
         cpu = theory.Dev(device.cpu_flops, device.host_memory_Bps, device.launch_s)
-        budget = devices[0].mem_bytes - SPILL_RESERVE_BYTES
+        budget = devices[0].mem_bytes - reserve
         on_gpu = min(int(budget // model.layer_weight_bytes()), model.layers - 1)
         # Approximate: the theorist leaves out the hand-over of the first token.
         request = theory.gpu_cpu_offload(
@@ -94,7 +95,7 @@ def predict(point):
 
         decode = [ring(1, prompt + k) for k in range(1, steps + 1)]
         return {"ttft_s": ring(prompt, prompt), "tpot_s": sum(decode) / len(decode)}
-    budget = devices[0].mem_bytes - SPILL_RESERVE_BYTES
+    budget = devices[0].mem_bytes - reserve
 
     def step(seq, context):
         return theory.spill_step(model, devices[0], reloads[0], budget, seq=seq, context=context)[

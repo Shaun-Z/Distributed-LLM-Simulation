@@ -37,3 +37,16 @@ uv run python experiments/run_study.py all --jobs 8 \
 ```
 
 问题的文字答案写在 `experiments/answers.json`（可选，格式见 `studies.index`），重跑不会覆盖它。
+
+## 实际硬件平台研究（r1、r2）
+
+设备参数及其公开来源在 `hardware_sources.json`，由 `real_devices.py` 换算成仿真设备（换算方法和标定在 `docs/theory/calibration.py`）。多请求研究要测的负载点由 `real_loads.py` 按理论预测器挑选，结果存为 `real_loads.json`；参数或预测器改变后先重新生成它。没有任何数字来自我们自己的实测。
+
+```sh
+uv run python experiments/real_loads.py                       # 重新挑选负载点（约 2 分钟，8 进程）
+uv run python experiments/run_study.py r1-one-request r1-long-prompt r1-larger-model r1-host-memory --jobs 12
+uv run python experiments/run_study.py r2-many-requests r2-bus-speed --jobs 12
+uv run python experiments/devices_export.py --jobs 8          # devices.json：设备表和对照公开基准的核对
+```
+
+这两组研究和上面的研究一样，正式数据要在已提交版本的干净副本里生成（`git clone` 或 `git worktree add`，`--runs-dir`、`--results-dir` 指回主工作区）。单卡桌面机的长运行在写出 `manifest.json`、`summary.json`、`requests.csv` 后删除 trace，界面上没有回放链接；用记录的 `--only` 命令可重新生成完整运行。

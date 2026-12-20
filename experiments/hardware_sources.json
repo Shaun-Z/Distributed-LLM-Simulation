@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "accessed": "2026-12-19",
+  "basis_meanings": {
+    "measured": "A public benchmark or measurement report of the named device.",
+    "spec": "The maker's specification.",
+    "community": "Reported by users or a blog; not documented by the maker.",
+    "derived": "Computed from the figures of another device by the stated rule.",
+    "assumed": "Chosen for this study; no usable public figure was found."
+  },
+  "reference_model": {
+    "name": "Llama 2 7B, Q4_0",
+    "file_bytes": 3822520893,
+    "parameters": 6740000000,
+    "note": "The llama.cpp threads report 6.74 B parameters and 3.56 GiB; builds used for the M5 and M6 rows report 3.53 GiB for the same file. The calibration bills 4.5 bits per weight of the layers, so the difference does not enter it.",
+    "source": "llamacpp-apple"
+  },
+  "sources": {
+    "llamacpp-apple": {
+      "title": "Performance of llama.cpp on Apple Silicon M-series (discussion 4167)",
+      "url": "https://github.com/ggml-org/llama.cpp/discussions/4167",
+      "note": "official benchmark thread, user submissions"
+    },
+    "llamacpp-cuda": {
+      "title": "Performance of llama.cpp on Nvidia CUDA (discussion 15013), table with flash attention",
+      "url": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "note": "official benchmark thread, user submissions"
+    },
+    "framework-strix": {
+      "title": "AMD Strix Halo GPU LLM performance tests (Framework community)",
+      "url": "https://community.frame.work/t/amd-strix-halo-ryzen-ai-max-395-gpu-llm-performance-tests/72521",
+      "note": "community test"
+    },
+    "lhl-strix": {
+      "title": "Strix Halo llm-bench README (lhl/strix-halo-testing)",
+      "url": "https://raw.githubusercontent.com/lhl/strix-halo-testing/main/llm-bench/README.md",
+      "note": "one tester"
+    },
+    "apple-mini-m4": {
+      "title": "Mac mini (2024) technical specifications",
+      "url": "https://support.apple.com/en-us/121555",
+      "note": "maker's specification"
+    },
+    "apple-mini-current": {
+      "title": "Mac mini technical specifications (current models)",
+      "url": "https://www.apple.com/mac-mini/specs/",
+      "note": "maker's specification"
+    },
+    "nvidia-jetson": {
+      "title": "Jetson Orin module specifications",
+      "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+      "note": "maker's specification"
+    },
+    "nx-blog": {
+      "title": "LLMs on a 16GB Jetson Orin NX (memory visible to CUDA: 15.6 GiB)",
+      "url": "https://dnhkng.github.io/posts/jetson-orin-nx-vram-tuning/",
+      "note": "one user's report"
+    },
+    "nvbandwidth-5090": {
+      "title": "nvbandwidth run on an RTX 5090, PCIe 5.0 x16",
+      "url": "https://forceinjection.github.io/02_gpu_programming/04_profiling/01_nvbandwidth_best_practices.html",
+      "note": "one article, one run"
+    },
+    "forum-4090": {
+      "title": "NVIDIA developer forum: pinned-memory copy of about 24 GB/s on one RTX 4090 system",
+      "url": "https://forums.developer.nvidia.com/t/355919",
+      "note": "one user's measurement"
+    },
+    "metal-limit": {
+      "title": "Community reports of the default Metal memory limit (two thirds up to 32 GB, three quarters above)",
+      "url": "https://developer.apple.com/forums/thread/732035",
+      "note": "community report, not documented by Apple"
+    },
+    "gpu-repo": {
+      "title": "GPU Benchmarks on LLM Inference (llama.cpp, Llama 3, 512 generated tokens)",
+      "url": "https://github.com/XiongjieDai/GPU-Benchmarks-on-LLM-Inference",
+      "note": "one tester's table"
+    },
+    "turingpi-nano": {
+      "title": "Jetson Orin Nano 8GB LLM benchmark (Turing Pi)",
+      "url": "https://turingpi.com/jetson-orin-nano-8gb-llm-benchmark/",
+      "note": "vendor blog, not reproduced"
+    },
+    "cluster": {
+      "title": "Framework Desktop cluster running llama.cpp (geerlingguy/ai-benchmarks, issue 21)",
+      "url": "https://github.com/geerlingguy/ai-benchmarks/issues/21",
+      "note": "one published cluster"
+    },
+    "ollama-bench": {
+      "title": "geerlingguy/ai-benchmarks (ollama results for 70B and 405B)",
+      "url": "https://github.com/geerlingguy/ai-benchmarks",
+      "note": "one tester; quantization not stated"
+    },
+    "llama-benches": {
+      "title": "llama.cpp batched benchmarks (benches/: DGX Spark, Mac M2 Ultra)",
+      "url": "https://github.com/ggml-org/llama.cpp/tree/master/benches",
+      "note": "llama.cpp developers' own runs"
+    },
+    "llamacpp-parallel": {
+      "title": "llama.cpp batched decoding of Phi-4 mini, 1 to 128 sequences (discussion 18030)",
+      "url": "https://github.com/ggml-org/llama.cpp/discussions/18030",
+      "note": "benchmark thread, user submissions"
+    },
+    "petals": {
+      "title": "Petals: collaborative inference and fine-tuning of large models, Table 3",
+      "url": "https://arxiv.org/html/2209.01188v2",
+      "note": "research paper"
+    }
+  },
+  "devices": {
+    "mac_m4_16": {
+      "name": "Mac mini M4, 16 GB",
+      "kind": "unified",
+      "installed_GiB": 16,
+      "benchmark": {
+        "pp512": 221.29,
+        "tg128": 24.11,
+        "source": "llamacpp-apple",
+        "note": "10-core GPU, llama.cpp commit 8e672ef."
+      },
+      "spec_memory_GBps": {
+        "value": 120,
+        "source": "apple-mini-m4"
+      },
+      "usable_GiB": {
+        "value": 12,
+        "basis": "assumed",
+        "note": "4 GiB left to macOS by raising the Metal limit; the default is about two thirds (10.7 GiB). This needs the system default raised.",
+        "source": "metal-limit"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "pp512": 230.18,
+          "tg128": 7.43
+        },
+        "Q8_0": {
+          "pp512": 223.64,
+          "tg128": 13.54
+        }
+      }
+    },
+    "mac_m6_32": {
+      "name": "Mac mini M6, 32 GB",
+      "kind": "unified",
+      "installed_GiB": 32,
+      "benchmark": {
+        "pp512": 988.93,
+        "tg128": 35.74,
+        "source": "llamacpp-apple",
+        "note": "12-core GPU, llama.cpp commit c1d0e7a."
+      },
+      "spec_memory_GBps": {
+        "value": 170,
+        "source": "apple-mini-current"
+      },
+      "usable_GiB": {
+        "value": 24,
+        "basis": "assumed",
+        "note": "8 GiB left to macOS by raising the Metal limit; the default is about two thirds (21.3 GiB). This needs the system default raised.",
+        "source": "metal-limit"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "pp512": 952.53,
+          "tg128": 11.59
+        },
+        "Q8_0": {
+          "pp512": 970.46,
+          "tg128": 21.01
+        }
+      }
+    },
+    "mac_m5pro_64": {
+      "name": "Mac mini M5 Pro, 64 GB",
+      "kind": "unified",
+      "installed_GiB": 64,
+      "benchmark": {
+        "pp512": 1340.44,
+        "tg128": 67.59,
+        "source": "llamacpp-apple",
+        "note": "Measured on a Mac mini M5 Pro 64 GB with the 16-core GPU, build 60081bb. A MacBook Pro with the 20-core GPU reports 1620.64 / 66.33."
+      },
+      "spec_memory_GBps": {
+        "value": 307,
+        "source": "apple-mini-current"
+      },
+      "usable_GiB": {
+        "value": 56,
+        "basis": "assumed",
+        "note": "8 GiB left to macOS by raising the Metal limit; the default is about three quarters (48 GiB). This needs the system default raised.",
+        "source": "metal-limit"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "pp512": 1310.78,
+          "tg128": 21.39
+        },
+        "Q8_0": {
+          "pp512": 1302.59,
+          "tg128": 38.94
+        }
+      }
+    },
+    "agx_orin_64": {
+      "name": "Jetson AGX Orin, 64 GB",
+      "kind": "unified",
+      "installed_GiB": 64,
+      "benchmark": {
+        "pp512": 1171.96,
+        "tg128": 35.88,
+        "source": "llamacpp-cuda",
+        "note": "CUDA with flash attention, commit c1b1876."
+      },
+      "spec_memory_GBps": {
+        "value": 204.8,
+        "source": "nvidia-jetson"
+      },
+      "usable_GiB": {
+        "value": 60,
+        "basis": "assumed",
+        "note": "4 GiB left to a headless Linux system."
+      },
+      "launch_us": {
+        "value": 17,
+        "basis": "assumed",
+        "note": "Only one quantization was published; taken as on the Mac mini M4 and M6 (16 to 17 us). 5 to 25 us gives 3.6 to 4.3 token/s on 70B."
+      }
+    },
+    "orin_nx_16": {
+      "name": "Jetson Orin NX, 16 GB",
+      "kind": "unified",
+      "installed_GiB": 16,
+      "spec_memory_GBps": {
+        "value": 102.4,
+        "source": "nvidia-jetson"
+      },
+      "usable_GiB": {
+        "value": 14,
+        "basis": "assumed",
+        "note": "About 15.6 GiB are visible to CUDA on a headless system; 1.6 GiB left to the system.",
+        "source": "nx-blog"
+      },
+      "stand_in": {
+        "device": "Jetson Orin Nano 8 GB",
+        "model": "Qwen3 8B, Q4_K_M",
+        "pp512": 355.0,
+        "tg128": 12.6,
+        "source": "turingpi-nano",
+        "note": "Assumed equal to a Jetson Orin Nano 8 GB, whose public result is used: the same memory speed (102 GB/s) and 1024-core GPU on NVIDIA's specification page. No Llama 2 7B result was found for the Orin NX. Scaling an AGX Orin down instead would give about 0.61 s per token for three of them at 30 ms rather than 0.81 s."
+      }
+    },
+    "strix_128": {
+      "name": "Ryzen AI Max+ 395 (Strix Halo), 128 GB",
+      "kind": "unified",
+      "installed_GiB": 128,
+      "benchmark": {
+        "pp512": 998.0,
+        "tg128": 46.5,
+        "source": "framework-strix",
+        "note": "Vulkan without flash attention. Another tester reports 1314 / 46.9 (AMDVLK) and 932 / 51.9 (RADV), source lhl-strix."
+      },
+      "spec_memory_GBps": {
+        "value": 256,
+        "source": "framework-strix"
+      },
+      "usable_GiB": {
+        "value": 110,
+        "basis": "assumed",
+        "note": "Testers configure about 117 GiB for the GPU; a margin is kept.",
+        "source": "lhl-strix"
+      },
+      "measured_memory_GBps": {
+        "value": 215,
+        "basis": "measured",
+        "source": "framework-strix",
+        "note": "Highest GPU memory bandwidth the tester measured, about 215 GB/s of 256 theoretical."
+      }
+    },
+    "rtx3090": {
+      "name": "Desktop with an RTX 3090 (24 GB)",
+      "kind": "discrete",
+      "benchmark": {
+        "pp512": 5560.06,
+        "tg128": 161.89,
+        "source": "llamacpp-cuda",
+        "note": "With flash attention, commit c76b420."
+      },
+      "usable_GiB": {
+        "value": 23.5,
+        "basis": "assumed",
+        "note": "24 GiB less a margin; llama.cpp logs in the CUDA thread show 24252 MiB in total.",
+        "source": "llamacpp-cuda"
+      },
+      "pcie_GBps": {
+        "value": 24,
+        "basis": "assumed",
+        "note": "Taken from the RTX 4090 figure; both use a PCIe 4.0 x16 link.",
+        "source": "forum-4090"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "model": "Llama 3 8B",
+          "tg512": 47.4,
+          "source": "gpu-repo"
+        }
+      }
+    },
+    "rtx4090": {
+      "name": "Desktop with an RTX 4090 (24 GB)",
+      "kind": "discrete",
+      "benchmark": {
+        "pp512": 14770.63,
+        "tg128": 188.96,
+        "source": "llamacpp-cuda",
+        "note": "With flash attention, commit 2241453."
+      },
+      "usable_GiB": {
+        "value": 23.5,
+        "basis": "assumed",
+        "note": "24 GiB less a margin."
+      },
+      "pcie_GBps": {
+        "value": 24,
+        "basis": "community",
+        "note": "One user's measurement, on an RTX 4090 D with main memory running at 4000 MT/s. Another reply puts PCIe 4.0 x16 at about 26 GB/s, which the experiments also try.",
+        "source": "forum-4090"
+      },
+      "benchmark_other_formats": {
+        "F16": {
+          "model": "Llama 3 8B",
+          "tg512": 54.84,
+          "source": "gpu-repo"
+        }
+      }
+    },
+    "rtx5090": {
+      "name": "Desktop with an RTX 5090 (32 GB)",
+      "kind": "discrete",
+      "benchmark": {
+        "pp512": 14970.15,
+        "tg128": 300.4,
+        "source": "llamacpp-cuda",
+        "note": "With flash attention, commit 8cf6b42."
+      },
+      "usable_GiB": {
+        "value": 31.5,
+        "basis": "assumed",
+        "note": "32 GiB less a margin."
+      },
+      "pcie_GBps": {
+        "value": 56.3,
+        "basis": "community",
+        "note": "One article's single nvbandwidth run, PCIe 5.0 x16.",
+        "source": "nvbandwidth-5090"
+      },
+      "launch_from": "rtx4090",
+      "launch_us": {
+        "value": 2.3,
+        "basis": "assumed",
+        "note": "Only one quantization was published; the fixed cost fitted for the RTX 4090 is used."
+      }
+    }
+  },
+  "discrete_host": {
+    "usable_memory_GiB": {
+      "value": 56,
+      "basis": "assumed",
+      "note": "A desktop with 64 GiB installed."
+    },
+    "memory_GBps": {
+      "value": 64,
+      "basis": "derived",
+      "source": "llamacpp-parallel",
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+    },
+    "cpu_TFLOPs": {
+      "value": 1.54,
+      "basis": "derived",
+      "source": "llamacpp-parallel",
+      "note": "One public run of a Core Ultra 9 285K with no graphics card (batched decoding of Phi-4 mini), worked out from that small model; the page does not name the memory kit."
+    }
+  },
+  "common": {
+    "ssd_GBps": {
+      "value": 3,
+      "basis": "assumed",
+      "note": "Used only when a single unified-memory device re-reads weights from disk."
+    },
+    "launch_us": {
+      "value": 5,
+      "basis": "assumed",
+      "note": "Fixed cost of starting one operator."
+    }
+  },
+  "software_hop_ms": {
+    "value": 7,
+    "basis": "derived",
+    "source": "cluster",
+    "note": "One published cluster: a Framework Desktop gives 5.01 token/s on 70B alone and 4.42 as four over 2.5 Gbit/s (another backend 4.47 and 4.07), which is 5.5 to 6.7 ms per hop, counting the token's return as a hop."
+  },
+  "discrete_host_assumed_before": {
+    "memory_GBps": 60,
+    "cpu_TFLOPs": 1.0,
+    "note": "What was assumed before a public run was found; kept to test the predictions made with it."
+  }
+}

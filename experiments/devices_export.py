@@ -1,0 +1,763 @@
+"""Write experiments/results/devices.json: the real devices and the checks against them.
+
+The device figures come from the same definitions the studies use. Each check is one
+published measurement beside a run of the simulator for the same setup.
+
+    uv run python experiments/devices_export.py              # run every check and write
+    uv run python experiments/devices_export.py --only NAME  # run one check again
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import replace
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+
+from distributed_llm_simulation import SimulationConfig  # noqa: E402
+from distributed_llm_simulation.application import run_experiment  # noqa: E402
+from experiments import real_devices as R  # noqa: E402
+from experiments.run_study import token_times  # noqa: E402
+from experiments.scenarios import (  # noqa: E402
+    MBIT,
+    Device,
+    DeviceClass,
+    Link,
+    build_hardware,
+)
+from experiments.workloads import MODELS, pipeline  # noqa: E402
+
+C = R.C
+RESULTS = ROOT / "experiments" / "results"
+GIB = R.GIB
+_70B_Q4KM = "Llama 3 70B, Q4_K_M"
+_7B_Q40 = "Llama 2 7B, Q4_0"
+
+MODELS.update(
+    {
+        "7b-f16": {**MODELS["7b"], "weight_bits": 16.0},
+        "8b-f16": {**MODELS["8b"], "weight_bits": 16.0},
+        "qwen3-8b-q4km": {**C.NANO_8B, "weight_bits": 4.80},
+        "qwen2.5-7b-q8": {**C.QWEN2_7B, "weight_bits": 8.5},
+        "405b-q4km": {**C.LLAMA3_405B, "weight_bits": C.Q4_K_M_405B},
+    }
+)
+
+# Machines used only to check the method, calibrated like the others (predictions.md 15).
+CHECK_ONLY = {
+    "m1max": "Apple M1 Max (used only for checks)",
+    "m1ultra": "Apple M1 Ultra (used only for checks)",
+    "m3ultra": "Apple M3 Ultra (used only for checks)",
+    "dgx": "NVIDIA DGX Spark (used only for checks)",
+    "m2ultra": "Apple M2 Ultra (used only for checks)",
+}
+
+
+def fitted(key):
+    """Device class of a check-only machine."""
+    if key in ("dgx", "m2ultra"):
+        name = "DGX Spark" if key == "dgx" else "M2 Ultra"
+        m = C.model(C.QWEN2_7B, C.Q8_0)
+        prompt, totals = C.BATCHED[name]
+        memory = C.decode_bytes(m, 32, 4096) / (totals[0] / 32)
+
+        def prompt_time(flops):
+            d = C.P.Dev(flops, memory)
+            return C.prompt_s(m, d, 2048, 2048) + C.prompt_s(m, d, 2048, 4096)
+
+        flops, launch = C.bisect(1e10, 1e18, lambda x: prompt_time(x) > prompt), 0.0
+    else:
+        label = {"m1max": "M1 Max", "m1ultra": "M1 Ultra", "m3ultra": "M3 Ultra"}[key]
+        _, rate, f16, pp, _ = next(r for r in C.APPLE_70B if r[0] == label)
+        m = C.model(C.LLAMA2_7B, C.Q4_0)
+        d = C.fit([(m, rate), (C.model(C.LLAMA2_7B, C.F16), f16)], (m, pp))
+        flops, memory, launch = d.flops, d.mem_Bps, d.launch_s
+    return DeviceClass(
+        key, int(480 * GIB), round(memory), round(flops), 3e9, launch, published=True
+    )
+
+
+def device_class(key):
+    return fitted(key) if key in CHECK_ONLY else R.REAL_DEVICE_CLASSES[key]
+
+
+def case(name, devices, model, *, prompt, steps, read, rows, link=None, batch=1, layers=None):
+    """One simulated run; ``read`` says which number each of ``rows`` takes from it."""
+    return {
+        "name": name,
+        "devices": devices,
+        "model": model,
+        "prompt": prompt,
+        "steps": steps,
+        "read": read,
+        "rows": rows,
+        "link": link or (0.0, 1000 * MBIT),
+        "batch": batch,
+        "layers": layers,
+    }
+
+
+def row(devices, setup, model, metric, unit, measured, sources, *, used=False, note=None):
+    return {
+        "devices": devices,
+        "setup": setup,
+        "model": model,
+        "metric": metric,
+        "unit": unit,
+        "measured": measured,
+        "used_for_calibration": used,
+        "sources": sources,
+        "note": note,
+    }
+
+
+DECODE, PROMPT_SPEED = "Decode speed", "Prompt speed"
+
+
+def cases():
+    table = R.load_sources()["devices"]
+    out = []
+    for key, entry in table.items():
+        if "benchmark" not in entry:
+            continue
+        name = entry["name"]
+        bench, src = entry["benchmark"], [entry["benchmark"]["source"]]
+        out.append(
+            case(
+                f"{key}-7b-decode",
+                (key,),
+                "7b",
+                prompt=1,
+                steps=127,
+                read="decode",
+                rows=[
+                    row(
+                        [key],
+                        f"1 × {name}, llama.cpp",
+                        _7B_Q40,
+                        DECODE,
+                        "token/s",
+                        bench["tg128"],
+                        src,
+                        used=True,
+                    )
+                ],
+            )  # fmt: skip
+        )
+        out.append(
+            case(
+                f"{key}-7b-prompt",
+                (key,),
+                "7b",
+                prompt=512,
+                steps=0,
+                read="prompt",
+                rows=[
+                    row(
+                        [key],
+                        f"1 × {name}, llama.cpp",
+                        _7B_Q40,
+                        PROMPT_SPEED,
+                        "token/s",
+                        bench["pp512"],
+                        src,
+                        used=True,
+                    )
+                ],
+            )  # fmt: skip
+        )
+        other = entry.get("benchmark_other_formats", {}).get("F16")
+        if other and "tg128" in other:
+            out.append(
+                case(
+                    f"{key}-7b-f16-decode",
+                    (key,),
+                    "7b-f16",
+                    prompt=1,
+                    steps=127,
+                    read="decode",
+                    rows=[
+                        row(
+                            [key],
+                            f"1 × {name}, llama.cpp",
+                            "Llama 2 7B, F16",
+                            DECODE,
+                            "token/s",
+                            other["tg128"],
+                            src,
+                            used=True,
+                        )
+                    ],
+                )  # fmt: skip
+            )
+        elif other:
+            out.append(
+                case(
+                    f"{key}-8b-f16-decode",
+                    (key,),
+                    "8b-f16",
+                    prompt=1,
+                    steps=511,
+                    read="decode",
+                    rows=[
+                        row(
+                            [key],
+                            f"1 × {name}, llama.cpp",
+                            "Llama 3 8B, F16",
+                            DECODE,
+                            "token/s",
+                            other["tg512"],
+                            [other["source"]],
+                            used=True,
+                        )
+                    ],
+                )  # fmt: skip
+            )
+    nano = table["orin_nx_16"]["stand_in"]
+    for metric, read, prompt, steps, value in (
+        (DECODE, "decode", 1, 127, nano["tg128"]),
+        (PROMPT_SPEED, "prompt", 512, 0, nano["pp512"]),
+    ):
+        out.append(
+            case(
+                f"orin-nano-{read}",
+                ("orin_nx_16",),
+                "qwen3-8b-q4km",
+                prompt=prompt,
+                steps=steps,
+                read=read,
+                rows=[
+                    row(
+                        ["orin_nx_16"],
+                        "1 × Jetson Orin Nano 8 GB (stands for the Orin NX)",
+                        "Qwen3 8B, Q4_K_M",
+                        metric,
+                        "token/s",
+                        value,
+                        [nano["source"]],
+                        used=True,
+                    )
+                ],
+            )  # fmt: skip
+        )
+
+    # Not used to work out any device figure.
+    strix = "1 × Strix Halo 128 GB"
+    out.append(
+        case(
+            "strix-70b-decode",
+            ("strix_128",),
+            "70b-q4km",
+            prompt=1,
+            steps=63,
+            read="decode",
+            rows=[
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp Vulkan",
+                    _70B_Q4KM,
+                    DECODE,
+                    "token/s",
+                    5.0,
+                    ["framework-strix"],
+                ),
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp HIP",
+                    _70B_Q4KM,
+                    DECODE,
+                    "token/s",
+                    4.5,
+                    ["framework-strix"],
+                ),
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp Vulkan, another tester",
+                    _70B_Q4KM,
+                    DECODE,
+                    "token/s",
+                    5.01,
+                    ["cluster"],
+                ),
+            ],
+        )  # fmt: skip
+    )
+    out.append(
+        case(
+            "strix-70b-prompt",
+            ("strix_128",),
+            "70b-q4km",
+            prompt=512,
+            steps=0,
+            read="prompt",
+            rows=[
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp HIP",
+                    _70B_Q4KM,
+                    PROMPT_SPEED,
+                    "token/s",
+                    94.7,
+                    ["framework-strix"],
+                ),
+                row(
+                    ["strix_128"],
+                    f"{strix}, llama.cpp Vulkan",
+                    _70B_Q4KM,
+                    PROMPT_SPEED,
+                    "token/s",
+                    26.4,
+                    ["framework-strix"],
+                    note="Far below the same tester's HIP run on the same machine; "
+                    "the cause is not known.",
+                ),
+            ],
+        )  # fmt: skip
+    )
+    pcie = (1e-5, 24e9)
+    for key, rate in (("rtx4090", 19.22), ("rtx3090", 16.57)):
+        out.append(
+            case(
+                f"two-{key}-70b",
+                (key, key),
+                "70b-q4km",
+                prompt=1,
+                steps=127,
+                read="decode",
+                link=pcie,
+                rows=[
+                    row(
+                        [key],
+                        f"2 × {table[key]['name'].split('an ')[-1]} in one computer",
+                        _70B_Q4KM,
+                        DECODE,
+                        "token/s",
+                        rate,
+                        ["gpu-repo"],
+                        note="Measured over 512 tokens, simulated over 127.",
+                    )
+                ],
+            )  # fmt: skip
+        )
+    for key, label, rate in (
+        ("m1max", "M1 Max", 7.25),
+        ("m1ultra", "M1 Ultra", 9.84),
+        ("m3ultra", "M3 Ultra", 14.08),
+    ):
+        out.append(
+            case(
+                f"{key}-70b",
+                (key,),
+                "70b-q4km",
+                prompt=1,
+                steps=63,
+                read="decode",
+                rows=[
+                    row(
+                        [key],
+                        f"1 × Apple {label}, ollama",
+                        "70B, format not stated",
+                        DECODE,
+                        "token/s",
+                        rate,
+                        ["ollama-bench"],
+                    )
+                ],
+            )  # fmt: skip
+        )
+    out.append(
+        case(
+            "m3ultra-405b",
+            ("m3ultra",),
+            "405b-q4km",
+            prompt=1,
+            steps=31,
+            read="decode",
+            rows=[
+                row(
+                    ["m3ultra"],
+                    "1 × Apple M3 Ultra 512 GB",
+                    "405B, format not stated",
+                    DECODE,
+                    "token/s",
+                    1.96,
+                    ["ollama-bench"],
+                )
+            ],
+        )  # fmt: skip
+    )
+    # Four Framework Desktops over 2.5 Gbit/s; 7 ms of software per hop, as in the studies.
+    cluster_link = (0.007, 2500 * MBIT)
+    four = ("strix_128",) * 4
+    out.append(
+        case(
+            "cluster-70b",
+            four,
+            "70b-q4km",
+            prompt=1,
+            steps=63,
+            read="decode",
+            link=cluster_link,
+            rows=[
+                row(
+                    ["strix_128"],
+                    "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
+                    _70B_Q4KM,
+                    DECODE,
+                    "token/s",
+                    4.42,
+                    ["cluster"],
+                    used=True,
+                    note="The 7 ms of software per hop were worked out from this cluster.",
+                )
+            ],
+        )  # fmt: skip
+    )
+    out.append(
+        case(
+            "cluster-405b",
+            four,
+            "405b-q4km",
+            prompt=1,
+            steps=31,
+            read="decode",
+            link=cluster_link,
+            rows=[
+                row(
+                    ["strix_128"],
+                    "4 × Framework Desktop over 2.5 Gbit/s, llama.cpp",
+                    "Llama 3 405B",
+                    DECODE,
+                    "token/s",
+                    0.70,
+                    ["cluster"],
+                )
+            ],
+        )  # fmt: skip
+    )
+    for key, label in (("dgx", "DGX Spark"), ("m2ultra", "M2 Ultra")):
+        _, totals = C.BATCHED[label]
+        for i, total in enumerate(totals):
+            batch = 2**i
+            out.append(
+                case(
+                    f"{key}-batch{batch}",
+                    (key,),
+                    "qwen2.5-7b-q8",
+                    prompt=4096,
+                    steps=32,
+                    read="step",
+                    batch=batch,
+                    rows=[
+                        row(
+                            [key],
+                            f"1 × {label}, {batch} sequences at once",
+                            "Qwen2.5 Coder 7B, Q8_0",
+                            "Time per step",
+                            "s",
+                            round(total / 32, 6),
+                            ["llama-benches"],
+                            used=batch == 1,
+                        )
+                    ],
+                )  # fmt: skip
+            )
+    # Petals: only what the delay adds to each step can be compared, the computers differ.
+    for servers, fast, slow in ((3, 1.66, 1.23), (12, 1.24, 0.57)):
+        layers = (1,) + tuple(31 // servers + (i < 31 % servers) for i in range(servers))
+        note = (
+            f"Extra time per step when the round trip grows from under 5 ms to 100 ms, "
+            f"{servers} servers. The paper does not say how activations are forwarded; here "
+            "they go straight from server to server, one hop more than there are servers."
+        )
+        both = dict(
+            devices=("mac_m4_16",) * (servers + 1), model="7b", prompt=1, steps=8,
+            read="extra", layers=layers,
+        )  # fmt: skip
+        out.append(
+            {
+                **case(
+                    f"petals-{servers}",
+                    rows=[
+                        row(
+                            [],
+                            f"Petals, {servers} servers",
+                            "BLOOM-176B",
+                            "Extra time per step",
+                            "s",
+                            round(1 / slow - 1 / fast, 3),
+                            ["petals"],
+                            note=note,
+                        )
+                    ],
+                    **both,
+                ),
+                "link": (0.001, 100 * MBIT),
+                "slow_link": (0.05, 100 * MBIT),
+            }  # fmt: skip
+        )
+    return out
+
+
+def simulate(task, output, link):
+    latency, rate = link
+    # A check is about speed. The published run fitted in the memory of its own machine,
+    # which may be larger than what the studies assume usable, so no limit is applied here.
+    devices = tuple(
+        Device(
+            replace(device_class(key), usable_memory_bytes=480 * GIB),
+            Link("check", latency, rate, rate),
+            i,
+        )
+        for i, key in enumerate(task["devices"])
+    )
+    layers = task["layers"]
+    if layers is None and len(devices) > 1:
+        total = MODELS[task["model"]]["layers"]
+        share, extra = divmod(total, len(devices))
+        layers = tuple(share + (i < extra) for i in range(len(devices)))
+    workload, plan = pipeline(
+        devices,
+        model=task["model"],
+        prompt_length=task["prompt"],
+        decode_steps=task["steps"],
+        batch=task["batch"],
+        layers=layers,
+    )
+    result = run_experiment(
+        build_hardware(task["name"], devices),
+        workload,
+        plan,
+        SimulationConfig(network_mode="fluid", seed=0, max_events=20_000_000),
+        output,
+        overwrite=True,
+    )
+    if result.status != "SUCCESS":
+        raise RuntimeError(f"{task['name']}: {result.status} {result.failure_reason}")
+    return token_times(result.requests[0]), result.requests[0]["arrival_s"]
+
+
+def execute(job):
+    task, runs_dir = job
+    output = runs_dir / "checks" / task["name"]
+    times, arrival = simulate(task, output, task["link"])
+    step = (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else None
+    if task["read"] == "prompt":
+        value = task["prompt"] / (times[0] - arrival)
+    elif task["read"] == "decode":
+        value = 1 / step
+    elif task["read"] == "step":
+        value = step
+    else:
+        slow, _ = simulate(task, runs_dir / "checks" / f"{task['name']}-slow", task["slow_link"])
+        value = (slow[-1] - slow[0]) / (len(slow) - 1) - step
+    return task["name"], value
+
+
+def figure(value, unit, basis, *, sources=(), note=None, nominal=None):
+    out = {"value": round(value, 6), "unit": unit, "basis": basis}
+    if sources:
+        out["sources"] = list(sources)
+    if note:
+        out["note"] = note
+    if nominal:
+        out["nominal"] = nominal
+    return out
+
+
+BASIS = {
+    "measured": "benchmark",
+    "community": "benchmark",
+    "derived": "benchmark",
+    "spec": "specification",
+}
+
+
+def sourced(entry, unit):
+    """A figure of the source table with its basis and, if it has one, its source."""
+    return figure(
+        entry["value"],
+        unit,
+        BASIS.get(entry["basis"], "assumed"),
+        sources=[entry["source"]] if "source" in entry else [],
+        note=entry.get("note"),
+    )
+
+
+def usable(entry):
+    return sourced(entry["usable_GiB"], "GiB")
+
+
+def speeds(key, entry, table):
+    """(memory bandwidth, compute, start-up per operation) as shown, with their origins."""
+    c = R.REAL_DEVICE_CLASSES[key]
+    spec = entry.get("spec_memory_GBps")
+    nominal = spec["value"] if spec else None
+    spec_src = [spec["source"]] if spec else []
+    stand = entry.get("stand_in")
+    if stand:
+        src, basis = [stand["source"], *spec_src], "assumed"
+        memory_note = compute_note = stand["note"]
+    else:
+        bench = entry["benchmark"]
+        src, basis = [bench["source"], *spec_src], "benchmark"
+        memory_note = f"From {bench['tg128']} token/s decode, Llama 2 7B Q4_0. {bench['note']}"
+        compute_note = f"From {bench['pp512']} token/s on a 512-token prompt."
+        other = entry.get("benchmark_other_formats", {}).get("F16")
+        if other:
+            rate = other.get("tg128", other.get("tg512"))
+            memory_note += (
+                f" Together with {rate} token/s for {other.get('model', 'the F16 file')}."
+            )
+            if "source" in other:
+                src.append(other["source"])
+    memory = figure(
+        c.memory_Bps / 1e9, "GB/s", basis, sources=src, note=memory_note, nominal=nominal
+    )
+    compute = figure(c.flops / 1e12, "TFLOP/s", basis, sources=src, note=compute_note)
+    two_files = "benchmark_other_formats" in entry
+    if two_files:
+        start = figure(
+            c.launch_s, "s", "benchmark", sources=src,
+            note="Separated from the memory speed with a second file size of the same model.",
+        )  # fmt: skip
+    elif key == "strix_128":
+        start = figure(
+            c.launch_s, "s", "benchmark", sources=[bench["source"]],
+            note="What remains of the measured decode time at the measured memory bandwidth.",
+        )  # fmt: skip
+    else:
+        start = figure(
+            c.launch_s, "s", "assumed",
+            note=entry.get("launch_us", {}).get(
+                "note",
+                "Taken from the RTX 4090." if key == "rtx5090" else "As on the AGX Orin.",
+            ),
+        )  # fmt: skip
+    return memory, compute, start
+
+
+def devices_table():
+    data = R.load_sources()
+    table, host = data["devices"], data["discrete_host"]
+    out = []
+    for key, entry in table.items():
+        memory, compute, start = speeds(key, entry, table)
+        part = {"memory": usable(entry), "bandwidth": memory, "compute": compute}
+        other = [{"label": "Start-up of each operation", **start}]
+        if entry["kind"] == "discrete":
+            pcie = entry["pcie_GBps"]
+            parts = [
+                {"label": "Graphics card", **part},
+                {
+                    "label": "Main memory and processor",
+                    "memory": sourced(host["usable_memory_GiB"], "GiB"),
+                    "bandwidth": sourced(host["memory_GBps"], "GB/s"),
+                    "compute": sourced(host["cpu_TFLOPs"], "TFLOP/s"),
+                },
+            ]  # fmt: skip
+            other.append(
+                {"label": "PCIe", **figure(pcie["value"], "GB/s", BASIS.get(pcie["basis"], "assumed"),
+                                           sources=[pcie["source"]], note=pcie["note"])}
+            )  # fmt: skip
+        else:
+            parts = [{"label": "Unified memory", **part}]
+        out.append({"key": key, "name": entry["name"], "parts": parts, "other": other})
+    for key, name in CHECK_ONLY.items():
+        c = fitted(key)
+        source = "llama-benches" if key in ("dgx", "m2ultra") else "llamacpp-apple"
+        note = "Worked out from a small model's benchmark, in the same way as the others."
+        out.append(
+            {
+                "key": key,
+                "name": name,
+                "parts": [
+                    {
+                        "label": "Unified memory",
+                        "bandwidth": figure(
+                            c.memory_Bps / 1e9, "GB/s", "benchmark", sources=[source], note=note
+                        ),
+                        "compute": figure(
+                            c.flops / 1e12, "TFLOP/s", "benchmark", sources=[source], note=note
+                        ),
+                    }
+                ],
+                "other": [],
+            }  # fmt: skip
+        )
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only", nargs="+", help="run these checks again, without rewriting devices.json"
+    )
+    parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
+    parser.add_argument("--results-dir", type=Path, default=RESULTS)
+    args = parser.parse_args()
+    runs_dir = args.runs_dir.resolve()
+    todo = [t for t in cases() if not args.only or t["name"] in args.only]
+    if not todo:
+        parser.error("no check has that name")
+    values, failed = {}, []
+    # Longest first, so that no long run is left to start when the others are done.
+    order = sorted(todo, key=lambda t: -MODELS[t["model"]]["layers"] * (t["steps"] + 1))
+    with ProcessPoolExecutor(args.jobs) as pool:
+        futures = {pool.submit(execute, (t, runs_dir)): t["name"] for t in order}
+        for future in as_completed(futures):
+            try:
+                name, value = future.result()
+            except Exception as error:  # report at once; the others still run
+                failed.append(futures[future])
+                print(f"FAILED {futures[future]}: {error}", flush=True)
+                continue
+            values[name] = value
+            print(f"[{len(values)}/{len(todo)}] {name} {value:.4f}", flush=True)
+    if failed:
+        sys.exit(f"devices.json not written; failed checks: {sorted(failed)}")
+    checks = []
+    for task in todo:
+        for entry in task["rows"]:
+            value = values[task["name"]]
+            print(
+                f"  {entry['setup']} | {entry['model']} | {entry['metric']}: measured "
+                f"{entry['measured']} simulated {value:.4f} "
+                f"({value / entry['measured'] - 1:+.1%})"
+                + ("  [calibration]" if entry["used_for_calibration"] else "")
+            )
+            checks.append(
+                entry
+                | {
+                    "simulated": round(value, 6),
+                    "run_dir": f"checks/{task['name']}",
+                    "command": "uv run python experiments/devices_export.py --only " + task["name"],
+                }
+            )
+    if args.only:
+        return
+    data = R.load_sources()
+    sources = data["sources"]
+    out = {
+        "schema_version": 1,
+        "accessed": data["accessed"],
+        "sources": sources,
+        "devices": devices_table(),
+        "checks": checks,
+    }
+    args.results_dir.mkdir(parents=True, exist_ok=True)
+    (args.results_dir / "devices.json").write_text(
+        json.dumps(out, indent=1, ensure_ascii=False) + "\n"
+    )
+    print(args.results_dir / "devices.json")
+
+
+if __name__ == "__main__":
+    main()

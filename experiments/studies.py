@@ -2197,7 +2197,22 @@ def index(available, status):
     "outcome", and under "questions" one object per id with any of "answer", "outcome",
     "confidence", "confidence_note", "assumptions" and "limitations".
     """
+    real = "Real hardware, from published benchmarks"
+    assumed = "Sensitivity analysis, assumed devices"
     questions = [
+        (
+            "R1",
+            "One request",
+            "On hardware you can buy, how long does one request take when "
+            "several machines share a 70B model?",
+        ),
+        (
+            "R2",
+            "Many requests",
+            "On hardware you can buy, how many tokens per second can each "
+            "set of machines deliver in total?",
+        ),
+        ("R3", "Larger models", "Are several machines worth it for a model none of them can hold?"),
         ("Q1", "Usability", "When does collaborative inference reach a usable speed?"),
         ("Q2", "Net benefit", "When is it better than one machine working alone?"),
         ("Q3", "Bottleneck", "Where does the time for each token go?"),
@@ -2205,6 +2220,47 @@ def index(available, status):
         ("Q5", "Instability", "How much do network swings and departing devices cost?"),
     ]
     charts = {
+        "R1": [
+            ("r1-one-request", c)
+            for c in (
+                "token-small",
+                "token-desktop",
+                "first-small",
+                "first-desktop",
+                "lone-desktop",
+                "breakdown",
+            )
+        ]
+        + [("r1-host-memory", "token"), ("r1-host-memory", "first")]
+        + [
+            ("r1-long-prompt", f"{metric}-{who}")
+            for who in ("small", "desktop")
+            for metric in ("first", "token")
+        ],
+        "R2": [
+            ("r2-many-requests", f"{chart}-{output}")
+            for output in (65, 256)
+            for chart in ("speedup", "equal", "served")
+        ]
+        + [("r2-many-requests", "speedup-host-memory")]
+        + [
+            ("r2-many-requests", f"{chart}{limits}")
+            for limits in ("", "-interactive")
+            for chart in (
+                "total-small-65",
+                "total-desktop-65",
+                "total-small-256",
+                "total-desktop-256",
+                "delay",
+            )
+        ]
+        + [("r2-many-requests", f"host-memory-{cap}") for cap in ("any", "8")]
+        + [
+            ("r2-bus-speed", f"{chart}-{output}")
+            for output in (65, 256)
+            for chart in ("total", "speedup")
+        ],
+        "R3": [("r1-larger-model", "token"), ("r1-larger-model", "first")],
         "Q1": [
             ("q1-latency", "token-time-by-count"),
             ("q1-latency", "token-time"),
@@ -2277,6 +2333,11 @@ def index(available, status):
     }
     # The one chart per question that carries the answer; the rest start folded.
     main = {
+        ("R1", "r1-one-request", "token-small"),
+        ("R1", "r1-one-request", "token-desktop"),
+        ("R2", "r2-many-requests", "speedup-65"),
+        ("R2", "r2-many-requests", "speedup-256"),
+        ("R3", "r1-larger-model", "token"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
@@ -2290,15 +2351,16 @@ def index(available, status):
         "small devices in different places?",
         "answer": None,
         "outcome": "open",
-        "synthetic_note": "All device and network figures are assumed, not measured. "
-        + DEVICE_WORDS
-        + " "
-        + WARM_START,
+        "synthetic_note": "In the sensitivity analysis (Q1 to Q5) all device and network "
+        "figures are assumed, not measured. " + DEVICE_WORDS + " " + WARM_START,
         "questions": [
             {
                 "id": qid,
                 "label": label,
                 "question": text,
+                # A group puts a heading over its first question and the ones after it.
+                **({"group": real} if qid == "R1" else {}),
+                **({"group": assumed} if qid == "Q1" else {}),
                 "answer": None,
                 "outcome": "open",
                 "confidence": "none",
@@ -2310,7 +2372,7 @@ def index(available, status):
                     for study, chart in charts.get(qid, [])
                     if study in available
                 ],
-                "assumptions": [WARM_START],
+                "assumptions": [WARM_START] if qid.startswith("Q") else [],
                 "limitations": [],
             }
             for qid, label, text in questions
@@ -2318,12 +2380,14 @@ def index(available, status):
         "glossary": [
             {
                 "term": "Small device",
+                "questions": ["Q1", "Q2", "Q3", "Q4", "Q5"],
                 "name": "24 GB at 100 GB/s",
                 "definition": "24 GB of usable memory read at 100 GB/s, 5 TFLOP/s of effective "
                 "compute and a 3 GB/s SSD. Assumed, like a small unified-memory computer.",
             },
             {
                 "term": "Desktop",
+                "questions": ["Q1", "Q2", "Q3", "Q4", "Q5"],
                 "name": "Graphics card plus host memory",
                 "definition": "A graphics card with 24 GB at 400 GB/s and 30 TFLOP/s, 56 GB of "
                 "host memory at 50 GB/s, a PCIe link between the two at 20 GB/s and a "

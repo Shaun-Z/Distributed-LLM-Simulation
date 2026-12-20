@@ -1,0 +1,11101 @@
+[
+ {
+  "kind": "share",
+  "setup": "4m4",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    5,
+    null
+   ],
+   [
+    1,
+    6,
+    null
+   ],
+   [
+    1,
+    7,
+    null
+   ],
+   [
+    2,
+    6,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    1,
+    6,
+    5.829422008049569
+   ],
+   "tolerable, batch at most 16": [
+    1,
+    6,
+    5.829422008049569
+   ],
+   "tolerable, batch at most 8": [
+    1,
+    6,
+    5.829422008049569
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "4m4",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    5,
+    null
+   ],
+   [
+    1,
+    6,
+    null
+   ],
+   [
+    1,
+    7,
+    null
+   ],
+   [
+    2,
+    6,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    1,
+    6,
+    4.742715061498633
+   ],
+   "tolerable, batch at most 16": [
+    1,
+    6,
+    4.742715061498633
+   ],
+   "tolerable, batch at most 8": [
+    1,
+    6,
+    4.742715061498633
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "4m4",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    5,
+    null
+   ],
+   [
+    1,
+    6,
+    null
+   ],
+   [
+    1,
+    7,
+    null
+   ],
+   [
+    2,
+    6,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    1,
+    6,
+    8.484217776590324
+   ],
+   "tolerable, batch at most 16": [
+    1,
+    6,
+    8.484217776590324
+   ],
+   "tolerable, batch at most 8": [
+    1,
+    6,
+    8.484217776590324
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "4m4",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    5,
+    null
+   ],
+   [
+    1,
+    6,
+    null
+   ],
+   [
+    1,
+    7,
+    null
+   ],
+   [
+    2,
+    6,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    1,
+    6,
+    6.378111764228769
+   ],
+   "tolerable, batch at most 16": [
+    1,
+    6,
+    6.378111764228769
+   ],
+   "tolerable, batch at most 8": [
+    1,
+    6,
+    6.378111764228769
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "3nx",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ],
+   [
+    2,
+    5,
+    null
+   ],
+   [
+    3,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    2,
+    4,
+    5.83906750221556
+   ],
+   "tolerable, batch at most 16": [
+    2,
+    4,
+    5.83906750221556
+   ],
+   "tolerable, batch at most 8": [
+    2,
+    4,
+    5.83906750221556
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "3nx",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": null,
+   "tolerable, batch at most 16": null,
+   "tolerable, batch at most 8": null,
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "3nx",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ],
+   [
+    2,
+    5,
+    null
+   ],
+   [
+    3,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    2,
+    4,
+    7.613515653044669
+   ],
+   "tolerable, batch at most 16": [
+    2,
+    4,
+    7.613515653044669
+   ],
+   "tolerable, batch at most 8": [
+    2,
+    4,
+    7.613515653044669
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "3nx",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": null,
+   "tolerable, batch at most 16": null,
+   "tolerable, batch at most 8": null,
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2m6",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    5,
+    2,
+    null
+   ],
+   [
+    5,
+    3,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    6,
+    3,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    5,
+    3,
+    18.47432931974903
+   ],
+   "tolerable, batch at most 16": [
+    5,
+    3,
+    18.47432931974903
+   ],
+   "tolerable, batch at most 8": [
+    5,
+    3,
+    18.47432931974903
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2m6",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ],
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    4,
+    4,
+    17.088403915134904
+   ],
+   "tolerable, batch at most 16": [
+    4,
+    4,
+    17.088403915134904
+   ],
+   "tolerable, batch at most 8": [
+    4,
+    4,
+    17.088403915134904
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2m6",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    6,
+    2,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    7,
+    2,
+    null
+   ],
+   [
+    7,
+    3,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    7,
+    2,
+    30.481289938716582
+   ],
+   "tolerable, batch at most 16": [
+    7,
+    2,
+    30.481289938716582
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    2,
+    30.481289938716582
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2m6",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ],
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    4,
+    4,
+    25.712686502031165
+   ],
+   "tolerable, batch at most 16": [
+    4,
+    4,
+    25.712686502031165
+   ],
+   "tolerable, batch at most 8": [
+    4,
+    4,
+    25.712686502031165
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    4,
+    null
+   ],
+   [
+    5,
+    3,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    6,
+    4,
+    null
+   ],
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ],
+   [
+    12,
+    6,
+    null
+   ],
+   [
+    13,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    8,
+    99.21424692122089
+   ],
+   "interactive, batch at most any": [
+    5,
+    4,
+    69.33700872580198
+   ],
+   "interactive, batch at most 16": [
+    5,
+    4,
+    69.33700872580198
+   ],
+   "interactive, batch at most 8": [
+    5,
+    4,
+    69.33700872580198
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    6,
+    9,
+    null
+   ],
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    7,
+    9,
+    null
+   ],
+   [
+    7,
+    10,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    7,
+    9,
+    89.24588330029725
+   ],
+   "tolerable, batch at most 16": [
+    7,
+    9,
+    89.24588330029725
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    9,
+    89.24588330029725
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    4,
+    null
+   ],
+   [
+    5,
+    3,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    6,
+    4,
+    null
+   ],
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ],
+   [
+    12,
+    6,
+    null
+   ],
+   [
+    13,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    8,
+    187.01955533861783
+   ],
+   "interactive, batch at most any": [
+    5,
+    4,
+    112.73005986187165
+   ],
+   "interactive, batch at most 16": [
+    5,
+    4,
+    112.73005986187165
+   ],
+   "interactive, batch at most 8": [
+    5,
+    4,
+    112.73005986187165
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    9,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    8,
+    8,
+    162.24975690636145
+   ],
+   "tolerable, batch at most 16": [
+    8,
+    8,
+    162.24975690636145
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    8,
+    162.24975690636145
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    5,
+    6,
+    null
+   ],
+   [
+    6,
+    5,
+    null
+   ],
+   [
+    7,
+    9,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    8,
+    10,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "tolerable, batch at most 16": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    9,
+    113.90491688053194
+   ],
+   "interactive, batch at most any": [
+    5,
+    5,
+    88.93178872477736
+   ],
+   "interactive, batch at most 16": [
+    5,
+    5,
+    88.93178872477736
+   ],
+   "interactive, batch at most 8": [
+    5,
+    5,
+    88.93178872477736
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    6,
+    11,
+    null
+   ],
+   [
+    7,
+    10,
+    null
+   ],
+   [
+    7,
+    11,
+    null
+   ],
+   [
+    7,
+    12,
+    null
+   ],
+   [
+    8,
+    11,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    7,
+    11,
+    105.64469670343134
+   ],
+   "tolerable, batch at most 16": [
+    7,
+    11,
+    105.64469670343134
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    11,
+    105.64469670343134
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    5,
+    6,
+    null
+   ],
+   [
+    6,
+    5,
+    null
+   ],
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "tolerable, batch at most 16": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    8,
+    215.04742540687678
+   ],
+   "interactive, batch at most any": [
+    5,
+    5,
+    147.40778257146937
+   ],
+   "interactive, batch at most 16": [
+    5,
+    5,
+    147.40778257146937
+   ],
+   "interactive, batch at most 8": [
+    5,
+    5,
+    147.40778257146937
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    6,
+    10,
+    null
+   ],
+   [
+    7,
+    9,
+    null
+   ],
+   [
+    7,
+    10,
+    null
+   ],
+   [
+    7,
+    11,
+    null
+   ],
+   [
+    8,
+    10,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    7,
+    10,
+    184.81049398966215
+   ],
+   "tolerable, batch at most 16": [
+    7,
+    10,
+    184.81049398966215
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    10,
+    184.81049398966215
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    5,
+    6,
+    null
+   ],
+   [
+    6,
+    5,
+    null
+   ],
+   [
+    7,
+    9,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    8,
+    10,
+    null
+   ],
+   [
+    9,
+    7,
+    null
+   ],
+   [
+    9,
+    8,
+    null
+   ],
+   [
+    9,
+    9,
+    null
+   ],
+   [
+    10,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    9,
+    8,
+    131.83628689296452
+   ],
+   "tolerable, batch at most 16": [
+    9,
+    8,
+    131.83628689296452
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    9,
+    130.4353166714368
+   ],
+   "interactive, batch at most any": [
+    5,
+    5,
+    95.86013993006583
+   ],
+   "interactive, batch at most 16": [
+    5,
+    5,
+    95.86013993006583
+   ],
+   "interactive, batch at most 8": [
+    5,
+    5,
+    95.86013993006583
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    5,
+    13,
+    null
+   ],
+   [
+    6,
+    12,
+    null
+   ],
+   [
+    6,
+    13,
+    null
+   ],
+   [
+    6,
+    14,
+    null
+   ],
+   [
+    7,
+    13,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    6,
+    13,
+    110.04419148012899
+   ],
+   "tolerable, batch at most 16": [
+    6,
+    13,
+    110.04419148012899
+   ],
+   "tolerable, batch at most 8": [
+    6,
+    13,
+    110.04419148012899
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    5,
+    null
+   ],
+   [
+    5,
+    4,
+    null
+   ],
+   [
+    5,
+    5,
+    null
+   ],
+   [
+    5,
+    6,
+    null
+   ],
+   [
+    6,
+    5,
+    null
+   ],
+   [
+    7,
+    9,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    8,
+    9,
+    null
+   ],
+   [
+    8,
+    10,
+    null
+   ],
+   [
+    9,
+    7,
+    null
+   ],
+   [
+    9,
+    8,
+    null
+   ],
+   [
+    9,
+    9,
+    null
+   ],
+   [
+    10,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    9,
+    8,
+    313.3340252075984
+   ],
+   "tolerable, batch at most 16": [
+    9,
+    8,
+    313.3340252075984
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    9,
+    297.0883837272666
+   ],
+   "interactive, batch at most any": [
+    5,
+    5,
+    168.0306347336688
+   ],
+   "interactive, batch at most 16": [
+    5,
+    5,
+    168.0306347336688
+   ],
+   "interactive, batch at most 8": [
+    5,
+    5,
+    168.0306347336688
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 100,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    5,
+    13,
+    null
+   ],
+   [
+    6,
+    12,
+    null
+   ],
+   [
+    6,
+    13,
+    null
+   ],
+   [
+    6,
+    14,
+    null
+   ],
+   [
+    7,
+    13,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    6,
+    13,
+    211.92264522974244
+   ],
+   "tolerable, batch at most 16": [
+    6,
+    13,
+    211.92264522974244
+   ],
+   "tolerable, batch at most 8": [
+    6,
+    13,
+    211.92264522974244
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "m5pro",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    1,
+    null
+   ],
+   [
+    5,
+    1,
+    null
+   ],
+   [
+    5,
+    2,
+    null
+   ],
+   [
+    6,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    14,
+    1,
+    null
+   ],
+   [
+    15,
+    1,
+    null
+   ],
+   [
+    15,
+    2,
+    null
+   ],
+   [
+    16,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    15,
+    1,
+    25.33501218207224
+   ],
+   "tolerable, batch at most 16": [
+    15,
+    1,
+    25.33501218207224
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    21.107924620877533
+   ],
+   "interactive, batch at most any": [
+    5,
+    1,
+    17.37966606197208
+   ],
+   "interactive, batch at most 16": [
+    5,
+    1,
+    17.37966606197208
+   ],
+   "interactive, batch at most 8": [
+    5,
+    1,
+    17.37966606197208
+   ]
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "m5pro",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    4,
+    1,
+    null
+   ],
+   [
+    5,
+    1,
+    null
+   ],
+   [
+    5,
+    2,
+    null
+   ],
+   [
+    6,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    14,
+    1,
+    null
+   ],
+   [
+    15,
+    1,
+    null
+   ],
+   [
+    15,
+    2,
+    null
+   ],
+   [
+    16,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    15,
+    1,
+    57.796768362622785
+   ],
+   "tolerable, batch at most 16": [
+    15,
+    1,
+    57.796768362622785
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    39.533494040570396
+   ],
+   "interactive, batch at most any": [
+    5,
+    1,
+    28.112217257995646
+   ],
+   "interactive, batch at most 16": [
+    5,
+    1,
+    28.112217257995646
+   ],
+   "interactive, batch at most 8": [
+    5,
+    1,
+    28.112217257995646
+   ]
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "agx",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    12,
+    1,
+    null
+   ],
+   [
+    13,
+    1,
+    null
+   ],
+   [
+    13,
+    2,
+    null
+   ],
+   [
+    14,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    13,
+    1,
+    18.59942687940041
+   ],
+   "tolerable, batch at most 16": [
+    13,
+    1,
+    18.59942687940041
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    15.216380339457848
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "agx",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    12,
+    1,
+    null
+   ],
+   [
+    13,
+    1,
+    null
+   ],
+   [
+    13,
+    2,
+    null
+   ],
+   [
+    14,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    13,
+    1,
+    34.566053793843935
+   ],
+   "tolerable, batch at most 16": [
+    13,
+    1,
+    34.566053793843935
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    24.380632714833283
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "strix",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    2,
+    1,
+    null
+   ],
+   [
+    3,
+    1,
+    null
+   ],
+   [
+    3,
+    2,
+    null
+   ],
+   [
+    4,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    10,
+    1,
+    null
+   ],
+   [
+    11,
+    1,
+    null
+   ],
+   [
+    11,
+    2,
+    null
+   ],
+   [
+    12,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    11,
+    1,
+    17.305322443956193
+   ],
+   "tolerable, batch at most 16": [
+    11,
+    1,
+    17.305322443956193
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    15.583781608380098
+   ],
+   "interactive, batch at most any": [
+    3,
+    1,
+    9.691792625717449
+   ],
+   "interactive, batch at most 16": [
+    3,
+    1,
+    9.691792625717449
+   ],
+   "interactive, batch at most 8": [
+    3,
+    1,
+    9.691792625717449
+   ]
+  }
+ },
+ {
+  "kind": "large",
+  "setup": "strix",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    2,
+    1,
+    null
+   ],
+   [
+    3,
+    1,
+    null
+   ],
+   [
+    3,
+    2,
+    null
+   ],
+   [
+    4,
+    1,
+    null
+   ],
+   [
+    7,
+    1,
+    null
+   ],
+   [
+    8,
+    1,
+    null
+   ],
+   [
+    8,
+    2,
+    null
+   ],
+   [
+    10,
+    1,
+    null
+   ],
+   [
+    11,
+    1,
+    null
+   ],
+   [
+    11,
+    2,
+    null
+   ],
+   [
+    12,
+    1,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    11,
+    1,
+    35.51841048554752
+   ],
+   "tolerable, batch at most 16": [
+    11,
+    1,
+    35.51841048554752
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    28.894987875883555
+   ],
+   "interactive, batch at most any": [
+    3,
+    1,
+    13.504909981943738
+   ],
+   "interactive, batch at most 16": [
+    3,
+    1,
+    13.504909981943738
+   ],
+   "interactive, batch at most 8": [
+    3,
+    1,
+    13.504909981943738
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    380000000
+   ],
+   [
+    8,
+    1,
+    1170000000
+   ],
+   [
+    16,
+    1,
+    2060000000
+   ],
+   [
+    56,
+    1,
+    6550000000
+   ],
+   [
+    62,
+    1,
+    7230000000
+   ],
+   [
+    68,
+    1,
+    7900000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    440000000
+   ],
+   [
+    8,
+    1,
+    1610000000
+   ],
+   [
+    16,
+    1,
+    2950000000
+   ],
+   [
+    43,
+    1,
+    7470000000
+   ],
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    48,
+    1,
+    44.140003367639956
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    20.844274406131696
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    11.513904178120045
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    380000000
+   ],
+   [
+    8,
+    1,
+    1170000000
+   ],
+   [
+    16,
+    1,
+    2060000000
+   ],
+   [
+    71,
+    1,
+    8240000000
+   ],
+   [
+    79,
+    1,
+    9130000000
+   ],
+   [
+    87,
+    1,
+    10030000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    79,
+    1,
+    65.6141224002645
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    1,
+    1,
+    440000000
+   ],
+   [
+    8,
+    1,
+    1610000000
+   ],
+   [
+    16,
+    1,
+    2950000000
+   ],
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ],
+   [
+    58,
+    1,
+    9990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    11.809267971965616
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    8,
+    1,
+    1170000000
+   ],
+   [
+    16,
+    1,
+    2060000000
+   ],
+   [
+    35,
+    1,
+    4200000000
+   ],
+   [
+    39,
+    1,
+    4640000000
+   ],
+   [
+    43,
+    1,
+    5090000000
+   ],
+   [
+    155,
+    1,
+    17660000000
+   ],
+   [
+    172,
+    1,
+    19570000000
+   ],
+   [
+    189,
+    1,
+    21470000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    172,
+    1,
+    169.92613685229
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    82.95844860216752
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    51.537554913558154
+   ],
+   "interactive, batch at most any": [
+    39,
+    1,
+    129.32522319479062
+   ],
+   "interactive, batch at most 16": [
+    16,
+    1,
+    82.95844860216752
+   ],
+   "interactive, batch at most 8": [
+    8,
+    1,
+    51.537554913558154
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "loads": [
+   [
+    8,
+    1,
+    1610000000
+   ],
+   [
+    16,
+    1,
+    2950000000
+   ],
+   [
+    23,
+    1,
+    4120000000
+   ],
+   [
+    26,
+    1,
+    4630000000
+   ],
+   [
+    29,
+    1,
+    5130000000
+   ],
+   [
+    154,
+    1,
+    26070000000
+   ],
+   [
+    171,
+    1,
+    28920000000
+   ],
+   [
+    188,
+    1,
+    31770000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    171,
+    1,
+    202.60732138823212
+   ],
+   "tolerable, batch at most 16": [
+    16,
+    1,
+    89.79384960736053
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    54.10152585904401
+   ],
+   "interactive, batch at most any": [
+    26,
+    1,
+    120.49738543231669
+   ],
+   "interactive, batch at most 16": [
+    16,
+    1,
+    89.79384960736053
+   ],
+   "interactive, batch at most 8": [
+    8,
+    1,
+    54.10152585904401
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "loads": [
+   [
+    3,
+    1,
+    686817280
+   ],
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    21.95804278581794
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    21.95804278581794
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    21.55655794995303
+   ],
+   "interactive, batch at most any": [
+    3,
+    1,
+    13.464513808671327
+   ],
+   "interactive, batch at most 16": [
+    3,
+    1,
+    13.464513808671327
+   ],
+   "interactive, batch at most 8": [
+    3,
+    1,
+    13.464513808671327
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    7,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    24.746195459257414
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    24.746195459257414
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    1,
+    23.98571706636845
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ],
+   [
+    8,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    24.6690031827035
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    24.6690031827035
+   ],
+   "tolerable, batch at most 8": [
+    8,
+    1,
+    24.286227834105713
+   ],
+   "interactive, batch at most any": [
+    4,
+    1,
+    18.836305180926598
+   ],
+   "interactive, batch at most 16": [
+    4,
+    1,
+    18.836305180926598
+   ],
+   "interactive, batch at most 8": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    7,
+    1,
+    1168113664
+   ],
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    12,
+    1,
+    25.755622795099814
+   ],
+   "tolerable, batch at most 16": [
+    12,
+    1,
+    25.755622795099814
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    1,
+    25.119905691825185
+   ],
+   "interactive, batch at most any": null,
+   "interactive, batch at most 16": null,
+   "interactive, batch at most 8": null
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    7,
+    1,
+    1094713344
+   ],
+   [
+    11,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    11,
+    1,
+    50.914194249275226
+   ],
+   "tolerable, batch at most 16": [
+    11,
+    1,
+    50.914194249275226
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    1,
+    50.16033860204824
+   ],
+   "interactive, batch at most any": [
+    11,
+    1,
+    50.914194249275226
+   ],
+   "interactive, batch at most 16": [
+    11,
+    1,
+    50.914194249275226
+   ],
+   "interactive, batch at most 8": [
+    7,
+    1,
+    50.16033860204824
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "loads": [
+   [
+    7,
+    1,
+    1094713344
+   ],
+   [
+    10,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "tolerable, batch at most any": [
+    10,
+    1,
+    55.308020900606515
+   ],
+   "tolerable, batch at most 16": [
+    10,
+    1,
+    55.308020900606515
+   ],
+   "tolerable, batch at most 8": [
+    7,
+    1,
+    55.29045462747342
+   ],
+   "interactive, batch at most any": [
+    10,
+    1,
+    55.308020900606515
+   ],
+   "interactive, batch at most 16": [
+    10,
+    1,
+    55.308020900606515
+   ],
+   "interactive, batch at most 8": [
+    7,
+    1,
+    55.29045462747342
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    380000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    13.341272081257687
+   ],
+   "reread": [
+    1,
+    1,
+    1.5775639889565043
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.0332042065457525
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.7125455088948547
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.419577545209044
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    4.828249147862052
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    720000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    41.201035993574536
+   ],
+   "reread": [
+    4,
+    1,
+    5.9643270945510425
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    10.998197681178421
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    13.304053178309243
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    15.647324768147639
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    16.9762412082888
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1170000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    62.30685951495781
+   ],
+   "reread": [
+    8,
+    1,
+    11.136445430194609
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    20.15895530708881
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    21.470239091299124
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    21.529924467648677
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    21.55655794995303
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2060000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    83.58415975378435
+   ],
+   "reread": [
+    16,
+    1,
+    19.614351617090502
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    3860000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    32,
+    1,
+    31.66994414908885
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ],
+   [
+    12,
+    6,
+    null
+   ],
+   [
+    13,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    56,
+    1,
+    6550000000
+   ],
+   [
+    62,
+    1,
+    7230000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    103.27300944277343
+   ],
+   "reread": [
+    62,
+    1,
+    43.4972115724817
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    21.776570811763154
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    21.86551266630531
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    21.92948867746343
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    21.95804278581794
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.536625332896085
+   ],
+   "reread": [
+    1,
+    1,
+    1.5843759514099514
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.839886407573397
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    440000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.536625332896085
+   ],
+   "reread": [
+    1,
+    1,
+    1.5843759514099514
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.839886407573397
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.536625332896085
+   ],
+   "reread": [
+    1,
+    1,
+    1.5843759514099514
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.839886407573397
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    53.33856387697689
+   ],
+   "reread": [
+    4,
+    1,
+    6.06976090015939
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.487701042457369
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    940000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    53.33856387697689
+   ],
+   "reread": [
+    4,
+    1,
+    6.06976090015939
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.487701042457369
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    53.33856387697689
+   ],
+   "reread": [
+    4,
+    1,
+    6.06976090015939
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.487701042457369
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    95.11690827963311
+   ],
+   "reread": [
+    8,
+    1,
+    11.513904178120045
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    23.98571706636845
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1610000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    95.11690827963311
+   ],
+   "reread": [
+    8,
+    1,
+    11.513904178120045
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    23.98571706636845
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    95.11690827963311
+   ],
+   "reread": [
+    8,
+    1,
+    11.513904178120045
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    23.98571706636845
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    156.19173740864935
+   ],
+   "reread": [
+    16,
+    1,
+    20.844274406131696
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2950000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    156.19173740864935
+   ],
+   "reread": [
+    16,
+    1,
+    20.844274406131696
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    156.19173740864935
+   ],
+   "reread": [
+    16,
+    1,
+    20.844274406131696
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    32,
+    1,
+    35.04303432644891
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    5630000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    32,
+    1,
+    35.04303432644891
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    32,
+    1,
+    35.04303432644891
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    5,
+    null
+   ],
+   [
+    12,
+    4,
+    null
+   ],
+   [
+    12,
+    5,
+    null
+   ],
+   [
+    12,
+    6,
+    null
+   ],
+   [
+    13,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    48,
+    1,
+    44.140003367639956
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    43,
+    1,
+    7470000000
+   ],
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    48,
+    1,
+    44.140003367639956
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "3090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    12,
+    5,
+    230.0164614652153
+   ],
+   "reread": [
+    48,
+    1,
+    44.140003367639956
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.746195459257414
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    380000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    14.53653225358474
+   ],
+   "reread": [
+    1,
+    1,
+    1.608866585559564
+   ],
+   "cpu at 50 GB/s": [
+    1,
+    1,
+    3.1235017240186433
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.8487280462053626
+   ],
+   "cpu at 80 GB/s": [
+    1,
+    1,
+    4.613927262384929
+   ],
+   "cpu at 90 GB/s": [
+    1,
+    1,
+    5.061150120763176
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    720000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 50 GB/s": [
+    4,
+    1,
+    11.749900790533037
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ],
+   "cpu at 80 GB/s": [
+    4,
+    1,
+    17.21413312583831
+   ],
+   "cpu at 90 GB/s": [
+    4,
+    1,
+    18.836305180926598
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1170000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    70.6797483081188
+   ],
+   "reread": [
+    8,
+    1,
+    11.874946764253014
+   ],
+   "cpu at 50 GB/s": [
+    8,
+    1,
+    22.52670836452162
+   ],
+   "cpu at 64 GB/s": [
+    8,
+    1,
+    24.17671958609988
+   ],
+   "cpu at 80 GB/s": [
+    8,
+    1,
+    24.252427475258642
+   ],
+   "cpu at 90 GB/s": [
+    8,
+    1,
+    24.286227834105713
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2060000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    16,
+    3,
+    null
+   ],
+   [
+    16,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    3860000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    119.1739774332896
+   ],
+   "reread": [
+    32,
+    1,
+    37.4830940964408
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    64,
+    1,
+    7450000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 50,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 80,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 90,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 50 GB/s": [
+    12,
+    1,
+    24.4401891744809
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ],
+   "cpu at 80 GB/s": [
+    12,
+    1,
+    24.632968987089516
+   ],
+   "cpu at 90 GB/s": [
+    12,
+    1,
+    24.6690031827035
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    15.553305408771672
+   ],
+   "reread": [
+    1,
+    1,
+    1.6072824649102908
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.9328847853903643
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    440000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    15.553305408771672
+   ],
+   "reread": [
+    1,
+    1,
+    1.6072824649102908
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.9328847853903643
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    686817280
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    15.553305408771672
+   ],
+   "reread": [
+    1,
+    1,
+    1.6072824649102908
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    3.9328847853903643
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    940000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    103.52445236402076
+   ],
+   "reread": [
+    8,
+    1,
+    11.809267971965616
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    25.119905691825185
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1610000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    103.52445236402076
+   ],
+   "reread": [
+    8,
+    1,
+    11.809267971965616
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    25.119905691825185
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    103.52445236402076
+   ],
+   "reread": [
+    8,
+    1,
+    11.809267971965616
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    25.119905691825185
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2950000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    16,
+    3,
+    null
+   ],
+   [
+    16,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    258.99841594734386
+   ],
+   "reread": [
+    32,
+    1,
+    36.95631225763635
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    5630000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    258.99841594734386
+   ],
+   "reread": [
+    32,
+    1,
+    36.95631225763635
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    16,
+    4,
+    258.99841594734386
+   ],
+   "reread": [
+    32,
+    1,
+    36.95631225763635
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ],
+   [
+    58,
+    1,
+    9990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    17.040498878567863
+   ],
+   "reread": [
+    1,
+    1,
+    8.186237171845598
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    8.973426411355595
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    380000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    17.040498878567863
+   ],
+   "reread": [
+    1,
+    1,
+    8.186237171845598
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    8.973426411355595
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    613416960
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    17.040498878567863
+   ],
+   "reread": [
+    1,
+    1,
+    8.186237171845598
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    8.973426411355595
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    51.80815619191603
+   ],
+   "reread": [
+    4,
+    1,
+    29.288211266219605
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    31.314989494825333
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    720000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    51.80815619191603
+   ],
+   "reread": [
+    4,
+    1,
+    29.288211266219605
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    31.314989494825333
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1094713344
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    51.80815619191603
+   ],
+   "reread": [
+    4,
+    1,
+    29.288211266219605
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    31.314989494825333
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    77.61027986068119
+   ],
+   "reread": [
+    8,
+    1,
+    51.537554913558154
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    50.16033860204824
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1170000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    77.61027986068119
+   ],
+   "reread": [
+    8,
+    1,
+    51.537554913558154
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    50.16033860204824
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    1,
+    1094713344
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    77.61027986068119
+   ],
+   "reread": [
+    8,
+    1,
+    51.537554913558154
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    50.16033860204824
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    8,
+    null
+   ],
+   [
+    4,
+    7,
+    null
+   ],
+   [
+    4,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    8,
+    105.0405743641748
+   ],
+   "reread": [
+    16,
+    1,
+    82.95844860216752
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2060000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    8,
+    105.0405743641748
+   ],
+   "reread": [
+    16,
+    1,
+    82.95844860216752
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    8,
+    105.0405743641748
+   ],
+   "reread": [
+    16,
+    1,
+    82.95844860216752
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    8,
+    null
+   ],
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    8,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    8,
+    128.57706681329222
+   ],
+   "reread": [
+    32,
+    1,
+    119.18066126921133
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    3860000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    8,
+    128.57706681329222
+   ],
+   "reread": [
+    32,
+    1,
+    119.18066126921133
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    8,
+    128.57706681329222
+   ],
+   "reread": [
+    32,
+    1,
+    119.18066126921133
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    9,
+    7,
+    null
+   ],
+   [
+    9,
+    8,
+    null
+   ],
+   [
+    9,
+    9,
+    null
+   ],
+   [
+    10,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    131.83628689296452
+   ],
+   "reread": [
+    64,
+    1,
+    147.8133921785663
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    64,
+    1,
+    7450000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    131.83628689296452
+   ],
+   "reread": [
+    64,
+    1,
+    147.8133921785663
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    11,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    131.83628689296452
+   ],
+   "reread": [
+    64,
+    1,
+    147.8133921785663
+   ],
+   "cpu at 64 GB/s": [
+    11,
+    1,
+    50.914194249275226
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    null
+   ],
+   [
+    1,
+    2,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    18.504590372855922
+   ],
+   "reread": [
+    1,
+    1,
+    8.23979277077536
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    9.115187427805315
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    440000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    18.504590372855922
+   ],
+   "reread": [
+    1,
+    1,
+    8.23979277077536
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    9.115187427805315
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 2,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    1,
+    613416960
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    1,
+    2,
+    18.504590372855922
+   ],
+   "reread": [
+    1,
+    1,
+    8.23979277077536
+   ],
+   "cpu at 64 GB/s": [
+    1,
+    1,
+    9.115187427805315
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    67.47695671253646
+   ],
+   "reread": [
+    4,
+    1,
+    30.083403802115726
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    33.23013798887703
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    940000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    67.47695671253646
+   ],
+   "reread": [
+    4,
+    1,
+    30.083403802115726
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    33.23013798887703
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "equal",
+  "loads": [
+   [
+    4,
+    1,
+    1094713344
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    67.47695671253646
+   ],
+   "reread": [
+    4,
+    1,
+    30.083403802115726
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    33.23013798887703
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    3,
+    4,
+    null
+   ],
+   [
+    4,
+    3,
+    null
+   ],
+   [
+    4,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    119.54707774280838
+   ],
+   "reread": [
+    8,
+    1,
+    54.10152585904401
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    55.29045462747342
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    1,
+    1610000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    119.54707774280838
+   ],
+   "reread": [
+    8,
+    1,
+    54.10152585904401
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    55.29045462747342
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 16,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    1,
+    1094713344
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    4,
+    4,
+    119.54707774280838
+   ],
+   "reread": [
+    8,
+    1,
+    54.10152585904401
+   ],
+   "cpu at 64 GB/s": [
+    7,
+    1,
+    55.29045462747342
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    194.714965310756
+   ],
+   "reread": [
+    16,
+    1,
+    89.79384960736053
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    16,
+    1,
+    2950000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    194.714965310756
+   ],
+   "reread": [
+    16,
+    1,
+    89.79384960736053
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "equal",
+  "loads": [
+   [
+    10,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    194.714965310756
+   ],
+   "reread": [
+    16,
+    1,
+    89.79384960736053
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    7,
+    null
+   ],
+   [
+    9,
+    6,
+    null
+   ],
+   [
+    9,
+    7,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    7,
+    297.0017862993701
+   ],
+   "reread": [
+    32,
+    1,
+    134.2847249687714
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    32,
+    1,
+    5630000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    7,
+    297.0017862993701
+   ],
+   "reread": [
+    32,
+    1,
+    134.2847249687714
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 64,
+  "study": "equal",
+  "loads": [
+   [
+    10,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    7,
+    297.0017862993701
+   ],
+   "reread": [
+    32,
+    1,
+    134.2847249687714
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    8,
+    8,
+    null
+   ],
+   [
+    9,
+    7,
+    null
+   ],
+   [
+    9,
+    8,
+    null
+   ],
+   [
+    9,
+    9,
+    null
+   ],
+   [
+    10,
+    8,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    313.3340252075984
+   ],
+   "reread": [
+    64,
+    1,
+    172.01412464931994
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    64,
+    1,
+    10990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    313.3340252075984
+   ],
+   "reread": [
+    64,
+    1,
+    172.01412464931994
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "5090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "equal",
+  "loads": [
+   [
+    10,
+    1,
+    1576009728
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    9,
+    8,
+    313.3340252075984
+   ],
+   "reread": [
+    64,
+    1,
+    172.01412464931994
+   ],
+   "cpu at 64 GB/s": [
+    10,
+    1,
+    55.308020900606515
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    4,
+    1,
+    720000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.206745133940589
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.41998985809115
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.671413963259767
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.457107334489272
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    4,
+    1,
+    720000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.671413963259767
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.457107334489272
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    45.78464909845126
+   ],
+   "reread": [
+    4,
+    1,
+    6.671413963259767
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    14.457107334489272
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    16,
+    1,
+    2060000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    21.795620186773675
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    23.361758678937722
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    16,
+    1,
+    2060000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    23.361758678937722
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    97.05050460063781
+   ],
+   "reread": [
+    16,
+    1,
+    23.361758678937722
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    64,
+    1,
+    7450000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    58.59688020112572
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    62.39491774424597
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    64,
+    1,
+    7450000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    62.39491774424597
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    64,
+    1,
+    62.39491774424597
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    79,
+    1,
+    65.6141224002645
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    71,
+    1,
+    8240000000
+   ],
+   [
+    79,
+    1,
+    9130000000
+   ],
+   [
+    87,
+    1,
+    10030000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    79,
+    1,
+    65.6141224002645
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    79,
+    1,
+    65.6141224002645
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.552275682586476
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    15,
+    4,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ],
+   [
+    15,
+    6,
+    null
+   ],
+   [
+    16,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    93,
+    1,
+    74.98864770530751
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    84,
+    1,
+    9690000000
+   ],
+   [
+    93,
+    1,
+    10700000000
+   ],
+   [
+    102,
+    1,
+    11710000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    93,
+    1,
+    74.98864770530751
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 65,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    15,
+    5,
+    125.10098338695995
+   ],
+   "reread": [
+    93,
+    1,
+    74.98864770530751
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    24.589320680533884
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    4,
+    1,
+    940000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.187958865773152
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.010637623760703
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    1,
+    4,
+    null
+   ],
+   [
+    2,
+    3,
+    null
+   ],
+   [
+    2,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.657413976296369
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.020839384489236
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    4,
+    1,
+    940000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.657413976296369
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.020839384489236
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 8,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    4,
+    1,
+    1168113664
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    2,
+    4,
+    57.48720634072015
+   ],
+   "reread": [
+    4,
+    1,
+    6.657413976296369
+   ],
+   "cpu at 64 GB/s": [
+    4,
+    1,
+    15.020839384489236
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    16,
+    1,
+    2950000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    21.602986903084563
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    7,
+    4,
+    null
+   ],
+   [
+    8,
+    3,
+    null
+   ],
+   [
+    8,
+    4,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    23.23511775035612
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    16,
+    1,
+    2950000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    23.23511775035612
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 32,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    8,
+    4,
+    172.64356310109184
+   ],
+   "reread": [
+    16,
+    1,
+    23.23511775035612
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ],
+   [
+    58,
+    1,
+    9990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    64,
+    1,
+    10990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 128,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    48,
+    1,
+    8310000000
+   ],
+   [
+    53,
+    1,
+    9150000000
+   ],
+   [
+    58,
+    1,
+    9990000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 24,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    53,
+    1,
+    51.354198600319535
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.755622795099814
+   ]
+  }
+ },
+ {
+  "kind": "share",
+  "setup": "2x4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    13,
+    5,
+    null
+   ],
+   [
+    14,
+    4,
+    null
+   ],
+   [
+    14,
+    5,
+    null
+   ],
+   [
+    14,
+    6,
+    null
+   ],
+   [
+    15,
+    5,
+    null
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "reread",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    58,
+    1,
+    9990000000
+   ],
+   [
+    64,
+    1,
+    10990000000
+   ],
+   [
+    70,
+    1,
+    12000000000
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ },
+ {
+  "kind": "cpu",
+  "setup": "4090",
+  "output_tokens": 256,
+  "one_way_latency_ms": 30,
+  "host_memory_GBps": 64,
+  "total_requests": 256,
+  "study": "bus",
+  "pcie_GBps": 26,
+  "loads": [
+   [
+    12,
+    1,
+    1649410048
+   ]
+  ],
+  "predicted_best (batch, batches, token/s)": {
+   "share": [
+    14,
+    5,
+    277.08294281799664
+   ],
+   "reread": [
+    64,
+    1,
+    61.53216160215097
+   ],
+   "cpu at 64 GB/s": [
+    12,
+    1,
+    25.765987920811398
+   ]
+  }
+ }
+]

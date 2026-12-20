@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 from distributed_llm_simulation import SimulationConfig  # noqa: E402
 from distributed_llm_simulation.analysis.metrics import nearest_rank  # noqa: E402
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
-from experiments import studies  # noqa: E402
+from experiments import real_studies, studies  # noqa: E402, F401
 from experiments.predict import predict  # noqa: E402
 from experiments.scenarios import build_hardware, network_processes, pool_ids  # noqa: E402
 from experiments.workloads import (  # noqa: E402
@@ -272,6 +272,15 @@ def execute(task):
     record["_provenance"] = {
         key: manifest[key] for key in ("source_revision", "source_sha256", "source_dirty")
     }
+    if "way" in point:
+        record["way"] = point["way"]
+    if point.get("drop_trace"):
+        # Hundreds of MB each and many of them: the figures and the command are kept, the run
+        # itself is made again by that command when someone wants to open it.
+        for path in output.iterdir():
+            if path.name not in ("manifest.json", "summary.json", "requests.csv"):
+                path.unlink()
+        record["run_dir"] = None
     record["_wall_s"] = time.monotonic() - started
     return record
 
@@ -416,25 +425,33 @@ def point_summary(point, runs):
 MEASURES = (("with prompts", "run_tokens_per_s"), ("prompts excluded", "tokens_per_s"))
 
 
-def best_points(derived, summaries, by=None, only=None):
+def best_points(derived, summaries, by=None, only=None, caps=(None,), scale=None):
     """For each scheme, output length, limit level and speed measure: the fastest tested
     load whose run is inside both limits. Zero means that none of the tested loads is.
 
     ``by`` names a swept variable: the search is then made separately at each of its values.
     ``only`` = (limit label, measure) keeps the other combinations out, for a study that
-    did not search them.
+    did not search them. ``caps`` repeats the search among batches no larger than each one
+    ("any" for no cap) and records it as ``batch_limit``. ``scale`` = {series: factor}
+    stands for that many unconnected copies of the devices that were simulated.
     """
     if by:
         out = []
         for value in sorted({summary["x"][by] for summary in summaries}):
-            found = best_points(derived, [s for s in summaries if s["x"][by] == value], only=only)
+            found = best_points(
+                derived,
+                [s for s in summaries if s["x"][by] == value],
+                only=only,
+                caps=caps,
+                scale=scale,
+            )
             out += [{**point, "x": {by: value, **point["x"]}} for point in found]
         return out
     out = []
     every = [run for summary in summaries for run in summary["runs"]]
     lengths = sorted({run["output_tokens"] for run in every if "output_tokens" in run})
-    for length, level, (measure, ranked_by) in itertools.product(
-        lengths if derived else (), studies.THRESHOLDS, MEASURES
+    for length, level, (measure, ranked_by), cap in itertools.product(
+        lengths if derived else (), studies.THRESHOLDS, MEASURES, caps
     ):
         if only and (level["label"], measure) != only:
             continue
@@ -453,7 +470,13 @@ def best_points(derived, summaries, by=None, only=None):
                 for run in tested
                 if run["status"] == "SUCCESS"
                 and all(run[limit["metric"]] <= limit["max"] for limit in level["limits"])
+                and (cap in (None, "any") or run["batch_size"] <= int(cap))
             ]
+            if factor := (scale or {}).get(series):
+                runs = [
+                    r | {key: r[key] * factor for key in ("tokens_per_s", "run_tokens_per_s")}
+                    for r in runs
+                ]
             if per_device:  # one of the unconnected devices, not all of them together
                 runs = [
                     r
@@ -474,6 +497,7 @@ def best_points(derived, summaries, by=None, only=None):
                         "limit_level": level["label"],
                         "output_tokens": length,
                         "measure": measure,
+                        **({"batch_limit": cap} if cap else {}),
                     },
                     "n_runs": len(best),
                     "n_success": len(best),
@@ -484,6 +508,99 @@ def best_points(derived, summaries, by=None, only=None):
                     "runs": best,
                 }
             )
+    return out
+
+
+def at_place(summary, at):
+    """Whether the point belongs to this place: it names no other value of any variable."""
+    values = {**summary["runs"][0], **summary["x"]}
+    return all(values.get(k, v) == v for k, v in at.items())
+
+
+def equal_numbers(spec, summaries):
+    """At most N requests on two computers together: the fastest tested load of a pair that
+    shares one model, beside twice the fastest of one computer limited to half of them. Only
+    the tolerable limits, which are the ones the loads were searched for.
+
+    ``spec``: "pairs" = (pair series, series for two apart, loads of the pair, loads of one
+    computer), "limits" = the values of N, "places" = conditions; "except" in a place lists
+    series that were not tested there.
+    """
+    if not spec:
+        return []
+    level = next(t for t in studies.THRESHOLDS if t["label"] == "Tolerable")
+    out = []
+    for place in spec["places"]:
+        at = {k: v for k, v in place.items() if k != "except"}
+        here = [s for s in summaries if at_place(s, at)]
+        for (pair, apart, *sources), limit, (measure, ranked_by) in itertools.product(
+            spec["pairs"], spec["limits"], MEASURES
+        ):
+            if pair in place.get("except", ()):
+                continue
+            lengths = sorted(
+                {r["output_tokens"] for s in here if s["series"] in sources[0] for r in s["runs"]}
+            )
+            for length in lengths:
+                alone = None
+                # Two apart first: the pair is measured against them.
+                for series, tested, copies in ((apart, sources[1], 2), (pair, sources[0], 1)):
+                    runs = [
+                        r
+                        for s in here
+                        if s["series"] in tested
+                        for r in s["runs"]
+                        if r.get("output_tokens") == length
+                        and r["status"] == "SUCCESS"
+                        and all(r[c["metric"]] <= c["max"] for c in level["limits"])
+                        and copies * r["batch_size"] * r["requests_in_flight"] <= limit
+                    ]
+                    if (
+                        not runs
+                        and series == apart
+                        and not any(s["series"] in tested for s in here)
+                    ):
+                        continue
+                    best = max(runs, key=lambda r: r[ranked_by]) if runs else None
+                    metrics = {m: summarize([]) for m in (*LOAD_METRICS, "requests_served")}
+                    if best:
+                        best = best | {
+                            key: copies * best[key] for key in ("tokens_per_s", "run_tokens_per_s")
+                        }
+                        best["requests_served"] = (
+                            copies * best["batch_size"] * best["requests_in_flight"]
+                        )
+                        if series == pair and alone:
+                            best["speedup"] = best[ranked_by] / alone[ranked_by]
+                        metrics = {
+                            m: summarize([best[m]]) for m in (*LOAD_METRICS, "requests_served")
+                        }
+                        if "speedup" in best:
+                            metrics["speedup"] = summarize([best["speedup"]])
+                    else:
+                        metrics[ranked_by] = {**summarize([]), "mean": 0.0}
+                    if series == apart:
+                        alone = best
+                    x = {
+                        "limit_level": level["label"],
+                        "output_tokens": length,
+                        "measure": measure,
+                        "requests_limit": limit,
+                        **{k: v for k, v in at.items() if k != "output_tokens"},
+                    }
+                    out.append(
+                        {
+                            "series": series,
+                            "x": x,
+                            "n_runs": 1 if best else 0,
+                            "n_success": 1 if best else 0,
+                            "n_failed": 0,
+                            "stochastic": False,
+                            "metrics": metrics,
+                            "breakdown": None,
+                            "runs": [best] if best else [],
+                        }
+                    )
     return out
 
 
@@ -516,6 +633,22 @@ def predictions(points, summaries):
     return out
 
 
+def spread(entries, repeat):
+    """Draw the entries of the series in ``repeat`` at every value of its variable: they
+    were simulated once because the variable cannot change them."""
+    if not repeat:
+        return entries
+    out = []
+    for entry in entries:
+        if entry["series"] not in repeat["series"]:
+            out.append(entry)
+            continue
+        out += [
+            entry | {"x": {**entry["x"], repeat["variable"]: value}} for value in repeat["values"]
+        ]
+    return out
+
+
 def build_study(study_id, meta, points, tasks, records):
     """Assemble study.json from the run records; status follows the source tree's state."""
     by_point = {p["point_id"]: [] for p in points}
@@ -539,12 +672,25 @@ def build_study(study_id, meta, points, tasks, records):
             *meta["fixed"],
             {"label": "Random runs that did not finish", "value": f"{unfinished} of {planned}"},
         ]
-    derived = best_points(
-        meta.pop("derived", ()),
-        summaries,
-        meta.pop("derived_by", None),
-        meta.pop("derived_only", None),
-    )
+    wanted = meta.pop("derived", ())
+    by, only = meta.pop("derived_by", None), meta.pop("derived_only", None)
+    caps, scale = meta.pop("derived_caps", (None,)), meta.pop("derived_scale", None)
+    equal = equal_numbers(meta.pop("derived_equal", None), summaries)
+    if places := meta.pop("derived_at", None):
+        derived = []
+        for place in places:
+            at = {k: v for k, v in place.items() if k != "except"}
+            found = best_points(
+                [w for w in wanted if w[0] not in place.get("except", ())],
+                [s for s in summaries if at_place(s, at)],
+                only=only,
+                caps=caps,
+                scale=scale,
+            )
+            derived += [point | {"x": {**at, **point["x"]}} for point in found]
+    else:
+        derived = best_points(wanted, summaries, by, only, caps, scale)
+    repeat = meta.pop("repeat", None)
     return {
         "schema_version": 1,
         "id": study_id,
@@ -558,8 +704,8 @@ def build_study(study_id, meta, points, tasks, records):
             **records[0]["_provenance"],
             "source_dirty": dirty,
         },
-        "points": summaries + derived,
-        "predictions": predictions(points, summaries),
+        "points": spread(summaries, repeat) + derived + equal,
+        "predictions": spread(predictions(points, summaries), repeat),
     }
 
 
@@ -579,6 +725,10 @@ def main():
         for name, (_, points) in built.items()
     }
     if args.only:
+        # Asked for by name, so it is kept whole.
+        for group in tasks.values():
+            for t in group:
+                t[1].pop("drop_trace", None)
         if len(names) != 1:
             parser.error("--only needs exactly one study")
         chosen = [
@@ -605,7 +755,7 @@ def main():
                 print(f"CRASH {name} {tasks[name][i][1]['point_id']}: {error!r}", flush=True)
                 continue
             print(
-                f"[{done}/{len(futures)} {time.monotonic() - started:.0f}s] {record['run_dir']} "
+                f"[{done}/{len(futures)} {time.monotonic() - started:.0f}s] {tasks[name][i][1]['point_id']} "
                 f"{record['status']} ttft={record['ttft_s']} tpot={record['tpot_s']} "
                 f"took {record['_wall_s']:.0f}s",
                 flush=True,
