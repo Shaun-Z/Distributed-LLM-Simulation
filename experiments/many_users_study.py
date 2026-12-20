@@ -745,8 +745,8 @@ def charts(present, support, effect, placed):
         out[-1]["reading"] += f"{whole}{distance}{other}{owned}"
         hardware(
             "prompts",
-            f"With real prompts, {APART_MS} ms apart: computers bought for this cost about as "
-            "much as the API price at best, usually more",
+            f"With real prompts, {APART_MS} ms apart: computers bought for this cost more than "
+            "the cheapest API price in every setting tried",
             prompts,
             None,
             apart_by,
@@ -780,7 +780,8 @@ def charts(present, support, effect, placed):
         (
             "room",
             U.R.SAME_ROOM_MS,
-            "For comparison, all computers in one room: electricity is below the API price",
+            "With real prompts, all computers in one room: the best case, not computers in "
+            "different places",
             f" The computers are {U.R.SAME_ROOM_MS} ms apart with 1000 Mbit/s: the best case "
             "for a chain, not computers in different places.",
         ),
