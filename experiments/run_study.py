@@ -788,6 +788,7 @@ def build_study(study_id, meta, points, tasks, records):
             *meta["fixed"],
             {"label": "Random runs that did not finish", "value": f"{unfinished} of {planned}"},
         ]
+    retitle = meta.pop("retitle", None)
     wanted = meta.pop("derived", ())
     by, only = meta.pop("derived_by", None), meta.pop("derived_only", None)
     caps, scale = meta.pop("derived_caps", (None,)), meta.pop("derived_scale", None)
@@ -814,6 +815,9 @@ def build_study(study_id, meta, points, tasks, records):
     if at := meta.pop("sort_series_at", None):
         every = spread(summaries + faster, repeat)
         meta["series"] = sort_by_time(meta["series"], every, at, then)
+    shown = spread(summaries, repeat) + derived + equal + spread(faster, repeat)
+    if retitle:  # titles that state a result, with the numbers taken from the points
+        retitle(meta["charts"], shown)
     return {
         "schema_version": 1,
         "id": study_id,
@@ -828,7 +832,7 @@ def build_study(study_id, meta, points, tasks, records):
             "source_dirty": dirty,
             **({"runs_reused": reuse_note(reused)} if reused else {}),
         },
-        "points": spread(summaries, repeat) + derived + equal + spread(faster, repeat),
+        "points": shown,
         "predictions": spread(predictions(points, summaries), repeat),
     }
 
@@ -975,6 +979,12 @@ def main():
                 "--reaggregate",
                 "aggregation_revision": aggregated,
                 "aggregation_dirty": changed,
+                # notes about how runs were taken or trimmed are not recomputed here
+                **{
+                    k: old["provenance"][k]
+                    for k in ("runs_reused", "traces_dropped")
+                    if k in old["provenance"]
+                },
             }
             if changed:
                 study |= {

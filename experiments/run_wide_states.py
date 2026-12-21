@@ -484,7 +484,7 @@ def r5_page(args):
                 for variant in ("", "-slow")
             )
             made = MS.point(normal["setting"], normal, slow, {"": 0.0, "_slow": 0.0}, False)
-            made["series"], made["x"] = key, {"hidden_bits": bits}
+            made["series"], made["x"] = key, {"hidden_bits": f"{bits} bits"}
             if bits == 32:
                 for run in (*made["runs"], *made["slow_runs"]):
                     run["command"] = f"{COMMAND} r5"
@@ -498,26 +498,66 @@ def r5_page(args):
         ],
         "cost": MS.price_lines(),
     }
+    prices = [line["y"] for line in lines["cost"]]
+
+    def change(metric):
+        """{series: (value at 16 bits, value at 32 bits)} of one metric."""
+        got = {}
+        for made in points:
+            got.setdefault(made["series"], {})[made["x"]["hidden_bits"]] = made["metrics"][metric][
+                "mean"
+            ]
+        return {k: (v["16 bits"], v["32 bits"]) for k, v in got.items()}
+
+    def headline(cid, metric, slow):
+        """What the 32-bit bars show, with every number taken from the points."""
+        pairs = change(metric)
+        low, high = (
+            min(b / a for a, b in pairs.values()),
+            max(b / a for a, b in pairs.values()),
+        )
+        more, less = lambda r: (r - 1) * 100, lambda r: (1 - r) * 100  # noqa: E731
+        if cid == "user-speed":
+            lo, hi = sorted((less(low), less(high)))
+            text = f"With 32 bits the slowest user gets {lo:.0f} to {hi:.0f} percent less speed"
+            if all(a >= 5 > b for a, b in [pairs[k] for k in pairs if "5090" in k]):
+                a, b = next(pairs[k] for k in pairs if "5090" in k)
+                text += f"; eight RTX 5090 fall from {a:.1f} to {b:.1f} tokens/s, below conversation speed"
+        elif cid == "first-token":
+            a, b = pairs[next(iter(pairs))]
+            text = (
+                f"With 32 bits the last first token comes {low:.1f} to {high:.1f} times later; "
+                f"four Mac mini with 36 requests wait {b:.0f} s instead of {a:.0f} s"
+            )
+        elif cid == "total-speed":
+            lo, hi = sorted((less(low), less(high)))
+            text = f"With 32 bits the total speed is {lo:.0f} to {hi:.0f} percent lower"
+        else:
+            lo, hi = sorted((more(low), more(high)))
+            text = f"With 32 bits electricity costs {lo:.0f} to {hi:.0f} percent more"
+            if all(max(v) < min(prices) for v in pairs.values()):
+                text += ", still below both API prices"
+        return text + (", slower devices" if slow else "")
+
     charts = []
     for cid, metric, title in R5_CHARTS:
         for slow in ("", "-slower-devices"):
-            charts.append(
-                {
-                    **studies.line(
-                        cid + slow,
-                        f"{title}, intermediate results with 16 and with 32 bits"
-                        + (", slower devices" if slow else ""),
-                        "Each line is one run of the same requests, with the numbers that one "
-                        "computer hands to the next sent with 16 bits (the main case) or with 32 "
-                        "bits (as llama.cpp sends them). Nothing else differs between the two "
-                        "ends of a line." + (" Devices as slow as published runs." if slow else ""),
-                        metric + ("_slow" if slow else ""),
-                        "hidden_bits",
-                        list(series),
-                    ),
-                    **({"reference_lines": lines[cid]} if cid in lines else {}),
-                }
+            chart = studies.line(
+                cid + slow,
+                headline(cid, metric + ("_slow" if slow else ""), slow),
+                "Each bar is one run of the same requests, with the numbers that one computer "
+                "hands to the next sent with 16 bits (the main case) or with 32 bits (as "
+                f"llama.cpp sends them). Nothing else differs between the two bars of a set-up. "
+                f"{title}." + (" Devices as slow as published runs." if slow else ""),
+                metric + ("_slow" if slow else ""),
+                "hidden_bits",
+                list(series),
+                x_scale="category",
             )
+            # The page draws the two speed limits of this metric by itself.
+            if cid in lines and not (cid == "user-speed" and not slow):
+                chart["reference_lines"] = lines[cid]
+            charts.append(chart)
     source_revision, dirty = revision()
     study = {
         "schema_version": 1,
@@ -536,7 +576,7 @@ def r5_page(args):
             {
                 "key": "hidden_bits",
                 "label": "Bits per number of the intermediate results",
-                "unit": "bit",
+                "unit": "",
             }
         ],
         "metrics": list(metrics.values()),
@@ -572,8 +612,10 @@ def r5_page(args):
                 "value": "16 bits per number in the main case, 32 bits in the second",
                 "note": "Petals sends 16 bits by default. llama.cpp sends 32 bits, which "
                 "doubles the upload time, and passes everything between two helpers through the "
-                "main computer; that is not simulated. Only the bytes of the transfers differ; "
-                "weights, cache, kernels, memory and network are the same.",
+                "main computer; that is not simulated. Only the bytes of the transfers differ, here "
+                "the three network links between the computers; weights, cache, kernels, memory "
+                "and network speeds are the same. The loads are those that were best at 16 "
+                "bits.",
             },
             {
                 "label": "Requests",

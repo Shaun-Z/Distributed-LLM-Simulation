@@ -761,6 +761,9 @@ SAME_DEVICES = {
 COMPARE_WITH = {"best_share_gpu": "best_copies_gpu"}
 
 
+DASHED = set()  # series drawn dashed, to differ from another one of the same color
+
+
 def series_entry(key):
     entry = dict(
         zip(("key", "label", "role", "baseline_id", "definition"), (key, *SERIES[key]), strict=True)
@@ -769,6 +772,8 @@ def series_entry(key):
         entry["like"] = SAME_DEVICES[key]
     if key in COMPARE_WITH:
         entry["compare_with"] = COMPARE_WITH[key]
+    if key in DASHED:
+        entry["dashed"] = True
     return entry
 
 

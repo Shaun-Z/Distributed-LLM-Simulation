@@ -131,12 +131,14 @@ def metrics():
             label + ", slower devices",
             unit,
             better,
-            f"The same run with devices as slow as published runs: every step {U.SLOW_FACTOR} "
-            "times as long (measured on an RTX 5090 with gpt-oss-20b), and in runs with prompts "
-            "the prompt step 3.8 times on the RTX desktops (measured on an RTX 4090; 3.06 on an "
-            "RTX 5090), 6.9 times on Strix Halo (four of them, DeepSeek-R1) and 1.7 times on the "
-            "Mac mini (measured on a Mac Studio M3 Ultra with DeepSeek, not on a Mac mini). A "
-            "what-if for slower devices, not a bound on the error.",
+            "The same run with the devices' part of every step multiplied by "
+            f"{U.SLOW_FACTOR}: by that much the predicted generation time was too short against "
+            "a published run on an RTX 5090 with gpt-oss-20b (the network's part is not "
+            "multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 "
+            "on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on "
+            "an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini "
+            "(taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). "
+            "A what-if for slower devices, not a bound on the error.",
         )
         for key, (label, unit, better, _) in entries.items()
     ]
@@ -150,10 +152,11 @@ def metrics():
             )
             if suffix:
                 text = (
-                    f"The same cost for the run with devices as slow as published runs: every "
-                    f"step {U.SLOW_FACTOR} times as long, and in runs with prompts the prompt "
-                    "step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The "
-                    "total speed is that of the slower run, so the cost is higher."
+                    "The same cost for the run with the devices' part of every step multiplied "
+                    f"by {U.SLOW_FACTOR}, and in runs with prompts the prompt step by 3.8 (RTX), "
+                    "6.9 (Strix Halo) or 1.7 (Mac mini): the amounts by which predictions were too "
+                    "short against published results. The total speed is that of the slower run, "
+                    "so the cost is higher."
                 )
             out.append(
                 metric(
@@ -989,8 +992,9 @@ LIMITATIONS = [
     "No real system was run by us.",
     "Power of the computers rests on few published readings: one Mac mini M5 Pro read by its "
     "own telemetry (about 63 W, one request at a time), one Framework Desktop at the plug "
-    "(about 120 W), one RTX 5090 card alone (385 W on average); no reading of a whole RTX "
-    "desktop under a language model at the wall was found.",
+    "(about 120 W), one RTX 5090 card alone (385 W on average) and a workstation with two "
+    "RTX 5090 read at the plug; no reading of a whole desktop with one such card, as assumed "
+    "here, was found.",
     "Data-center figures are one published measurement of another program on its own requests.",
     "Hidden states are sent with 16 bits per number, straight from one computer to the next. "
     "Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, "

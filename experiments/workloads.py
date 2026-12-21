@@ -61,10 +61,13 @@ SPILL_RESERVE_BYTES = 2 * GB
 
 
 def wide_hidden_states(workload, bits):
-    """The same workload, but hidden states cross the network with ``bits`` per element.
+    """The same workload, but hidden states are transferred with ``bits`` per element.
 
     The models here keep activations in 16 bits; llama.cpp computes in 32 by default and
-    sends them that wide. Only the bytes of a transfer change (a tensor's ``wire_bytes``):
+    sends them that wide. Every leg of a transfer between computers carries the wider
+    format: where it goes from the graphics card to main memory and back to the other card,
+    the copies over PCIe on both sides are doubled as well as the network. Only the bytes of
+    a transfer change (a tensor's ``wire_bytes``):
     the memory held, the kernels, the KV cache and the weights stay as they are. Hidden
     states are the inputs and outputs of the stages; the 4-byte token ids stay as they are.
     """

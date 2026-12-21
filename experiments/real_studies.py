@@ -231,6 +231,7 @@ def _series():
 
 
 studies.SERIES.update(_series())
+studies.DASHED.update(f"eq_2x{tag}_w32" for tag in CARDS)
 studies.SAME_DEVICES.update(
     {f"tp_ideal_{tag}": f"tp_{tag}" for tag in TP_GROUPS}
     | {f"apart_2x{tag}": f"best_{tag}" for tag in CARDS}
@@ -402,8 +403,9 @@ FIXED = [
         SOFTWARE_MS,
         "ms",
         "benchmark",
-        "Two published llama.cpp clusters on different links and programs: 6.7 ms per hop "
-        "with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with ROCm over 5 Gbit/s. 7 ms is rounded "
+        "Two measurements on the same published llama.cpp cluster of four computers, with other "
+        "software and links: 6.7 ms per hop with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with "
+        "ROCm over 5 Gbit/s. 7 ms is rounded "
         "up from the slower one, from a wired network in one place, and stands for everything "
         "that is not counted otherwise.",
         ("cluster",),
@@ -927,6 +929,70 @@ def many_requests():
     return meta, points
 
 
+def wide_titles(charts, points):
+    """Titles of the charts of r2-wide-states that state the result of the two pairs of two
+    RTX 4090, with every number taken from the points."""
+    found = {}
+    for point in points:
+        x = point["x"]
+        if point["series"].startswith("eq_") and x.get("measure") == "with prompts":
+            found[
+                point["series"], x["output_tokens"], x["one_way_latency_ms"], x["requests_limit"]
+            ] = {
+                key: point["metrics"][key]["mean"]
+                for key in ("speedup", "run_tokens_per_s", "requests_served")
+                if key in point["metrics"]
+            }
+
+    def figure(series, output, ms, limit, key):
+        return found[series, output, ms, limit][key]
+
+    def gains(bits, output, ms, limits):
+        return [figure(f"eq_2x4090_w{bits}", output, ms, n, "speedup") for n in limits]
+
+    for chart in charts:
+        kind, *rest = chart["id"].split("-")
+        output, room = int(rest[0]), len(rest) > 1
+        ms = WIDE_ROOM_MS if room else 30
+        few = [n for n in TOTALS if n <= 64]
+        slim = f"{output}-token answers" + (", in one room" if room else ", 30 ms apart")
+        if kind == "gain" and not room:
+            g16, g32 = gains(16, output, ms, few), gains(32, output, ms, few)
+            text = (
+                f"With 32 bits two RTX 4090 gain {min(g32):.1f} to {max(g32):.1f} times instead "
+                f"of {min(g16):.1f} to {max(g16):.1f}"
+            )
+            if g32[-1] < 1:
+                text += f", and nothing at {few[-1]} requests"
+            chart["title"] = f"{text} ({slim}, at most {few[-1]} requests)"
+        elif kind == "gain":
+            g16, g32 = gains(16, output, ms, TOTALS), gains(32, output, ms, TOTALS)
+            lost = [1 - b / a for a, b in zip(g16, g32, strict=True)]
+            chart["title"] = (
+                f"In one room 32 bits cost two RTX 4090 only {min(lost):.1%} to {max(lost):.1%} "
+                f"of their gain ({slim})"
+            )
+        elif kind == "total":
+            n = few[-1]
+            t16, t32 = (
+                figure(f"eq_2x4090_w{b}", output, ms, n, "run_tokens_per_s") for b in (16, 32)
+            )
+            alone = figure("eq_apart_4090", output, ms, n, "run_tokens_per_s")
+            chart["title"] = (
+                f"At most {n} requests two RTX 4090 sharing deliver {t16:.0f} tokens/s with 16 "
+                f"bits and {t32:.0f} with 32; on their own {alone:.0f} ({slim})"
+            )
+        elif kind == "served":
+            n = TOTALS[-1]
+            s16, s32 = (
+                figure(f"eq_2x4090_w{b}", output, ms, n, "requests_served") for b in (16, 32)
+            )
+            chart["title"] = (
+                f"Among the tested loads, two RTX 4090 serve {s32:.0f} requests at once with 32 "
+                f"bits when {n} are allowed, {s16:.0f} with 16 bits ({slim})"
+            )
+
+
 WIDE_LOADS = Path(__file__).with_name("wide_states_loads.json")
 WIDE_ROOM_MS = SAME_ROOM_MS
 WIDE_COMMAND = "uv run python experiments/run_wide_states.py"
@@ -1125,6 +1191,8 @@ def wide_states():
         "not depend on the width.",
         "In one room the link is 1 Gbit/s both ways and 0.2 ms; elsewhere 100 up, 300 down and "
         "30 ms one way. Only the RTX 4090 pair was run in one room.",
+        "With 32 bits the copy between graphics card and main memory on both sides is doubled "
+        "too; the memory held stays that of 16 bits.",
     ]
     meta["limitations"] = [
         *meta["limitations"],
@@ -1132,6 +1200,7 @@ def wide_states():
         "study of many requests.",
     ]
     meta["primary_baseline"] = None
+    meta["retitle"] = wide_titles
     return meta, points
 
 
@@ -1249,8 +1318,8 @@ def larger_model():
         "Published results for this size are slower than the simulation: four Framework "
         "Desktops reach 0.70 token/s where 0.86 is predicted, one M3 Ultra 1.96 where 2.57 "
         "is. Read these times as optimistic by 20 to 30 percent.",
-        "Published model files of this size at this quantization are 243 to 246 GB, 8 to 9 "
-        "percent more than the 226 GB assumed here, so there is that much more to read: a "
+        "Published model files of this size at this quantization (Q4_K_M) are 243 to 246 GB, 8 "
+        "to 9 percent more than the 226 GB assumed here, so there is that much more to read: a "
         "further optimism.",
         "Their prompts were read far more slowly than simulated: 4.0 to 4.6 token/s on the four "
         "Framework Desktops against 16.5, and 13.7 on the M3 Ultra against 24.5. Read the time "
