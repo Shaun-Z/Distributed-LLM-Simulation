@@ -260,7 +260,11 @@
    "label": "Link of each machine",
    "value": "100 up, 300 down",
    "unit": "Mbit/s",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Median fixed broadband in the United States, Ookla, November 2026: 326.84 Mbit/s down and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent above it, which is somewhat in favour of sharing.",
+   "sources": [
+    "ookla-us"
+   ]
   },
   {
    "label": "In the same room",
@@ -273,7 +277,7 @@
    "value": 7,
    "unit": "ms",
    "basis": "benchmark",
-   "note": "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+   "note": "Two measurements on the same published llama.cpp cluster of four computers, with other software and links: 6.7 ms per hop with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with ROCm over 5 Gbit/s. 7 ms is rounded up from the slower one, from a wired network in one place, and stands for everything that is not counted otherwise.",
    "sources": [
     "cluster"
    ]
@@ -285,6 +289,7 @@
   "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
   "A lone desktop fills its graphics card with as many layers as fit. The sensitivity studies (Q1 to Q5) keep 2 GB free instead, so their lone-desktop figures are not directly comparable with these.",
   "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop.",
+  "Hidden states are sent with 16 bits per number, straight from one computer to the next. Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated.",
   "No usable public benchmark of the Jetson Orin NX 16 GB was found: a Jetson Orin Nano 8 GB in its 25 W mode, running Qwen3 8B, stands in for it. Scaling an AGX Orin down by its specification instead would give 0.61 s per token for three of them at 30 ms, not 0.81 s."
  ],
  "limitations": [
@@ -519,7 +524,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r1-one-request --reaggregate",
-  "aggregation_revision": "6ec1ca359f2499aa78ed07b0e5d66b5c11dc0f68",
+  "aggregation_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
   "aggregation_dirty": false
  },
  "points": [

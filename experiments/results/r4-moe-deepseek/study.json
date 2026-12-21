@@ -175,7 +175,11 @@
    "label": "Link of each machine",
    "value": "100 up, 300 down",
    "unit": "Mbit/s",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Median fixed broadband in the United States, Ookla, November 2026: 326.84 Mbit/s down and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent above it, which is somewhat in favour of sharing.",
+   "sources": [
+    "ookla-us"
+   ]
   },
   {
    "label": "In the same room",
@@ -188,7 +192,7 @@
    "value": 7,
    "unit": "ms",
    "basis": "benchmark",
-   "note": "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+   "note": "Two measurements on the same published llama.cpp cluster of four computers, with other software and links: 6.7 ms per hop with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with ROCm over 5 Gbit/s. 7 ms is rounded up from the slower one, from a wired network in one place, and stands for everything that is not counted otherwise.",
    "sources": [
     "cluster"
    ]
@@ -206,6 +210,7 @@
   "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
   "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
   "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop.",
+  "Hidden states are sent with 16 bits per number, straight from one computer to the next. Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated.",
   "Tokens choose experts uniformly and independently. On average over independent requests this overstates the reading, and a single step can read more than assumed. One generated token is not affected.",
   "One operator per machine and token step, charged the start-up time of the nine operators per layer that the program starts."
  ],
@@ -437,7 +442,7 @@
   "source_sha256": "5e9e5e406ba966fe6afb7487db48d8534cf045a51bf6f27ceafe51936a7bdda2",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r4-moe-deepseek --reaggregate",
-  "aggregation_revision": "6d4099250c727af9f6943574562158897b7d439a",
+  "aggregation_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
   "aggregation_dirty": false
  },
  "points": [

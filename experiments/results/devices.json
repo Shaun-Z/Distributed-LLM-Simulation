@@ -247,10 +247,40 @@
    "url": "https://datacenters.google/efficiency/",
    "note": "Fleet PUE 1.09 in 2025; quotes Uptime Institute's global average of 1.54."
   },
+  "mac-m5pro-power": {
+   "title": "Mac mini subscription day, M5 Pro 64 GB (Hugging Face dataset, 28 November 2026)",
+   "url": "https://huggingface.co/datasets/pratikgx/mac-mini-subscription-day-m5-pro-bench",
+   "note": "Whole-machine energy from the Mac's own power telemetry (ioreg), not a meter at the plug; the counter updates once a minute, so short jobs are approximate. Chat prompts one request at a time; a background app was running and is included."
+  },
+  "lttlabs-halo": {
+   "title": "LTT Labs, AMD Ryzen AI Halo (6 July 2026)",
+   "url": "https://www.lttlabs.com/articles/2026/07/06/amd-ryzen-ai-halo",
+   "note": "About 120 W at the plug, peaks about 130 W, for a Framework Desktop 395 reading prompts with llama-bench, read by reviewer, 2026-12-20 (our own automated fetch of this page was refused)."
+  },
+  "mgsupport-5090": {
+   "title": "MG Support, local LLM Qwen4-35B-A3B on an RTX 5090 (11 December 2026)",
+   "url": "https://mgsupport.pl/en/blog/local-llm-qwen4-rtx-5090-speed-measurement",
+   "note": "The card's draw alone, 385 W on average and 558 W at most, in one run of 1,337 requests in NVFP4; how it was read is not stated."
+  },
+  "gruency-5090x2": {
+   "title": "Gruency, local AI on a workstation with two RTX 5090",
+   "url": "https://gruency.com/research/local-ai-two-rtx-5090",
+   "note": "A workstation with two RTX 5090 cards, read at the plug with a smart plug (about every 5 s) under language-model runs; about 98 W of the wall draw does not scale with load. Two cards, not the single-card desktop assumed here."
+  },
+  "ookla-us": {
+   "title": "Ookla Speedtest Global Index, United States",
+   "url": "https://www.speedtest.net/global-index/united-states",
+   "note": "Median fixed broadband, November 2026: 326.84 Mbit/s down, 86.45 Mbit/s up, read by reviewer, 2026-12-20 on a mirror of the Global Index page for the United States (our own automated fetch was blocked). The figures change every month; the August figures (307.16 Mbit/s down, 63.86 up) are in the We Are Social report Digital 2027 Global Overview, page 93."
+  },
+  "mlenergy-code": {
+   "title": "ML.ENERGY benchmark, how the steady-state energy per token is computed",
+   "url": "https://github.com/ml-energy/benchmark/blob/master/mlenergy/benchmark/llm/benchmark.py",
+   "note": "Energy of the graphics cards in the window between the moment B requests have sent back their first token and the moment N - B requests have, divided by the generated tokens of that window; prompt tokens are not in the divisor."
+  },
   "price-4090": {
    "title": "DealHunter, used RTX 4090 prices",
    "url": "https://dealhunter.io/prices/rtx-4090",
-   "note": "Asking prices; completed sales elsewhere are lower."
+   "note": "Asking prices of used cards, mostly eBay; completed sales elsewhere are lower. On 2026-12-20: median asking price 3,349 USD, average 3,373 USD, 234 listings in the last 30 days."
   },
   "price-5090": {
    "title": "Thunder Compute, RTX 5090 price",
@@ -260,12 +290,17 @@
   "price-strix": {
    "title": "aigearwatch, Framework Desktop 128 GB",
    "url": "https://aigearwatch.com/hardware/framework-desktop-ryzen-ai-max-395-128gb/",
-   "note": "Price tracker."
+   "note": "Price tracker; lowest tracked new price, checked 19 October 2026."
+  },
+  "price-strix-maker": {
+   "title": "Framework, Desktop DIY AMD Ryzen AI Max 300",
+   "url": "https://frame.work/products/desktop-diy-amd-aimax300/body/new",
+   "note": "The maker's page: without a disk, out of stock on 2026-12-20, read by reviewer."
   },
   "price-mac": {
-   "title": "computingforgeeks, 128 GB mini PCs and Macs",
-   "url": "https://computingforgeeks.com/ryzen-ai-max-395-mini-pc-comparison/",
-   "note": "Comparison article."
+   "title": "applenumbers, Mac prices, 28 October 2026 snapshot",
+   "url": "https://applenumbers.com/pricing/mac-prices/2026-10-28/",
+   "note": "US Apple Store prices."
   }
  },
  "devices": [
@@ -429,9 +464,10 @@
      "unit": "W",
      "basis": "assumed",
      "sources": [
-      "apple-power"
+      "apple-power",
+      "mac-m5pro-power"
      ],
-     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+     "note": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
     },
     {
      "label": "Power while computing, low assumption",
@@ -439,9 +475,10 @@
      "unit": "W",
      "basis": "assumed",
      "sources": [
-      "apple-power"
+      "apple-power",
+      "mac-m5pro-power"
      ],
-     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+     "note": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
     },
     {
      "label": "Power while computing, high assumption",
@@ -449,9 +486,10 @@
      "unit": "W",
      "basis": "assumed",
      "sources": [
-      "apple-power"
+      "apple-power",
+      "mac-m5pro-power"
      ],
-     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+     "note": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
     },
     {
      "label": "Power while waiting (idle)",
@@ -459,9 +497,10 @@
      "unit": "W",
      "basis": "assumed",
      "sources": [
-      "apple-power"
+      "apple-power",
+      "mac-m5pro-power"
      ],
-     "note": "No measurement with a language model found. Between idle and Apple's maximum."
+     "note": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
     },
     {
      "label": "Price of one computer",
@@ -471,7 +510,7 @@
      "sources": [
       "price-mac"
      ],
-     "note": "Mac mini M5 Pro 64 GB. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
+     "note": "Mac mini M5 Pro 64 GB (15-core CPU, 16-core GPU, 512 GB SSD), Apple Store price; the 18-core CPU, 20-core GPU version is 2,899 USD. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -622,9 +661,10 @@
      "basis": "assumed",
      "sources": [
       "geerling-strix-idle",
-      "geerling-strix-llm"
+      "geerling-strix-llm",
+      "lttlabs-halo"
      ],
-     "note": "Published readings of 133 to 153 W."
+     "note": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing."
     },
     {
      "label": "Power while computing, low assumption",
@@ -633,9 +673,10 @@
      "basis": "assumed",
      "sources": [
       "geerling-strix-idle",
-      "geerling-strix-llm"
+      "geerling-strix-llm",
+      "lttlabs-halo"
      ],
-     "note": "Published readings of 133 to 153 W."
+     "note": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing."
     },
     {
      "label": "Power while computing, high assumption",
@@ -644,9 +685,10 @@
      "basis": "assumed",
      "sources": [
       "geerling-strix-idle",
-      "geerling-strix-llm"
+      "geerling-strix-llm",
+      "lttlabs-halo"
      ],
-     "note": "Published readings of 133 to 153 W."
+     "note": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing."
     },
     {
      "label": "Power while waiting (idle)",
@@ -655,9 +697,10 @@
      "basis": "assumed",
      "sources": [
       "geerling-strix-idle",
-      "geerling-strix-llm"
+      "geerling-strix-llm",
+      "lttlabs-halo"
      ],
-     "note": "Published readings of 133 to 153 W."
+     "note": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing."
     },
     {
      "label": "Price of one computer",
@@ -667,7 +710,7 @@
      "sources": [
       "price-strix"
      ],
-     "note": "Framework Desktop 128 GB without drive or system. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
+     "note": "Framework Desktop 128 GB, lowest tracked new price, checked 19 October 2026; the page does not say what the listing includes. The maker's page (read 2026-12-20) lists the machine without a disk as out of stock that day. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
     }
    ]
   },
@@ -895,7 +938,7 @@
       "geerling-ai",
       "llm-serving-benchmark"
      ],
-     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin."
     },
     {
      "label": "Power while computing, low assumption",
@@ -906,7 +949,7 @@
       "geerling-ai",
       "llm-serving-benchmark"
      ],
-     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin."
     },
     {
      "label": "Power while computing, high assumption",
@@ -917,7 +960,7 @@
       "geerling-ai",
       "llm-serving-benchmark"
      ],
-     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin."
     },
     {
      "label": "Power while waiting (idle)",
@@ -928,7 +971,7 @@
       "geerling-ai",
       "llm-serving-benchmark"
      ],
-     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+     "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin."
     },
     {
      "label": "Price of one computer",
@@ -938,7 +981,7 @@
      "sources": [
       "price-4090"
      ],
-     "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
+     "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000 for the rest. On 2026-12-20 the used listings have a median asking price of 3,349 USD, so with 1000 for the rest it would be 4,349, about 9 percent more; the computation keeps 4,000. Read from search summaries, not from the shops. Components besides the graphics card are assumed to cost 1000 USD. A life of 3 years is assumed when the price is spread."
     },
     {
      "label": "PCIe",
@@ -1051,28 +1094,40 @@
      "value": 650,
      "unit": "W",
      "basis": "assumed",
-     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+     "sources": [
+      "mgsupport-5090"
+     ],
+     "note": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here."
     },
     {
      "label": "Power while computing, low assumption",
      "value": 500,
      "unit": "W",
      "basis": "assumed",
-     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+     "sources": [
+      "mgsupport-5090"
+     ],
+     "note": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here."
     },
     {
      "label": "Power while computing, high assumption",
      "value": 750,
      "unit": "W",
      "basis": "assumed",
-     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+     "sources": [
+      "mgsupport-5090"
+     ],
+     "note": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here."
     },
     {
      "label": "Power while waiting (idle)",
      "value": 80,
      "unit": "W",
      "basis": "assumed",
-     "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+     "sources": [
+      "mgsupport-5090"
+     ],
+     "note": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here."
     },
     {
      "label": "Price of one computer",

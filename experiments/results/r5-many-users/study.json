@@ -232,168 +232,168 @@
    "label": "Speed per user, slower devices",
    "unit": "token/s",
    "better": "higher",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "tokens_per_s_slow",
    "label": "Total speed, slower devices",
    "unit": "token/s",
    "better": "higher",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "run_tokens_per_s_slow",
    "label": "Total speed of a whole run, prompts included, slower devices",
    "unit": "token/s",
    "better": "higher",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "ttft_s_slow",
    "label": "Longest wait for a first token, slower devices",
    "unit": "s",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_with_prompts_slow",
    "label": "Electricity cost per million answer tokens, prompts included, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_with_prompts_extra_slow",
    "label": "Electricity cost per million answer tokens, prompts included, only the extra over idle, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_with_prompts_low_slow",
    "label": "Electricity cost per million answer tokens, prompts included, low power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_with_prompts_high_slow",
    "label": "Electricity cost per million answer tokens, prompts included, high power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_with_prompts_always_slow",
    "label": "Electricity cost per million answer tokens, prompts included, load power all the time (upper limit), slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_slow",
    "label": "Electricity cost per million answer tokens, generation only, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_extra_slow",
    "label": "Electricity cost per million answer tokens, generation only, only the extra over idle, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_low_slow",
    "label": "Electricity cost per million answer tokens, generation only, low power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_high_slow",
    "label": "Electricity cost per million answer tokens, generation only, high power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_always_slow",
    "label": "Electricity cost per million answer tokens, generation only, load power all the time (upper limit), slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_whole_run_slow",
    "label": "Electricity cost per million answer tokens, whole run with prompts, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_whole_run_extra_slow",
    "label": "Electricity cost per million answer tokens, whole run with prompts, only the extra over idle, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_whole_run_low_slow",
    "label": "Electricity cost per million answer tokens, whole run with prompts, low power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_whole_run_high_slow",
    "label": "Electricity cost per million answer tokens, whole run with prompts, high power figures, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_whole_run_always_slow",
    "label": "Electricity cost per million answer tokens, whole run with prompts, load power all the time (upper limit), slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "kwh_per_million_tokens_slow",
    "label": "Electricity per million answer tokens, generation only, slower devices",
    "unit": "kWh",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "kwh_per_million_tokens_extra_slow",
    "label": "Electricity per million answer tokens, generation only, only the extra over idle, slower devices",
    "unit": "kWh",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "kwh_per_million_tokens_whole_run_slow",
    "label": "Electricity per million answer tokens, whole run with prompts, slower devices",
    "unit": "kWh",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "kwh_per_million_tokens_whole_run_extra_slow",
    "label": "Electricity per million answer tokens, whole run with prompts, only the extra over idle, slower devices",
    "unit": "kWh",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "usd_per_million_tokens_industrial_slow",
    "label": "Electricity cost per million answer tokens, generation only, industrial price, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini)."
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
   },
   {
    "key": "hardware_usd_per_million_tokens_3y",
@@ -407,7 +407,7 @@
    "label": "Hardware cost per million answer tokens, bought for 3 years, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same cost for the run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The total speed is that of the slower run, so the cost is higher."
+   "definition": "The same cost for the run with the devices' part of every step multiplied by 1.5, and in runs with prompts the prompt step by 3.8 (RTX), 6.9 (Strix Halo) or 1.7 (Mac mini): the amounts by which predictions were too short against published results. The total speed is that of the slower run, so the cost is higher."
   },
   {
    "key": "hardware_usd_per_million_tokens_5y",
@@ -421,7 +421,7 @@
    "label": "Hardware cost per million answer tokens, bought for 5 years, slower devices",
    "unit": "USD",
    "better": "lower",
-   "definition": "The same cost for the run with devices as slow as published runs: every step 1.5 times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times (Strix Halo) or 1.7 times (Mac mini). The total speed is that of the slower run, so the cost is higher."
+   "definition": "The same cost for the run with the devices' part of every step multiplied by 1.5, and in runs with prompts the prompt step by 3.8 (RTX), 6.9 (Strix Halo) or 1.7 (Mac mini): the amounts by which predictions were too short against published results. The total speed is that of the slower run, so the cost is higher."
   },
   {
    "key": "hardware_usd",
@@ -569,7 +569,7 @@
    "label": "Data center, graphics cards only",
    "role": "reference",
    "baseline_id": null,
-   "definition": "Published, measured by ML.ENERGY: Qwen3-235B in 8 bits on 2 B200 cards with vLLM, conversations from LM Arena with answers of about 870 tokens. Energy of the graphics cards in a steady window divided by the tokens generated in it; the source does not say whether reading prompts is counted and does not give their lengths. If its prompts were shorter beside the answer than ours (1000 to 500), its energy per answer token is lower than it would be for our requests. Speed per user of the median request. Our runs use the 4-bit file of the model, not this one. The curve runs from 8 requests at once (8.42 J per answer token) to 256 (0.50 J). From 256 requests on, the published 8-bit settings take 0.50 to 0.95 J; the lowest published setting of the model, in 16 bits on 4 B200 with 4096 requests, takes 0.24 J. "
+   "definition": "Published, measured by ML.ENERGY: Qwen3-235B in 8 bits on 2 B200 cards with vLLM, conversations from LM Arena with answers of about 870 tokens. Energy of the graphics cards in a steady period divided by the answer tokens of that period. Prompts read during that period are counted; the first burst of prompts is not. Our figures count a whole run from the first prompt. Speed per user of the median request. Our runs use the 4-bit file of the model, not this one. The curve runs from 8 requests at once (8.42 J per answer token) to 256 (0.50 J). From 256 requests on, the published 8-bit settings take 0.50 to 0.95 J; the lowest published setting of the model, in 16 bits on 4 B200 with 4096 requests, takes 0.24 J. "
   },
   {
    "key": "center_facility",
@@ -613,12 +613,20 @@
    "label": "Time the software adds per hop",
    "value": 7,
    "unit": "ms",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Two measurements on the same published cluster of four Framework Desktops, with other software and links: a Framework Desktop gives 5.01 token/s on 70B alone and 4.42 as four with Vulkan over 2.5 Gbit/s Ethernet, which is 6.7 ms per hop, and 4.47 and 4.07 with ROCm over 5 Gbit/s, which is 5.5 ms per hop, counting the token's return as a hop. 7 ms is rounded up from the slower one, from a wired network in one place, and stands for everything that is not counted otherwise.",
+   "sources": [
+    "cluster"
+   ]
   },
   {
    "label": "Links",
    "value": "upload 100, download 300 Mbit/s; 1000 both ways in one room (0.2 ms)",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Median fixed broadband in the United States, Ookla, November 2026: 326.84 Mbit/s down and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent above it, which is somewhat in favour of sharing.",
+   "sources": [
+    "ookla-us"
+   ]
   },
   {
    "label": "Price of electricity",
@@ -634,7 +642,7 @@
    "value": "500 (420 to 550), 70",
    "unit": "W",
    "basis": "assumed",
-   "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin.",
+   "note": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin.",
    "sources": [
     "geerling-ai",
     "llm-serving-benchmark"
@@ -645,7 +653,7 @@
    "value": 32000,
    "unit": "USD",
    "basis": "assumed",
-   "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000. Spread over 3 years: 10667 USD a year.",
+   "note": "used card about 3000 (2300 to 3500), December 2026, plus 1000 for the rest. On 2026-12-20 the used listings have a median asking price of 3,349 USD, so with 1000 for the rest it would be 4,349, about 9 percent more; the computation keeps 4,000. Spread over 3 years: 10667 USD a year.",
    "sources": [
     "price-4090"
    ]
@@ -655,8 +663,10 @@
    "value": "650 (500 to 750), 80",
    "unit": "W",
    "basis": "assumed",
-   "note": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here.",
-   "sources": []
+   "note": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here.",
+   "sources": [
+    "mgsupport-5090"
+   ]
   },
   {
    "label": "Price of 8 RTX 5090 desktops",
@@ -673,10 +683,11 @@
    "value": "150 (130 to 180), 12.5",
    "unit": "W",
    "basis": "assumed",
-   "note": "Published readings of 133 to 153 W.",
+   "note": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing.",
    "sources": [
     "geerling-strix-idle",
-    "geerling-strix-llm"
+    "geerling-strix-llm",
+    "lttlabs-halo"
    ]
   },
   {
@@ -684,7 +695,7 @@
    "value": 13796,
    "unit": "USD",
    "basis": "assumed",
-   "note": "Framework Desktop 128 GB without drive or system. Spread over 3 years: 4599 USD a year.",
+   "note": "Framework Desktop 128 GB, lowest tracked new price, checked 19 October 2026; the page does not say what the listing includes. The maker's page (read 2026-12-20) lists the machine without a disk as out of stock that day. Spread over 3 years: 4599 USD a year.",
    "sources": [
     "price-strix"
    ]
@@ -694,9 +705,10 @@
    "value": "90 (60 to 145), 6",
    "unit": "W",
    "basis": "assumed",
-   "note": "No measurement with a language model found. Between idle and Apple's maximum.",
+   "note": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page.",
    "sources": [
-    "apple-power"
+    "apple-power",
+    "mac-m5pro-power"
    ]
   },
   {
@@ -704,7 +716,7 @@
    "value": 10796,
    "unit": "USD",
    "basis": "assumed",
-   "note": "Mac mini M5 Pro 64 GB. Spread over 3 years: 3599 USD a year.",
+   "note": "Mac mini M5 Pro 64 GB (15-core CPU, 16-core GPU, 512 GB SSD), Apple Store price; the 18-core CPU, 20-core GPU version is 2,899 USD. Spread over 3 years: 3599 USD a year.",
    "sources": [
     "price-mac"
    ]
@@ -785,9 +797,9 @@
   "The comparison with a data center shows only the rough size of the difference: its figures come from other requests, the model in 8 bits against our 4, the middle user against our slowest user, and a building estimated from maximum powers.",
   "The electricity results compare with API prices that include hardware. They hold only for computers that are already owned: see the charts of hardware cost.",
   "No real system was run by us.",
-  "Power of the computers rests on few published readings; for the RTX desktops and the Mac mini no reading under a language model at the wall was found.",
+  "Power of the computers rests on few published readings: one Mac mini M5 Pro read by its own telemetry (about 63 W, one request at a time), one Framework Desktop at the plug (about 120 W), one RTX 5090 card alone (385 W on average) and a workstation with two RTX 5090 read at the plug; no reading of a whole desktop with one such card, as assumed here, was found.",
   "Data-center figures are one published measurement of another program on its own requests.",
-  "Activations are sent with 16 bits; with fewer bits the upload limit would be higher."
+  "Hidden states are sent with 16 bits per number, straight from one computer to the next. Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated."
  ],
  "charts": [
   {
@@ -1555,7 +1567,7 @@
  },
  "provenance": {
   "command": "uv run python experiments/run_many_users.py --stage rtx",
-  "source_revision": "091dde87f4043f2bb2cc811a7fd9e32cb5f323aa",
+  "source_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
   "source_sha256": "47d37c75d15a04ae00d68819b90306a487042a80f586b15dbdab9a7c53d5f570",
   "source_dirty": false,
   "replayed": [
@@ -1606,7 +1618,7 @@
    }
   ],
   "runs_revision": "2edc2e2",
-  "runs_reused_because": "Between the revision of the runs and that of this page only the web service changed in the package (src/distributed_llm_simulation/web/app.py, src/distributed_llm_simulation/web/results.py, src/distributed_llm_simulation/web/studies.py), which no run imports; 28 runs recomputed with the later code gave equal figures.",
+  "runs_reused_because": "Between the revision of the runs and that of this page the package changed only in the web service (src/distributed_llm_simulation/web/app.py, src/distributed_llm_simulation/web/results.py, src/distributed_llm_simulation/web/studies.py), which no run imports. In the files that the stored hash covers, many_users.py gained the setting hidden_bits (16 unless stated, so the same runs), moe_studies.py gained a sentence of text, and hardware_sources.json changed only texts, sources and a list of power readings used for text, no number. 24 stored runs simulated again with this code gave equal figures.",
   "calculation_checks": {
    "8x4090-d30-u100-c1500-g48-b3-t25-p1000-inturn": {
     "run_tokens_per_s": -0.00014256961084713193,

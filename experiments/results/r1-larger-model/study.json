@@ -119,7 +119,11 @@
    "label": "Link of each machine",
    "value": "100 up, 300 down",
    "unit": "Mbit/s",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Median fixed broadband in the United States, Ookla, November 2026: 326.84 Mbit/s down and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent above it, which is somewhat in favour of sharing.",
+   "sources": [
+    "ookla-us"
+   ]
   },
   {
    "label": "In the same room",
@@ -132,7 +136,7 @@
    "value": 7,
    "unit": "ms",
    "basis": "benchmark",
-   "note": "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+   "note": "Two measurements on the same published llama.cpp cluster of four computers, with other software and links: 6.7 ms per hop with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with ROCm over 5 Gbit/s. 7 ms is rounded up from the slower one, from a wired network in one place, and stands for everything that is not counted otherwise.",
    "sources": [
     "cluster"
    ]
@@ -143,7 +147,8 @@
   "Usable memory: a Mac leaves 4 GiB (16 GB model) or 8 GiB to macOS with its graphics memory limit raised; a Jetson runs without a desktop; a desktop has 64 GB installed.",
   "A desktop's processor reaches 1.54 TFLOP/s and reads main memory at 64 GB/s: worked out from one public run of a Core Ultra 9 285K on a small model. The page does not name the memory kit.",
   "A lone desktop fills its graphics card with as many layers as fit. The sensitivity studies (Q1 to Q5) keep 2 GB free instead, so their lone-desktop figures are not directly comparable with these.",
-  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop."
+  "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided by access-link bandwidth, with a fixed software time per hop.",
+  "Hidden states are sent with 16 bits per number, straight from one computer to the next. Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated."
  ],
  "limitations": [
   "No real system was run by us. Published benchmarks come from different program versions.",
@@ -151,7 +156,7 @@
   "No price, power, failures or machines joining and leaving.",
   "Models that read only part of their weights for each token (mixture of experts) are not part of this study, and sharing one comes out differently: see question R4.",
   "Published results for this size are slower than the simulation: four Framework Desktops reach 0.70 token/s where 0.86 is predicted, one M3 Ultra 1.96 where 2.57 is. Read these times as optimistic by 20 to 30 percent.",
-  "Published model files of this size at this quantization take 4.78 bits per element, not the 4.5 assumed here: about 6 percent more to read, a further optimism.",
+  "Published model files of this size at this quantization (Q4_K_M) are 243 to 246 GB, 8 to 9 percent more than the 226 GB assumed here, so there is that much more to read: a further optimism.",
   "Their prompts were read far more slowly than simulated: 4.0 to 4.6 token/s on the four Framework Desktops against 16.5, and 13.7 on the M3 Ultra against 24.5. Read the time to first token here as a lower bound."
  ],
  "breakdown_components": [
@@ -252,7 +257,7 @@
   "source_sha256": "f7c0e7a2c7feaed63befb1ce405db7860bdadfc55b5f8e24d8183c43ba0e7846",
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r1-larger-model --reaggregate",
-  "aggregation_revision": "6ec1ca359f2499aa78ed07b0e5d66b5c11dc0f68",
+  "aggregation_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
   "aggregation_dirty": false
  },
  "points": [

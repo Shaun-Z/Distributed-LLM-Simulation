@@ -11,10 +11,10 @@
    "label": "Against a data center",
    "question": "With many requests at once, can computers in different places match a data center in speed and electricity?",
    "group": "Real hardware, from published benchmarks",
-   "answer": "Not in speed, nor in energy per token against a busy data center; but for some groups of computers that people already own, the electricity costs less than the cheapest API price. The model is Qwen3-235B (132 GiB); no computer here holds it, so 4 or 8 of them each keep a part. Every request has a 1000-token prompt and a 500-token answer. With many requests at once and 30 ms one way between the computers, none of these groups gives a user 5 tokens per second; a data center gives 15 to 27. Four Mac mini M5 Pro 64 GB, 30 ms apart and serving 36 requests at once, use electricity for 0.19 USD per million answer tokens, or 0.28 with devices as slow as in published results; one API provider charges 0.58 USD (may wait or be refused) or 0.73 USD (standard) for this model. The slowest user of the four Mac mini gets 2.9 or 1.9 tokens per second, and the last first token comes after 40 or 60 s. Eight RTX 4090 or RTX 5090 desktops stay below both prices in one room, at 5 tokens per second for the slowest user or just under 4 with slow devices; at 30 ms it cannot be told for them, because it depends on whether they drop to idle power while they wait, nor for four Strix Halo 128 GB. Buying computers for this does not pay at these speeds: for the four Mac mini the hardware alone is 1.2 to 1.8 USD per million tokens over three years of use day and night.",
+   "answer": "Not in speed, nor in energy per token against a busy data center; but for some groups of computers that people already own, the electricity costs less than the cheapest API price. The model is Qwen3-235B (132 GiB); no computer here holds it, so 4 or 8 of them each keep a part. Every request has a 1000-token prompt and a 500-token answer. With many requests at once and 30 ms one way between the computers, none of these groups gives a user 5 tokens per second; a data center gives 15 to 27. Four Mac mini M5 Pro 64 GB, 30 ms apart and serving 36 requests at once, use electricity for 0.19 USD per million answer tokens, or 0.28 with devices as slow as in published results; one API provider charges 0.58 USD (may wait or be refused) or 0.73 USD (standard) for this model. The slowest user of the four Mac mini gets 2.9 or 1.9 tokens per second, and the last first token comes after 40 or 60 s. This is with intermediate results sent between the computers in 16 bits per number; with 32 bits, as llama.cpp sends them, the electricity stays below both prices, but the last first token comes after 100 or 85 s. Eight RTX 4090 or RTX 5090 desktops stay below both prices in one room, at 5 tokens per second for the slowest user or just under 4 with slow devices (with 16 bits; with 32 bits the same loads give 4.7 and 4.1, or 3.7 and 3.4 with slow devices); at 30 ms it cannot be told for them, because it depends on whether they drop to idle power while they wait, nor for four Strix Halo 128 GB. Buying computers for this does not pay at these speeds: for the four Mac mini the hardware alone is 1.2 to 1.8 USD per million tokens over three years of use day and night.",
    "outcome": "mixed",
    "confidence": "medium",
-   "confidence_note": "The answer on speed is the firmest: with four computers 30 ms apart, delay and network software take 0.15 of the 0.2 s that 5 tokens per second allow. The answer on electricity rests on assumed power use: 90 W for a Mac mini M5 Pro while it computes and 6 W while it waits. It has a margin: at 145 W, Apple's maximum, all the time and with slow devices the four Mac mini would cost 0.50 USD, still below 0.58. It turns around if electricity costs more than about 0.37 USD per kWh instead of 0.19 (slow devices at 90 W all the time), or more than 0.23 USD at 145 W all the time. No published speed of such a model with many requests was found for the Mac mini or the Strix Halo. The simulation matches predictions written down beforehand, but both use the same device speeds, so this checks the method and not real machines.",
+   "confidence_note": "The answer on speed is the firmest: with four computers 30 ms apart, delay and network software take 0.15 of the 0.2 s that 5 tokens per second allow. The answer on electricity rests on assumed power use: 90 W for a Mac mini M5 Pro while it computes and 6 W while it waits. One published reading with another model and one request at a time is about 63 W. It has a margin: at 145 W, Apple's maximum, all the time and with slow devices the four Mac mini would cost 0.50 USD, or 0.54 with 32 bits per number, still below 0.58. It turns around if electricity costs more than about 0.37 USD per kWh instead of 0.19 (slow devices at 90 W all the time), or more than 0.23 USD at 145 W all the time (both with 16 bits). No published speed of such a model with many requests was found for the Mac mini or the Strix Halo. The simulation matches predictions written down beforehand, but both use the same device speeds, so this checks the method and not real machines.",
    "evidence": [
     {
      "study": "r5-many-users",
@@ -29,6 +29,26 @@
     {
      "study": "r5-many-users",
      "chart": "wait-prompts",
+     "main": false
+    },
+    {
+     "study": "r5-wide-states",
+     "chart": "user-speed",
+     "main": false
+    },
+    {
+     "study": "r5-wide-states",
+     "chart": "first-token",
+     "main": false
+    },
+    {
+     "study": "r5-wide-states",
+     "chart": "total-speed",
+     "main": false
+    },
+    {
+     "study": "r5-wide-states",
+     "chart": "cost",
      "main": false
     },
     {
@@ -134,6 +154,7 @@
    ],
    "assumptions": [
     "Speeds with many requests are worked out from published runs of ordinary models with one request. For the Mac mini and the Strix Halo no published run of this kind was found to check them.",
+    "Intermediate results are sent with 16 bits per number, straight from one computer to the next. Petals does this by default; llama.cpp sends 32 bits and passes them through the main computer when there are more than two, which was not simulated.",
     "The group has enough requests all the time, and its members already own the computers and pay 0.194 USD per kWh, the average for households in the United States.",
     "The API prices and the data-center curve are for the model in 8 bits, the lowest data-center figure in 16 bits; our runs use a 4-bit file. The quality of the answers was not compared.",
     "The comparison with the data center is about size only: its requests were conversations with answers of about 870 tokens, its speed is that of the middle user, and the part for the building is estimated."
@@ -165,8 +186,12 @@
      "basis": "simulation"
     },
     {
-     "text": "Upload speed limits the prompts. At 100 Mbit/s a computer can pass on about 1500 tokens per second, prompts included, so with these requests no group can give more than about 510 answer tokens per second, however fast its computers are (calculated). It also helps to send one prompt after the other instead of all at once: the RTX groups need this.",
+     "text": "Upload speed limits the prompts. At 100 Mbit/s a computer can pass on about 1500 tokens per second, prompts included, so with these requests no group can give more than about 510 answer tokens per second, however fast its computers are (calculated). With 32 instead of 16 bits per number the limit is half of that. It also helps to send one prompt after the other instead of all at once: the RTX groups need this.",
      "basis": "calculation"
+    },
+    {
+     "text": "The number of bits matters in one room too, where the links have 1000 Mbit/s: at the loads chosen for 16 bits, the slowest user of eight RTX 4090 gets 4.7 instead of 5.3 tokens per second with 32 bits, and of eight RTX 5090 4.1 instead of 5.1. Other loads were not tried with 32 bits.",
+     "basis": "simulation"
     },
     {
      "text": "More computers are not always better. Each one adds memory for more requests but also one more delay for every token. At 30 ms the total speed per computer is best with about 12 RTX 4090, 9 RTX 5090, 5 Strix Halo or 5 to 9 Mac mini (calculated). With more computers than that, start a second group.",
@@ -404,7 +429,7 @@
    "id": "R2",
    "label": "Many requests",
    "question": "On hardware you can buy, how many tokens per second can each set of machines deliver in total?",
-   "answer": "In this simulation, sharing can pay for desktops whose graphics card is fast but too small for the model, here the RTX 4090 and RTX 3090. Allow at most 64 requests on two computers 30 ms apart, within the tolerable limits: two RTX 4090 desktops that share the model deliver 1.5 to 2.0 times the total speed of the same two working separately with 65-token answers and 1.9 to 3.5 times with 256-token answers. With at most 128 requests this stays at 2.7 times for 256-token answers, but for 65-token answers the two ways are about equal (1.07 times). Two RTX 3090 desktops do much the same and keep a small gain for short answers too (1.19 times). Two RTX 5090 desktops gain little or nothing from sharing with 256-token answers (0.9 to 1.1 times) and are slower with 65-token answers (0.45 to 0.95 times). Groups of the small machines tested deliver less than one Mac mini M5 Pro 64 GB.",
+   "answer": "In this simulation, sharing can pay for desktops whose graphics card is fast but too small for the model, here the RTX 4090 and RTX 3090. Allow at most 64 requests on two computers 30 ms apart, within the tolerable limits: two RTX 4090 desktops that share the model deliver 1.5 to 2.0 times the total speed of the same two working separately with 65-token answers and 1.9 to 3.5 times with 256-token answers. With at most 128 requests this stays at 2.7 times for 256-token answers, but for 65-token answers the two ways are about equal (1.07 times). Two RTX 3090 desktops do much the same and keep a small gain for short answers too (1.19 times). All these figures are for intermediate results that one computer hands to the next with 16 bits per number. Some software, llama.cpp for example, sends 32 bits, and the gains are then smaller: with at most 64 requests two RTX 4090 reach 1.7 to 2.6 times with 256-token answers and 0.9 to 1.7 times with 65-token answers, and at the limit of 64 requests short answers no longer gain. With 16 bits, two RTX 5090 desktops gain little or nothing from sharing with 256-token answers (0.9 to 1.1 times) and are slower with 65-token answers (0.45 to 0.95 times). Groups of the small machines tested deliver less than one Mac mini M5 Pro 64 GB.",
    "outcome": "mixed",
    "confidence": "medium",
    "confidence_note": "The simulation matches predictions written down beforehand, but it is too optimistic about large batches. Corrected for published batched benchmarks of two cards with a small model, the gain of two RTX 4090 at a limit of 64 requests and 256-token answers is 2.9 to 3.2 instead of 3.5 times, and that of two RTX 5090 at a limit of 8 or 16 requests and 256-token answers rises to 1.2 to 1.3 times. Clear gains and clear losses stay what they are; near ties can go either way. Nothing was run on real machines by us.",
@@ -452,6 +477,26 @@
     {
      "study": "r2-many-requests",
      "chart": "speedup-host-memory",
+     "main": false
+    },
+    {
+     "study": "r2-wide-states",
+     "chart": "gain-65",
+     "main": false
+    },
+    {
+     "study": "r2-wide-states",
+     "chart": "gain-65-room",
+     "main": false
+    },
+    {
+     "study": "r2-wide-states",
+     "chart": "gain-256",
+     "main": false
+    },
+    {
+     "study": "r2-wide-states",
+     "chart": "gain-256-room",
      "main": false
     },
     {
@@ -537,6 +582,7 @@
    ],
    "assumptions": [
     "Tolerable: first token within 30 s and at most 1 s per token. All requests arrive at the same moment with a 256-token prompt, and total speed counts the tokens of the answers only, over the whole time, reading the prompts included.",
+    "Intermediate results are sent with 16 bits per number, straight from one computer to the next. Petals does this by default; llama.cpp sends 32 bits. The figures for 100 ms, for the interactive limits and for the small machines are for 16 bits only.",
     "The limit on requests is the same for both sides, but each uses its fastest tested load within it and the limits above, so the numbers actually served can differ: with at most 32 requests a pair of RTX 4090 serves 32 when sharing and 24 on their own, with at most 128 and 65-token answers 75 and 128. The chart of requests served gives both.",
     "A lone RTX 4090 desktop copies over PCIe at 24 GB/s. At 26 GB/s the gain with at most 128 requests falls from 1.07 to 1.00 for 65-token answers and from 2.70 to 2.25 for 256-token answers.",
     "An Orin Nano 8 GB at 25 W stands in for the Orin NX 16 GB, as in the question above."
@@ -550,6 +596,10 @@
    "explanations": [
     {
      "text": "Sharing does not make the computers faster; it removes work. An RTX 4090 cannot hold the whole model, so with 64 requests on two computers each one working alone spends about 93 percent of its time copying the missing part from main memory, again for every token. Two cards together hold the whole model and skip that copying, so the pair can be more than twice as fast as the same two working separately. An RTX 5090 has more memory and copies faster, so there is less to save, and sending the prompts over the internet often costs more than sharing gains.",
+     "basis": "simulation"
+    },
+    {
+     "text": "Why the number of bits matters: before the first token, the whole prompt of every request has to pass through one computer's upload. With 32 instead of 16 bits this takes twice as long, so within 30 s to the first token, two RTX 4090 at 30 ms serve at most 40 requests at once among the tested loads, instead of 70 or 75. In one room, with 1 Gbit/s, the difference is small.",
      "basis": "simulation"
     },
     {
@@ -573,7 +623,7 @@
    "answer": "Sharing makes it possible, but too slow for conversation. A 405B model (226 GB at 4.5 bits) fits on none of the machines studied here. Five Mac mini M5 Pro 64 GB need 0.82 s per token in one room and 0.98 s when 30 ms apart; two Strix Halo 128 GB need about 1.1 s even in one room. Published results of two other set-ups with a model of this size took 23 and 31 percent longer per token than this method predicts, so expect real machines to miss or barely reach the tolerable limit of 1 s. The first token comes after 12 to 16 s in the simulation and probably later on real machines: two published set-ups read the prompt 1.8 to 4.1 times more slowly than simulated.",
    "outcome": "mixed",
    "confidence": "low",
-   "confidence_note": "The method was clearly too fast on both published results for a model of this size, and the published files are about 6 percent larger than assumed here.",
+   "confidence_note": "The method was clearly too fast on both published results for a model of this size, and the published files are 8 to 9 percent larger than assumed here.",
    "evidence": [
     {
      "study": "r1-larger-model",

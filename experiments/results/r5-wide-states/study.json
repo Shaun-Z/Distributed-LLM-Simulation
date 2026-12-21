@@ -1,0 +1,3879 @@
+{
+ "schema_version": 1,
+ "id": "r5-wide-states",
+ "status": "final",
+ "status_note": null,
+ "title": "Many requests at once: intermediate results with 16 or 32 bits",
+ "question": "Does it matter for speed and electricity if the intermediate results that one computer hands to the next are sent with 32 bits instead of 16?",
+ "question_ids": [
+  "R5"
+ ],
+ "synthetic_hardware": false,
+ "sample_unit": "one deterministic run per setting",
+ "variables": [
+  {
+   "key": "hidden_bits",
+   "label": "Bits per number of the intermediate results",
+   "unit": ""
+  }
+ ],
+ "metrics": [
+  {
+   "key": "user_tokens_per_s",
+   "label": "Speed per user",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "Tokens per second that the slowest request receives after its first token. In runs with real prompts this includes the pauses while the prompts of others are sent and read, so it is not a steady pace."
+  },
+  {
+   "key": "tokens_per_s",
+   "label": "Total speed",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "Answer tokens per second of all requests together while every request is producing tokens: each batch at its own pace, added up. Reading prompts is not part of these runs."
+  },
+  {
+   "key": "run_tokens_per_s",
+   "label": "Total speed of a whole run, prompts included",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "All answer tokens divided by the time from the arrival of all requests, prompts and all, to the last token."
+  },
+  {
+   "key": "ttft_s",
+   "label": "Longest wait for a first token",
+   "unit": "s",
+   "better": "lower",
+   "definition": "All requests arrive at once; the wait of the one that is answered last."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts",
+   "label": "Electricity cost per million answer tokens, prompts included",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "For a run with real prompts, from the whole run. For a run of generation alone, calculated from two parts: the electricity of generating, plus that of reading 2 prompt tokens per answer token, from the arithmetic of one prompt pass. The calculation leaves out the wait while prompts are sent, so it is given only where whole runs agree with it within 3%. Electricity only: no hardware, no network, no work of anybody. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_extra",
+   "label": "Electricity cost per million answer tokens, prompts included, only the extra over idle",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "For a run with real prompts, from the whole run. For a run of generation alone, calculated from two parts: the electricity of generating, plus that of reading 2 prompt tokens per answer token, from the arithmetic of one prompt pass. The calculation leaves out the wait while prompts are sent, so it is given only where whole runs agree with it within 3%. Electricity only: no hardware, no network, no work of anybody. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_low",
+   "label": "Electricity cost per million answer tokens, prompts included, low power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "For a run with real prompts, from the whole run. For a run of generation alone, calculated from two parts: the electricity of generating, plus that of reading 2 prompt tokens per answer token, from the arithmetic of one prompt pass. The calculation leaves out the wait while prompts are sent, so it is given only where whole runs agree with it within 3%. Electricity only: no hardware, no network, no work of anybody. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_high",
+   "label": "Electricity cost per million answer tokens, prompts included, high power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "For a run with real prompts, from the whole run. For a run of generation alone, calculated from two parts: the electricity of generating, plus that of reading 2 prompt tokens per answer token, from the arithmetic of one prompt pass. The calculation leaves out the wait while prompts are sent, so it is given only where whole runs agree with it within 3%. Electricity only: no hardware, no network, no work of anybody. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_always",
+   "label": "Electricity cost per million answer tokens, prompts included, load power all the time (upper limit)",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "For a run with real prompts, from the whole run. For a run of generation alone, calculated from two parts: the electricity of generating, plus that of reading 2 prompt tokens per answer token, from the arithmetic of one prompt pass. The calculation leaves out the wait while prompts are sent, so it is given only where whole runs agree with it within 3%. Electricity only: no hardware, no network, no work of anybody. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens",
+   "label": "Electricity cost per million answer tokens, generation only",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From the run: each computer draws its idle power and, for the share of the time it computes, up to its power under load. Prompts are not counted. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_extra",
+   "label": "Electricity cost per million answer tokens, generation only, only the extra over idle",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From the run: each computer draws its idle power and, for the share of the time it computes, up to its power under load. Prompts are not counted. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_low",
+   "label": "Electricity cost per million answer tokens, generation only, low power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From the run: each computer draws its idle power and, for the share of the time it computes, up to its power under load. Prompts are not counted. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_high",
+   "label": "Electricity cost per million answer tokens, generation only, high power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From the run: each computer draws its idle power and, for the share of the time it computes, up to its power under load. Prompts are not counted. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_always",
+   "label": "Electricity cost per million answer tokens, generation only, load power all the time (upper limit)",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From the run: each computer draws its idle power and, for the share of the time it computes, up to its power under load. Prompts are not counted. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run",
+   "label": "Electricity cost per million answer tokens, whole run with prompts",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From a run in which every request reads its prompt and gets its answer: electricity of all computers from arrival to the last token, divided by the answer tokens. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_extra",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, only the extra over idle",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From a run in which every request reads its prompt and gets its answer: electricity of all computers from arrival to the last token, divided by the answer tokens. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_low",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, low power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From a run in which every request reads its prompt and gets its answer: electricity of all computers from arrival to the last token, divided by the answer tokens. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_high",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, high power figures",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From a run in which every request reads its prompt and gets its answer: electricity of all computers from arrival to the last token, divided by the answer tokens. At 0.194 USD per kWh."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_always",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, load power all the time (upper limit)",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "From a run in which every request reads its prompt and gets its answer: electricity of all computers from arrival to the last token, divided by the answer tokens. At 0.194 USD per kWh."
+  },
+  {
+   "key": "kwh_per_million_tokens",
+   "label": "Electricity per million answer tokens, generation only",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "Power of the computers from published readings and assumptions, not measured by us."
+  },
+  {
+   "key": "kwh_per_million_tokens_extra",
+   "label": "Electricity per million answer tokens, generation only, only the extra over idle",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "Power of the computers from published readings and assumptions, not measured by us."
+  },
+  {
+   "key": "kwh_per_million_tokens_whole_run",
+   "label": "Electricity per million answer tokens, whole run with prompts",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The energy of the run behind the cost of the whole run."
+  },
+  {
+   "key": "kwh_per_million_tokens_whole_run_extra",
+   "label": "Electricity per million answer tokens, whole run with prompts, only the extra over idle",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The energy of the run behind the cost of the whole run."
+  },
+  {
+   "key": "usd_per_million_tokens_industrial",
+   "label": "Electricity cost per million answer tokens, generation only, industrial price",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "At 0.09 USD per kWh, an assumed industrial price."
+  },
+  {
+   "key": "user_tokens_per_s_slow",
+   "label": "Speed per user, slower devices",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "tokens_per_s_slow",
+   "label": "Total speed, slower devices",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "run_tokens_per_s_slow",
+   "label": "Total speed of a whole run, prompts included, slower devices",
+   "unit": "token/s",
+   "better": "higher",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "ttft_s_slow",
+   "label": "Longest wait for a first token, slower devices",
+   "unit": "s",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_slow",
+   "label": "Electricity cost per million answer tokens, prompts included, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_extra_slow",
+   "label": "Electricity cost per million answer tokens, prompts included, only the extra over idle, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_low_slow",
+   "label": "Electricity cost per million answer tokens, prompts included, low power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_high_slow",
+   "label": "Electricity cost per million answer tokens, prompts included, high power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_with_prompts_always_slow",
+   "label": "Electricity cost per million answer tokens, prompts included, load power all the time (upper limit), slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_slow",
+   "label": "Electricity cost per million answer tokens, generation only, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_extra_slow",
+   "label": "Electricity cost per million answer tokens, generation only, only the extra over idle, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_low_slow",
+   "label": "Electricity cost per million answer tokens, generation only, low power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_high_slow",
+   "label": "Electricity cost per million answer tokens, generation only, high power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_always_slow",
+   "label": "Electricity cost per million answer tokens, generation only, load power all the time (upper limit), slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_slow",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_extra_slow",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, only the extra over idle, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_low_slow",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, low power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_high_slow",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, high power figures, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_whole_run_always_slow",
+   "label": "Electricity cost per million answer tokens, whole run with prompts, load power all the time (upper limit), slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "kwh_per_million_tokens_slow",
+   "label": "Electricity per million answer tokens, generation only, slower devices",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "kwh_per_million_tokens_extra_slow",
+   "label": "Electricity per million answer tokens, generation only, only the extra over idle, slower devices",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "kwh_per_million_tokens_whole_run_slow",
+   "label": "Electricity per million answer tokens, whole run with prompts, slower devices",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "kwh_per_million_tokens_whole_run_extra_slow",
+   "label": "Electricity per million answer tokens, whole run with prompts, only the extra over idle, slower devices",
+   "unit": "kWh",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "usd_per_million_tokens_industrial_slow",
+   "label": "Electricity cost per million answer tokens, generation only, industrial price, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same run with the devices' part of every step multiplied by 1.5: by that much the predicted generation time was too short against a published run on an RTX 5090 with gpt-oss-20b (the network's part is not multiplied). In runs with prompts the prompt step is multiplied the same way, by 3.8 on the RTX desktops (the prediction for an RTX 4090 was that much too short; 3.06 on an RTX 5090), 6.9 on Strix Halo (four of them, DeepSeek-R1) and 1.7 on the Mac mini (taken from a published Mac Studio M3 Ultra with DeepSeek, not from a Mac mini). A what-if for slower devices, not a bound on the error."
+  },
+  {
+   "key": "hardware_usd_per_million_tokens_3y",
+   "label": "Hardware cost per million answer tokens, bought for 3 years",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The price of the computers divided by the answer tokens of 3 years day and night at the total speed of this run. For runs of generation alone that speed leaves out reading prompts, so the true cost is higher. Not part of the electricity cost."
+  },
+  {
+   "key": "hardware_usd_per_million_tokens_3y_slow",
+   "label": "Hardware cost per million answer tokens, bought for 3 years, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same cost for the run with the devices' part of every step multiplied by 1.5, and in runs with prompts the prompt step by 3.8 (RTX), 6.9 (Strix Halo) or 1.7 (Mac mini): the amounts by which predictions were too short against published results. The total speed is that of the slower run, so the cost is higher."
+  },
+  {
+   "key": "hardware_usd_per_million_tokens_5y",
+   "label": "Hardware cost per million answer tokens, bought for 5 years",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The price of the computers divided by the answer tokens of 5 years day and night at the total speed of this run. For runs of generation alone that speed leaves out reading prompts, so the true cost is higher. Not part of the electricity cost."
+  },
+  {
+   "key": "hardware_usd_per_million_tokens_5y_slow",
+   "label": "Hardware cost per million answer tokens, bought for 5 years, slower devices",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "The same cost for the run with the devices' part of every step multiplied by 1.5, and in runs with prompts the prompt step by 3.8 (RTX), 6.9 (Strix Halo) or 1.7 (Mac mini): the amounts by which predictions were too short against published results. The total speed is that of the slower run, so the cost is higher."
+  },
+  {
+   "key": "hardware_usd",
+   "label": "Price of the computers",
+   "unit": "USD",
+   "better": "lower",
+   "definition": "What buying all computers of the chain costs, from published prices. Nothing if they are already owned. Not part of any other figure."
+  }
+ ],
+ "series": [
+  {
+   "key": "4xm5pro-36",
+   "label": "4 Mac minis M5 Pro 64 GB, 36 requests, 30 ms apart",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The same run as on the page of many requests, at 16 bits; the 32-bit end is the same run with only the bytes of the transfers between computers doubled.",
+   "devices": [
+    "mac_m5pro_64"
+   ]
+  },
+  {
+   "key": "4xm5pro-275",
+   "label": "4 Mac minis M5 Pro 64 GB, 275 requests, 30 ms apart",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The same run as on the page of many requests, at 16 bits; the 32-bit end is the same run with only the bytes of the transfers between computers doubled.",
+   "devices": [
+    "mac_m5pro_64"
+   ]
+  },
+  {
+   "key": "8x4090-143",
+   "label": "8 RTX 4090 desktops, 143 requests, in one room",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The same run as on the page of many requests, at 16 bits; the 32-bit end is the same run with only the bytes of the transfers between computers doubled.",
+   "devices": [
+    "rtx4090"
+   ]
+  },
+  {
+   "key": "8x5090-312",
+   "label": "8 RTX 5090 desktops, 312 requests, in one room",
+   "role": "candidate",
+   "baseline_id": null,
+   "definition": "The same run as on the page of many requests, at 16 bits; the 32-bit end is the same run with only the bytes of the transfers between computers doubled.",
+   "devices": [
+    "rtx5090"
+   ]
+  }
+ ],
+ "primary_baseline": null,
+ "thresholds": [
+  {
+   "id": "at-least-5",
+   "label": "Conversation speed",
+   "limits": [
+    {
+     "metric": "user_tokens_per_s",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "at-least-1",
+   "label": "Lowest usable speed",
+   "limits": [
+    {
+     "metric": "user_tokens_per_s",
+     "min": 1
+    }
+   ]
+  }
+ ],
+ "fixed": [
+  {
+   "label": "Intermediate results (hidden states)",
+   "value": "16 bits per number in the main case, 32 bits in the second",
+   "note": "Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated. Only the bytes of the transfers differ, here the three network links between the computers; weights, cache, kernels, memory and network speeds are the same. The loads are those that were best at 16 bits."
+  },
+  {
+   "label": "Requests",
+   "value": "1000 prompt tokens, 500 answer tokens, all at once"
+  }
+ ],
+ "assumptions": [
+  "Device speeds are effective figures fitted to published benchmarks of dense models on one request. No published batched speed of a mixture-of-experts model was found for the Strix Halo or the Mac mini, so their figures at large batches are the least supported.",
+  "Every token picks its experts evenly and independently; a batch reads each expert it uses once per step.",
+  "Fixed batches: the requests of a batch advance together and none joins or leaves. In runs of generation every request already holds its context.",
+  "Network is a fluid model with fixed bandwidth; no packets, no losses, no other traffic. Transfers over one upload at the same time share it equally unless stated otherwise."
+ ],
+ "limitations": [
+  "All other settings of this page and of the page of many requests are at 16 bits.",
+  "Four runs, each with a load that was best at 16 bits; at 32 bits another load can be better, so the 32-bit end is not the best that 32 bits can do.",
+  "The comparison with a data center shows only the rough size of the difference: its figures come from other requests, the model in 8 bits against our 4, the middle user against our slowest user, and a building estimated from maximum powers.",
+  "The electricity results compare with API prices that include hardware. They hold only for computers that are already owned: see the charts of hardware cost.",
+  "No real system was run by us.",
+  "Power of the computers rests on few published readings: one Mac mini M5 Pro read by its own telemetry (about 63 W, one request at a time), one Framework Desktop at the plug (about 120 W), one RTX 5090 card alone (385 W on average) and a workstation with two RTX 5090 read at the plug; no reading of a whole desktop with one such card, as assumed here, was found.",
+  "Data-center figures are one published measurement of another program on its own requests.",
+  "Hidden states are sent with 16 bits per number, straight from one computer to the next. Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, and passes everything between two helpers through the main computer; that is not simulated."
+ ],
+ "charts": [
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "user-speed",
+   "title": "With 32 bits the slowest user gets 11 to 31 percent less speed; eight RTX 5090 fall from 5.1 to 4.1 tokens/s, below conversation speed",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Speed per user (the slowest request).",
+   "kind": "line",
+   "metric": "user_tokens_per_s",
+   "x": "hidden_bits"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "user-speed-slower-devices",
+   "title": "With 32 bits the slowest user gets 4 to 15 percent less speed, slower devices",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Speed per user (the slowest request). Devices as slow as published runs.",
+   "kind": "line",
+   "metric": "user_tokens_per_s_slow",
+   "x": "hidden_bits",
+   "reference_lines": [
+    {
+     "y": 5,
+     "label": "Conversation speed",
+     "note": "A speed that follows a conversation."
+    },
+    {
+     "y": 1,
+     "label": "Lowest usable speed",
+     "note": "The lowest speed that is usable."
+    }
+   ]
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "first-token",
+   "title": "With 32 bits the last first token comes 1.8 to 2.5 times later; four Mac mini with 36 requests wait 100 s instead of 40 s",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Longest wait for a first token.",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "hidden_bits"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "first-token-slower-devices",
+   "title": "With 32 bits the last first token comes 1.3 to 1.4 times later; four Mac mini with 36 requests wait 85 s instead of 60 s, slower devices",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Longest wait for a first token. Devices as slow as published runs.",
+   "kind": "line",
+   "metric": "ttft_s_slow",
+   "x": "hidden_bits"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "total-speed",
+   "title": "With 32 bits the total speed is 14 to 42 percent lower",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Total speed of the whole run, prompts included.",
+   "kind": "line",
+   "metric": "run_tokens_per_s",
+   "x": "hidden_bits"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "total-speed-slower-devices",
+   "title": "With 32 bits the total speed is 8 to 21 percent lower, slower devices",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Total speed of the whole run, prompts included. Devices as slow as published runs.",
+   "kind": "line",
+   "metric": "run_tokens_per_s_slow",
+   "x": "hidden_bits"
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "cost",
+   "title": "With 32 bits electricity costs 2 to 7 percent more, still below both API prices",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Electricity per million answer tokens.",
+   "kind": "line",
+   "metric": "usd_per_million_tokens_with_prompts",
+   "x": "hidden_bits",
+   "reference_lines": [
+    {
+     "y": 0.584,
+     "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "sources": [
+      "deepinfra-qwen",
+      "deepinfra-tiers"
+     ]
+    },
+    {
+     "y": 0.73,
+     "label": "Standard API price",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "sources": [
+      "deepinfra-qwen"
+     ]
+    }
+   ]
+  },
+  {
+   "y": null,
+   "where": {},
+   "series": [
+    "4xm5pro-36",
+    "4xm5pro-275",
+    "8x4090-143",
+    "8x5090-312"
+   ],
+   "x_scale": "category",
+   "y_scale": "linear",
+   "id": "cost-slower-devices",
+   "title": "With 32 bits electricity costs 1 to 2 percent more, still below both API prices, slower devices",
+   "reading": "Each bar is one run of the same requests, with the numbers that one computer hands to the next sent with 16 bits (the main case) or with 32 bits (as llama.cpp sends them). Nothing else differs between the two bars of a set-up. Electricity per million answer tokens. Devices as slow as published runs.",
+   "kind": "line",
+   "metric": "usd_per_million_tokens_with_prompts_slow",
+   "x": "hidden_bits",
+   "reference_lines": [
+    {
+     "y": 0.584,
+     "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused)",
+     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
+     "sources": [
+      "deepinfra-qwen",
+      "deepinfra-tiers"
+     ]
+    },
+    {
+     "y": 0.73,
+     "label": "Standard API price",
+     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware and margin; the points are electricity alone, so lying below it is not the same as being as efficient as a data center.",
+     "sources": [
+      "deepinfra-qwen"
+     ]
+    }
+   ]
+  }
+ ],
+ "breakdown_components": [],
+ "limiters": [
+  {
+   "key": "computing",
+   "label": "Computing",
+   "definition": "Some computer computes at least 90% of the time."
+  },
+  {
+   "key": "upload",
+   "label": "Upload speed",
+   "definition": "Some upload link carries data at least 90% of the time."
+  },
+  {
+   "key": "contexts",
+   "label": "Memory for contexts",
+   "definition": "About as many requests as memory holds, and neither computing nor upload is full."
+  },
+  {
+   "key": "delay",
+   "label": "Delay",
+   "definition": "Nothing is full: more requests or larger batches would raise the total."
+  }
+ ],
+ "limiters_basis": "simulation",
+ "hardware_basis": {
+  "kind": "public_benchmarks",
+  "note": "Device speeds are worked out from published llama.cpp benchmarks. Power, network and usable memory are partly assumed. None of it was measured by us.",
+  "devices": [
+   "mac_m5pro_64",
+   "rtx4090",
+   "rtx5090"
+  ]
+ },
+ "provenance": {
+  "command": "uv run python experiments/run_wide_states.py r5 && uv run python experiments/run_wide_states.py r5page",
+  "source_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
+  "source_sha256": "8787c811b7d9a4cf9592700c86b744d665b9de13d306cbf6167aeaac4f1cb45c",
+  "source_dirty": false,
+  "runs": [
+   "4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared",
+   "4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-slow",
+   "4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-w32",
+   "4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-w32-slow",
+   "4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared",
+   "4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared-slow",
+   "4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared-w32",
+   "4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared-w32-slow",
+   "8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn",
+   "8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn-slow",
+   "8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn-w32",
+   "8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn-w32-slow",
+   "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn",
+   "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-slow",
+   "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-w32",
+   "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-w32-slow"
+  ],
+  "runs_of_16_bits": "runs/studies/r5-many-users/records, from experiments/run_many_users.py",
+  "runs_of_32_bits": "runs/studies/wide-states/records, from uv run python experiments/run_wide_states.py r5"
+ },
+ "points": [
+  {
+   "series": "4xm5pro-36",
+   "x": {
+    "hidden_bits": "16 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 2.905944880994446,
+     "p50": 2.905944880994446,
+     "p95": null,
+     "min": 2.905944880994446,
+     "max": 2.905944880994446,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 94.20118792536049,
+     "p50": 94.20118792536049,
+     "p95": null,
+     "min": 94.20118792536049,
+     "max": 94.20118792536049,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 39.948370383918046,
+     "p50": 39.948370383918046,
+     "p95": null,
+     "min": 39.948370383918046,
+     "max": 39.948370383918046,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.9562136416861923,
+     "p50": 0.9562136416861923,
+     "p95": null,
+     "min": 0.9562136416861923,
+     "max": 0.9562136416861923,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.8854431257989728,
+     "p50": 0.8854431257989728,
+     "p95": null,
+     "min": 0.8854431257989728,
+     "max": 0.8854431257989728,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.1855054464871213,
+     "p50": 0.1855054464871213,
+     "p95": null,
+     "min": 0.1855054464871213,
+     "max": 0.1855054464871213,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.17177596640500073,
+     "p50": 0.17177596640500073,
+     "p95": null,
+     "min": 0.17177596640500073,
+     "max": 0.17177596640500073,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.1241568870567639,
+     "p50": 0.1241568870567639,
+     "p95": null,
+     "min": 0.1241568870567639,
+     "max": 0.1241568870567639,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.2979778054427765,
+     "p50": 0.2979778054427765,
+     "p95": null,
+     "min": 0.2979778054427765,
+     "max": 0.2979778054427765,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.20594220123180856,
+     "p50": 0.20594220123180856,
+     "p95": null,
+     "min": 0.20594220123180856,
+     "max": 0.20594220123180856,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 1.210545937457888,
+     "p50": 1.210545937457888,
+     "p95": null,
+     "min": 1.210545937457888,
+     "max": 1.210545937457888,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.7263275624747327,
+     "p50": 0.7263275624747327,
+     "p95": null,
+     "min": 0.7263275624747327,
+     "max": 0.7263275624747327,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.1855054464871213,
+     "p50": 0.1855054464871213,
+     "p95": null,
+     "min": 0.1855054464871213,
+     "max": 0.1855054464871213,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.17177596640500073,
+     "p50": 0.17177596640500073,
+     "p95": null,
+     "min": 0.17177596640500073,
+     "max": 0.17177596640500073,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.1241568870567639,
+     "p50": 0.1241568870567639,
+     "p95": null,
+     "min": 0.1241568870567639,
+     "max": 0.1241568870567639,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.2979778054427765,
+     "p50": 0.2979778054427765,
+     "p95": null,
+     "min": 0.2979778054427765,
+     "max": 0.2979778054427765,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.20594220123180856,
+     "p50": 0.20594220123180856,
+     "p95": null,
+     "min": 0.20594220123180856,
+     "max": 0.20594220123180856,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 1.9182569588650127,
+     "p50": 1.9182569588650127,
+     "p95": null,
+     "min": 1.9182569588650127,
+     "max": 1.9182569588650127,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 62.822735193263895,
+     "p50": 62.822735193263895,
+     "p95": null,
+     "min": 62.822735193263895,
+     "max": 62.822735193263895,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 60.033600120003904,
+     "p50": 60.033600120003904,
+     "p95": null,
+     "min": 60.033600120003904,
+     "max": 60.033600120003904,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 1.4574733035873586,
+     "p50": 1.4574733035873586,
+     "p95": null,
+     "min": 1.4574733035873586,
+     "max": 1.4574733035873586,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.3513546087206396,
+     "p50": 1.3513546087206396,
+     "p95": null,
+     "min": 1.3513546087206396,
+     "max": 1.3513546087206396,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.2827498208959476,
+     "p50": 0.2827498208959476,
+     "p95": null,
+     "min": 0.2827498208959476,
+     "max": 0.2827498208959476,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.2621627940918041,
+     "p50": 0.2621627940918041,
+     "p95": null,
+     "min": 0.2621627940918041,
+     "max": 0.2621627940918041,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.18912025157744614,
+     "p50": 0.18912025157744614,
+     "p95": null,
+     "min": 0.18912025157744614,
+     "max": 0.18912025157744614,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.4544040313132002,
+     "p50": 0.4544040313132002,
+     "p95": null,
+     "min": 0.4544040313132002,
+     "max": 0.4544040313132002,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.3088054020621526,
+     "p50": 0.3088054020621526,
+     "p95": null,
+     "min": 0.3088054020621526,
+     "max": 0.3088054020621526,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 1.8151846619849092,
+     "p50": 1.8151846619849092,
+     "p95": null,
+     "min": 1.8151846619849092,
+     "max": 1.8151846619849092,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 1.0891107971909455,
+     "p50": 1.0891107971909455,
+     "p95": null,
+     "min": 1.0891107971909455,
+     "max": 1.0891107971909455,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.2827498208959476,
+     "p50": 0.2827498208959476,
+     "p95": null,
+     "min": 0.2827498208959476,
+     "max": 0.2827498208959476,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.2621627940918041,
+     "p50": 0.2621627940918041,
+     "p95": null,
+     "min": 0.2621627940918041,
+     "max": 0.2621627940918041,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.18912025157744614,
+     "p50": 0.18912025157744614,
+     "p95": null,
+     "min": 0.18912025157744614,
+     "max": 0.18912025157744614,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.4544040313132002,
+     "p50": 0.4544040313132002,
+     "p95": null,
+     "min": 0.4544040313132002,
+     "max": 0.4544040313132002,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.3088054020621526,
+     "p50": 0.3088054020621526,
+     "p95": null,
+     "min": 0.3088054020621526,
+     "max": 0.3088054020621526,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 10796,
+     "p50": 10796,
+     "p95": null,
+     "min": 10796,
+     "max": 10796,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared"
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "9f7cee3bcade4757c33d46fce4243c48fe22cededb6b7c33f3042e764036982c",
+      "workload": "f56dba1dd5a944f3ada8bd815e32270b05c302e80332a5c65bbfe5792ceeda4e",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.9058453584790849,
+     "busiest_upload_share": 0.18508360017552933,
+     "user_tokens_per_s": 2.905944880994446,
+     "run_tokens_per_s": 94.20118792536049,
+     "ttft_s": 39.948370383918046,
+     "kwh_per_million_tokens_whole_run": 0.9562136416861923,
+     "kwh_per_million_tokens_whole_run_extra": 0.8854431257989728,
+     "usd_per_million_tokens_whole_run": 0.1855054464871213,
+     "usd_per_million_tokens_whole_run_extra": 0.17177596640500073,
+     "usd_per_million_tokens_whole_run_low": 0.1241568870567639,
+     "usd_per_million_tokens_whole_run_high": 0.2979778054427765,
+     "usd_per_million_tokens_whole_run_always": 0.20594220123180856,
+     "hardware_usd_per_million_tokens_3y": 1.210545937457888,
+     "hardware_usd_per_million_tokens_5y": 0.7263275624747327,
+     "usd_per_million_tokens_with_prompts": 0.1855054464871213,
+     "usd_per_million_tokens_with_prompts_extra": 0.17177596640500073,
+     "usd_per_million_tokens_with_prompts_low": 0.1241568870567639,
+     "usd_per_million_tokens_with_prompts_high": 0.2979778054427765,
+     "usd_per_million_tokens_with_prompts_always": 0.20594220123180856
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-slow",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared",
+      "prompt_factor": 1.7,
+      "slow": true
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "9af8226f47dcbf39812ef234e66393cfb1c8c8892607775868e279ee6cee9b75",
+      "workload": "e0d136811284162a8922c2a56d654f77895eaa7086c6f9cffe29d5a7723d14af",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.9214402206652089,
+     "busiest_upload_share": 0.1234321801935565,
+     "user_tokens_per_s_slow": 1.9182569588650127,
+     "run_tokens_per_s_slow": 62.822735193263895,
+     "ttft_s_slow": 60.033600120003904,
+     "kwh_per_million_tokens_whole_run_slow": 1.4574733035873586,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.3513546087206396,
+     "usd_per_million_tokens_whole_run_slow": 0.2827498208959476,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.2621627940918041,
+     "usd_per_million_tokens_whole_run_low_slow": 0.18912025157744614,
+     "usd_per_million_tokens_whole_run_high_slow": 0.4544040313132002,
+     "usd_per_million_tokens_whole_run_always_slow": 0.3088054020621526,
+     "hardware_usd_per_million_tokens_3y_slow": 1.8151846619849092,
+     "hardware_usd_per_million_tokens_5y_slow": 1.0891107971909455,
+     "usd_per_million_tokens_with_prompts_slow": 0.2827498208959476,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.2621627940918041,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.18912025157744614,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.4544040313132002,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3088054020621526
+    }
+   ],
+   "limited_by": "computing",
+   "limited_by_slow": "computing"
+  },
+  {
+   "series": "4xm5pro-36",
+   "x": {
+    "hidden_bits": "32 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 2.559180748490761,
+     "p50": 2.559180748490761,
+     "p95": null,
+     "min": 2.559180748490761,
+     "max": 2.559180748490761,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 71.7597575859106,
+     "p50": 71.7597575859106,
+     "p95": null,
+     "min": 71.7597575859106,
+     "max": 71.7597575859106,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 100.21981570499429,
+     "p50": 100.21981570499429,
+     "p95": null,
+     "min": 100.21981570499429,
+     "max": 100.21981570499429,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.9783457064506861,
+     "p50": 0.9783457064506861,
+     "p95": null,
+     "min": 0.9783457064506861,
+     "max": 0.9783457064506861,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.8854431257990536,
+     "p50": 0.8854431257990536,
+     "p95": null,
+     "min": 0.8854431257990536,
+     "max": 0.8854431257990536,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.1897990670514331,
+     "p50": 0.1897990670514331,
+     "p95": null,
+     "min": 0.1897990670514331,
+     "max": 0.1897990670514331,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.1717759664050164,
+     "p50": 0.1717759664050164,
+     "p95": null,
+     "min": 0.1717759664050164,
+     "max": 0.1717759664050164,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.12845050762107013,
+     "p50": 0.12845050762107013,
+     "p95": null,
+     "min": 0.12845050762107013,
+     "max": 0.12845050762107013,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.3022714260070986,
+     "p50": 0.3022714260070986,
+     "p95": null,
+     "min": 0.3022714260070986,
+     "max": 0.3022714260070986,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.27034650969625096,
+     "p50": 0.27034650969625096,
+     "p95": null,
+     "min": 0.27034650969625096,
+     "max": 0.27034650969625096,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 1.589119991246207,
+     "p50": 1.589119991246207,
+     "p95": null,
+     "min": 1.589119991246207,
+     "max": 1.589119991246207,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.9534719947477239,
+     "p50": 0.9534719947477239,
+     "p95": null,
+     "min": 0.9534719947477239,
+     "max": 0.9534719947477239,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.1897990670514331,
+     "p50": 0.1897990670514331,
+     "p95": null,
+     "min": 0.1897990670514331,
+     "max": 0.1897990670514331,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.1717759664050164,
+     "p50": 0.1717759664050164,
+     "p95": null,
+     "min": 0.1717759664050164,
+     "max": 0.1717759664050164,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.12845050762107013,
+     "p50": 0.12845050762107013,
+     "p95": null,
+     "min": 0.12845050762107013,
+     "max": 0.12845050762107013,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.3022714260070986,
+     "p50": 0.3022714260070986,
+     "p95": null,
+     "min": 0.3022714260070986,
+     "max": 0.3022714260070986,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.27034650969625096,
+     "p50": 0.27034650969625096,
+     "p95": null,
+     "min": 0.27034650969625096,
+     "max": 0.27034650969625096,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 1.824259482736291,
+     "p50": 1.824259482736291,
+     "p95": null,
+     "min": 1.824259482736291,
+     "max": 1.824259482736291,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 57.91224305836923,
+     "p50": 57.91224305836923,
+     "p95": null,
+     "min": 57.91224305836923,
+     "max": 57.91224305836923,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 84.85094167510009,
+     "p50": 84.85094167510009,
+     "p95": null,
+     "min": 84.85094167510009,
+     "max": 84.85094167510009,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 1.4664713148712247,
+     "p50": 1.4664713148712247,
+     "p95": null,
+     "min": 1.4664713148712247,
+     "max": 1.4664713148712247,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.3513546087207238,
+     "p50": 1.3513546087207238,
+     "p95": null,
+     "min": 1.3513546087207238,
+     "max": 1.3513546087207238,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.2844954350850176,
+     "p50": 0.2844954350850176,
+     "p95": null,
+     "min": 0.2844954350850176,
+     "max": 0.2844954350850176,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.2621627940918204,
+     "p50": 0.2621627940918204,
+     "p95": null,
+     "min": 0.2621627940918204,
+     "max": 0.2621627940918204,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.19086586576651027,
+     "p50": 0.19086586576651027,
+     "p95": null,
+     "min": 0.19086586576651027,
+     "max": 0.19086586576651027,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.45614964550228104,
+     "p50": 0.45614964550228104,
+     "p95": null,
+     "min": 0.45614964550228104,
+     "max": 0.45614964550228104,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.33498961489795714,
+     "p50": 0.33498961489795714,
+     "p95": null,
+     "min": 0.33498961489795714,
+     "max": 0.33498961489795714,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 1.9690977127550988,
+     "p50": 1.9690977127550988,
+     "p95": null,
+     "min": 1.9690977127550988,
+     "max": 1.9690977127550988,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 1.1814586276530594,
+     "p50": 1.1814586276530594,
+     "p95": null,
+     "min": 1.1814586276530594,
+     "max": 1.1814586276530594,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.2844954350850176,
+     "p50": 0.2844954350850176,
+     "p95": null,
+     "min": 0.2844954350850176,
+     "max": 0.2844954350850176,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.2621627940918204,
+     "p50": 0.2621627940918204,
+     "p95": null,
+     "min": 0.2621627940918204,
+     "max": 0.2621627940918204,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.19086586576651027,
+     "p50": 0.19086586576651027,
+     "p95": null,
+     "min": 0.19086586576651027,
+     "max": 0.19086586576651027,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.45614964550228104,
+     "p50": 0.45614964550228104,
+     "p95": null,
+     "min": 0.45614964550228104,
+     "max": 0.45614964550228104,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.33498961489795714,
+     "p50": 0.33498961489795714,
+     "p95": null,
+     "min": 0.33498961489795714,
+     "max": 0.33498961489795714,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 10796,
+     "p50": 10796,
+     "p95": null,
+     "min": 10796,
+     "max": 10796,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/wide-states/full/4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-w32",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared",
+      "hidden_bits": 32
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "9f7cee3bcade4757c33d46fce4243c48fe22cededb6b7c33f3042e764036982c",
+      "workload": "c69ca0c8e9e2c585c6688494a260c0eab52fcdd8e4bb9fe3e36229809ddc00bc",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.6900469597717278,
+     "busiest_upload_share": 0.28198273449048167,
+     "user_tokens_per_s": 2.559180748490761,
+     "run_tokens_per_s": 71.7597575859106,
+     "ttft_s": 100.21981570499429,
+     "kwh_per_million_tokens_whole_run": 0.9783457064506861,
+     "kwh_per_million_tokens_whole_run_extra": 0.8854431257990536,
+     "usd_per_million_tokens_whole_run": 0.1897990670514331,
+     "usd_per_million_tokens_whole_run_extra": 0.1717759664050164,
+     "usd_per_million_tokens_whole_run_low": 0.12845050762107013,
+     "usd_per_million_tokens_whole_run_high": 0.3022714260070986,
+     "usd_per_million_tokens_whole_run_always": 0.27034650969625096,
+     "hardware_usd_per_million_tokens_3y": 1.589119991246207,
+     "hardware_usd_per_million_tokens_5y": 0.9534719947477239,
+     "usd_per_million_tokens_with_prompts": 0.1897990670514331,
+     "usd_per_million_tokens_with_prompts_extra": 0.1717759664050164,
+     "usd_per_million_tokens_with_prompts_low": 0.12845050762107013,
+     "usd_per_million_tokens_with_prompts_high": 0.3022714260070986,
+     "usd_per_million_tokens_with_prompts_always": 0.27034650969625096
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/wide-states/full/4xm5pro-d30-u100-c1500-g9-b4-t500-p1000-shared-w32-slow",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 9,
+      "batch": 4,
+      "tail": 500,
+      "uploads": "shared",
+      "prompt_factor": 1.7,
+      "slow": true,
+      "hidden_bits": 32
+     },
+     "batch_size": 4,
+     "requests_in_flight": 9,
+     "peak_memory_share": 0.649486783359732,
+     "digests": {
+      "hardware": "9af8226f47dcbf39812ef234e66393cfb1c8c8892607775868e279ee6cee9b75",
+      "workload": "3cc56a9e42ef826a3ca930db251275598aa856f4e2a08c3a7c186e68c193473f",
+      "placement": "3af8d692b92979d8c8f0374e342c699a9b43e76581d042b2f2630ab2a0f18a57"
+     },
+     "busiest_computer_share": 0.8494165346154171,
+     "busiest_upload_share": 0.2275683921942834,
+     "user_tokens_per_s_slow": 1.824259482736291,
+     "run_tokens_per_s_slow": 57.91224305836923,
+     "ttft_s_slow": 84.85094167510009,
+     "kwh_per_million_tokens_whole_run_slow": 1.4664713148712247,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.3513546087207238,
+     "usd_per_million_tokens_whole_run_slow": 0.2844954350850176,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.2621627940918204,
+     "usd_per_million_tokens_whole_run_low_slow": 0.19086586576651027,
+     "usd_per_million_tokens_whole_run_high_slow": 0.45614964550228104,
+     "usd_per_million_tokens_whole_run_always_slow": 0.33498961489795714,
+     "hardware_usd_per_million_tokens_3y_slow": 1.9690977127550988,
+     "hardware_usd_per_million_tokens_5y_slow": 1.1814586276530594,
+     "usd_per_million_tokens_with_prompts_slow": 0.2844954350850176,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.2621627940918204,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.19086586576651027,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.45614964550228104,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.33498961489795714
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "4xm5pro-275",
+   "x": {
+    "hidden_bits": "16 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 0.9284094640751841,
+     "p50": 0.9284094640751841,
+     "p95": null,
+     "min": 0.9284094640751841,
+     "max": 0.9284094640751841,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 174.03267512199824,
+     "p50": 174.03267512199824,
+     "p95": null,
+     "min": 174.03267512199824,
+     "max": 174.03267512199824,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 397.2525463411726,
+     "p50": 397.2525463411726,
+     "p95": null,
+     "min": 397.2525463411726,
+     "max": 397.2525463411726,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.37909013625014937,
+     "p50": 0.37909013625014937,
+     "p95": null,
+     "min": 0.37909013625014937,
+     "max": 0.37909013625014937,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.3407831535987979,
+     "p50": 0.3407831535987979,
+     "p95": null,
+     "min": 0.3407831535987979,
+     "max": 0.3407831535987979,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.07354348643252898,
+     "p50": 0.07354348643252898,
+     "p95": null,
+     "min": 0.07354348643252898,
+     "max": 0.07354348643252898,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.0661119317981668,
+     "p50": 0.0661119317981668,
+     "p95": null,
+     "min": 0.0661119317981668,
+     "max": 0.0661119317981668,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.04993208221889798,
+     "p50": 0.04993208221889798,
+     "p95": null,
+     "min": 0.04993208221889798,
+     "max": 0.04993208221889798,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.11683106082418583,
+     "p50": 0.11683106082418583,
+     "p95": null,
+     "min": 0.11683106082418583,
+     "max": 0.11683106082418583,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.11147331951543267,
+     "p50": 0.11147331951543267,
+     "p95": null,
+     "min": 0.11147331951543267,
+     "max": 0.11147331951543267,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 0.6552497412730848,
+     "p50": 0.6552497412730848,
+     "p95": null,
+     "min": 0.6552497412730848,
+     "max": 0.6552497412730848,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.39314984476385095,
+     "p50": 0.39314984476385095,
+     "p95": null,
+     "min": 0.39314984476385095,
+     "max": 0.39314984476385095,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.07354348643252898,
+     "p50": 0.07354348643252898,
+     "p95": null,
+     "min": 0.07354348643252898,
+     "max": 0.07354348643252898,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.0661119317981668,
+     "p50": 0.0661119317981668,
+     "p95": null,
+     "min": 0.0661119317981668,
+     "max": 0.0661119317981668,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.04993208221889798,
+     "p50": 0.04993208221889798,
+     "p95": null,
+     "min": 0.04993208221889798,
+     "max": 0.04993208221889798,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.11683106082418583,
+     "p50": 0.11683106082418583,
+     "p95": null,
+     "min": 0.11683106082418583,
+     "max": 0.11683106082418583,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.11147331951543267,
+     "p50": 0.11147331951543267,
+     "p95": null,
+     "min": 0.11147331951543267,
+     "max": 0.11147331951543267,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 0.657809368815173,
+     "p50": 0.657809368815173,
+     "p95": null,
+     "min": 0.657809368815173,
+     "max": 0.657809368815173,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 124.5163422759996,
+     "p50": 124.5163422759996,
+     "p95": null,
+     "min": 124.5163422759996,
+     "max": 124.5163422759996,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 578.8964557758685,
+     "p50": 578.8964557758685,
+     "p95": null,
+     "min": 578.8964557758685,
+     "max": 578.8964557758685,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 0.587905145947439,
+     "p50": 0.587905145947439,
+     "p95": null,
+     "min": 0.587905145947439,
+     "max": 0.587905145947439,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.5343646504204381,
+     "p50": 0.5343646504204381,
+     "p95": null,
+     "min": 0.5343646504204381,
+     "max": 0.5343646504204381,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.11405359831380317,
+     "p50": 0.11405359831380317,
+     "p95": null,
+     "min": 0.11405359831380317,
+     "max": 0.11405359831380317,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.103666742181565,
+     "p50": 0.103666742181565,
+     "p95": null,
+     "min": 0.103666742181565,
+     "max": 0.103666742181565,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.0770297618203871,
+     "p50": 0.0770297618203871,
+     "p95": null,
+     "min": 0.0770297618203871,
+     "max": 0.0770297618203871,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.18193063188506595,
+     "p50": 0.18193063188506595,
+     "p95": null,
+     "min": 0.18193063188506595,
+     "max": 0.18193063188506595,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.15580284198357255,
+     "p50": 0.15580284198357255,
+     "p95": null,
+     "min": 0.15580284198357255,
+     "max": 0.15580284198357255,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 0.9158224797029898,
+     "p50": 0.9158224797029898,
+     "p95": null,
+     "min": 0.9158224797029898,
+     "max": 0.9158224797029898,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.5494934878217939,
+     "p50": 0.5494934878217939,
+     "p95": null,
+     "min": 0.5494934878217939,
+     "max": 0.5494934878217939,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.11405359831380317,
+     "p50": 0.11405359831380317,
+     "p95": null,
+     "min": 0.11405359831380317,
+     "max": 0.11405359831380317,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.103666742181565,
+     "p50": 0.103666742181565,
+     "p95": null,
+     "min": 0.103666742181565,
+     "max": 0.103666742181565,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.0770297618203871,
+     "p50": 0.0770297618203871,
+     "p95": null,
+     "min": 0.0770297618203871,
+     "max": 0.0770297618203871,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.18193063188506595,
+     "p50": 0.18193063188506595,
+     "p95": null,
+     "min": 0.18193063188506595,
+     "max": 0.18193063188506595,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.15580284198357255,
+     "p50": 0.15580284198357255,
+     "p95": null,
+     "min": 0.15580284198357255,
+     "max": 0.15580284198357255,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 10796,
+     "p50": 10796,
+     "p95": null,
+     "min": 10796,
+     "max": 10796,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 5,
+      "batch": 55,
+      "tail": 500,
+      "uploads": "shared"
+     },
+     "batch_size": 55,
+     "requests_in_flight": 5,
+     "peak_memory_share": 0.9423616571085793,
+     "digests": {
+      "hardware": "9f7cee3bcade4757c33d46fce4243c48fe22cededb6b7c33f3042e764036982c",
+      "workload": "b3f77f9e936b1d93281b3f8027915743309195f2ae188a2169efb6a934ed09e9",
+      "placement": "453f02f2bd1a1dc0297d00dc39df08219ef8d0b1e6dfdf408fc1513a8f79c672"
+     },
+     "busiest_computer_share": 0.6474903922732935,
+     "busiest_upload_share": 0.34193405379596464,
+     "user_tokens_per_s": 0.9284094640751841,
+     "run_tokens_per_s": 174.03267512199824,
+     "ttft_s": 397.2525463411726,
+     "kwh_per_million_tokens_whole_run": 0.37909013625014937,
+     "kwh_per_million_tokens_whole_run_extra": 0.3407831535987979,
+     "usd_per_million_tokens_whole_run": 0.07354348643252898,
+     "usd_per_million_tokens_whole_run_extra": 0.0661119317981668,
+     "usd_per_million_tokens_whole_run_low": 0.04993208221889798,
+     "usd_per_million_tokens_whole_run_high": 0.11683106082418583,
+     "usd_per_million_tokens_whole_run_always": 0.11147331951543267,
+     "hardware_usd_per_million_tokens_3y": 0.6552497412730848,
+     "hardware_usd_per_million_tokens_5y": 0.39314984476385095,
+     "usd_per_million_tokens_with_prompts": 0.07354348643252898,
+     "usd_per_million_tokens_with_prompts_extra": 0.0661119317981668,
+     "usd_per_million_tokens_with_prompts_low": 0.04993208221889798,
+     "usd_per_million_tokens_with_prompts_high": 0.11683106082418583,
+     "usd_per_million_tokens_with_prompts_always": 0.11147331951543267
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 4xm5pro-d30-u100-c1500-g5-b55-t500-p1000-shared-slow",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 5,
+      "batch": 55,
+      "tail": 500,
+      "uploads": "shared",
+      "prompt_factor": 1.7,
+      "slow": true
+     },
+     "batch_size": 55,
+     "requests_in_flight": 5,
+     "peak_memory_share": 0.9423616571085793,
+     "digests": {
+      "hardware": "9af8226f47dcbf39812ef234e66393cfb1c8c8892607775868e279ee6cee9b75",
+      "workload": "425ad7f368b166814cea7e907677f9ae4856c63d7320ebc0a3706cce40c86e2f",
+      "placement": "453f02f2bd1a1dc0297d00dc39df08219ef8d0b1e6dfdf408fc1513a8f79c672"
+     },
+     "busiest_computer_share": 0.7264916664360999,
+     "busiest_upload_share": 0.24464588416191665,
+     "user_tokens_per_s_slow": 0.657809368815173,
+     "run_tokens_per_s_slow": 124.5163422759996,
+     "ttft_s_slow": 578.8964557758685,
+     "kwh_per_million_tokens_whole_run_slow": 0.587905145947439,
+     "kwh_per_million_tokens_whole_run_extra_slow": 0.5343646504204381,
+     "usd_per_million_tokens_whole_run_slow": 0.11405359831380317,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.103666742181565,
+     "usd_per_million_tokens_whole_run_low_slow": 0.0770297618203871,
+     "usd_per_million_tokens_whole_run_high_slow": 0.18193063188506595,
+     "usd_per_million_tokens_whole_run_always_slow": 0.15580284198357255,
+     "hardware_usd_per_million_tokens_3y_slow": 0.9158224797029898,
+     "hardware_usd_per_million_tokens_5y_slow": 0.5494934878217939,
+     "usd_per_million_tokens_with_prompts_slow": 0.11405359831380317,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.103666742181565,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.0770297618203871,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.18193063188506595,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.15580284198357255
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "4xm5pro-275",
+   "x": {
+    "hidden_bits": "32 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 0.6408578082127419,
+     "p50": 0.6408578082127419,
+     "p95": null,
+     "min": 0.6408578082127419,
+     "max": 0.6408578082127419,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 101.26126603709676,
+     "p50": 101.26126603709676,
+     "p95": null,
+     "min": 101.26126603709676,
+     "max": 101.26126603709676,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 908.9924889454891,
+     "p50": 908.9924889454891,
+     "p95": null,
+     "min": 908.9924889454891,
+     "max": 908.9924889454891,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.40661944942619854,
+     "p50": 0.40661944942619854,
+     "p95": null,
+     "min": 0.40661944942619854,
+     "max": 0.40661944942619854,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.3407831535988844,
+     "p50": 0.3407831535988844,
+     "p95": null,
+     "min": 0.3407831535988844,
+     "max": 0.3407831535988844,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.07888417318868252,
+     "p50": 0.07888417318868252,
+     "p95": null,
+     "min": 0.07888417318868252,
+     "max": 0.07888417318868252,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.06611193179818357,
+     "p50": 0.06611193179818357,
+     "p95": null,
+     "min": 0.06611193179818357,
+     "max": 0.06611193179818357,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.05527276897504555,
+     "p50": 0.05527276897504555,
+     "p95": null,
+     "min": 0.05527276897504555,
+     "max": 0.05527276897504555,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.12217174758035035,
+     "p50": 0.12217174758035035,
+     "p95": null,
+     "min": 0.12217174758035035,
+     "max": 0.12217174758035035,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.19158362085748432,
+     "p50": 0.19158362085748432,
+     "p95": null,
+     "min": 0.19158362085748432,
+     "max": 0.19158362085748432,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 1.1261449694395076,
+     "p50": 1.1261449694395076,
+     "p95": null,
+     "min": 1.1261449694395076,
+     "max": 1.1261449694395076,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.6756869816637046,
+     "p50": 0.6756869816637046,
+     "p95": null,
+     "min": 0.6756869816637046,
+     "max": 0.6756869816637046,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.07888417318868252,
+     "p50": 0.07888417318868252,
+     "p95": null,
+     "min": 0.07888417318868252,
+     "max": 0.07888417318868252,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.06611193179818357,
+     "p50": 0.06611193179818357,
+     "p95": null,
+     "min": 0.06611193179818357,
+     "max": 0.06611193179818357,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.05527276897504555,
+     "p50": 0.05527276897504555,
+     "p95": null,
+     "min": 0.05527276897504555,
+     "max": 0.05527276897504555,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.12217174758035035,
+     "p50": 0.12217174758035035,
+     "p95": null,
+     "min": 0.12217174758035035,
+     "max": 0.12217174758035035,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.19158362085748432,
+     "p50": 0.19158362085748432,
+     "p95": null,
+     "min": 0.19158362085748432,
+     "max": 0.19158362085748432,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 0.5574772237861502,
+     "p50": 0.5574772237861502,
+     "p95": null,
+     "min": 0.5574772237861502,
+     "max": 0.5574772237861502,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 98.92827014202263,
+     "p50": 98.92827014202263,
+     "p95": null,
+     "min": 98.92827014202263,
+     "max": 98.92827014202263,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 810.0686467378373,
+     "p50": 810.0686467378373,
+     "p95": null,
+     "min": 810.0686467378373,
+     "max": 810.0686467378373,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 0.6017535439804335,
+     "p50": 0.6017535439804335,
+     "p95": null,
+     "min": 0.6017535439804335,
+     "max": 0.6017535439804335,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.5343646504205247,
+     "p50": 0.5343646504205247,
+     "p95": null,
+     "min": 0.5343646504205247,
+     "max": 0.5343646504205247,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.1167401875322041,
+     "p50": 0.1167401875322041,
+     "p95": null,
+     "min": 0.1167401875322041,
+     "max": 0.1167401875322041,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.1036667421815818,
+     "p50": 0.1036667421815818,
+     "p95": null,
+     "min": 0.1036667421815818,
+     "max": 0.1036667421815818,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.07971635103878204,
+     "p50": 0.07971635103878204,
+     "p95": null,
+     "min": 0.07971635103878204,
+     "max": 0.07971635103878204,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.1846172211034779,
+     "p50": 0.1846172211034779,
+     "p95": null,
+     "min": 0.1846172211034779,
+     "max": 0.1846172211034779,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.1961016802593346,
+     "p50": 0.1961016802593346,
+     "p95": null,
+     "min": 0.1961016802593346,
+     "max": 0.1961016802593346,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 1.1527025104456223,
+     "p50": 1.1527025104456223,
+     "p95": null,
+     "min": 1.1527025104456223,
+     "max": 1.1527025104456223,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.6916215062673734,
+     "p50": 0.6916215062673734,
+     "p95": null,
+     "min": 0.6916215062673734,
+     "max": 0.6916215062673734,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.1167401875322041,
+     "p50": 0.1167401875322041,
+     "p95": null,
+     "min": 0.1167401875322041,
+     "max": 0.1167401875322041,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.1036667421815818,
+     "p50": 0.1036667421815818,
+     "p95": null,
+     "min": 0.1036667421815818,
+     "max": 0.1036667421815818,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.07971635103878204,
+     "p50": 0.07971635103878204,
+     "p95": null,
+     "min": 0.07971635103878204,
+     "max": 0.07971635103878204,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.1846172211034779,
+     "p50": 0.1846172211034779,
+     "p95": null,
+     "min": 0.1846172211034779,
+     "max": 0.1846172211034779,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.1961016802593346,
+     "p50": 0.1961016802593346,
+     "p95": null,
+     "min": 0.1961016802593346,
+     "max": 0.1961016802593346,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 10796,
+     "p50": 10796,
+     "p95": null,
+     "min": 10796,
+     "max": 10796,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 5,
+      "batch": 55,
+      "tail": 500,
+      "uploads": "shared",
+      "hidden_bits": 32
+     },
+     "batch_size": 55,
+     "requests_in_flight": 5,
+     "peak_memory_share": 0.9423616571085793,
+     "digests": {
+      "hardware": "9f7cee3bcade4757c33d46fce4243c48fe22cededb6b7c33f3042e764036982c",
+      "workload": "4efaa6028e342cdd40140eae343b0e6cf63fa8b78ad44e6447fb11d6b8e33712",
+      "placement": "453f02f2bd1a1dc0297d00dc39df08219ef8d0b1e6dfdf408fc1513a8f79c672"
+     },
+     "busiest_computer_share": 0.37674360186960165,
+     "busiest_upload_share": 0.3979100495272392,
+     "user_tokens_per_s": 0.6408578082127419,
+     "run_tokens_per_s": 101.26126603709676,
+     "ttft_s": 908.9924889454891,
+     "kwh_per_million_tokens_whole_run": 0.40661944942619854,
+     "kwh_per_million_tokens_whole_run_extra": 0.3407831535988844,
+     "usd_per_million_tokens_whole_run": 0.07888417318868252,
+     "usd_per_million_tokens_whole_run_extra": 0.06611193179818357,
+     "usd_per_million_tokens_whole_run_low": 0.05527276897504555,
+     "usd_per_million_tokens_whole_run_high": 0.12217174758035035,
+     "usd_per_million_tokens_whole_run_always": 0.19158362085748432,
+     "hardware_usd_per_million_tokens_3y": 1.1261449694395076,
+     "hardware_usd_per_million_tokens_5y": 0.6756869816637046,
+     "usd_per_million_tokens_with_prompts": 0.07888417318868252,
+     "usd_per_million_tokens_with_prompts_extra": 0.06611193179818357,
+     "usd_per_million_tokens_with_prompts_low": 0.05527276897504555,
+     "usd_per_million_tokens_with_prompts_high": 0.12217174758035035,
+     "usd_per_million_tokens_with_prompts_always": 0.19158362085748432
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "m5pro",
+      "computers": 4,
+      "delay_ms": 30.0,
+      "upload_mbit": 100,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 5,
+      "batch": 55,
+      "tail": 500,
+      "uploads": "shared",
+      "prompt_factor": 1.7,
+      "slow": true,
+      "hidden_bits": 32
+     },
+     "batch_size": 55,
+     "requests_in_flight": 5,
+     "peak_memory_share": 0.9423616571085793,
+     "digests": {
+      "hardware": "9af8226f47dcbf39812ef234e66393cfb1c8c8892607775868e279ee6cee9b75",
+      "workload": "6fe822b6900c8c0683907689f40fd190387d3dfb0af38196749a9a621d5c5ac9",
+      "placement": "453f02f2bd1a1dc0297d00dc39df08219ef8d0b1e6dfdf408fc1513a8f79c672"
+     },
+     "busiest_computer_share": 0.5771978402145642,
+     "busiest_upload_share": 0.3887424521972224,
+     "user_tokens_per_s_slow": 0.5574772237861502,
+     "run_tokens_per_s_slow": 98.92827014202263,
+     "ttft_s_slow": 810.0686467378373,
+     "kwh_per_million_tokens_whole_run_slow": 0.6017535439804335,
+     "kwh_per_million_tokens_whole_run_extra_slow": 0.5343646504205247,
+     "usd_per_million_tokens_whole_run_slow": 0.1167401875322041,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.1036667421815818,
+     "usd_per_million_tokens_whole_run_low_slow": 0.07971635103878204,
+     "usd_per_million_tokens_whole_run_high_slow": 0.1846172211034779,
+     "usd_per_million_tokens_whole_run_always_slow": 0.1961016802593346,
+     "hardware_usd_per_million_tokens_3y_slow": 1.1527025104456223,
+     "hardware_usd_per_million_tokens_5y_slow": 0.6916215062673734,
+     "usd_per_million_tokens_with_prompts_slow": 0.1167401875322041,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.1036667421815818,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.07971635103878204,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.1846172211034779,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.1961016802593346
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "8x4090-143",
+   "x": {
+    "hidden_bits": "16 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 5.2771013522731565,
+     "p50": 5.2771013522731565,
+     "p95": null,
+     "min": 5.2771013522731565,
+     "max": 5.2771013522731565,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 686.2336215833445,
+     "p50": 686.2336215833445,
+     "p95": null,
+     "min": 686.2336215833445,
+     "max": 686.2336215833445,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 17.6449163648993,
+     "p50": 17.6449163648993,
+     "p95": null,
+     "min": 17.6449163648993,
+     "max": 17.6449163648993,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 1.2832745308792703,
+     "p50": 1.2832745308792703,
+     "p95": null,
+     "min": 1.2832745308792703,
+     "max": 1.2832745308792703,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 1.056594358612801,
+     "p50": 1.056594358612801,
+     "p95": null,
+     "min": 1.056594358612801,
+     "max": 1.056594358612801,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.24895525899057847,
+     "p50": 0.24895525899057847,
+     "p95": null,
+     "min": 0.24895525899057847,
+     "max": 0.24895525899057847,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.2049793055708834,
+     "p50": 0.2049793055708834,
+     "p95": null,
+     "min": 0.2049793055708834,
+     "max": 0.2049793055708834,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.2108195742332048,
+     "p50": 0.2108195742332048,
+     "p95": null,
+     "min": 0.2108195742332048,
+     "max": 0.2108195742332048,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.27279006196393696,
+     "p50": 0.27279006196393696,
+     "p95": null,
+     "min": 0.27279006196393696,
+     "max": 0.27279006196393696,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.3141139529978216,
+     "p50": 0.3141139529978216,
+     "p95": null,
+     "min": 0.3141139529978216,
+     "max": 0.3141139529978216,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 0.4925527683071373,
+     "p50": 0.4925527683071373,
+     "p95": null,
+     "min": 0.4925527683071373,
+     "max": 0.4925527683071373,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.29553166098428235,
+     "p50": 0.29553166098428235,
+     "p95": null,
+     "min": 0.29553166098428235,
+     "max": 0.29553166098428235,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.24895525899057847,
+     "p50": 0.24895525899057847,
+     "p95": null,
+     "min": 0.24895525899057847,
+     "max": 0.24895525899057847,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.2049793055708834,
+     "p50": 0.2049793055708834,
+     "p95": null,
+     "min": 0.2049793055708834,
+     "max": 0.2049793055708834,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.2108195742332048,
+     "p50": 0.2108195742332048,
+     "p95": null,
+     "min": 0.2108195742332048,
+     "max": 0.2108195742332048,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.27279006196393696,
+     "p50": 0.27279006196393696,
+     "p95": null,
+     "min": 0.27279006196393696,
+     "max": 0.27279006196393696,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.3141139529978216,
+     "p50": 0.3141139529978216,
+     "p95": null,
+     "min": 0.3141139529978216,
+     "max": 0.3141139529978216,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 3.9136104948155643,
+     "p50": 3.9136104948155643,
+     "p95": null,
+     "min": 3.9136104948155643,
+     "max": 3.9136104948155643,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 493.66965933358773,
+     "p50": 493.66965933358773,
+     "p95": null,
+     "min": 493.66965933358773,
+     "max": 493.66965933358773,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 30.170765128337433,
+     "p50": 30.170765128337433,
+     "p95": null,
+     "min": 30.170765128337433,
+     "max": 30.170765128337433,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 2.015750340971037,
+     "p50": 2.015750340971037,
+     "p95": null,
+     "min": 2.015750340971037,
+     "max": 2.015750340971037,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.7006498428655985,
+     "p50": 1.7006498428655985,
+     "p95": null,
+     "min": 1.7006498428655985,
+     "max": 1.7006498428655985,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.39105556614838116,
+     "p50": 0.39105556614838116,
+     "p95": null,
+     "min": 0.39105556614838116,
+     "max": 0.39105556614838116,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.3299260695159261,
+     "p50": 0.3299260695159261,
+     "p95": null,
+     "min": 0.3299260695159261,
+     "max": 0.3299260695159261,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.32967397181983676,
+     "p50": 0.32967397181983676,
+     "p95": null,
+     "min": 0.32967397181983676,
+     "max": 0.32967397181983676,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.4294190626037214,
+     "p50": 0.4294190626037214,
+     "p95": null,
+     "min": 0.4294190626037214,
+     "max": 0.4294190626037214,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.43663926166039313,
+     "p50": 0.43663926166039313,
+     "p95": null,
+     "min": 0.43663926166039313,
+     "max": 0.43663926166039313,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 0.6846810688600727,
+     "p50": 0.6846810688600727,
+     "p95": null,
+     "min": 0.6846810688600727,
+     "max": 0.6846810688600727,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.41080864131604367,
+     "p50": 0.41080864131604367,
+     "p95": null,
+     "min": 0.41080864131604367,
+     "max": 0.41080864131604367,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.39105556614838116,
+     "p50": 0.39105556614838116,
+     "p95": null,
+     "min": 0.39105556614838116,
+     "max": 0.39105556614838116,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.3299260695159261,
+     "p50": 0.3299260695159261,
+     "p95": null,
+     "min": 0.3299260695159261,
+     "max": 0.3299260695159261,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.32967397181983676,
+     "p50": 0.32967397181983676,
+     "p95": null,
+     "min": 0.32967397181983676,
+     "max": 0.32967397181983676,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.4294190626037214,
+     "p50": 0.4294190626037214,
+     "p95": null,
+     "min": 0.4294190626037214,
+     "max": 0.4294190626037214,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.43663926166039313,
+     "p50": 0.43663926166039313,
+     "p95": null,
+     "min": 0.43663926166039313,
+     "max": 0.43663926166039313,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 32000,
+     "p50": 32000,
+     "p95": null,
+     "min": 32000,
+     "max": 32000,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn",
+     "setting": {
+      "machines": "4090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 11,
+      "batch": 13,
+      "tail": 500,
+      "uploads": "in_turn"
+     },
+     "batch_size": 13,
+     "requests_in_flight": 11,
+     "peak_memory_share": 0.9231063609427594,
+     "digests": {
+      "hardware": "aa17861df4eac9e29d0cc06c5d924adbdcd9941b304f7b0f229edaded6ddd4f8",
+      "workload": "28f216925ee2c2b8b64fb99da05541c8a90771a3b6d36c2909fcdf60be570628",
+      "placement": "2858ea02cb8814c42d6af980570ee5646e7035e5f4329ed432d8c845c0bd9475"
+     },
+     "busiest_computer_share": 0.7705981797077986,
+     "busiest_upload_share": 0.1348290738593103,
+     "user_tokens_per_s": 5.2771013522731565,
+     "run_tokens_per_s": 686.2336215833445,
+     "ttft_s": 17.6449163648993,
+     "kwh_per_million_tokens_whole_run": 1.2832745308792703,
+     "kwh_per_million_tokens_whole_run_extra": 1.056594358612801,
+     "usd_per_million_tokens_whole_run": 0.24895525899057847,
+     "usd_per_million_tokens_whole_run_extra": 0.2049793055708834,
+     "usd_per_million_tokens_whole_run_low": 0.2108195742332048,
+     "usd_per_million_tokens_whole_run_high": 0.27279006196393696,
+     "usd_per_million_tokens_whole_run_always": 0.3141139529978216,
+     "hardware_usd_per_million_tokens_3y": 0.4925527683071373,
+     "hardware_usd_per_million_tokens_5y": 0.29553166098428235,
+     "usd_per_million_tokens_with_prompts": 0.24895525899057847,
+     "usd_per_million_tokens_with_prompts_extra": 0.2049793055708834,
+     "usd_per_million_tokens_with_prompts_low": 0.2108195742332048,
+     "usd_per_million_tokens_with_prompts_high": 0.27279006196393696,
+     "usd_per_million_tokens_with_prompts_always": 0.3141139529978216
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 8x4090-d0.2-u1000-c1500-g11-b13-t500-p1000-inturn-slow",
+     "setting": {
+      "machines": "4090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 11,
+      "batch": 13,
+      "tail": 500,
+      "uploads": "in_turn",
+      "prompt_factor": 3.8,
+      "slow": true
+     },
+     "batch_size": 13,
+     "requests_in_flight": 11,
+     "peak_memory_share": 0.9231063609427594,
+     "digests": {
+      "hardware": "8a647c683f37d4eb474fb3674a3680648fdfec30cbfed4869b9ff3a784d9e776",
+      "workload": "7277be55ef0ff6caa1fe1621f737615a60a495da12a042d4b2850b6bfcf3b0f8",
+      "placement": "2858ea02cb8814c42d6af980570ee5646e7035e5f4329ed432d8c845c0bd9475"
+     },
+     "busiest_computer_share": 0.892616100278075,
+     "busiest_upload_share": 0.09699469811290651,
+     "user_tokens_per_s_slow": 3.9136104948155643,
+     "run_tokens_per_s_slow": 493.66965933358773,
+     "ttft_s_slow": 30.170765128337433,
+     "kwh_per_million_tokens_whole_run_slow": 2.015750340971037,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.7006498428655985,
+     "usd_per_million_tokens_whole_run_slow": 0.39105556614838116,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.3299260695159261,
+     "usd_per_million_tokens_whole_run_low_slow": 0.32967397181983676,
+     "usd_per_million_tokens_whole_run_high_slow": 0.4294190626037214,
+     "usd_per_million_tokens_whole_run_always_slow": 0.43663926166039313,
+     "hardware_usd_per_million_tokens_3y_slow": 0.6846810688600727,
+     "hardware_usd_per_million_tokens_5y_slow": 0.41080864131604367,
+     "usd_per_million_tokens_with_prompts_slow": 0.39105556614838116,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.3299260695159261,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.32967397181983676,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.4294190626037214,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.43663926166039313
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "8x4090-143",
+   "x": {
+    "hidden_bits": "32 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 4.709300119946207,
+     "p50": 4.709300119946207,
+     "p95": null,
+     "min": 4.709300119946207,
+     "max": 4.709300119946207,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 587.0943206377048,
+     "p50": 587.0943206377048,
+     "p95": null,
+     "min": 587.0943206377048,
+     "max": 587.0943206377048,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 32.23229413863378,
+     "p50": 32.23229413863378,
+     "p95": null,
+     "min": 32.23229413863378,
+     "max": 32.23229413863378,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 1.3215527308665491,
+     "p50": 1.3215527308665491,
+     "p95": null,
+     "min": 1.3215527308665491,
+     "max": 1.3215527308665491,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 1.0565943586128532,
+     "p50": 1.0565943586128532,
+     "p95": null,
+     "min": 1.0565943586128532,
+     "max": 1.0565943586128532,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.2563812297881105,
+     "p50": 0.2563812297881105,
+     "p95": null,
+     "min": 0.2563812297881105,
+     "max": 0.2563812297881105,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.20497930557089353,
+     "p50": 0.20497930557089353,
+     "p95": null,
+     "min": 0.20497930557089353,
+     "max": 0.20497930557089353,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.21824554503073498,
+     "p50": 0.21824554503073498,
+     "p95": null,
+     "min": 0.21824554503073498,
+     "max": 0.21824554503073498,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.2802160327614702,
+     "p50": 0.2802160327614702,
+     "p95": null,
+     "min": 0.2802160327614702,
+     "max": 0.2802160327614702,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.36715660155154983,
+     "p50": 0.36715660155154983,
+     "p95": null,
+     "min": 0.36715660155154983,
+     "max": 0.36715660155154983,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 0.5757273714539849,
+     "p50": 0.5757273714539849,
+     "p95": null,
+     "min": 0.5757273714539849,
+     "max": 0.5757273714539849,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.345436422872391,
+     "p50": 0.345436422872391,
+     "p95": null,
+     "min": 0.345436422872391,
+     "max": 0.345436422872391,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.2563812297881105,
+     "p50": 0.2563812297881105,
+     "p95": null,
+     "min": 0.2563812297881105,
+     "max": 0.2563812297881105,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.20497930557089353,
+     "p50": 0.20497930557089353,
+     "p95": null,
+     "min": 0.20497930557089353,
+     "max": 0.20497930557089353,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.21824554503073498,
+     "p50": 0.21824554503073498,
+     "p95": null,
+     "min": 0.21824554503073498,
+     "max": 0.21824554503073498,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.2802160327614702,
+     "p50": 0.2802160327614702,
+     "p95": null,
+     "min": 0.2802160327614702,
+     "max": 0.2802160327614702,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.36715660155154983,
+     "p50": 0.36715660155154983,
+     "p95": null,
+     "min": 0.36715660155154983,
+     "max": 0.36715660155154983,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 3.738773146599471,
+     "p50": 3.738773146599471,
+     "p95": null,
+     "min": 3.738773146599471,
+     "max": 3.738773146599471,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 455.8781234117496,
+     "p50": 455.8781234117496,
+     "p95": null,
+     "min": 455.8781234117496,
+     "max": 455.8781234117496,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 39.90338654938481,
+     "p50": 39.90338654938481,
+     "p95": null,
+     "min": 39.90338654938481,
+     "max": 39.90338654938481,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 2.0418716466044335,
+     "p50": 2.0418716466044335,
+     "p95": null,
+     "min": 2.0418716466044335,
+     "max": 2.0418716466044335,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.700649842865767,
+     "p50": 1.700649842865767,
+     "p95": null,
+     "min": 1.700649842865767,
+     "max": 1.700649842865767,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.3961230994412601,
+     "p50": 0.3961230994412601,
+     "p95": null,
+     "min": 0.3961230994412601,
+     "max": 0.3961230994412601,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.3299260695159588,
+     "p50": 0.3299260695159588,
+     "p95": null,
+     "min": 0.3299260695159588,
+     "max": 0.3299260695159588,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.3347415051127096,
+     "p50": 0.3347415051127096,
+     "p95": null,
+     "min": 0.3347415051127096,
+     "max": 0.3347415051127096,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.43448659589660404,
+     "p50": 0.43448659589660404,
+     "p95": null,
+     "min": 0.43448659589660404,
+     "max": 0.43448659589660404,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.4728359280378662,
+     "p50": 0.4728359280378662,
+     "p95": null,
+     "min": 0.4728359280378662,
+     "max": 0.4728359280378662,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 0.7414399872639231,
+     "p50": 0.7414399872639231,
+     "p95": null,
+     "min": 0.7414399872639231,
+     "max": 0.7414399872639231,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.4448639923583539,
+     "p50": 0.4448639923583539,
+     "p95": null,
+     "min": 0.4448639923583539,
+     "max": 0.4448639923583539,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.3961230994412601,
+     "p50": 0.3961230994412601,
+     "p95": null,
+     "min": 0.3961230994412601,
+     "max": 0.3961230994412601,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.3299260695159588,
+     "p50": 0.3299260695159588,
+     "p95": null,
+     "min": 0.3299260695159588,
+     "max": 0.3299260695159588,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.3347415051127096,
+     "p50": 0.3347415051127096,
+     "p95": null,
+     "min": 0.3347415051127096,
+     "max": 0.3347415051127096,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.43448659589660404,
+     "p50": 0.43448659589660404,
+     "p95": null,
+     "min": 0.43448659589660404,
+     "max": 0.43448659589660404,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.4728359280378662,
+     "p50": 0.4728359280378662,
+     "p95": null,
+     "min": 0.4728359280378662,
+     "max": 0.4728359280378662,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 32000,
+     "p50": 32000,
+     "p95": null,
+     "min": 32000,
+     "max": 32000,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "4090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 11,
+      "batch": 13,
+      "tail": 500,
+      "uploads": "in_turn",
+      "hidden_bits": 32
+     },
+     "batch_size": 13,
+     "requests_in_flight": 11,
+     "peak_memory_share": 0.9231063609427594,
+     "digests": {
+      "hardware": "aa17861df4eac9e29d0cc06c5d924adbdcd9941b304f7b0f229edaded6ddd4f8",
+      "workload": "a23ed4ed612998ac290a11a9043d301fcb588bc78119efc10ef6e61edbabdf5f",
+      "placement": "2858ea02cb8814c42d6af980570ee5646e7035e5f4329ed432d8c845c0bd9475"
+     },
+     "busiest_computer_share": 0.6592708380512771,
+     "busiest_upload_share": 0.2307009771307384,
+     "user_tokens_per_s": 4.709300119946207,
+     "run_tokens_per_s": 587.0943206377048,
+     "ttft_s": 32.23229413863378,
+     "kwh_per_million_tokens_whole_run": 1.3215527308665491,
+     "kwh_per_million_tokens_whole_run_extra": 1.0565943586128532,
+     "usd_per_million_tokens_whole_run": 0.2563812297881105,
+     "usd_per_million_tokens_whole_run_extra": 0.20497930557089353,
+     "usd_per_million_tokens_whole_run_low": 0.21824554503073498,
+     "usd_per_million_tokens_whole_run_high": 0.2802160327614702,
+     "usd_per_million_tokens_whole_run_always": 0.36715660155154983,
+     "hardware_usd_per_million_tokens_3y": 0.5757273714539849,
+     "hardware_usd_per_million_tokens_5y": 0.345436422872391,
+     "usd_per_million_tokens_with_prompts": 0.2563812297881105,
+     "usd_per_million_tokens_with_prompts_extra": 0.20497930557089353,
+     "usd_per_million_tokens_with_prompts_low": 0.21824554503073498,
+     "usd_per_million_tokens_with_prompts_high": 0.2802160327614702,
+     "usd_per_million_tokens_with_prompts_always": 0.36715660155154983
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "4090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 11,
+      "batch": 13,
+      "tail": 500,
+      "uploads": "in_turn",
+      "prompt_factor": 3.8,
+      "slow": true,
+      "hidden_bits": 32
+     },
+     "batch_size": 13,
+     "requests_in_flight": 11,
+     "peak_memory_share": 0.9231063609427594,
+     "digests": {
+      "hardware": "8a647c683f37d4eb474fb3674a3680648fdfec30cbfed4869b9ff3a784d9e776",
+      "workload": "dc8ed2f5f530438c013f484c830d037d35775e2d3a88407998667fc3da45d1cc",
+      "placement": "2858ea02cb8814c42d6af980570ee5646e7035e5f4329ed432d8c845c0bd9475"
+     },
+     "busiest_computer_share": 0.8242843063745054,
+     "busiest_upload_share": 0.17913906646108016,
+     "user_tokens_per_s_slow": 3.738773146599471,
+     "run_tokens_per_s_slow": 455.8781234117496,
+     "ttft_s_slow": 39.90338654938481,
+     "kwh_per_million_tokens_whole_run_slow": 2.0418716466044335,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.700649842865767,
+     "usd_per_million_tokens_whole_run_slow": 0.3961230994412601,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.3299260695159588,
+     "usd_per_million_tokens_whole_run_low_slow": 0.3347415051127096,
+     "usd_per_million_tokens_whole_run_high_slow": 0.43448659589660404,
+     "usd_per_million_tokens_whole_run_always_slow": 0.4728359280378662,
+     "hardware_usd_per_million_tokens_3y_slow": 0.7414399872639231,
+     "hardware_usd_per_million_tokens_5y_slow": 0.4448639923583539,
+     "usd_per_million_tokens_with_prompts_slow": 0.3961230994412601,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.3299260695159588,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.3347415051127096,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.43448659589660404,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.4728359280378662
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "8x5090-312",
+   "x": {
+    "hidden_bits": "16 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 5.0674237307282555,
+     "p50": 5.0674237307282555,
+     "p95": null,
+     "min": 5.0674237307282555,
+     "max": 5.0674237307282555,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 1337.5302516282961,
+     "p50": 1337.5302516282961,
+     "p95": null,
+     "min": 1337.5302516282961,
+     "max": 1337.5302516282961,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 36.52270450310416,
+     "p50": 36.52270450310416,
+     "p95": null,
+     "min": 36.52270450310416,
+     "max": 36.52270450310416,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.7534328410794682,
+     "p50": 0.7534328410794682,
+     "p95": null,
+     "min": 0.7534328410794682,
+     "max": 0.7534328410794682,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.6205178826616286,
+     "p50": 0.6205178826616286,
+     "p95": null,
+     "min": 0.6205178826616286,
+     "max": 0.6205178826616286,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.14616597116941682,
+     "p50": 0.14616597116941682,
+     "p95": null,
+     "min": 0.14616597116941682,
+     "max": 0.14616597116941682,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.12038046923635594,
+     "p50": 0.12038046923635594,
+     "p95": null,
+     "min": 0.12038046923635594,
+     "max": 0.12038046923635594,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.11448690031774421,
+     "p50": 0.11448690031774421,
+     "p95": null,
+     "min": 0.11448690031774421,
+     "max": 0.11448690031774421,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.16728535173719858,
+     "p50": 0.16728535173719858,
+     "p95": null,
+     "min": 0.16728535173719858,
+     "max": 0.16728535173719858,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.20950720320611999,
+     "p50": 0.20950720320611999,
+     "p95": null,
+     "min": 0.20950720320611999,
+     "max": 0.20950720320611999,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 0.4738298483410328,
+     "p50": 0.4738298483410328,
+     "p95": null,
+     "min": 0.4738298483410328,
+     "max": 0.4738298483410328,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.28429790900461965,
+     "p50": 0.28429790900461965,
+     "p95": null,
+     "min": 0.28429790900461965,
+     "max": 0.28429790900461965,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.14616597116941682,
+     "p50": 0.14616597116941682,
+     "p95": null,
+     "min": 0.14616597116941682,
+     "max": 0.14616597116941682,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.12038046923635594,
+     "p50": 0.12038046923635594,
+     "p95": null,
+     "min": 0.12038046923635594,
+     "max": 0.12038046923635594,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.11448690031774421,
+     "p50": 0.11448690031774421,
+     "p95": null,
+     "min": 0.11448690031774421,
+     "max": 0.11448690031774421,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.16728535173719858,
+     "p50": 0.16728535173719858,
+     "p95": null,
+     "min": 0.16728535173719858,
+     "max": 0.16728535173719858,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.20950720320611999,
+     "p50": 0.20950720320611999,
+     "p95": null,
+     "min": 0.20950720320611999,
+     "max": 0.20950720320611999,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 3.744622681571462,
+     "p50": 3.744622681571462,
+     "p95": null,
+     "min": 3.744622681571462,
+     "max": 3.744622681571462,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 933.2605344571422,
+     "p50": 933.2605344571422,
+     "p95": null,
+     "min": 933.2605344571422,
+     "max": 933.2605344571422,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 63.37860424503429,
+     "p50": 63.37860424503429,
+     "p95": null,
+     "min": 63.37860424503429,
+     "max": 63.37860424503429,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 1.2780461300717147,
+     "p50": 1.2780461300717147,
+     "p95": null,
+     "min": 1.2780461300717147,
+     "max": 1.2780461300717147,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.0875550815231039,
+     "p50": 1.0875550815231039,
+     "p95": null,
+     "min": 1.0875550815231039,
+     "max": 1.0875550815231039,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.24794094923391266,
+     "p50": 0.24794094923391266,
+     "p95": null,
+     "min": 0.24794094923391266,
+     "max": 0.24794094923391266,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.21098568581548216,
+     "p50": 0.21098568581548216,
+     "p95": null,
+     "min": 0.21098568581548216,
+     "max": 0.21098568581548216,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.19241840033510157,
+     "p50": 0.19241840033510157,
+     "p95": null,
+     "min": 0.19241840033510157,
+     "max": 0.19241840033510157,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.2849559818331201,
+     "p50": 0.2849559818331201,
+     "p95": null,
+     "min": 0.2849559818331201,
+     "max": 0.2849559818331201,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.3002615152747475,
+     "p50": 0.3002615152747475,
+     "p95": null,
+     "min": 0.3002615152747475,
+     "max": 0.3002615152747475,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 0.6790834208469179,
+     "p50": 0.6790834208469179,
+     "p95": null,
+     "min": 0.6790834208469179,
+     "max": 0.6790834208469179,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.40745005250815075,
+     "p50": 0.40745005250815075,
+     "p95": null,
+     "min": 0.40745005250815075,
+     "max": 0.40745005250815075,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.24794094923391266,
+     "p50": 0.24794094923391266,
+     "p95": null,
+     "min": 0.24794094923391266,
+     "max": 0.24794094923391266,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.21098568581548216,
+     "p50": 0.21098568581548216,
+     "p95": null,
+     "min": 0.21098568581548216,
+     "max": 0.21098568581548216,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.19241840033510157,
+     "p50": 0.19241840033510157,
+     "p95": null,
+     "min": 0.19241840033510157,
+     "max": 0.19241840033510157,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.2849559818331201,
+     "p50": 0.2849559818331201,
+     "p95": null,
+     "min": 0.2849559818331201,
+     "max": 0.2849559818331201,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.3002615152747475,
+     "p50": 0.3002615152747475,
+     "p95": null,
+     "min": 0.3002615152747475,
+     "max": 0.3002615152747475,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 60000,
+     "p50": 60000,
+     "p95": null,
+     "min": 60000,
+     "max": 60000,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn",
+     "setting": {
+      "machines": "5090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 12,
+      "batch": 26,
+      "tail": 500,
+      "uploads": "in_turn"
+     },
+     "batch_size": 26,
+     "requests_in_flight": 12,
+     "peak_memory_share": 0.8727578208560035,
+     "digests": {
+      "hardware": "09dc010b37c35279ecdc6e8bbcec9a714c3465ae06f2e7665df3eabf2f54c9f1",
+      "workload": "03eb7c7ae5a38f0034ef091fda5cff4aec460faf903730e4f0ecf6ffab2e7d86",
+      "placement": "1a015aa9a1fcf02eff327af1be117956bdc172dd4cad0708b5a07bb827b029ca"
+     },
+     "busiest_computer_share": 0.6667192253279326,
+     "busiest_upload_share": 0.26279383494751574,
+     "user_tokens_per_s": 5.0674237307282555,
+     "run_tokens_per_s": 1337.5302516282961,
+     "ttft_s": 36.52270450310416,
+     "kwh_per_million_tokens_whole_run": 0.7534328410794682,
+     "kwh_per_million_tokens_whole_run_extra": 0.6205178826616286,
+     "usd_per_million_tokens_whole_run": 0.14616597116941682,
+     "usd_per_million_tokens_whole_run_extra": 0.12038046923635594,
+     "usd_per_million_tokens_whole_run_low": 0.11448690031774421,
+     "usd_per_million_tokens_whole_run_high": 0.16728535173719858,
+     "usd_per_million_tokens_whole_run_always": 0.20950720320611999,
+     "hardware_usd_per_million_tokens_3y": 0.4738298483410328,
+     "hardware_usd_per_million_tokens_5y": 0.28429790900461965,
+     "usd_per_million_tokens_with_prompts": 0.14616597116941682,
+     "usd_per_million_tokens_with_prompts_extra": 0.12038046923635594,
+     "usd_per_million_tokens_with_prompts_low": 0.11448690031774421,
+     "usd_per_million_tokens_with_prompts_high": 0.16728535173719858,
+     "usd_per_million_tokens_with_prompts_always": 0.20950720320611999
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_many_users.py --only 8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-slow",
+     "setting": {
+      "machines": "5090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 12,
+      "batch": 26,
+      "tail": 500,
+      "uploads": "in_turn",
+      "prompt_factor": 3.8,
+      "slow": true
+     },
+     "batch_size": 26,
+     "requests_in_flight": 12,
+     "peak_memory_share": 0.8727578208560035,
+     "digests": {
+      "hardware": "a536f314203a370bef3429ee17070fa07c018edc9d5d8fd05e3d3b561e61dc35",
+      "workload": "ffef62b31c458a5e4add843d05e7d28c953b79d018ca05348664e56b05a514fd",
+      "placement": "1a015aa9a1fcf02eff327af1be117956bdc172dd4cad0708b5a07bb827b029ca"
+     },
+     "busiest_computer_share": 0.8157703501876546,
+     "busiest_upload_share": 0.18336416283422777,
+     "user_tokens_per_s_slow": 3.744622681571462,
+     "run_tokens_per_s_slow": 933.2605344571422,
+     "ttft_s_slow": 63.37860424503429,
+     "kwh_per_million_tokens_whole_run_slow": 1.2780461300717147,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.0875550815231039,
+     "usd_per_million_tokens_whole_run_slow": 0.24794094923391266,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.21098568581548216,
+     "usd_per_million_tokens_whole_run_low_slow": 0.19241840033510157,
+     "usd_per_million_tokens_whole_run_high_slow": 0.2849559818331201,
+     "usd_per_million_tokens_whole_run_always_slow": 0.3002615152747475,
+     "hardware_usd_per_million_tokens_3y_slow": 0.6790834208469179,
+     "hardware_usd_per_million_tokens_5y_slow": 0.40745005250815075,
+     "usd_per_million_tokens_with_prompts_slow": 0.24794094923391266,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.21098568581548216,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.19241840033510157,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.2849559818331201,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3002615152747475
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  },
+  {
+   "series": "8x5090-312",
+   "x": {
+    "hidden_bits": "32 bits"
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "user_tokens_per_s": {
+     "mean": 4.052585232307163,
+     "p50": 4.052585232307163,
+     "p95": null,
+     "min": 4.052585232307163,
+     "max": 4.052585232307163,
+     "n": 1
+    },
+    "run_tokens_per_s": {
+     "mean": 1017.4766997875772,
+     "p50": 1017.4766997875772,
+     "p95": null,
+     "min": 1017.4766997875772,
+     "max": 1017.4766997875772,
+     "n": 1
+    },
+    "ttft_s": {
+     "mean": 67.23201515080578,
+     "p50": 67.23201515080578,
+     "p95": null,
+     "min": 67.23201515080578,
+     "max": 67.23201515080578,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run": {
+     "mean": 0.7952420584733046,
+     "p50": 0.7952420584733046,
+     "p95": null,
+     "min": 0.7952420584733046,
+     "max": 0.7952420584733046,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra": {
+     "mean": 0.6205178826618162,
+     "p50": 0.6205178826618162,
+     "p95": null,
+     "min": 0.6205178826618162,
+     "max": 0.6205178826618162,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run": {
+     "mean": 0.1542769593438211,
+     "p50": 0.1542769593438211,
+     "p95": null,
+     "min": 0.1542769593438211,
+     "max": 0.1542769593438211,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra": {
+     "mean": 0.12038046923639234,
+     "p50": 0.12038046923639234,
+     "p95": null,
+     "min": 0.12038046923639234,
+     "max": 0.12038046923639234,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low": {
+     "mean": 0.12259788849213892,
+     "p50": 0.12259788849213892,
+     "p95": null,
+     "min": 0.12259788849213892,
+     "max": 0.12259788849213892,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high": {
+     "mean": 0.17539633991160924,
+     "p50": 0.17539633991160924,
+     "p95": null,
+     "min": 0.17539633991160924,
+     "max": 0.17539633991160924,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always": {
+     "mean": 0.2754089821228588,
+     "p50": 0.2754089821228588,
+     "p95": null,
+     "min": 0.2754089821228588,
+     "max": 0.2754089821228588,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y": {
+     "mean": 0.6228759404641817,
+     "p50": 0.6228759404641817,
+     "p95": null,
+     "min": 0.6228759404641817,
+     "max": 0.6228759404641817,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y": {
+     "mean": 0.373725564278509,
+     "p50": 0.373725564278509,
+     "p95": null,
+     "min": 0.373725564278509,
+     "max": 0.373725564278509,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts": {
+     "mean": 0.1542769593438211,
+     "p50": 0.1542769593438211,
+     "p95": null,
+     "min": 0.1542769593438211,
+     "max": 0.1542769593438211,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra": {
+     "mean": 0.12038046923639234,
+     "p50": 0.12038046923639234,
+     "p95": null,
+     "min": 0.12038046923639234,
+     "max": 0.12038046923639234,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low": {
+     "mean": 0.12259788849213892,
+     "p50": 0.12259788849213892,
+     "p95": null,
+     "min": 0.12259788849213892,
+     "max": 0.12259788849213892,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high": {
+     "mean": 0.17539633991160924,
+     "p50": 0.17539633991160924,
+     "p95": null,
+     "min": 0.17539633991160924,
+     "max": 0.17539633991160924,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always": {
+     "mean": 0.2754089821228588,
+     "p50": 0.2754089821228588,
+     "p95": null,
+     "min": 0.2754089821228588,
+     "max": 0.2754089821228588,
+     "n": 1
+    },
+    "user_tokens_per_s_slow": {
+     "mean": 3.421443998044217,
+     "p50": 3.421443998044217,
+     "p95": null,
+     "min": 3.421443998044217,
+     "max": 3.421443998044217,
+     "n": 1
+    },
+    "run_tokens_per_s_slow": {
+     "mean": 813.7804976856605,
+     "p50": 813.7804976856605,
+     "p95": null,
+     "min": 813.7804976856605,
+     "max": 813.7804976856605,
+     "n": 1
+    },
+    "ttft_s_slow": {
+     "mean": 82.93485711510088,
+     "p50": 82.93485711510088,
+     "p95": null,
+     "min": 82.93485711510088,
+     "max": 82.93485711510088,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_slow": {
+     "mean": 1.306014209363528,
+     "p50": 1.306014209363528,
+     "p95": null,
+     "min": 1.306014209363528,
+     "max": 1.306014209363528,
+     "n": 1
+    },
+    "kwh_per_million_tokens_whole_run_extra_slow": {
+     "mean": 1.0875550815233224,
+     "p50": 1.0875550815233224,
+     "p95": null,
+     "min": 1.0875550815233224,
+     "max": 1.0875550815233224,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_slow": {
+     "mean": 0.25336675661652447,
+     "p50": 0.25336675661652447,
+     "p95": null,
+     "min": 0.25336675661652447,
+     "max": 0.25336675661652447,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_extra_slow": {
+     "mean": 0.21098568581552454,
+     "p50": 0.21098568581552454,
+     "p95": null,
+     "min": 0.21098568581552454,
+     "max": 0.21098568581552454,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_low_slow": {
+     "mean": 0.1978442077177022,
+     "p50": 0.1978442077177022,
+     "p95": null,
+     "min": 0.1978442077177022,
+     "max": 0.1978442077177022,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_high_slow": {
+     "mean": 0.29038178921573926,
+     "p50": 0.29038178921573926,
+     "p95": null,
+     "min": 0.29038178921573926,
+     "max": 0.29038178921573926,
+     "n": 1
+    },
+    "usd_per_million_tokens_whole_run_always_slow": {
+     "mean": 0.344346200258124,
+     "p50": 0.344346200258124,
+     "p95": null,
+     "min": 0.344346200258124,
+     "max": 0.344346200258124,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_3y_slow": {
+     "mean": 0.7787871030123685,
+     "p50": 0.7787871030123685,
+     "p95": null,
+     "min": 0.7787871030123685,
+     "max": 0.7787871030123685,
+     "n": 1
+    },
+    "hardware_usd_per_million_tokens_5y_slow": {
+     "mean": 0.4672722618074211,
+     "p50": 0.4672722618074211,
+     "p95": null,
+     "min": 0.4672722618074211,
+     "max": 0.4672722618074211,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_slow": {
+     "mean": 0.25336675661652447,
+     "p50": 0.25336675661652447,
+     "p95": null,
+     "min": 0.25336675661652447,
+     "max": 0.25336675661652447,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_extra_slow": {
+     "mean": 0.21098568581552454,
+     "p50": 0.21098568581552454,
+     "p95": null,
+     "min": 0.21098568581552454,
+     "max": 0.21098568581552454,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_low_slow": {
+     "mean": 0.1978442077177022,
+     "p50": 0.1978442077177022,
+     "p95": null,
+     "min": 0.1978442077177022,
+     "max": 0.1978442077177022,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_high_slow": {
+     "mean": 0.29038178921573926,
+     "p50": 0.29038178921573926,
+     "p95": null,
+     "min": 0.29038178921573926,
+     "max": 0.29038178921573926,
+     "n": 1
+    },
+    "usd_per_million_tokens_with_prompts_always_slow": {
+     "mean": 0.344346200258124,
+     "p50": 0.344346200258124,
+     "p95": null,
+     "min": 0.344346200258124,
+     "max": 0.344346200258124,
+     "n": 1
+    },
+    "hardware_usd": {
+     "mean": 60000,
+     "p50": 60000,
+     "p95": null,
+     "min": 60000,
+     "max": 60000,
+     "n": 1
+    }
+   },
+   "breakdown": null,
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "5090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 12,
+      "batch": 26,
+      "tail": 500,
+      "uploads": "in_turn",
+      "hidden_bits": 32
+     },
+     "batch_size": 26,
+     "requests_in_flight": 12,
+     "peak_memory_share": 0.8727578208560035,
+     "digests": {
+      "hardware": "09dc010b37c35279ecdc6e8bbcec9a714c3465ae06f2e7665df3eabf2f54c9f1",
+      "workload": "36d7bf86ef7b48e0a574e22fc5c97cdf026bb87ac66d6575c8ac63efefb59998",
+      "placement": "1a015aa9a1fcf02eff327af1be117956bdc172dd4cad0708b5a07bb827b029ca"
+     },
+     "busiest_computer_share": 0.5071820067216584,
+     "busiest_upload_share": 0.39982139257227445,
+     "user_tokens_per_s": 4.052585232307163,
+     "run_tokens_per_s": 1017.4766997875772,
+     "ttft_s": 67.23201515080578,
+     "kwh_per_million_tokens_whole_run": 0.7952420584733046,
+     "kwh_per_million_tokens_whole_run_extra": 0.6205178826618162,
+     "usd_per_million_tokens_whole_run": 0.1542769593438211,
+     "usd_per_million_tokens_whole_run_extra": 0.12038046923639234,
+     "usd_per_million_tokens_whole_run_low": 0.12259788849213892,
+     "usd_per_million_tokens_whole_run_high": 0.17539633991160924,
+     "usd_per_million_tokens_whole_run_always": 0.2754089821228588,
+     "hardware_usd_per_million_tokens_3y": 0.6228759404641817,
+     "hardware_usd_per_million_tokens_5y": 0.373725564278509,
+     "usd_per_million_tokens_with_prompts": 0.1542769593438211,
+     "usd_per_million_tokens_with_prompts_extra": 0.12038046923639234,
+     "usd_per_million_tokens_with_prompts_low": 0.12259788849213892,
+     "usd_per_million_tokens_with_prompts_high": 0.17539633991160924,
+     "usd_per_million_tokens_with_prompts_always": 0.2754089821228588
+    }
+   ],
+   "slow_runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/run_wide_states.py r5",
+     "setting": {
+      "machines": "5090",
+      "computers": 8,
+      "delay_ms": 0.2,
+      "upload_mbit": 1000,
+      "context": 1500,
+      "prompt": 1000,
+      "groups": 12,
+      "batch": 26,
+      "tail": 500,
+      "uploads": "in_turn",
+      "prompt_factor": 3.8,
+      "slow": true,
+      "hidden_bits": 32
+     },
+     "batch_size": 26,
+     "requests_in_flight": 12,
+     "peak_memory_share": 0.8727578170715816,
+     "digests": {
+      "hardware": "a536f314203a370bef3429ee17070fa07c018edc9d5d8fd05e3d3b561e61dc35",
+      "workload": "7eff1966b5a7785c9283ee7db6296728eff99dc64ba7f705f570df859053616e",
+      "placement": "1a015aa9a1fcf02eff327af1be117956bdc172dd4cad0708b5a07bb827b029ca"
+     },
+     "busiest_computer_share": 0.7113319132895699,
+     "busiest_upload_share": 0.3197781845037825,
+     "user_tokens_per_s_slow": 3.421443998044217,
+     "run_tokens_per_s_slow": 813.7804976856605,
+     "ttft_s_slow": 82.93485711510088,
+     "kwh_per_million_tokens_whole_run_slow": 1.306014209363528,
+     "kwh_per_million_tokens_whole_run_extra_slow": 1.0875550815233224,
+     "usd_per_million_tokens_whole_run_slow": 0.25336675661652447,
+     "usd_per_million_tokens_whole_run_extra_slow": 0.21098568581552454,
+     "usd_per_million_tokens_whole_run_low_slow": 0.1978442077177022,
+     "usd_per_million_tokens_whole_run_high_slow": 0.29038178921573926,
+     "usd_per_million_tokens_whole_run_always_slow": 0.344346200258124,
+     "hardware_usd_per_million_tokens_3y_slow": 0.7787871030123685,
+     "hardware_usd_per_million_tokens_5y_slow": 0.4672722618074211,
+     "usd_per_million_tokens_with_prompts_slow": 0.25336675661652447,
+     "usd_per_million_tokens_with_prompts_extra_slow": 0.21098568581552454,
+     "usd_per_million_tokens_with_prompts_low_slow": 0.1978442077177022,
+     "usd_per_million_tokens_with_prompts_high_slow": 0.29038178921573926,
+     "usd_per_million_tokens_with_prompts_always_slow": 0.344346200258124
+    }
+   ],
+   "limited_by": "delay",
+   "limited_by_slow": "delay"
+  }
+ ],
+ "predictions": []
+}
