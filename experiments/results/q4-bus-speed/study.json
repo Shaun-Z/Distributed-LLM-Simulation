@@ -302,7 +302,13 @@
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py q4-bus-speed --reaggregate",
   "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
-  "aggregation_dirty": false
+  "aggregation_dirty": false,
+  "runs_dropped": {
+   "runs": 64,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q4-bus-speed --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -363,7 +369,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie20-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie20-n65-seed0",
      "weight_bytes": 38503710720,
@@ -437,7 +443,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n65-b23-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n65-b23-seed0",
      "weight_bytes": 38503710720,
@@ -511,7 +517,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -585,7 +591,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n65-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n65-b25-seed0",
      "weight_bytes": 38503710720,
@@ -659,7 +665,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie20-n65-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie20-n65-b15-seed0",
      "weight_bytes": 38503710720,
@@ -733,7 +739,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -807,7 +813,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie20-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie20-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -882,7 +888,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie20-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie20-n256-seed0",
      "weight_bytes": 38503710720,
@@ -956,7 +962,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n256-b17-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n256-b17-seed0",
      "weight_bytes": 38503710720,
@@ -1030,7 +1036,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n256-b18-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n256-b18-seed0",
      "weight_bytes": 38503710720,
@@ -1104,7 +1110,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n256-b19-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n256-b19-seed0",
      "weight_bytes": 38503710720,
@@ -1178,7 +1184,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie20-n256-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie20-n256-b15-seed0",
      "weight_bytes": 38503710720,
@@ -1253,7 +1259,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie25-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie25-n65-seed0",
      "weight_bytes": 38503710720,
@@ -1327,7 +1333,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n65-b23-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n65-b23-seed0",
      "weight_bytes": 38503710720,
@@ -1401,7 +1407,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -1475,7 +1481,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n65-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n65-b25-seed0",
      "weight_bytes": 38503710720,
@@ -1549,7 +1555,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie25-n65-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie25-n65-b15-seed0",
      "weight_bytes": 38503710720,
@@ -1623,7 +1629,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -1697,7 +1703,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie25-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie25-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -1772,7 +1778,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie25-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie25-n256-seed0",
      "weight_bytes": 38503710720,
@@ -1846,7 +1852,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n256-b23-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n256-b23-seed0",
      "weight_bytes": 38503710720,
@@ -1920,7 +1926,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n256-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n256-b24-seed0",
      "weight_bytes": 38503710720,
@@ -1994,7 +2000,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n256-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n256-b25-seed0",
      "weight_bytes": 38503710720,
@@ -2068,7 +2074,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie25-n256-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie25-n256-b15-seed0",
      "weight_bytes": 38503710720,
@@ -2143,7 +2149,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie32-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie32-n65-seed0",
      "weight_bytes": 38503710720,
@@ -2217,7 +2223,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n65-b23-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n65-b23-seed0",
      "weight_bytes": 38503710720,
@@ -2291,7 +2297,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -2365,7 +2371,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n65-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n65-b25-seed0",
      "weight_bytes": 38503710720,
@@ -2439,7 +2445,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie32-n65-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie32-n65-b15-seed0",
      "weight_bytes": 38503710720,
@@ -2513,7 +2519,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -2587,7 +2593,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie32-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie32-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -2662,7 +2668,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie32-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie32-n256-seed0",
      "weight_bytes": 38503710720,
@@ -2736,7 +2742,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n256-b23-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n256-b23-seed0",
      "weight_bytes": 38503710720,
@@ -2810,7 +2816,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n256-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n256-b24-seed0",
      "weight_bytes": 38503710720,
@@ -2884,7 +2890,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n256-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n256-b25-seed0",
      "weight_bytes": 38503710720,
@@ -2958,7 +2964,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie32-n256-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie32-n256-b15-seed0",
      "weight_bytes": 38503710720,
@@ -3033,7 +3039,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie50-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie50-n65-seed0",
      "weight_bytes": 38503710720,
@@ -3107,7 +3113,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -3181,7 +3187,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n65-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n65-b25-seed0",
      "weight_bytes": 38503710720,
@@ -3255,7 +3261,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n65-b26-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n65-b26-seed0",
      "weight_bytes": 38503710720,
@@ -3329,7 +3335,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie50-n65-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie50-n65-b15-seed0",
      "weight_bytes": 38503710720,
@@ -3403,7 +3409,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -3477,7 +3483,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie50-n65-b1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie50-n65-b1-seed0",
      "weight_bytes": 38503710720,
@@ -3552,7 +3558,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie50-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie50-n256-seed0",
      "weight_bytes": 38503710720,
@@ -3626,7 +3632,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n256-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n256-b24-seed0",
      "weight_bytes": 38503710720,
@@ -3700,7 +3706,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n256-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n256-b25-seed0",
      "weight_bytes": 38503710720,
@@ -3774,7 +3780,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n256-b26-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n256-b26-seed0",
      "weight_bytes": 38503710720,
@@ -3848,7 +3854,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu/copies_gpu-pcie50-n256-b15-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu/copies_gpu-pcie50-n256-b15-seed0",
      "weight_bytes": 38503710720,
@@ -3923,7 +3929,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie20-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie20-n65-seed0",
      "weight_bytes": 38503710720,
@@ -3998,7 +4004,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -4073,7 +4079,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie20-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie20-n256-seed0",
      "weight_bytes": 38503710720,
@@ -4148,7 +4154,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie20-n256-b18-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie20-n256-b18-seed0",
      "weight_bytes": 38503710720,
@@ -4223,7 +4229,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie25-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie25-n65-seed0",
      "weight_bytes": 38503710720,
@@ -4298,7 +4304,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -4373,7 +4379,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie25-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie25-n256-seed0",
      "weight_bytes": 38503710720,
@@ -4448,7 +4454,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie25-n256-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie25-n256-b24-seed0",
      "weight_bytes": 38503710720,
@@ -4523,7 +4529,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie32-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie32-n65-seed0",
      "weight_bytes": 38503710720,
@@ -4598,7 +4604,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n65-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n65-b24-seed0",
      "weight_bytes": 38503710720,
@@ -4673,7 +4679,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie32-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie32-n256-seed0",
      "weight_bytes": 38503710720,
@@ -4748,7 +4754,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie32-n256-b24-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie32-n256-b24-seed0",
      "weight_bytes": 38503710720,
@@ -4823,7 +4829,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie50-n65-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie50-n65-seed0",
      "weight_bytes": 38503710720,
@@ -4898,7 +4904,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n65-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n65-b25-seed0",
      "weight_bytes": 38503710720,
@@ -4973,7 +4979,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/share_gpu_mixed/share-pcie50-n256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only share_gpu_mixed/share-pcie50-n256-seed0",
      "weight_bytes": 38503710720,
@@ -5048,7 +5054,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-bus-speed/copies_gpu_stream/copies_gpu_stream-pcie50-n256-b25-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-bus-speed --only copies_gpu_stream/copies_gpu_stream-pcie50-n256-b25-seed0",
      "weight_bytes": 38503710720,

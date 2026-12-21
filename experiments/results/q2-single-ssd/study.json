@@ -235,7 +235,13 @@
   "command": "uv run python experiments/run_study.py q2-single-ssd",
   "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
   "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
-  "source_dirty": false
+  "source_dirty": false,
+  "runs_dropped": {
+   "runs": 7,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q2-single-ssd --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -294,7 +300,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_spill/ssd1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_spill/ssd1-seed0",
      "weight_bytes": 38503710720,
@@ -362,7 +368,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_spill/ssd3-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_spill/ssd3-seed0",
      "weight_bytes": 38503710720,
@@ -430,7 +436,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_spill/ssd6-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_spill/ssd6-seed0",
      "weight_bytes": 38503710720,
@@ -496,7 +502,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/pipeline_4/four-small-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only pipeline_4/four-small-seed0",
      "weight_bytes": 38503710720,
@@ -562,7 +568,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_gpu/gpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_gpu/gpu-seed0",
      "weight_bytes": 38503710720,
@@ -628,7 +634,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_gpu_cpu/gpu-cpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_gpu_cpu/gpu-cpu-seed0",
      "weight_bytes": 38503710720,
@@ -694,7 +700,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-single-ssd/single_gpu_hybrid/hybrid-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-single-ssd --only single_gpu_hybrid/hybrid-seed0",
      "weight_bytes": 38503710720,

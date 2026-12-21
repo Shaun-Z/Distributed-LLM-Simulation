@@ -365,7 +365,13 @@
   "command": "uv run python experiments/run_study.py q1-latency",
   "source_revision": "1a247059b3cee7bf647304dfdc820d51e7828cef",
   "source_sha256": "c69d7439c89cdcd28ef6a98af7f0eeb9b2c9aff6a678827b4996e7981814c3ae",
-  "source_dirty": false
+  "source_dirty": false,
+  "runs_dropped": {
+   "runs": 31,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q1-latency --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -424,7 +430,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay0.2ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay0.2ms-seed0",
      "weight_bytes": 38503710720,
@@ -492,7 +498,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay5ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay5ms-seed0",
      "weight_bytes": 38503710720,
@@ -560,7 +566,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay30ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay30ms-seed0",
      "weight_bytes": 38503710720,
@@ -628,7 +634,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay60ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay60ms-seed0",
      "weight_bytes": 38503710720,
@@ -696,7 +702,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay100ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay100ms-seed0",
      "weight_bytes": 38503710720,
@@ -764,7 +770,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay200ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay200ms-seed0",
      "weight_bytes": 38503710720,
@@ -832,7 +838,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay300ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay300ms-seed0",
      "weight_bytes": 38503710720,
@@ -900,7 +906,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_2/s2-delay400ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_2/s2-delay400ms-seed0",
      "weight_bytes": 38503710720,
@@ -966,7 +972,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/lan_2/s2-lan-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only lan_2/s2-lan-seed0",
      "weight_bytes": 38503710720,
@@ -1034,7 +1040,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay0.2ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay0.2ms-seed0",
      "weight_bytes": 38503710720,
@@ -1102,7 +1108,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay5ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay5ms-seed0",
      "weight_bytes": 38503710720,
@@ -1170,7 +1176,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay30ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay30ms-seed0",
      "weight_bytes": 38503710720,
@@ -1238,7 +1244,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay60ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay60ms-seed0",
      "weight_bytes": 38503710720,
@@ -1306,7 +1312,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay100ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay100ms-seed0",
      "weight_bytes": 38503710720,
@@ -1374,7 +1380,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay200ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay200ms-seed0",
      "weight_bytes": 38503710720,
@@ -1442,7 +1448,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay300ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay300ms-seed0",
      "weight_bytes": 38503710720,
@@ -1510,7 +1516,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_4/s4-delay400ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_4/s4-delay400ms-seed0",
      "weight_bytes": 38503710720,
@@ -1576,7 +1582,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/lan_4/s4-lan-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only lan_4/s4-lan-seed0",
      "weight_bytes": 38503710720,
@@ -1644,7 +1650,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay0.2ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay0.2ms-seed0",
      "weight_bytes": 38503710720,
@@ -1712,7 +1718,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay5ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay5ms-seed0",
      "weight_bytes": 38503710720,
@@ -1780,7 +1786,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay30ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay30ms-seed0",
      "weight_bytes": 38503710720,
@@ -1848,7 +1854,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay60ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay60ms-seed0",
      "weight_bytes": 38503710720,
@@ -1916,7 +1922,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay100ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay100ms-seed0",
      "weight_bytes": 38503710720,
@@ -1984,7 +1990,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay200ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay200ms-seed0",
      "weight_bytes": 38503710720,
@@ -2052,7 +2058,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay300ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay300ms-seed0",
      "weight_bytes": 38503710720,
@@ -2120,7 +2126,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/pipeline_8/s8-delay400ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only pipeline_8/s8-delay400ms-seed0",
      "weight_bytes": 38503710720,
@@ -2186,7 +2192,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/lan_8/s8-lan-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only lan_8/s8-lan-seed0",
      "weight_bytes": 38503710720,
@@ -2252,7 +2258,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/single_spill/single-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only single_spill/single-seed0",
      "weight_bytes": 38503710720,
@@ -2318,7 +2324,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/single_gpu/gpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only single_gpu/gpu-seed0",
      "weight_bytes": 38503710720,
@@ -2384,7 +2390,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/single_gpu_cpu/gpu-cpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only single_gpu_cpu/gpu-cpu-seed0",
      "weight_bytes": 38503710720,
@@ -2450,7 +2456,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-latency/single_gpu_hybrid/hybrid-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-latency --only single_gpu_hybrid/hybrid-seed0",
      "weight_bytes": 38503710720,

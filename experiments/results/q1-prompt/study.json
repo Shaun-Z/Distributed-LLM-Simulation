@@ -252,7 +252,13 @@
   "command": "uv run python experiments/run_study.py q1-prompt",
   "source_revision": "c5d8f3662f49c2f1818c750ec8ac50d851b8e980",
   "source_sha256": "dd75231c9e6967e96bcbb1118b39c2a8f2f6d513a50a915cdfab0497070e83a3",
-  "source_dirty": false
+  "source_dirty": false,
+  "runs_dropped": {
+   "runs": 32,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q1-prompt --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -311,7 +317,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_2/two-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_2/two-p64-seed0",
      "weight_bytes": 38503710720,
@@ -379,7 +385,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_4/p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_4/p64-seed0",
      "weight_bytes": 38503710720,
@@ -447,7 +453,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/lan_4/lan-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only lan_4/lan-p64-seed0",
      "weight_bytes": 38503710720,
@@ -515,7 +521,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p64-seed0",
      "weight_bytes": 38503710720,
@@ -583,7 +589,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_spill/single-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_spill/single-p64-seed0",
      "weight_bytes": 38503710720,
@@ -651,7 +657,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu/gpu-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu/gpu-p64-seed0",
      "weight_bytes": 38503710720,
@@ -719,7 +725,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_cpu/gpu-cpu-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_cpu/gpu-cpu-p64-seed0",
      "weight_bytes": 38503710720,
@@ -787,7 +793,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_hybrid/hybrid-p64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_hybrid/hybrid-p64-seed0",
      "weight_bytes": 38503710720,
@@ -855,7 +861,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_2/two-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_2/two-p256-seed0",
      "weight_bytes": 38503710720,
@@ -923,7 +929,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_4/p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_4/p256-seed0",
      "weight_bytes": 38503710720,
@@ -991,7 +997,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/lan_4/lan-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only lan_4/lan-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1059,7 +1065,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1127,7 +1133,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_spill/single-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_spill/single-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1195,7 +1201,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu/gpu-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu/gpu-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1263,7 +1269,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_cpu/gpu-cpu-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_cpu/gpu-cpu-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1331,7 +1337,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_hybrid/hybrid-p256-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_hybrid/hybrid-p256-seed0",
      "weight_bytes": 38503710720,
@@ -1399,7 +1405,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_2/two-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_2/two-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1467,7 +1473,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_4/p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_4/p512-seed0",
      "weight_bytes": 38503710720,
@@ -1535,7 +1541,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/lan_4/lan-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only lan_4/lan-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1603,7 +1609,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1671,7 +1677,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_spill/single-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_spill/single-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1739,7 +1745,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu/gpu-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu/gpu-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1807,7 +1813,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_cpu/gpu-cpu-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_cpu/gpu-cpu-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1875,7 +1881,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_hybrid/hybrid-p512-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_hybrid/hybrid-p512-seed0",
      "weight_bytes": 38503710720,
@@ -1943,7 +1949,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_2/two-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_2/two-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2011,7 +2017,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/pipeline_4/p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only pipeline_4/p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2079,7 +2085,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/lan_4/lan-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only lan_4/lan-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2147,7 +2153,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/gpu_2/gpu2-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only gpu_2/gpu2-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2215,7 +2221,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_spill/single-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_spill/single-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2283,7 +2289,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu/gpu-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu/gpu-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2351,7 +2357,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_cpu/gpu-cpu-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_cpu/gpu-cpu-p1024-seed0",
      "weight_bytes": 38503710720,
@@ -2419,7 +2425,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-prompt/single_gpu_hybrid/hybrid-p1024-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-prompt --only single_gpu_hybrid/hybrid-p1024-seed0",
      "weight_bytes": 38503710720,

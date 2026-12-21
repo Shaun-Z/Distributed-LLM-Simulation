@@ -910,6 +910,58 @@ def revision():
     return git("rev-parse", "HEAD"), bool(changed)
 
 
+def run_dirs(value):
+    """Every run_dir string in a result file."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "run_dir" and isinstance(item, str):
+                yield item
+            else:
+                yield from run_dirs(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from run_dirs(item)
+
+
+def without_run_dirs(value):
+    if isinstance(value, dict):
+        return {
+            k: None if k == "run_dir" and isinstance(v, str) else without_run_dirs(v)
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [without_run_dirs(v) for v in value]
+    return value
+
+
+def drop_runs(names, results, why):
+    """Sets every run_dir of these studies to null and says so in provenance; figures and
+    commands stay. Refuses if another result file refers to one of their folders. The folders
+    themselves are not touched: delete them afterwards."""
+    others = [
+        p
+        for p in (*results.glob("*/study.json"), results / "devices.json")
+        if p.parent.name not in names
+    ]
+    used = {d for p in others for d in run_dirs(json.loads(p.read_text()))}
+    for name in names:
+        target = results / name / "study.json"
+        study = json.loads(target.read_text())
+        mine = set(run_dirs(study))
+        if clash := mine & used:
+            raise SystemExit(f"{name}: other result files refer to {sorted(clash)[:3]}")
+        count = sum(1 for _ in run_dirs(study))
+        study = without_run_dirs(study)
+        study["provenance"]["runs_dropped"] = {
+            "runs": count,
+            "kept_whole": 0,
+            "why": why,
+            "command": f"uv run python experiments/run_study.py {name} --drop-runs --why <the reason>",
+        }
+        target.write_text(json.dumps(study, indent=1) + "\n")
+        print(f"{name}: {count} run folders dropped")
+
+
 def write_index(results):
     available = {p.parent.name: json.loads(p.read_text()) for p in results.glob("*/study.json")}
     status = "final" if all(s["status"] == "final" for s in available.values()) else "pilot"
@@ -942,11 +994,22 @@ def main():
         help="a saved study.json whose runs of the same name are taken instead of simulated",
     )
     parser.add_argument("--reuse-because", help="the reason, written to provenance")
+    parser.add_argument(
+        "--drop-runs",
+        action="store_true",
+        help="set every run_dir of these studies to null (not deleting the folders); needs --why",
+    )
+    parser.add_argument("--why", help="the reason, written to provenance by --drop-runs")
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "experiments" / "results")
     args = parser.parse_args()
     names = list(studies.STUDIES) if "all" in args.study else args.study
     runs_dir, results = args.runs_dir.resolve(), args.results_dir.resolve()
+    if args.drop_runs:
+        if not args.why:
+            parser.error("--drop-runs needs --why")
+        drop_runs(names, results.resolve(), args.why)
+        return
     built = {name: studies.STUDIES[name]() for name in names}
     tasks = {
         name: [(name, p, seed, runs_dir) for p in points for seed in p["seeds"]]

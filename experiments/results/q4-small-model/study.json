@@ -391,7 +391,13 @@
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py q4-small-model --reaggregate",
   "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
-  "aggregation_dirty": false
+  "aggregation_dirty": false,
+  "runs_dropped": {
+   "runs": 32,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q4-small-model --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -450,7 +456,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r1-seed0",
      "weight_bytes": 3925868544,
@@ -523,7 +529,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch1-seed0",
      "weight_bytes": 3925868544,
@@ -596,7 +602,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r1-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r1-seed0",
      "weight_bytes": 3925868544,
@@ -669,7 +675,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r4-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r4-seed0",
      "weight_bytes": 3925868544,
@@ -742,7 +748,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch4-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch4-seed0",
      "weight_bytes": 3925868544,
@@ -815,7 +821,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r4-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r4-seed0",
      "weight_bytes": 3925868544,
@@ -888,7 +894,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r8-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r8-seed0",
      "weight_bytes": 3925868544,
@@ -961,7 +967,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch8-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch8-seed0",
      "weight_bytes": 3925868544,
@@ -1034,7 +1040,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r8-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r8-seed0",
      "weight_bytes": 3925868544,
@@ -1107,7 +1113,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r16-seed0",
      "weight_bytes": 3925868544,
@@ -1180,7 +1186,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch16-seed0",
      "weight_bytes": 3925868544,
@@ -1253,7 +1259,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r16-seed0",
      "weight_bytes": 3925868544,
@@ -1326,7 +1332,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r32-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r32-seed0",
      "weight_bytes": 3925868544,
@@ -1399,7 +1405,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch32-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch32-seed0",
      "weight_bytes": 3925868544,
@@ -1472,7 +1478,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r32-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r32-seed0",
      "weight_bytes": 3925868544,
@@ -1545,7 +1551,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b/share-r64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b/share-r64-seed0",
      "weight_bytes": 3925868544,
@@ -1618,7 +1624,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_batch/share-batch64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_batch/share-batch64-seed0",
      "weight_bytes": 3925868544,
@@ -1691,7 +1697,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r64-seed0",
      "weight_bytes": 3925868544,
@@ -1764,7 +1770,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
      "weight_bytes": 3925868544,
@@ -1837,7 +1843,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
      "weight_bytes": 3925868544,
@@ -1911,7 +1917,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
      "weight_bytes": 3925868544,
@@ -1985,7 +1991,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
      "weight_bytes": 3925868544,
@@ -2058,7 +2064,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_check/share-check16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_check/share-check16-seed0",
      "weight_bytes": 3925868544,
@@ -2131,7 +2137,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b_check/check-r64-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b_check/check-r64-seed0",
      "weight_bytes": 3925868544,
@@ -2205,7 +2211,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
      "weight_bytes": 3925868544,
@@ -2279,7 +2285,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
      "weight_bytes": 3925868544,
@@ -2353,7 +2359,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b3x12-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b3x12-seed0",
      "weight_bytes": 3925868544,
@@ -2427,7 +2433,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r52-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r52-seed0",
      "weight_bytes": 3925868544,
@@ -2501,7 +2507,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
      "weight_bytes": 3925868544,
@@ -2575,7 +2581,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
      "weight_bytes": 3925868544,
@@ -2649,7 +2655,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/share_8b_mixed/share-b7x16-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only share_8b_mixed/share-b7x16-seed0",
      "weight_bytes": 3925868544,
@@ -2723,7 +2729,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q4-small-model/copies_8b/copies-r128-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q4-small-model --only copies_8b/copies-r128-seed0",
      "weight_bytes": 3925868544,

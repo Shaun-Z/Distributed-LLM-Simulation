@@ -274,7 +274,13 @@
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py q1-mixed --reaggregate",
   "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
-  "aggregation_dirty": false
+  "aggregation_dirty": false,
+  "runs_dropped": {
+   "runs": 9,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q1-mixed --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -333,7 +339,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/mixed/even-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only mixed/even-seed0",
      "weight_bytes": 38503710720,
@@ -401,7 +407,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/mixed/by_speed-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only mixed/by_speed-seed0",
      "weight_bytes": 38503710720,
@@ -469,7 +475,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/mixed/fill_fastest-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only mixed/fill_fastest-seed0",
      "weight_bytes": 38503710720,
@@ -537,7 +543,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/mixed/two_fastest-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only mixed/two_fastest-seed0",
      "weight_bytes": 38503710720,
@@ -603,7 +609,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/pipeline_4/four-small-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only pipeline_4/four-small-seed0",
      "weight_bytes": 38503710720,
@@ -669,7 +675,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/single_spill/single-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only single_spill/single-seed0",
      "weight_bytes": 38503710720,
@@ -735,7 +741,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/single_gpu/gpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only single_gpu/gpu-seed0",
      "weight_bytes": 38503710720,
@@ -801,7 +807,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/single_gpu_cpu/gpu-cpu-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only single_gpu_cpu/gpu-cpu-seed0",
      "weight_bytes": 38503710720,
@@ -867,7 +873,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q1-mixed/single_gpu_hybrid/hybrid-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q1-mixed --only single_gpu_hybrid/hybrid-seed0",
      "weight_bytes": 38503710720,

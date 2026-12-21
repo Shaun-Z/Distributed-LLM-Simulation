@@ -236,7 +236,13 @@
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py q2-host-memory --reaggregate",
   "aggregation_revision": "ef8d2bfaf88798a4936e926e23d2294df72e9acc",
-  "aggregation_dirty": false
+  "aggregation_dirty": false,
+  "runs_dropped": {
+   "runs": 6,
+   "kept_whole": 0,
+   "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
+   "command": "uv run python experiments/run_study.py q2-host-memory --drop-runs --why <the reason>"
+  }
  },
  "points": [
   {
@@ -295,7 +301,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram50-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram50-seed0",
      "weight_bytes": 38503710720,
@@ -363,7 +369,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram80-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram80-seed0",
      "weight_bytes": 38503710720,
@@ -431,7 +437,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram100-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram100-seed0",
      "weight_bytes": 38503710720,
@@ -499,7 +505,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/single_gpu_hybrid/hybrid-ram150-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only single_gpu_hybrid/hybrid-ram150-seed0",
      "weight_bytes": 38503710720,
@@ -565,7 +571,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/gpu_2_30ms/two-desktops-30ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only gpu_2_30ms/two-desktops-30ms-seed0",
      "weight_bytes": 38503710720,
@@ -631,7 +637,7 @@
    "runs": [
     {
      "seed": 0,
-     "run_dir": "studies/q2-host-memory/gpu_2_100ms/two-desktops-100ms-seed0",
+     "run_dir": null,
      "status": "SUCCESS",
      "command": "uv run python experiments/run_study.py q2-host-memory --only gpu_2_100ms/two-desktops-100ms-seed0",
      "weight_bytes": 38503710720,
