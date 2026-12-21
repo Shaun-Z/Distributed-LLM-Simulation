@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -490,7 +491,6 @@ def r5_page(args):
             points.append(made)
             used += [f"{name}{tail}", f"{name}{tail}-slow"]
     metrics = {m["key"]: m for m in MS.metrics()}
-    keep = {k for _, k, _ in R5_CHARTS} | {k + "_slow" for _, k, _ in R5_CHARTS}
     lines = {
         "user-speed": [
             {"y": 5, "label": MS.LIMIT_NAMES[5], "note": "A speed that follows a conversation."},
@@ -539,7 +539,7 @@ def r5_page(args):
                 "unit": "bit",
             }
         ],
-        "metrics": [metrics[k] for k in metrics if k in keep],
+        "metrics": list(metrics.values()),
         "series": [
             {
                 "key": key,
@@ -680,6 +680,40 @@ def check(args):
         raise SystemExit("the figures differ")
 
 
+def trim(args):
+    """Keeps the whole run only for the loads that a chart point refers to, the best ones of
+    some limit; of every other load of results/r2-wide-states the folder is deleted, run_dir
+    is set to null and the figures and the command stay in study.json, as for the lone
+    desktops of r2-many-requests (about 38 GB become a few). Nothing is simulated."""
+    target = args.results_dir.resolve() / "r2-wide-states" / "study.json"
+    runs_dir = args.runs_dir.resolve()
+    study = json.loads(target.read_text())
+    best = {
+        run["run_dir"]
+        for point in study["points"]
+        if point["series"].startswith("eq_")
+        for run in point["runs"]
+        if run["run_dir"]
+    }
+    dropped = 0
+    for point in study["points"]:
+        for run in point["runs"]:
+            folder_name = run["run_dir"]
+            if folder_name and folder_name not in best:
+                shutil.rmtree(runs_dir / folder_name, ignore_errors=True)
+                run["run_dir"] = None
+                dropped += 1
+    study["provenance"]["traces_dropped"] = {
+        "runs": dropped,
+        "kept_whole": len(best),
+        "why": "A run is kept whole if it is the best load of some limit, the only ones that "
+        "a chart point refers to; the figures and the command of the others stay here.",
+        "command": f"{COMMAND} trim",
+    }
+    target.write_text(json.dumps(study, indent=1) + "\n")
+    print(f"{dropped} runs dropped, {len(best)} kept whole")
+
+
 def _parse(path):
     """(pair, delay in ms, output tokens) of a record's file name."""
     parts = path.stem.split("-")
@@ -689,7 +723,8 @@ def _parse(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "stage", choices=("r5", "r2", "table", "r5table", "whole", "loads", "r5page", "check")
+        "stage",
+        choices=("r5", "r2", "table", "r5table", "whole", "loads", "r5page", "check", "trim"),
     )
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--pair", default="2x4090", choices=("2x3090", "2x4090", "2x5090"))
@@ -709,6 +744,7 @@ def main():
         "loads": loads,
         "r5page": r5_page,
         "check": check,
+        "trim": trim,
     }[args.stage](args)
 
 

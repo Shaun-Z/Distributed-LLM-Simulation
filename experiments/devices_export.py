@@ -14,6 +14,7 @@ import argparse
 import csv
 import json
 import re
+import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -940,6 +941,7 @@ def execute(job):
         other = runs_dir / "checks" / f"{task['name']}-slow"
         slow, _ = simulate(task, other, task["slow_link"], reuse)
         value = (slow[-1] - slow[0]) / (len(slow) - 1) - step
+        shutil.rmtree(other)  # only the value is used; no page points to this run
     return task["name"], value
 
 
