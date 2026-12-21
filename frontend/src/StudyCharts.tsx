@@ -35,6 +35,7 @@ import {
   type Look,
   type Point,
   type ReferenceLine,
+  type SeriesInfo,
   type Study,
   type Threshold,
 } from "./study";
@@ -66,6 +67,8 @@ export const wrapped = (name: string, width: number) =>
     const line = text.slice(text.lastIndexOf("\n") + 1);
     return text + (line.length + word.length < width ? " " : "\n") + word;
   });
+/** Beside or on a line there is no room for a remark in brackets; the legend has it. */
+const shortName = (line: ReferenceLine) => line.label.replace(/ \(.*\)$/, "");
 /** The name of a line level with it, and what each side means above and below. */
 const besideLine = (line: ReferenceLine) => {
   const lines = (text: string) => wrapped(text, 20).split("\n");
@@ -76,7 +79,7 @@ const besideLine = (line: ReferenceLine) => {
   return [
     ...blank(down.length - up.length),
     ...up,
-    line.label,
+    shortName(line),
     ...down,
     ...blank(up.length - down.length),
   ].join("\n");
@@ -97,18 +100,26 @@ export function LineStyles({
   series,
   slots,
 }: {
-  series: { key: string }[];
+  series: Pick<SeriesInfo, "key" | "role" | "dashed">[];
   slots: Record<string, Look>;
 }) {
+  // A line that its study marks as dashed is no baseline; its name says what it is.
+  const marked = series.filter((s) => s.dashed && s.role !== "baseline");
   const means = {
     solid: "machines that share one model",
     dashed: "a baseline, which does not share",
     dashdot: "a control or a reference",
   };
   const used = Object.entries(means).filter(([stroke]) =>
-    series.some((s) => slots[s.key]?.stroke === stroke),
+    series.some((s) => !marked.includes(s) && slots[s.key]?.stroke === stroke),
   );
   if (used.length < 2) return null;
+  if (marked.length) {
+    const baseline = used.find(([stroke]) => stroke === "dashed");
+    const other = "another setting, which its name says";
+    if (baseline) baseline[1] += `, or ${other}`;
+    else used.splice(1, 0, ["dashed", other]);
+  }
   const names = { solid: "Solid", dashed: "dashed", dashdot: "dash-dotted" };
   const text = used
     .map(([stroke, what]) => `${names[stroke as keyof typeof names]}: ${what}`)
@@ -830,8 +841,16 @@ export function SweepChart({
             label: {
               show: true,
               ...onLine(l.value),
-              formatter: () =>
-                `${l.label} ${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`,
+              formatter: () => {
+                // A line break may stand before the value but not inside it.
+                const value =
+                  `${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`.replaceAll(
+                    " ",
+                    "\u00a0",
+                  );
+                const name = `${l.label} ${value}`;
+                return narrow ? name : wrapped(name, 20);
+              },
             },
           },
         })),
@@ -857,7 +876,7 @@ export function SweepChart({
               ...onLine(l.y),
               lineHeight: 15,
               // What each side means is in the legend.
-              formatter: () => (narrow ? l.label : besideLine(l)),
+              formatter: () => (narrow ? shortName(l) : besideLine(l)),
             },
           },
         })),

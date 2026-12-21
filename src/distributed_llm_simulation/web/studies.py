@@ -55,6 +55,8 @@ class SeriesInfo(Entry):
     # The baseline this series is compared with first, instead of the primary one of the study.
     compare_with: str | None = None
     definition: str | None = None
+    # Draws the line dashed, to tell two settings of the same devices apart.
+    dashed: bool = False
     # Keys in devices.json of the devices that the runs of this series use.
     devices: list[str] | None = None
 

@@ -128,6 +128,21 @@ def test_devices_lead_to_their_sources_and_runs(studies):
     assert client.get("/api/runs").json()[0]["study"]["hardware_note"] == "From a thread."
 
 
+def test_a_series_can_ask_for_a_dashed_line(studies):
+    client, _, write = studies
+    path = "/api/studies/latency"
+    write(STUDY)
+    assert client.get(path).json()["study"]["series"][0]["dashed"] is False
+    study = copy.deepcopy(STUDY)
+    study["series"][0]["dashed"] = True
+    write(study)
+    body = client.get(path).json()
+    assert body["study"]["series"][0]["dashed"] is True
+    study["series"][0]["dashed"] = "often"
+    write(study)
+    assert client.get(path).status_code != 200
+
+
 def test_a_run_of_several_points_is_described_by_what_they_share(studies):
     client, root, write = studies
     study = copy.deepcopy(STUDY)

@@ -25,6 +25,7 @@ vi.mock("./Charts", () => ({
 import { Results } from "./Results";
 import { Explained } from "./ui";
 import { DeviceFigures } from "./Devices";
+import { LineStyles } from "./StudyCharts";
 
 const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
 const study = (): StudyResponse => ({
@@ -1047,6 +1048,27 @@ it("explains terms as whole words only", () => {
     </p>,
   );
   expect(screen.getAllByRole("tooltip", { hidden: true })).toHaveLength(1);
+});
+
+it("does not call a line a baseline because its study marks it as dashed", () => {
+  const look = (stroke: "solid" | "dashed") => ({ slot: 0, variant: 0, marker: 0, stroke }); // prettier-ignore
+  const slots = { narrow: look("solid"), wide: look("dashed"), alone: look("dashed") }; // prettier-ignore
+  const narrow = { key: "narrow", role: "candidate" as const };
+  const wide = { key: "wide", role: "candidate" as const, dashed: true };
+  const alone = { key: "alone", role: "baseline" as const };
+  const { container, rerender } = render(
+    <LineStyles series={[narrow, wide]} slots={slots} />,
+  );
+  // The legend shows both lines with their names; there is nothing to add.
+  expect(container).toBeEmptyDOMElement();
+  rerender(<LineStyles series={[narrow, wide, alone]} slots={slots} />);
+  expect(container).toHaveTextContent(
+    "dashed: a baseline, which does not share, or another setting, which its name says.",
+  );
+  rerender(<LineStyles series={[narrow, alone]} slots={slots} />);
+  expect(container).toHaveTextContent(
+    "dashed: a baseline, which does not share.",
+  );
 });
 
 describe("devices of a run", () => {

@@ -23,6 +23,8 @@ export type SeriesInfo = {
   definition?: string | null;
   like?: string | null;
   compare_with?: string | null;
+  /** Draws the line dashed, to tell two settings of the same devices apart. */
+  dashed?: boolean;
   /** Keys in devices.json of the devices that its runs use. */
   devices?: string[] | null;
 };
@@ -1301,7 +1303,8 @@ export function loadBehind(point: Point): string | null {
 }
 /**
  * A line has a color, a marker and a line style, a bar a color and a pattern. The line style
- * only says what the series is for, so the markers tell lines of one style apart.
+ * says what the series is for, or that its study marks it as "dashed", so the markers tell
+ * lines of one style apart.
  */
 export type Look = {
   slot: number;
@@ -1444,6 +1447,9 @@ export function seriesLooks(
   const role = new Map(
     studies.flatMap((s) => s.series.map((x) => [x.key, x.role] as const)),
   );
+  const dashed = new Set(
+    studies.flatMap((s) => s.series.flatMap((x) => (x.dashed ? x.key : []))),
+  );
   const looks: Record<string, Look> = Object.fromEntries(
     all.map((key) => [
       key,
@@ -1451,7 +1457,9 @@ export function seriesLooks(
         slot: slots.get(named(key))!,
         variant: variant.get(key)!,
         marker: -1,
-        stroke: strokes[role.get(key) ?? "candidate"],
+        stroke: dashed.has(key)
+          ? "dashed"
+          : strokes[role.get(key) ?? "candidate"],
       },
     ]),
   );

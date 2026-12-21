@@ -612,6 +612,25 @@ describe("points on a chart", () => {
       single: { slot: 1, variant: 0, marker: 1, stroke: "dashed" },
     });
   });
+  it("draws a series dashed if its study says so, whatever its role", () => {
+    const series = [
+      { key: "narrow", label: "16 bits", role: "candidate", like: "pair" },
+      { key: "wide", label: "32 bits", role: "candidate", like: "pair" },
+    ];
+    const strokes = (dashed?: boolean) => {
+      const looks = seriesLooks([
+        {
+          series: [series[0], { ...series[1], dashed }],
+          charts: [{ id: "c", series: null }],
+        } as unknown as Study,
+      ]);
+      expect(looks.narrow.slot).toBe(looks.wide.slot);
+      expect(looks.narrow.marker).not.toBe(looks.wide.marker);
+      return [looks.narrow.stroke, looks.wide.stroke];
+    };
+    expect(strokes(true)).toEqual(["solid", "dashed"]);
+    expect(strokes()).toEqual(["solid", "solid"]);
+  });
   it("never shares a color inside one chart, even with many series", () => {
     const groups = [
       ["a", "b", "c", "d", "e", "f"],
