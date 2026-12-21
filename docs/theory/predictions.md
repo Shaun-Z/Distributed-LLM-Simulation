@@ -1277,3 +1277,51 @@ Strix Halo 在起点上就不确定：不限首 token 时是 1.03（只在计算
 **界面说明，取舍（英文）**：*Each point is one way to run the same computers. Serving more people at once does not slow anyone down until the computers or their upload links are busy all the time; from then on, a higher total speed means a slower answer for each user. Total speed and electricity per token hardly conflict: with every computer at full power, more tokens per second always means less electricity for each. A longer line of computers holds more conversations but makes every user wait for more hops, so beyond a certain number it is better to start a second group.*
 
 **界面说明，与数据中心比较（英文）**：*Costing less than the price of a data-center service and being as efficient as a data center are different claims. By these calculations, four small computers with low power use need less money for electricity than the cheapest published price for the same model, a service class in which requests may wait up to ten minutes. They still use more electricity per token than a busy data center, which can run thousands of requests together. Desktops with large graphics cards are below the price in one room; at 30 ms the result depends mainly on how much power they draw while they wait, and at 100 ms they lose about four fifths of their speed. The power figures are partly assumed and the cost of the computers is not included.*
+
+## 18. 核对模型参数与三项假设（2026-12-20，不是预测）
+
+**结论**：各模型的尺寸没有发现错误。70B 和 8B 的重量按 4.5 位、不含输出层计算，比常用的 Q4_K_M 文件少读 8% 和 15%；DeepSeek 的 KV 多算三分之一，这在代码里已注明。对结论影响最大的模型假设是**机器之间的隐状态按 16 位传输**：llama.cpp 默认按 32 位计算，传输量会加倍。
+
+**已核实**（`audit_models.py`，只用公开的 config.json 和 GGUF 文件头，不用我们的公式）：层数、宽度、头数、KV 头数、头宽、前馈与专家宽度、专家数、每 token 专家数、稠密层数、词表都与公开值相同。405B 只核对了 config 和文件大小。单请求、上下文 257 时，仿真值与由文件算出的值之比：
+
+| 模型 | 文件大小 | 每 token 读取 | 每 token 运算 | KV | 隐状态 |
+|---|---|---|---|---|---|
+| gpt-oss-120b | −0.1% | −1.4% | −0.3% | 相同 | 相同 |
+| gpt-oss-20b | −0.1% | −0.3% | −0.1% | 相同 | 相同 |
+| Qwen3-235B-A22B | −0.1% | −1.3% | −0.2% | 相同 | 相同 |
+| DeepSeek-R1 | −0.2% | −2.7% | −1.9% | +33% | 相同 |
+| 70B（4.5 位），对 Q4_K_M | −9.4% | −8.1% | −1.5% | 相同 | 相同 |
+| 70B（4.82 位），对 Q4_K_M | −3.0% | −1.6% | −1.5% | 相同 | 相同 |
+| 8B（4.5 位），对 Q4_K_M | −20% | −15% | −6.9% | 相同 | 相同 |
+
+4.5 位本身是 Q4_0 格式的正确值，校准设备时用的也是 Q4_0，而且同样没有计输出层。
+
+**三项假设（近似，`audit_assumptions.py` 的回放，不是仿真）**：
+
+| 结果 | 现值 | 隐状态 32 位 | KV 8 位 | 专家从不重合 – 热门程度 1/名次 |
+|---|---|---|---|---|
+| R5，4×Mac mini，30 ms，36 个请求：总速度 | 94（慢设备 63） | 72（58） | 95（63） | 89 – 105（59 – 74） |
+| 同上，最后一个首 token | 40 s（60） | 100 s（85）；依次传输时 68 s（75） | 不变 | 不变 |
+| 同上，电费，美元/百万 | 0.19 – 0.31 | 0.19 – 0.34 | 0.18 – 0.31 | 0.16 – 0.33 |
+| R5，8×4090 同一房间，最慢用户 | 5.3（3.9） | 4.7（3.7） | 没有算 | 没有算 |
+| R4，2×Strix Halo，30 ms | 0.148 s | 0.149 s | 0.148 s | 单请求，不受影响 |
+| R1，一台 M5 Pro，70B | 0.138 s | 不传输 | 0.138 s | 不是 MoE |
+| R2，2×4090，最多 64 个请求，256 个输出：总速度 | 259 | 154 | 没有算 | 不是 MoE |
+| R2，同上，65 个输出 | 119 | 67 | 没有算 | 不是 MoE |
+
+隐状态用 32 位时，R2 的共享优势要乘以约 0.6：256 个输出 token 从 1.9 – 3.5 倍降到约 1.1 – 2.1 倍，65 个从 1.5 – 2.0 倍降到约 0.8 – 1.1 倍，即不再有优势。原因是 30 s 的首 token 限制由上行决定，能同时服务的请求从 64 个降到 40 个。真实软件可以先转成 16 位再传，那样现值仍成立。
+
+R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 的共享总速度不变（65 个输出）或降 20%（256 个，因为只放得下 44 个请求）。单台台式机也会变慢，倍数没有重算。
+
+**其他程序在机器之间传多少位**（2026-12-20 读代码或文档，没有运行任何程序）：
+
+| 程序 | 每个隐状态元素 | 依据 |
+|---|---|---|
+| llama.cpp（RPC） | 32 位 | 代码：矩阵乘法结果的默认类型是 F32（[ggml.c 第 1685 行](https://github.com/ggml-org/llama.cpp/blob/336d4593b161582f2783fda26c5c381f1ec10533/ggml/src/ggml.c#L1685)、[第 3467 行](https://github.com/ggml-org/llama.cpp/blob/336d4593b161582f2783fda26c5c381f1ec10533/ggml/src/ggml.c#L3467)），跨机器时按张量原样复制（[ggml-backend.cpp 第 848 行](https://github.com/ggml-org/llama.cpp/blob/336d4593b161582f2783fda26c5c381f1ec10533/ggml/src/ggml-backend.cpp#L848)）。两台服务器之间的复制先回到主机再发出（[ggml-rpc.cpp 第 1112 行](https://github.com/ggml-org/llama.cpp/blob/336d4593b161582f2783fda26c5c381f1ec10533/ggml/src/ggml-rpc/ggml-rpc.cpp#L1112)） |
+| prima.cpp | 32 位 | 代码：[llama.cpp 第 17819 行](https://github.com/strandline/prima.cpp/blob/2cc01483fd24e67ec67a1c9590c068c109922c0e/src/llama.cpp#L17819)，读的是 2025 年 5 月的一个复刻，GitHub 对原仓库返回 404 |
+| exo（MLX） | 模型的类型，这里的模型一般是 16 位 | 代码：层的输出不经转换直接发送（[pipeline.py](https://github.com/exo-explore/exo/blob/a60b95698ca81737d367443674dd5563cbc9559b/src/exo/worker/engines/mlx/sharding/pipeline.py#L140)）；16 位是由 mlx-lm 按 `torch_dtype` 转换模型推断的 |
+| Petals | 默认 16 位，可选压缩 | 代码：[server.py](https://github.com/bigscience-workshop/petals/blob/22afba627a7eb4fcfe9418c49472c6a51334b8ac/src/petals/server/server.py#L520)，`--compression` 默认为 `NONE`。[论文](https://arxiv.org/abs/2209.01188)说压缩使带宽减半，质量没有明显下降 |
+| vLLM（流水线并行） | 两个 16 位张量，合计 32 位 | 代码：隐状态和残差分开发送（[llama.py](https://github.com/vllm-project/vllm/blob/25da154960f91415b50fd77d14781f4e7be7aa6e/vllm/model_executor/models/llama.py#L443)），Qwen3 MoE 和 gpt-oss 相同 |
+| distributed-llama | 约 8 位（Q80，8.5 位），用于 4 位模型 | 代码和文档：[README](https://github.com/b4rtaz/distributed-llama/blob/88e1cf3435a97c66472089afb5a2ba88f8144ea9/README.md)。它在每层内切分，不是流水线，传输次数不同 |
+
+所以 16 位有真实程序在用，但 llama.cpp、prima.cpp 和 vLLM 的字节数是我们假设的两倍。llama.cpp 还要经主机中转，仿真假设机器直接相连。
