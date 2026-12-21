@@ -28,6 +28,7 @@ LONG_PROMPT = 1024
 TP_WORKLOAD = {**WORKLOAD, "decode_steps": 4}
 SOFTWARE_MS = 7
 SAME_ROOM_MS = 0.2
+WIDTHS = (16, 32)  # bits per number of the intermediate results that cross the network
 DELAYS_MS = (SAME_ROOM_MS, 5, 30, 100)
 UPLINK_MBIT, DOWNLINK_MBIT, ROOM_MBIT = 100, 300, 1000
 
@@ -200,6 +201,25 @@ def _series():
             "Each computer takes half of the requests and uses the faster of re-reading and "
             "its processor. Twice the figure of one.",
         )
+    for tag in CARDS:
+        for bits in WIDTHS:
+            two = f"Two RTX {tag}, {bits} bits"
+            rows[f"load_2x{tag}_w{bits}"] = (
+                f"{two}, every tested load",
+                "control",
+                None,
+                f"All tested loads of two RTX {tag} desktops sharing the model with {bits} bits "
+                "per number between them.",
+            )
+            rows[f"eq_2x{tag}_w{bits}"] = (
+                two,
+                "candidate",
+                None,
+                f"Two RTX {tag} desktops sharing the model, each holding half of the layers. "
+                "The intermediate results that one computer hands to the next are sent with "
+                f"{bits} bits per number. Fastest tested load within the limits and with at "
+                "most this many requests on the two computers.",
+            )
     for tag, (_, count, name) in LARGER_GROUPS.items():
         rows[f"larger_{tag}"] = (
             f"{name} sharing",
@@ -223,6 +243,12 @@ studies.COMPARE_WITH.update(
     {f"eq_2x{tag}": f"eq_apart_{tag}" for tag in CARDS}
     | {f"share_2x{tag}": f"one_{tag}" for tag in CARDS}
     | {f"best_2x{tag}": f"apart_2x{tag}" for tag in CARDS}
+)
+studies.COMPARE_WITH.update(
+    {f"eq_2x{tag}_w{bits}": f"eq_apart_{tag}" for tag in CARDS for bits in WIDTHS}
+)
+studies.SAME_DEVICES.update(
+    {f"eq_2x{tag}_w{bits}": f"eq_2x{tag}" for tag in CARDS for bits in WIDTHS}
 )
 # The line where sharing gains nothing, drawn across every chart of a gain.
 EQUALLY_FAST = [
@@ -252,6 +278,12 @@ NX_NOTE = (
 )
 studies.VARIABLES.update(
     {
+        "hidden_bits": (
+            "Bits per number of the intermediate results",
+            "bit",
+            "The intermediate results (hidden states) that one computer hands to the next are "
+            "sent with this many bits per number: 16 in the main case, 32 as llama.cpp sends them.",
+        ),
         "host_memory_GBps": (
             "Main-memory speed of the desktop",
             "GB/s",
@@ -354,14 +386,26 @@ def fact(label, value, unit="", basis_="assumed", note=None, sources=()):
 FIXED = [
     fact("Model", "70B class, 80 layers, 38.5 GB of weights (4.5 bits per element)"),
     fact("Prompt", PROMPT, "tokens"),
-    fact("Link of each machine", "100 up, 300 down", "Mbit/s"),
+    fact(
+        "Link of each machine",
+        "100 up, 300 down",
+        "Mbit/s",
+        "assumed",
+        "Median fixed broadband in the United States, Ookla, November 2026: 326.84 Mbit/s down "
+        "and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent above it, which "
+        "is somewhat in favour of sharing.",
+        ("ookla-us",),
+    ),
     fact("In the same room", "1 Gbit/s both ways, 0.2 ms one way"),
     fact(
         "Software time added to every hop",
         SOFTWARE_MS,
         "ms",
         "benchmark",
-        "From one published llama.cpp cluster: 5.5 to 6.7 ms per hop.",
+        "Two published llama.cpp clusters on different links and programs: 6.7 ms per hop "
+        "with Vulkan over 2.5 Gbit/s Ethernet, 5.5 ms with ROCm over 5 Gbit/s. 7 ms is rounded "
+        "up from the slower one, from a wired network in one place, and stands for everything "
+        "that is not counted otherwise.",
         ("cluster",),
     ),
 ]
@@ -385,6 +429,10 @@ ASSUMPTIONS = [
     "comparable with these.",
     "The network is a fluid end-to-end model: a fixed one-way delay per hop plus bytes divided "
     "by access-link bandwidth, with a fixed software time per hop.",
+    "Hidden states are sent with 16 bits per number, straight from one computer to the next. "
+    "Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, "
+    "and passes everything between two helpers through the main computer; that is not "
+    "simulated.",
 ]
 
 LIMITATIONS = [
@@ -879,6 +927,214 @@ def many_requests():
     return meta, points
 
 
+WIDE_LOADS = Path(__file__).with_name("wide_states_loads.json")
+WIDE_ROOM_MS = SAME_ROOM_MS
+WIDE_COMMAND = "uv run python experiments/run_wide_states.py"
+
+
+def wide_states():
+    """R2 again with the intermediate results sent with 16 and with 32 bits per number: how the
+    gain of two sharing desktops over the same two on their own changes. The loads are those
+    that the search of experiments/run_wide_states.py found, and their neighbours."""
+    points, seen = [], set()
+    found = json.loads(WIDE_LOADS.read_text())
+    for pair, delays in found.items():
+        tag = pair.removeprefix("2x")
+        for ms_text, outputs in delays.items():
+            ms = float(ms_text) if "." in ms_text else int(ms_text)
+            for output_text, widths in outputs.items():
+                output = int(output_text)
+                for bits_text, loads in widths.items():
+                    bits = int(bits_text)
+                    workload = {**LOAD_WORKLOAD, "decode_steps": output - 1}
+                    if bits != 16:
+                        workload["hidden_bits"] = bits
+                    for batch, batches in loads:
+                        devices, layers = staged(group(pair, ms))
+                        made = studies.loaded(
+                            f"load_2x{tag}_w{bits}",
+                            f"share-{pair}-{ms}ms-o{output}-b{batch}-g{batches}-w{bits}",
+                            {
+                                "one_way_latency_ms": ms,
+                                "batch_size": batch,
+                                "concurrent_requests": batch * batches,
+                                "hidden_bits": bits,
+                            },
+                            devices,
+                            batch,
+                            batches,
+                            mode="pipeline",
+                            fused=True,
+                            workload=workload,
+                        )
+                        made["layers"] = layers
+                        made["way"] = "pipeline across the machines"
+                        points.append(made)
+    # Two desktops on their own send nothing between them, so they are the same at every
+    # delay and every width: the loads of the saved R2 study, under the same names so that its runs
+    # can be taken instead of simulated again (run_study.py --reuse-from), with no delay named,
+    # belong to every place.
+    for entry in json.loads(LOADS.read_text()):
+        kind, tag = entry["kind"], entry["setup"]
+        host = entry.get("host_memory_GBps")
+        if (
+            kind not in ("reread", "cpu")
+            or entry.get("study") == "bus"
+            or host not in (None, HOST_GBPS_MAIN)
+        ):
+            continue
+        output = entry["output_tokens"]
+        for batch, batches, kept_free in entry["loads"]:
+            name = f"{kind}-{tag}-30ms-o{output}-b{batch}-g{batches}"
+            name += f"-h{host}" if host else ""
+            if name in seen:
+                continue
+            seen.add(name)
+            if kind == "reread":
+                devices, mode, series, extra = lone(CARDS[tag]), "spill", f"load_{tag}", {}
+            else:
+                devices, mode = lone(CARDS[tag], host), "cpu_hybrid"
+                series, extra = f"load_cpu_{tag}", {"host_memory_GBps": host}
+            made = studies.loaded(
+                series,
+                name,
+                {"batch_size": batch, "concurrent_requests": batch * batches, **extra},
+                devices,
+                batch,
+                batches,
+                mode=mode,
+                fused=False,
+                workload={**LOAD_WORKLOAD, "decode_steps": output - 1},
+                reserve_bytes=kept_free,
+            )
+            made["way"] = (
+                "re-reading over PCIe" if kind == "reread" else "the rest on the processor"
+            )
+            made["drop_trace"] = True
+            points.append(made)
+    where = {
+        "limit_level": "Tolerable",
+        "measure": "with prompts",
+        "host_memory_GBps": HOST_GBPS_MAIN,
+    }
+    shared = lambda tags: [f"eq_2x{t}_w{b}" for t in tags for b in WIDTHS]  # noqa: E731
+    both = ("3090", "4090", "5090")
+    charts = []
+    for output in (65, 256):
+        for place, tags, short, how in (
+            (30, both, "", "30 ms apart"),
+            (WIDE_ROOM_MS, ("4090",), "-room", "in one room"),
+        ):
+            for cid, key, title, reading, series, more in (
+                (
+                    "gain",
+                    "speedup",
+                    "Two desktops sharing against the same two on their own",
+                    "Above the line sharing delivers more. At most this many requests on the two "
+                    "computers together; each set-up picks its fastest load within that.",
+                    shared(tags),
+                    {"reference_lines": EQUALLY_FAST},
+                ),
+                (
+                    "total",
+                    "run_tokens_per_s",
+                    "Total speed of two desktops sharing, and on their own",
+                    "Higher is better. At most this many requests on the two computers together.",
+                    shared(tags) + [f"eq_apart_{t}" for t in tags],
+                    {},
+                ),
+                (
+                    "served",
+                    "requests_served",
+                    "Requests actually served at once",
+                    "What each set-up chose within the limit.",
+                    shared(tags) + [f"eq_apart_{t}" for t in tags],
+                    {},
+                ),
+            ):
+                if short and cid == "served":
+                    continue
+                charts.append(
+                    {
+                        **studies.line(
+                            f"{cid}-{output}{short}",
+                            f"{title}, {output} output tokens, {how}",
+                            reading,
+                            key,
+                            "requests_limit",
+                            series,
+                            x_scale="log",
+                        ),
+                        "where": {**where, "output_tokens": output, "one_way_latency_ms": place},
+                        **more,
+                    }
+                )
+    meta, points = _meta(
+        "Many requests, intermediate results sent with 16 or 32 bits",
+        "Does it change how much two desktops gain from sharing a model if the intermediate "
+        "results that one computer hands to the next are sent with 32 bits instead of 16?",
+        ["R2"],
+        points,
+        charts,
+        [k for k in (GROUPS["2x3090"][0], GROUPS["2x4090"][0], GROUPS["2x5090"][0])],
+        metrics=EQUAL_METRICS,
+        extra=(
+            fact(
+                "Intermediate results (hidden states)",
+                "16 bits per number in the main case, 32 bits in the second",
+                "",
+                "assumed",
+                "The numbers that one computer hands to the next: one vector of 8192 numbers "
+                "for every token of every request. Petals sends 16 bits by default; llama.cpp "
+                "sends 32 bits, which doubles the upload time. Only the bytes of these transfers "
+                "differ between the two cases; weights, cache, kernels and network are the same.",
+            ),
+        ),
+    )
+    meta["series"] += [
+        studies.series_entry(s)
+        for s in [f"eq_2x{t}_w{b}" for t in both for b in WIDTHS] + [f"eq_apart_{t}" for t in both]
+    ]
+    meta["variables"] += [
+        studies.variable_entry(k)
+        for k in ("limit_level", "measure", "requests_limit")
+        if k not in {v["key"] for v in meta["variables"]}
+    ]
+
+    def lone_sources(tag):
+        return (f"load_{tag}", f"load_cpu_{tag}")
+
+    main_place = {"one_way_latency_ms": 30, "host_memory_GBps": HOST_GBPS_MAIN}
+    room_place = {"one_way_latency_ms": WIDE_ROOM_MS, "host_memory_GBps": HOST_GBPS_MAIN}
+    meta["derived_equal"] = {
+        "pairs": [
+            (f"eq_2x{t}_w{b}", f"eq_apart_{t}", (f"load_2x{t}_w{b}",), lone_sources(t))
+            for t in both
+            for b in WIDTHS
+        ],
+        "limits": TOTALS,
+        "places": [main_place, room_place],
+    }
+    meta["assumptions"] = [
+        *meta["assumptions"],
+        "All requests arrive at once and no more follow, with a 256-token prompt. A best load "
+        "is the best of the loads tested: those found by a search over batch sizes and numbers "
+        f"of batches ({WIDE_COMMAND} r2), and their neighbours.",
+        "Two on their own are one simulated desktop with half of the requests, doubled, exactly "
+        "as in the study of many requests. They send nothing between them, so their figures do "
+        "not depend on the width.",
+        "In one room the link is 1 Gbit/s both ways and 0.2 ms; elsewhere 100 up, 300 down and "
+        "30 ms one way. Only the RTX 4090 pair was run in one room.",
+    ]
+    meta["limitations"] = [
+        *meta["limitations"],
+        "No run at 100 ms and none for the interactive limits: those are at 16 bits in the "
+        "study of many requests.",
+    ]
+    meta["primary_baseline"] = None
+    return meta, points
+
+
 def long_prompt():
     points = []
     x = "prompt_tokens"
@@ -993,8 +1249,9 @@ def larger_model():
         "Published results for this size are slower than the simulation: four Framework "
         "Desktops reach 0.70 token/s where 0.86 is predicted, one M3 Ultra 1.96 where 2.57 "
         "is. Read these times as optimistic by 20 to 30 percent.",
-        "Published model files of this size at this quantization take 4.78 bits per element, "
-        "not the 4.5 assumed here: about 6 percent more to read, a further optimism.",
+        "Published model files of this size at this quantization are 243 to 246 GB, 8 to 9 "
+        "percent more than the 226 GB assumed here, so there is that much more to read: a "
+        "further optimism.",
         "Their prompts were read far more slowly than simulated: 4.0 to 4.6 token/s on the four "
         "Framework Desktops against 16.5, and 13.7 on the M3 Ultra against 24.5. Read the time "
         "to first token here as a lower bound.",
@@ -1232,5 +1489,6 @@ STUDIES = {
     "r2-bus-speed": bus_speed,
     "r1-host-memory": host_memory,
     "r2-many-requests": many_requests,
+    "r2-wide-states": wide_states,
 }
 studies.STUDIES.update(STUDIES)

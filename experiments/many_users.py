@@ -33,6 +33,7 @@ from experiments.scenarios import (
     make_devices,
     pool_ids,
 )
+from experiments.workloads import wide_hidden_states
 
 SOURCES = json.loads(Path(__file__).with_name("hardware_sources.json").read_text())["r5_sources"]
 MODEL = "qwen3-235b"
@@ -199,6 +200,7 @@ def build(setting):
     stored = 0 if prompt else context - tail
     workload = add_stored_context(workload, config, layers, devices, stored)
     workload = M.embedding_in_main_memory(workload, config, devices)
+    workload = wide_hidden_states(workload, setting.get("hidden_bits", 16))
     if prompt and setting.get("slow"):
         workload = slower_prompt(workload, setting["prompt_factor"] / SLOW_FACTOR)
     hardware = build_hardware("r5", devices)
@@ -435,6 +437,8 @@ def name_of(setting):
     ]
     if setting.get("prompt"):
         parts.append(f"p{setting['prompt']}-{setting['uploads'].replace('_', '')}")
+    if setting.get("hidden_bits", 16) != 16:
+        parts.append(f"w{setting['hidden_bits']}")
     if setting.get("slow"):
         parts.append("slow")
     return "-".join(parts)

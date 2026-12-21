@@ -60,6 +60,25 @@ MODELS = {
 SPILL_RESERVE_BYTES = 2 * GB
 
 
+def wide_hidden_states(workload, bits):
+    """The same workload, but hidden states cross the network with ``bits`` per element.
+
+    The models here keep activations in 16 bits; llama.cpp computes in 32 by default and
+    sends them that wide. Only the bytes of a transfer change (a tensor's ``wire_bytes``):
+    the memory held, the kernels, the KV cache and the weights stay as they are. Hidden
+    states are the inputs and outputs of the stages; the 4-byte token ids stay as they are.
+    """
+    if bits == 16:
+        return workload
+    tensors = tuple(
+        t.model_copy(update={"wire_bytes": t.storage_bytes * bits // 16})
+        if t.id.endswith(("/input", "/output")) and t.dtype == "bf16"
+        else t
+        for t in workload.tensors
+    )
+    return workload.model_copy(update={"tensors": tensors})
+
+
 def pipeline(
     devices,
     *,
@@ -70,6 +89,7 @@ def pipeline(
     layers=None,
     batch=1,
     fuse_stages=False,
+    hidden_bits=16,
 ):
     """Contiguous layer ranges on consecutive devices; device 0 holds the client's prompt.
 
@@ -85,11 +105,12 @@ def pipeline(
         batch=batch,
         fuse_stages=fuse_stages,
     )
-    return TransformerWorkloadBuilder(config).build(
+    workload, plan = TransformerWorkloadBuilder(config).build(
         stages=tuple((compute_id(i),) for i in range(len(devices))),
         pools=tuple((pool_ids(i, d)[0],) for i, d in enumerate(devices)),
         layers_per_stage=layers,
     )
+    return wide_hidden_states(workload, hidden_bits), plan
 
 
 def tensor_parallel(devices, *, model, prompt_length, decode_steps):

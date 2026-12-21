@@ -2269,6 +2269,12 @@ def index(available, status):
         ]
         + [("r2-many-requests", "speedup-host-memory")]
         + [
+            ("r2-wide-states", f"{chart}-{output}{where}")
+            for output in (65, 256)
+            for where in ("", "-room")
+            for chart in ("gain",)
+        ]
+        + [
             ("r2-many-requests", f"{chart}{limits}")
             for limits in ("", "-interactive")
             for chart in (
@@ -2287,6 +2293,11 @@ def index(available, status):
         ],
         "R3": [("r1-larger-model", "token"), ("r1-larger-model", "first")],
         "R5": [("r5-many-users", f"{what}-prompts") for what in ("cost", "hardware", "wait")]
+        + [
+            ("r5-wide-states", f"{what}{slow}")
+            for what in ("user-speed", "first-token", "total-speed", "cost")
+            for slow in ("",)
+        ]
         + [("r5-many-users", f"cost-{where}") for where in ("far", "room")]
         + [
             ("r5-many-users", f"{what}-{of}")

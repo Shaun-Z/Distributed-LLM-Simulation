@@ -543,7 +543,7 @@ def equal_numbers(spec, summaries):
     if not spec:
         return []
     level = next(t for t in studies.THRESHOLDS if t["label"] == "Tolerable")
-    out = []
+    out, emitted = [], set()
     for place in spec["places"]:
         at = {k: v for k, v in place.items() if k != "except"}
         here = [s for s in summaries if at_place(s, at)]
@@ -603,6 +603,11 @@ def equal_numbers(spec, summaries):
                         "requests_limit": limit,
                         **{k: v for k, v in at.items() if k != "output_tokens"},
                     }
+                    # Pairs that share one set of apart-computers state it only once.
+                    once = (series, tuple(sorted((k, str(v)) for k, v in x.items())))
+                    if once in emitted:
+                        continue
+                    emitted.add(once)
                     out.append(
                         {
                             "series": series,
@@ -756,8 +761,13 @@ def build_study(study_id, meta, points, tasks, records):
     """Assemble study.json from the run records; status follows the source tree's state."""
     by_point = {p["point_id"]: [] for p in points}
     hashes, dirty = set(), False
+    reused, fresh = [], []
     for task, record in zip(tasks, records, strict=True):
         by_point[task[1]["point_id"]].append(record)
+        if record.pop("_was_reused", False):
+            reused.append(record.pop("_reused"))
+            continue
+        fresh.append(record)
         hashes.add(record["_provenance"]["source_sha256"])
         dirty = dirty or record["_provenance"]["source_dirty"] is not False
     if len(hashes) != 1:
@@ -814,12 +824,54 @@ def build_study(study_id, meta, points, tasks, records):
         **meta,
         "provenance": {
             "command": f"uv run python experiments/run_study.py {study_id}",
-            **records[0]["_provenance"],
+            **(fresh or records)[0]["_provenance"],
             "source_dirty": dirty,
+            **({"runs_reused": reuse_note(reused)} if reused else {}),
         },
         "points": spread(summaries, repeat) + derived + equal + spread(faster, repeat),
         "predictions": spread(predictions(points, summaries), repeat),
     }
+
+
+def reuse_note(reused):
+    """What provenance says about runs taken from the saved study of another page."""
+    first = reused[0]
+    return {
+        "count": len(reused),
+        "from_study": first["study"],
+        "source_revision": first["source_revision"],
+        "source_sha256": first["source_sha256"],
+        "because": first["because"],
+    }
+
+
+def reusable(path, tasks, because):
+    """Runs of the saved study.json at ``path`` that a task of this study asks for under the
+    same name: series, point and seed. Their simulation is the same and takes hours."""
+    study = json.loads(path.read_text())
+    saved = {}
+    for point in study["points"]:
+        for run in point["runs"]:
+            saved.setdefault(run["command"].split("--only ")[1], (run, point["breakdown"]))
+    keys = ("source_revision", "source_sha256", "source_dirty")
+    provenance = {key: study["provenance"][key] for key in keys}
+    note = {
+        "study": study["id"],
+        "source_revision": provenance["source_revision"],
+        "source_sha256": provenance["source_sha256"],
+        "because": because,
+    }
+    found = {}
+    for index, (_, point, seed, _) in enumerate(tasks):
+        name = f"{point['series']}/{point['point_id']}-seed{seed}"
+        if name in saved:
+            run, breakdown = saved[name]
+            found[index] = (
+                run
+                | {"_provenance": provenance, "_reused": note, "_was_reused": True}
+                | ({"breakdown": breakdown} if breakdown else {})
+            )
+    return found
 
 
 def recorded(study, tasks):
@@ -880,6 +932,12 @@ def main():
         action="store_true",
         help="rebuild study.json from the runs it already lists, with the current definitions",
     )
+    parser.add_argument(
+        "--reuse-from",
+        type=Path,
+        help="a saved study.json whose runs of the same name are taken instead of simulated",
+    )
+    parser.add_argument("--reuse-because", help="the reason, written to provenance")
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "experiments" / "results")
     args = parser.parse_args()
@@ -931,6 +989,16 @@ def main():
     started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         order = [(name, i, task) for name, group in tasks.items() for i, task in enumerate(group)]
+        if args.reuse_from:
+            if not args.reuse_because:
+                sys.exit("--reuse-from needs --reuse-because")
+            for name, group in tasks.items():
+                for i, record in reusable(
+                    args.reuse_from.resolve(), group, args.reuse_because
+                ).items():
+                    records[name, i] = record
+            order = [entry for entry in order if (entry[0], entry[1]) not in records]
+            print(f"{len(records)} runs taken from {args.reuse_from}", flush=True)
         # Longest first, so that no long run is left to start when the others are done.
         order.sort(key=lambda entry: -cost(entry[2]))
         futures = {pool.submit(execute, task): (name, i) for name, i, task in order}

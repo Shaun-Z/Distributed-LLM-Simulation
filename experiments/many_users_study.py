@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from experiments import many_users as U
+from experiments import real_devices
 from experiments.run_study import summarize
 
 STUDY = "r5-many-users"
@@ -131,8 +132,11 @@ def metrics():
             unit,
             better,
             f"The same run with devices as slow as published runs: every step {U.SLOW_FACTOR} "
-            "times as long, and in runs with prompts the prompt step 3.8 times (RTX), 6.9 times "
-            "(Strix Halo) or 1.7 times (Mac mini).",
+            "times as long (measured on an RTX 5090 with gpt-oss-20b), and in runs with prompts "
+            "the prompt step 3.8 times on the RTX desktops (measured on an RTX 4090; 3.06 on an "
+            "RTX 5090), 6.9 times on Strix Halo (four of them, DeepSeek-R1) and 1.7 times on the "
+            "Mac mini (measured on a Mac Studio M3 Ultra with DeepSeek, not on a Mac mini). A "
+            "what-if for slower devices, not a bound on the error.",
         )
         for key, (label, unit, better, _) in entries.items()
     ]
@@ -512,10 +516,9 @@ def center_series():
     measured = (
         "Published, measured by ML.ENERGY: Qwen3-235B in 8 bits on 2 B200 cards with vLLM, "
         "conversations from LM Arena with answers of about 870 tokens. Energy of the graphics "
-        "cards in a steady window divided by the tokens generated in it; the source does not "
-        "say whether reading prompts is counted and does not give their lengths. If its prompts "
-        "were shorter beside the answer than ours (1000 to 500), its energy per answer token is "
-        "lower than it would be for our requests. Speed per user of the median request. Our runs "
+        "cards in a steady period divided by the answer tokens of that period. Prompts read "
+        "during that period are counted; the first burst of prompts is not. Our figures count a "
+        "whole run from the first prompt. Speed per user of the median request. Our runs "
         "use the 4-bit file of the model, not this one. " + center_range()
     )
     estimated = (
@@ -914,11 +917,17 @@ def facts():
             "value": U.SOFTWARE_MS,
             "unit": "ms",
             "basis": "assumed",
+            "note": real_devices.load_sources()["software_hop_ms"]["note"],
+            "sources": ["cluster"],
         },
         {
             "label": "Links",
             "value": "upload 100, download 300 Mbit/s; 1000 both ways in one room (0.2 ms)",
             "basis": "assumed",
+            "note": "Median fixed broadband in the United States, Ookla, November 2026: 326.84 "
+            "Mbit/s down and 86.45 up. Our 300 down is near it; our 100 up is about 16 percent "
+            "above it, which is somewhat in favour of sharing.",
+            "sources": ["ookla-us"],
         },
         {
             "label": "Price of electricity",
@@ -978,10 +987,15 @@ LIMITATIONS = [
     "The electricity results compare with API prices that include hardware. They hold only for "
     "computers that are already owned: see the charts of hardware cost.",
     "No real system was run by us.",
-    "Power of the computers rests on few published readings; for the RTX desktops and the Mac "
-    "mini no reading under a language model at the wall was found.",
+    "Power of the computers rests on few published readings: one Mac mini M5 Pro read by its "
+    "own telemetry (about 63 W, one request at a time), one Framework Desktop at the plug "
+    "(about 120 W), one RTX 5090 card alone (385 W on average); no reading of a whole RTX "
+    "desktop under a language model at the wall was found.",
     "Data-center figures are one published measurement of another program on its own requests.",
-    "Activations are sent with 16 bits; with fewer bits the upload limit would be higher.",
+    "Hidden states are sent with 16 bits per number, straight from one computer to the next. "
+    "Petals sends 16 bits by default. llama.cpp sends 32 bits, which doubles the upload time, "
+    "and passes everything between two helpers through the main computer; that is not "
+    "simulated.",
 ]
 LIMITERS = [
     ("computing", "Computing", f"Some computer computes at least {U.FULL:.0%} of the time."),

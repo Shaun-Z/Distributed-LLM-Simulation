@@ -468,7 +468,7 @@
     "value": 7,
     "basis": "derived",
     "source": "cluster",
-    "note": "One published cluster: a Framework Desktop gives 5.01 token/s on 70B alone and 4.42 as four over 2.5 Gbit/s (another backend 4.47 and 4.07), which is 5.5 to 6.7 ms per hop, counting the token's return as a hop."
+    "note": "Two published clusters on different links and programs: a Framework Desktop gives 5.01 token/s on 70B alone and 4.42 as four with Vulkan over 2.5 Gbit/s Ethernet, which is 6.7 ms per hop, and 4.47 and 4.07 with ROCm over 5 Gbit/s, which is 5.5 ms per hop, counting the token's return as a hop. 7 ms is rounded up from the slower one, from a wired network in one place, and stands for everything that is not counted otherwise."
   },
   "discrete_host_assumed_before": {
     "memory_GBps": 60,
@@ -1470,6 +1470,31 @@
         "title": "Google data centers, efficiency",
         "url": "https://datacenters.google/efficiency/",
         "note": "Fleet PUE 1.09 in 2025; quotes Uptime Institute's global average of 1.54."
+      },
+      "mac-m5pro-power": {
+        "title": "Mac mini subscription day, M5 Pro 64 GB (Hugging Face dataset, 28 November 2026)",
+        "url": "https://huggingface.co/datasets/pratikgx/mac-mini-subscription-day-m5-pro-bench",
+        "note": "Whole-machine energy from the Mac's own power telemetry (ioreg), not a meter at the plug; the counter updates once a minute, so short jobs are approximate. Chat prompts one request at a time; a background app was running and is included."
+      },
+      "lttlabs-halo": {
+        "title": "LTT Labs, AMD Ryzen AI Halo (6 July 2026)",
+        "url": "https://www.lttlabs.com/articles/2026/07/06/amd-ryzen-ai-halo",
+        "note": "About 120 W at the plug, peaks about 130 W, for a Framework Desktop 395 reading prompts with llama-bench, read by reviewer, 2026-12-20 (our own automated fetch of this page was refused)."
+      },
+      "mgsupport-5090": {
+        "title": "MG Support, local LLM Qwen4-35B-A3B on an RTX 5090 (11 December 2026)",
+        "url": "https://mgsupport.pl/en/blog/local-llm-qwen4-rtx-5090-speed-measurement",
+        "note": "The card's draw alone, 385 W on average and 558 W at most, in one run of 1,337 requests in NVFP4; how it was read is not stated."
+      },
+      "ookla-us": {
+        "title": "Ookla Speedtest Global Index, United States",
+        "url": "https://www.speedtest.net/global-index/united-states",
+        "note": "Median fixed broadband, November 2026: 326.84 Mbit/s down, 86.45 Mbit/s up, read by reviewer, 2026-12-20 on a mirror of the Global Index page for the United States (our own automated fetch was blocked). The figures change every month; the August figures (307.16 Mbit/s down, 63.86 up) are in the We Are Social report Digital 2027 Global Overview, page 93."
+      },
+      "mlenergy-code": {
+        "title": "ML.ENERGY benchmark, how the steady-state energy per token is computed",
+        "url": "https://github.com/ml-energy/benchmark/blob/master/mlenergy/benchmark/llm/benchmark.py",
+        "note": "Energy of the graphics cards in the window between the moment B requests have sent back their first token and the moment N - B requests have, divided by the generated tokens of that window; prompt tokens are not in the divisor."
       }
     },
     "device_power": [
@@ -1520,6 +1545,30 @@
         "scope": "wall",
         "what": "processor test, not a language model",
         "source": "apple-power"
+      },
+      {
+        "device": "mac_m5pro_64",
+        "state": "load",
+        "watts": 63,
+        "scope": "whole system, the computer's own telemetry",
+        "what": "Qwen3.8-27B dense, 4 bits, 8 chat prompts one request at a time: 1.31 Wh in 74.8 s, about 63 W (8 bits: 2.13 Wh in 120.2 s, about 64 W); the watts are worked out from the table, not given",
+        "source": "mac-m5pro-power"
+      },
+      {
+        "device": "strix_128",
+        "state": "load",
+        "watts": 120,
+        "scope": "computer at the plug",
+        "what": "Framework Desktop 395 reading prompts with llama-bench: about 120 W, peaks about 130 W (as reported; page not read by us)",
+        "source": "lttlabs-halo"
+      },
+      {
+        "device": "rtx5090",
+        "state": "load",
+        "watts": 385,
+        "scope": "graphics card",
+        "what": "Qwen4-35B-A3B in NVFP4, one run of 1,337 requests: 385 W on average, 558 W at most; the card alone, how it was read is not stated",
+        "source": "mgsupport-5090"
       }
     ],
     "device_power_assumed": {
@@ -1528,28 +1577,28 @@
         "low_W": 420,
         "high_W": 550,
         "idle_W": 70,
-        "why": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. Idle is a rough figure of unclear origin."
+        "why": "Card measured at about 355 W under many requests, a computer with it at 509 W peak. The 500, 420 and 550 W under load and the 70 W idle for the whole computer are assumptions; idle is a rough figure of unclear origin."
       },
       "rtx5090": {
         "busy_W": 650,
         "low_W": 500,
         "high_W": 750,
         "idle_W": 80,
-        "why": "No measurement found. Card limit 575 W (maker's figure as quoted by web pages) plus a computer. Weakest figure here."
+        "why": "One card alone was measured at 385 W on average and 558 W at most in one run with a language model; that is the card without the rest of the computer, and how it was read is not stated. The 650, 500 and 750 W under load and the 80 W idle for the whole computer are assumptions. Weakest figure here."
       },
       "strix_128": {
         "busy_W": 150,
         "low_W": 130,
         "high_W": 180,
         "idle_W": 12.5,
-        "why": "Published readings of 133 to 153 W."
+        "why": "Published readings of 133 to 153 W (the meter behind them is not stated); LTT Labs reports about 120 W at the plug, peaks about 130 W, while a Framework Desktop 395 reads prompts (read 2026-12-20). We keep 150 W, which is higher and so not in favour of sharing."
       },
       "mac_m5pro_64": {
         "busy_W": 90,
         "low_W": 60,
         "high_W": 145,
         "idle_W": 6,
-        "why": "No measurement with a language model found. Between idle and Apple's maximum."
+        "why": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
       }
     },
     "electricity_usd_per_kWh": {
@@ -2379,7 +2428,7 @@
       "life_years": 3,
       "rtx4090": {
         "value": 4000,
-        "why": "used card about 3000 (2300 to 3500), December 2026, plus 1000",
+        "why": "used card about 3000 (2300 to 3500), December 2026, plus 1000 for the rest. On 2026-12-20 the used listings have a median asking price of 3,349 USD, so with 1000 for the rest it would be 4,349, about 9 percent more; the computation keeps 4,000",
         "source": "price-4090"
       },
       "rtx5090": {
@@ -2389,12 +2438,12 @@
       },
       "strix_128": {
         "value": 3449,
-        "why": "Framework Desktop 128 GB without drive or system",
+        "why": "Framework Desktop 128 GB, lowest tracked new price, checked 19 October 2026; the page does not say what the listing includes. The maker's page (read 2026-12-20) lists the machine without a disk as out of stock that day",
         "source": "price-strix"
       },
       "mac_m5pro_64": {
         "value": 2699,
-        "why": "Mac mini M5 Pro 64 GB",
+        "why": "Mac mini M5 Pro 64 GB (15-core CPU, 16-core GPU, 512 GB SSD), Apple Store price; the 18-core CPU, 20-core GPU version is 2,899 USD",
         "source": "price-mac"
       }
     },
@@ -2402,7 +2451,7 @@
       "price-4090": {
         "title": "DealHunter, used RTX 4090 prices",
         "url": "https://dealhunter.io/prices/rtx-4090",
-        "note": "Asking prices; completed sales elsewhere are lower."
+        "note": "Asking prices of used cards, mostly eBay; completed sales elsewhere are lower. On 2026-12-20: median asking price 3,349 USD, average 3,373 USD, 234 listings in the last 30 days."
       },
       "price-5090": {
         "title": "Thunder Compute, RTX 5090 price",
@@ -2412,17 +2461,22 @@
       "price-strix": {
         "title": "aigearwatch, Framework Desktop 128 GB",
         "url": "https://aigearwatch.com/hardware/framework-desktop-ryzen-ai-max-395-128gb/",
-        "note": "Price tracker."
+        "note": "Price tracker; lowest tracked new price, checked 19 October 2026."
+      },
+      "price-strix-maker": {
+        "title": "Framework, Desktop DIY AMD Ryzen AI Max 300",
+        "url": "https://frame.work/products/desktop-diy-amd-aimax300/body/new",
+        "note": "The maker's page: without a disk, out of stock on 2026-12-20, read by reviewer."
       },
       "price-mac": {
-        "title": "computingforgeeks, 128 GB mini PCs and Macs",
-        "url": "https://computingforgeeks.com/ryzen-ai-max-395-mini-pc-comparison/",
-        "note": "Comparison article."
+        "title": "applenumbers, Mac prices, 28 October 2026 snapshot",
+        "url": "https://applenumbers.com/pricing/mac-prices/2026-10-28/",
+        "note": "US Apple Store prices."
       }
     },
     "not_found": [
-      "Wall power under a language model for any RTX desktop, Mac mini M5 Pro or Jetson.",
-      "Any power reading for an RTX 5090 under a language model.",
+      "Wall power under a language model for any RTX desktop, Mac mini M5 Pro or Jetson (the Mac mini was read by its own telemetry).",
+      "Power of a whole RTX 5090 desktop under a language model (a card alone was found).",
       "Batched speed of a mixture-of-experts model on Strix Halo or a Mac mini.",
       "Data-center figures for Qwen3-235B outside ML.ENERGY.",
       "Data-center wall or whole-facility power measured for either model."

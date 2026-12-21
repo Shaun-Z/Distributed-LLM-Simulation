@@ -381,6 +381,7 @@ ASSUMPTIONS = [
     R.ASSUMPTIONS[1],
     R.ASSUMPTIONS[2],
     R.ASSUMPTIONS[4],
+    R.ASSUMPTIONS[5],
     "Tokens choose experts uniformly and independently. On average over independent requests "
     "this overstates the reading, and a single step can read more than assumed. One generated "
     "token is not affected.",
