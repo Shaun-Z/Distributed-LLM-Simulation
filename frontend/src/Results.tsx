@@ -1298,7 +1298,12 @@ function PointFigure({
     (key) =>
       chart.kind === "line" &&
       metric &&
-      points.some((p) => variantsOf(p, metric.key).some((v) => v.key === key)),
+      points.some((p) =>
+        variantsOf(p, metric.key).some(
+          // An equal value, such as the price of a cable, leaves no line to explain.
+          (v) => v.key === key && v.value !== typical(p, metric.key),
+        ),
+      ),
   );
   return (
     <Card

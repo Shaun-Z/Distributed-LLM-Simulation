@@ -642,6 +642,29 @@ describe("results page", () => {
     expect(screen.getAllByText(/Cannot tell/i).length).toBeGreaterThan(1);
     expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
   });
+  it("opens the parts of a token's time by link as shares", async () => {
+    const { study: s, warnings } = study();
+    s.variables = [{ key: "link", label: "Link", unit: "" }];
+    s.breakdown_components = [{ key: "wait_s", label: "Waiting" }] as typeof s.breakdown_components; // prettier-ignore
+    s.points = ["Cable", "Internet"].map((link) => ({ ...s.points[0], x: { link }, breakdown: { wait_s: link === "Cable" ? 0.02 : 30 } })) as typeof s.points; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "breakdown", x: "link", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+    show(catalog(), { study: s, warnings });
+    const [time, share] = [await screen.findByRole("button", { name: "Time" }), screen.getByRole("button", { name: "Share" })]; // prettier-ignore
+    expect(share).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(time);
+    expect(time).toHaveAttribute("aria-pressed", "true");
+    expect(share).toHaveAttribute("aria-pressed", "false");
+  });
+  it("does not explain a thin line where the other values equal the main one", async () => {
+    const { study: s, warnings } = study();
+    const [metric] = s.metrics;
+    const metrics = { [metric.key]: { mean: 70, p50: 70, min: 70, max: 70, n: 1 } }; // prettier-ignore
+    s.points = [{ ...s.points[0], stochastic: false, metrics, also: [{ key: "slower_devices", metrics, runs: [] }] }] as unknown as typeof s.points; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
+    show(catalog(), { study: s, warnings });
+    await screen.findAllByRole("img");
+    expect(screen.queryByText(/Thin line:/)).toBeNull();
+  });
   it("leaves the speed limits out of a chart by link that draws something else", async () => {
     const { study: s, warnings } = study();
     const [metric] = s.metrics;

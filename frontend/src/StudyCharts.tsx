@@ -1168,7 +1168,7 @@ function groupsOf(
 
 export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
   const { theme } = useTheme();
-  const [share, setShare] = useState(false);
+  const [picked, setShare] = useState<boolean | null>(null);
   const narrow = useNarrow();
   const variable = study.variables.find((v) => v.key === chart.x)!;
   // Subtracting times leaves rounding residue; below a millionth of a bar it is nothing.
@@ -1188,6 +1188,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     () => groupsOf(study, chart, points, rows),
     [study, chart, points, rows],
   );
+  // By link one bar can last a thousand times as long as the next: the shares are readable
+  // for all of them, with the time beside each.
+  const share = picked ?? (chart.x === "link" && !chart.mark);
   // On a narrow screen the names in a group stand over the bars, which get the whole width.
   const over = !!groups && narrow;
   // The longest name needs all its lines, or it would run into the next one.
