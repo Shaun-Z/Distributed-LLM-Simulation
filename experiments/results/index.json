@@ -7,10 +7,78 @@
  "synthetic_note": "In the sensitivity analysis (Q1 to Q5) all device and network figures are assumed, not measured. A small device has 24 GB of usable memory read at 100 GB/s; a desktop has a graphics card with 24 GB of memory at 400 GB/s and 56 GB of host memory at 50 GB/s, joined by PCIe (the link between main memory and graphics card) at 20 GB/s. Each device already stores its share of the weights; the time to download them is not part of the time to first token.",
  "questions": [
   {
+   "id": "R6",
+   "label": "In one home",
+   "question": "How much does the link between the computers change what sharing a model can do?",
+   "group": "Real hardware, from published benchmarks",
+   "answer": null,
+   "outcome": "open",
+   "confidence": "none",
+   "confidence_note": "Results have not been reviewed yet.",
+   "evidence": [
+    {
+     "study": "r6-home",
+     "chart": "speed-one",
+     "main": true
+    },
+    {
+     "study": "r6-home",
+     "chart": "speed-many",
+     "main": true
+    },
+    {
+     "study": "r6-home",
+     "chart": "cost-3y",
+     "main": true
+    },
+    {
+     "study": "r6-home",
+     "chart": "electricity",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "cost-5y",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "first",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "total",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "hardware",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "links-price",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "time",
+     "main": false
+    },
+    {
+     "study": "r6-home",
+     "chart": "map",
+     "main": false
+    }
+   ],
+   "assumptions": [],
+   "limitations": []
+  },
+  {
    "id": "R5",
    "label": "Against a data center",
    "question": "With many requests at once, can computers in different places match a data center in speed and electricity?",
-   "group": "Real hardware, from published benchmarks",
    "answer": "Not in speed, nor in energy per token against a busy data center; but for some groups of computers that people already own, the electricity costs less than the cheapest API price. The model is Qwen3-235B (132 GiB); no computer here holds it, so 4 or 8 of them each keep a part. Every request has a 1000-token prompt and a 500-token answer. With many requests at once and 30 ms one way between the computers, none of these groups gives a user 5 tokens per second; a data center gives 15 to 27. Four Mac mini M5 Pro 64 GB, 30 ms apart and serving 36 requests at once, use electricity for 0.19 USD per million answer tokens, or 0.28 with devices as slow as in published results; one API provider charges 0.58 USD (may wait or be refused) or 0.73 USD (standard) for this model. The slowest user of the four Mac mini gets 2.9 or 1.9 tokens per second, and the last first token comes after 40 or 60 s. This is with intermediate results sent between the computers in 16 bits per number; with 32 bits, as llama.cpp sends them, the electricity stays below both prices, but the last first token comes after 100 s, or 85 s with slow devices: they send their prompts at more different times, and sending many at the same moment is what costs time. Eight RTX 4090 or RTX 5090 desktops stay below both prices in one room, at 5 tokens per second for the slowest user or just under 4 with slow devices (with 16 bits; with 32 bits the same loads give 4.7 and 4.1, or 3.7 and 3.4 with slow devices); at 30 ms it cannot be told for them, because it depends on whether they drop to idle power while they wait, nor for four Strix Halo 128 GB. Buying computers for this does not pay at these speeds: for the four Mac mini the hardware alone is 1.2 to 1.8 USD per million tokens over three years of use day and night.",
    "outcome": "mixed",
    "confidence": "medium",

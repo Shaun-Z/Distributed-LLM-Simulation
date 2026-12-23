@@ -233,6 +233,37 @@ def figures(row, records):
     return with_hardware(values | money(row, values["run_tokens_per_s"])), None, None
 
 
+def calculated_power(row, total, slow):
+    """Electricity of many requests that no run stands behind, at the total speed ``total``, by
+    theorist's method (home_links.py --groups), which is that of R5."""
+    tag, count, _ = H.GROUPS[row["group"]]
+    name = {
+        "m5pro": theory.U.PRO,
+        "strix": theory.U.STRIX,
+        "4090": theory.U.R4090,
+        "5090": theory.U.R5090,
+    }[tag]
+    generation, prompts = theory.U.SLOW[name] if slow else (1, 1)
+    device, groups, batch = theory.M.device(name), row["groups"], row["batch"]
+    shapes = ((theory.ASKED, theory.ASKED), (1, theory.LONG))  # reading, then one token more
+    if row["split"] == "tensor":
+        how, working = theory.LINKS[row["link"]].exchange, count
+        first, step = (
+            theory.tensor_device(
+                theory.QWEN, device, count, seq=q, context=c, batch=batch, exchange=how
+            )
+            for q, c in shapes
+        )
+    else:
+        working = groups  # each batch keeps one computer busy at a time
+        first, step = (
+            sum(theory.stage_s(theory.QWEN, device, count, q, c, batch)) for q, c in shapes
+        )
+    busy = working * (prompts * first + (theory.ANSWER - 1) * generation * step)
+    tokens = groups * batch * theory.ANSWER
+    return theory.electricity_usd(name, count, busy, tokens / total, tokens)
+
+
 def calculated(row, suffix=""):
     """The formula's values of one row; ``suffix`` "slow" for slower devices."""
     token, first, total = (
@@ -245,6 +276,8 @@ def calculated(row, suffix=""):
         out["run_tokens_per_s"] = total
     out |= money(row, total or token)
     power = row.get("slow_usd" if suffix else "usd")
+    if power is None and total and row["groups"] * row["batch"] > 1:
+        power = calculated_power(row, total, bool(suffix))
     if power is not None:
         out["usd_per_million_tokens_whole_run"] = power
     return with_hardware(out)
@@ -368,7 +401,9 @@ def random_delay_note(row, records):
 
 
 def grouping(row):
-    return f"{row['groups']} groups of {row['batch']}"
+    """The page's words for how requests are grouped."""
+    batches = "batch" if row["groups"] == 1 else "batches"
+    return f"{row['groups']} {batches} of {row['batch']} requests"
 
 
 def speed_of(row, records, in_runs):
@@ -447,9 +482,14 @@ def make_points(rows, records):
         part, breakdown = values_of(best, records, in_runs)
         point = {"series": key, "x": x, "stochastic": False, "breakdown": breakdown, **part}
         point["also"] = also_of(best, records, in_runs)
+        point["_load"] = (best["groups"], best["batch"])  # for the readings; not written
+        chain = best["split"] == "layers" and load_of(best) == MANY
+        if chain and best["group"] in run_home.GROUPED:
+            point["setting_name"] = grouping(best)
+        elif "basis" in point:  # a run states its own load
+            point["load"] = {"batch_size": best["batch"], "requests_in_flight": best["groups"]}
         notes = [point["note"]] if "note" in point else []
         if len(shapes) > 1:
-            point["setting_name"] = grouping(best)
             other, _ = values_of(shapes[1], records, in_runs)
             keep = ("metrics", "runs", "basis", "composed")
             point["other_settings"] = [
@@ -738,9 +778,19 @@ def two_cheapest(found, key):
 
 def against_api(value_of):
     cheap, standard = cheapest_api()
+    for price, name in ((cheap, "lower"), (standard, "higher")):
+        if abs(value_of / price - 1) < 0.02:
+            return f"about the same as the {name} API price"
     if value_of < cheap:
         return "below both API prices"
     return "between the two API prices" if value_of <= standard else "above both API prices"
+
+
+def doubts(series, point):
+    """What a title has to add if it gives a figure without naming the way it rests on."""
+    words = ["assumed program"] if series == "tensor_what_if" else []
+    words += ["calculated"] if point.get("basis") == "calculated" else []
+    return f" ({', '.join(words)})" if words else ""
 
 
 def speed_title(points, combination, series):
@@ -748,7 +798,7 @@ def speed_title(points, combination, series):
     found = here(points, combination, series, key)
     chain, tensor = of_family(found, "layers", key), of_family(found, "tensor", key)
     if combination[1] == ONE:
-        parts = []
+        parts, details = [], []
         if chain:
             wired = {}
             for (one, link), v in chain.items():
@@ -760,26 +810,38 @@ def speed_title(points, combination, series):
                 f"{span(v)} tokens/s" + (f" {names[one]}" if len(wired) > 1 else "")
                 for one, v in ordered
             )
-            text = f"{spans} with {WAY['layers']}"
             if all(max(v) <= 1.05 * min(v) for v in wired.values()):
-                text = f"a faster cable barely matters with {WAY['layers']} ({spans})"
-            parts.append(text)
+                parts.append(f"a faster cable barely matters with {WAY['layers']}")
+            else:
+                parts.append(f"{spans} with {WAY['layers']}")
+            details.append(f"Over cables, with {WAY['layers']}: {spans}.")
         if tensor:
             (_, link), best = max(tensor.items(), key=lambda item: item[1])
             ratio = best / max(chain.values())
             if ratio >= 1.2:
-                parts.append(f"{WAY['tensor']} {over(link)} is {ratio:.1f} times as fast")
+                parts.append(
+                    f"{WAY['tensor']} {over(link)} is {ratio:.1f} times as fast as the best chain"
+                )
             elif ratio <= 0.8:
                 parts.append(f"{WAY['tensor']} is slower on every home link")
             else:
                 parts.append(f"{WAY['tensor']} is about as fast at best")
-        return lead_of(combination) + "; ".join(parts)
-    passing = {k: v for k, v in (chain | tensor).items() if v >= LIMIT}
+            slow = sum(v < 0.9 * max(chain.values()) for v in tensor.values())
+            if slow and ratio > 0.8:
+                details.append(
+                    f"With {WAY['tensor']}, {slow} of {len(tensor)} home links are slower than "
+                    "the best chain."
+                )
+        return lead_of(combination) + "; ".join(parts), " ".join(details)
+    every = chain | tensor
+    (one, link), best = max(every.items(), key=lambda item: item[1])
+    passing = {k: v for k, v in every.items() if v >= LIMIT}
     if not passing:
-        (one, link), best = max((chain | tensor).items(), key=lambda item: item[1])
-        return lead_of(combination) + (
-            f"no home link gives {LIMIT} tokens/s per user; the best is {number(best)}, with "
-            f"{WAY[family(one)]} {over(link)}"
+        return (
+            lead_of(combination)
+            + f"no home link gives {LIMIT} tokens/s per user; the best is {number(best)}"
+            + doubts(one, found[one, link]),
+            f"Best: {WAY[family(one)]} {over(link)}.",
         )
     if len(passing) == 1:
         ((one, link),) = passing
@@ -795,7 +857,7 @@ def speed_title(points, combination, series):
     if failing:
         many = "" if len(passing) == 1 else " all of them"
         text += f", but not{many} {' or '.join(failing)}"
-    return lead_of(combination) + text
+    return lead_of(combination) + text, ""
 
 
 def first_title(points, combination, series):
@@ -804,24 +866,39 @@ def first_title(points, combination, series):
     chain, tensor = of_family(found, "layers", key), of_family(found, "tensor", key)
     if not chain or not tensor:
         values = [*chain.values(), *tensor.values()]
-        return lead_of(combination) + f"the first token comes after {span(values)} s"
-    first, second = min(tensor.values()), min(chain.values())
-    if first < 0.9 * second:
-        text = (
-            f"{WAY['tensor']} gives the first token sooner, after {number(first)} s at best "
-            f"against {number(second)} s with {WAY['layers']}"
+        return lead_of(combination) + f"the first token comes after {span(values)} s", ""
+    # Each link of the split against the chain on the same link. Where a link has no chain to
+    # compare with, all of them go against the best chain, and the title says so.
+    on_link = {x: min(v for (_, y), v in chain.items() if y == x) for _, x in chain}
+    best = min(chain, key=chain.get)[1]
+    same = all(link in on_link for _, link in tensor)
+    against = {link: on_link[link if same else best] for _, link in tensor}
+    than = "" if same else f" than the best chain ({over(best)})"
+    sooner = [link for (_, link), v in tensor.items() if v < 0.9 * against[link]]
+    later = [link for (_, link), v in tensor.items() if v > 1.1 * against[link]]
+    if len(sooner) == len(tensor):
+        text = f"{WAY['tensor']} gives the first token sooner{than} on every home link"
+    elif len(later) == len(tensor):
+        longer = "longer for the first token" + (than or "")
+        text = f"{WAY['tensor']} waits {longer} on every home link"
+    elif sooner:
+        where = (
+            " and ".join(over(link) for link in sooner)
+            if len(sooner) <= 2
+            else f"over {len(sooner)} of its {len(tensor)} home links"
         )
-    elif second < 0.9 * first:
-        text = (
-            f"{WAY['layers']} gives the first token sooner, after {number(second)} s at best "
-            f"against {number(first)} s with {WAY['tensor']}"
-        )
+        text = f"{WAY['tensor']} gives the first token sooner{than} only {where}"
+    elif later:
+        text = f"{WAY['tensor']} never gives the first token sooner{than or ' than a chain'}"
     else:
-        text = (
-            f"both ways give the first token after about the same time at best "
-            f"({number(second)} and {number(first)} s)"
-        )
-    return lead_of(combination) + text
+        text = "both ways give the first token after about the same time"
+    detail = (
+        f"Soonest first token: {number(min(tensor.values()))} s with {WAY['tensor']}, "
+        f"{number(min(chain.values()))} s with {WAY['layers']}."
+    )
+    if later and len(later) < len(tensor):
+        detail += f" Over {len(later)} of {len(tensor)} home links, {WAY['tensor']} waits longer."
+    return lead_of(combination) + text, detail
 
 
 def total_title(points, combination, series):
@@ -829,11 +906,14 @@ def total_title(points, combination, series):
     found = here(points, combination, series, key)
     values = {k: value(p, key) for k, p in found.items()}
     (one, link), best = max(values.items(), key=lambda item: item[1])
-    text = f"most tokens in total, {number(best)} a second, with {WAY[family(one)]} {over(link)}"
+    title = f"up to {number(best)} tokens/s in total, with {WAY[family(one)]}" + doubts(
+        one, found[one, link]
+    )
+    detail = f"Highest: {WAY[family(one)]} {over(link)}."
     other = [v for (s, _), v in values.items() if family(s) != family(one)]
     if other:
-        text += f"; the other way reaches {number(max(other))}"
-    return lead_of(combination) + text
+        detail += f" The other way reaches {number(max(other))} tokens/s."
+    return lead_of(combination) + title, detail
 
 
 def cheapest_api():
@@ -843,83 +923,125 @@ def cheapest_api():
 def electricity_title(points, combination, series):
     key = "usd_per_million_tokens_whole_run"
     found = here(points, combination, series, key)
-    values = [value(p, key) for p in found.values()]
-    api = cheapest_api()[0]
-    side = (
-        "below" if max(values) < api else "above" if min(values) > api else "not everywhere below"
-    )
-    tail = f"electricity alone is {side} the cheapest API price of {api:.2f} USD"
     chain = [p for k, p in found.items() if family(k[0]) == "layers"]
     tensor = {k: value(p, key) for k, p in found.items() if family(k[0]) == "tensor"}
     if not chain or not tensor:
-        return lead_of(combination) + f"{span(values)} USD per million answer tokens; {tail}"
-    fastest = value(max(chain, key=lambda p: value(p, "user_tokens_per_s")), key)
-    (_, link), least = min(tensor.items(), key=lambda item: item[1])
-    change = least / fastest - 1
-    how = "about as much" if abs(change) <= 0.1 else f"{abs(change):.0%} "
-    if abs(change) > 0.1:
-        how += "less" if change < 0 else "more"
-    how += " electricity than" if abs(change) > 0.1 else " electricity as"
+        values = [value(p, key) for p in found.values()]
+        return lead_of(combination) + f"{span(values)} USD per million answer tokens", ""
+    fastest = max(chain, key=lambda p: value(p, "user_tokens_per_s"))
+    (one, link), least = min(tensor.items(), key=lambda item: item[1])
+    change = least / value(fastest, key) - 1
     if change >= 1:
-        how = f"{least / fastest:.1f} times the electricity of"
-    return lead_of(combination) + (
-        f"{WAY['tensor']} {over(link)} needs {how} the fastest chain; {tail}"
+        how = f"{change + 1:.1f} times the electricity of"
+    elif abs(change) <= 0.1:
+        how = "about as much electricity as"
+    else:
+        how = f"{abs(change):.0%} {'less' if change < 0 else 'more'} electricity than"
+    title = f"{WAY['tensor']} needs at best {how} the fastest chain" + doubts(one, found[one, link])
+    detail = (
+        f"Compared: {WAY['tensor']} {over(link)} ({least:.3f} USD per million answer tokens) "
+        f"and the fastest chain ({value(fastest, key):.3f} USD)."
     )
+    return lead_of(combination) + title, detail
+
+
+def requests_of(point):
+    groups, batch = point["_load"]
+    return groups * batch
+
+
+def cheapest(points, combination, key):
+    """The point with the lowest ``key`` of one setting over the home links, or None."""
+    found = here(points, combination, list(SERIES), key).values()
+    return min(found, key=lambda p: value(p, key), default=None)
+
+
+def slower(point, key):
+    """``key`` of a point with slower devices, or None."""
+    for other in point.get("also", []):
+        if other["key"] == "slower_devices" and other["metrics"].get(key):
+            return other["metrics"][key]["p50"]
+    return None
+
+
+def cost_case(point, key):
+    """ "0.52 USD, below both API prices; with slower devices 0.76 USD, ..."."""
+    text = f"{value(point, key):.2f} USD, {against_api(value(point, key))}"
+    slow = slower(point, key)
+    if slow is not None:
+        text += f"; with slower devices {slow:.2f} USD, {against_api(slow)}"
+    return text
 
 
 def cost_title(years):
     key = f"usd_per_million_tokens_total_{years}y"
 
     def title(points, combination, series):
+        group, load = combination
         found = here(points, combination, series, key)
         ways = two_cheapest(found, key)
         least, name, link = ways[0]
-        side = against_api(least)
-        text = (
-            f"with hardware for {years} years, {WAY[name]} {over(link)} costs {least:.2f} USD "
-            "per million answer tokens"
+        one, point = next(
+            (s, p)
+            for (s, x), p in found.items()
+            if family(s) == name and x == link and value(p, key) == least
         )
-        if len(ways) == 1:
-            text += f", {side}"
-        else:
-            other, second, _ = ways[1]
-            text += f" and the best with {WAY[second]} {other / least:.1f} times as much; "
-            other_side = against_api(other)
-            text += (
-                f"both are {side}"
-                if side == other_side
-                else f"the first is {side}, the second {other_side}"
+        named = {ONE: "one request", MANY: "36 requests", MOST: "highest load"}[load]
+        text = (
+            f"{short_name(group)}, {named}, used for {years} years: {least:.2f} USD per million "
+            f"answer tokens at best{doubts(one, point)}, {against_api(least)}"
+        )
+        detail = [f"Best way: {WAY[name]} {over(link)}."]
+        if len(ways) > 1:
+            ratio = ways[1][0] / least
+            much = "about as much" if ratio < 1.05 else f"{ratio:.1f} times as much"
+            detail.append(f"The other way costs {much} at best.")
+        slow = slower(point, key)
+        if slow is not None:
+            detail.append(f"With slower devices: {slow:.2f} USD, {against_api(slow)}.")
+        # What the figure depends on besides the link: the years of use and the load.
+        for other in five.YEARS:
+            if other == years:
+                continue
+            its = f"usd_per_million_tokens_total_{other}y"
+            best = cheapest(points, combination, its)
+            if best:
+                detail.append(f"With {other} years of use: {cost_case(best, its)}.")
+        busier = cheapest(points, (group, MANY if load == MOST else MOST), key)
+        if busier:
+            detail.append(
+                f"With {requests_of(busier)} requests at once, where each user gets "
+                f"{number(value(busier, 'user_tokens_per_s'))} tokens/s: {cost_case(busier, key)}."
             )
-        (point,) = [p for (s, x), p in found.items() if x == link and value(p, key) == least][:1]
-        for other in point.get("also", []):
-            if other["key"] == "slower_devices" and other["metrics"].get(key):
-                slow = against_api(other["metrics"][key]["p50"])
-                if slow != side:
-                    text += f"; with slower devices the first is {slow}"
-        return lead_of(combination) + text
+        detail.append(
+            "All figures assume that the computers are used day and night with that many "
+            "requests at once."
+        )
+        return text, " ".join(detail)
 
     return title
 
 
 def hardware_title(points, combination, series):
     key = "hardware_usd_per_million_tokens_3y"
-    ways = two_cheapest(here(points, combination, series, key), key)
+    found = here(points, combination, series, key)
+    ways = two_cheapest(found, key)
     least, name, link = ways[0]
-    text = (
-        f"computers and links alone cost {least:.2f} USD per million answer tokens with "
-        f"{WAY[name]} {over(link)}"
+    one, point = next(
+        (s, p)
+        for (s, x), p in found.items()
+        if family(s) == name and x == link and value(p, key) == least
     )
+    title = (
+        f"computers and links alone cost {least:.2f} USD per million answer tokens at best"
+        f"{doubts(one, point)}, {against_api(least)}"
+    )
+    detail = f"Best way: {WAY[name]} {over(link)}."
     if len(ways) > 1:
-        other, second, _ = ways[1]
-        ratio = other / least
+        ratio = ways[1][0] / least
         much = "about as much" if ratio < 1.05 else f"{ratio:.1f} times as much"
-        text += f", {much} at best with {WAY[second]}"
-    api = cheapest_api()[0]
-    side = "above" if least > api else "below"
-    return (
-        lead_of(combination)
-        + f"{text}; the first is {side} the cheapest API price of {api:.2f} USD"
-    )
+        detail += f" The other way costs {much} at best."
+    return lead_of(combination) + title, detail
 
 
 def links_title(points, combination, series):
@@ -934,17 +1056,27 @@ def links_title(points, combination, series):
 
 def time_title(points, combination, series):
     found = here(points, combination, series, "tpot_s")
-    parts = []
+    verdicts, shown = [], []
     for name in WAY:
         shares = [
             100 * p["breakdown"]["compute_s"] / sum(p["breakdown"].values())
             for k, p in found.items()
             if family(k[0]) == name and p.get("breakdown")
         ]
-        if shares:
-            low, high = f"{min(shares):.0f}", f"{max(shares):.0f}"
-            parts.append(f"{low if low == high else f'{low} to {high}'}% with {WAY[name]}")
-    return lead_of(combination) + "share of each token's time spent computing: " + ", ".join(parts)
+        if not shares:
+            continue
+        low, high = f"{min(shares):.0f}", f"{max(shares):.0f}"
+        shown.append(f"{low if low == high else f'{low} to {high}'}% with {WAY[name]}")
+        if min(shares) >= 50:
+            verdicts.append(f"with {WAY[name]}, most of a token's time is computing")
+        elif max(shares) < 50:
+            verdicts.append(f"with {WAY[name]}, most of a token's time is not computing")
+        else:
+            verdicts.append(f"with {WAY[name]}, it depends on the link how much is computing")
+    return (
+        lead_of(combination) + "; ".join(verdicts),
+        f"Share of each token's time spent computing: {', '.join(shown)}.",
+    )
 
 
 def combinations(points, loads, groups=tuple(H.GROUPS), first=None):
@@ -966,6 +1098,27 @@ ONLY_ONE = (
 )
 
 
+def grouping_sentence(points, combination):
+    """How the requests of one setting are grouped, for each way of sharing."""
+    found = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
+    parts = []
+    for name in WAY:
+        loads = {}
+        for p in found:
+            if family(p["series"]) == name:
+                groups, batch = p["_load"]
+                text = grouping({"groups": groups, "batch": batch})
+                loads.setdefault(p["x"]["link"] == NAMES["internet"], {})[text] = None
+        home = " or ".join(loads.get(False, {}))
+        if not home:
+            continue
+        away = " or ".join(loads.get(True, {}))
+        if away and away != home:
+            home += f" ({away} over the internet)"
+        parts.append(f"{WAY[name]}, as {home}")
+    return f" How the requests run: with {'; with '.join(parts)}." if parts else ""
+
+
 def reading_of(points, combination, key, reading):
     """The chart's reading, with what only this setting needs to be told."""
     found = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
@@ -974,10 +1127,31 @@ def reading_of(points, combination, key, reading):
     if key == "usd_per_million_tokens_whole_run" and combination == (label(MAC), MANY):
         reading += (
             " With every layer on all computers, one batch reads the weights once per step for "
-            "all 36 requests; a chain needs several groups to keep all computers busy and reads "
-            "them once for each group."
+            "all 36 requests; a chain needs several batches to keep all computers busy and reads "
+            "them once for each batch."
         )
+    # The charts of cost name the batches beside their bars and have much else to say.
+    if combination[1] != ONE and not key.startswith("usd_per_million_tokens_total"):
+        reading += grouping_sentence(points, combination)
     return reading
+
+
+def marked(title, points, combination, series):
+    """Says in a title which way it names rests on a calculation alone or on a program that
+    does not exist."""
+    calculated_only = {}
+    for p in points:
+        if (p["x"]["computers"], p["x"]["requests"]) == combination:
+            phrase = f"{WAY[family(p['series'])]} {over(p['x']['link'])}"
+            calculated_only[phrase] = calculated_only.get(phrase, True) and (
+                p.get("basis") == "calculated"
+            )
+    for phrase, only in calculated_only.items():
+        if only:
+            title = title.replace(phrase, f"{phrase} (calculated)")
+    if "tensor_what_if" in series and "assumed program" not in title:
+        title = title.replace(WAY["tensor"], f"{WAY['tensor']} (assumed program)", 1)
+    return title
 
 
 def chart(cid, kind, title, key, points, combos, reading, say, **more):
@@ -1001,11 +1175,17 @@ def chart(cid, kind, title, key, points, combos, reading, say, **more):
     for (group, load), series in combos.items():
         choice = {"where": {"computers": group, "requests": load}}
         if series:
+            said = lead_of((group, load)) + "no figure, these values are only calculated", ""
+            if here(points, (group, load), series, key):
+                said = say(points, (group, load), series)
+            # One sentence with the result as the title, the details under it.
+            verdict, detail = said if isinstance(said, tuple) else (said, "")
+            under = reading_of(points, (group, load), key, reading)
+            if detail:
+                under += " " + marked(detail, points, (group, load), series)
             choice |= {
-                "title": say(points, (group, load), series)
-                if here(points, (group, load), series, key)
-                else lead_of((group, load)) + "no figure, these values are only calculated",
-                "reading": reading_of(points, (group, load), key, reading),
+                "title": marked(verdict, points, (group, load), series),
+                "reading": under,
                 "series": series,
             }
         else:
@@ -1038,8 +1218,15 @@ def data_center_lines():
     ]
 
 
+def with_margin(lines):
+    """Names the reference lines so that nobody takes a price for a cost."""
+    for line in lines:
+        line["label"] += ", includes hardware and profit"
+    return lines
+
+
 def total_price_lines():
-    lines = five.price_lines()
+    lines = with_margin(five.price_lines())
     for line in lines:
         line["note"] = line["note"].split(" A price covers")[0] + (
             " A price covers hardware, electricity and margin; the points are electricity and "
@@ -1083,10 +1270,10 @@ def charts(points):
             "Electricity per million answer tokens by link",
             "usd_per_million_tokens_whole_run",
             many,
-            "Lower is better. Electricity only, prompts included. An API price also pays for "
-            "hardware and profit: see the chart of electricity and hardware.",
+            "Lower is better. Electricity only, prompts included. It is not to be set against "
+            "a price of the API, which also pays for hardware and profit: see the charts of "
+            "electricity and hardware.",
             electricity_title,
-            five.price_lines(),
         ),
         *(
             line(
@@ -1124,7 +1311,7 @@ def charts(points):
             many,
             "Lower is better. Computers and links bought for 3 years, used day and night.",
             hardware_title,
-            five.price_lines(True),
+            with_margin(five.price_lines(True)),
         ),
         line(
             "links-price",
@@ -1291,6 +1478,8 @@ def build(records, provenance, status, note=None):
         "points": points,
         "predictions": predictions,
     }
+    for point in points:
+        del point["_load"]
     return out
 
 

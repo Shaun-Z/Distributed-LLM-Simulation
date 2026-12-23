@@ -245,6 +245,19 @@ def settings(stage):
                 answer=H.CHECK_ANSWER,
             )
         )
+        # Its time per token half way through 64 answer tokens; the prompt run is the one of
+        # the full length, under the same name.
+        out.append(
+            H.setting(
+                "m5pro",
+                "tb5_rdma",
+                "mlx",
+                "tensor",
+                "mid",
+                batch=MAC_MOST,
+                answer=H.CHECK_ANSWER,
+            )
+        )
         for row in rows:
             one = row["groups"] * row["batch"] == 1
             if row["program"] == "what_if":

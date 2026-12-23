@@ -99,7 +99,7 @@ uv run python experiments/run_study.py r6-pilot   # 试点：4 台 Mac mini，�
 
 ```bash
 uv run python experiments/run_home.py --stage 1   # 200 次运行
-uv run python experiments/run_home.py --stage 2   # 165 次运行
+uv run python experiments/run_home.py --stage 2   # 166 次运行
 uv run python experiments/run_home.py --only <名字>   # 重跑一个并写出全部文件
 uv run python experiments/home_full_study.py   # 由记录汇总页面数据 results/r6-home/study.json
 ```

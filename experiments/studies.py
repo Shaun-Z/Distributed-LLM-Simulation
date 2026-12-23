@@ -2254,8 +2254,8 @@ def index(available, status):
             for c in (
                 "speed-one",
                 "speed-many",
-                "electricity",
                 "cost-3y",
+                "electricity",
                 "cost-5y",
                 "first",
                 "total",
@@ -2435,7 +2435,6 @@ def index(available, status):
         ("R5", "r5-many-users", "hardware-prompts"),
         ("R6", "r6-home", "speed-one"),
         ("R6", "r6-home", "speed-many"),
-        ("R6", "r6-home", "electricity"),
         ("R6", "r6-home", "cost-3y"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
