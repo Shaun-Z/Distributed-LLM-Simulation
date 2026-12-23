@@ -319,6 +319,21 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+def test_a_calculated_point_can_say_how_requests_were_grouped(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    calculated = copy.deepcopy(study["points"][0])
+    calculated |= {"n_runs": 0, "n_success": 0, "n_failed": 0, "runs": [], "basis": "calculated"}
+    calculated |= {"x": {"latency_ms": 40}, "load": {"batch_size": 9, "requests_in_flight": 4}}
+    study["points"].append(calculated)
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["study"]["points"][-1]["load"] == {"batch_size": 9, "requests_in_flight": 4}
+    calculated["load"]["batch_size"] = 0
+    write(study)
+    assert "batch_size" in client.get("/api/studies/latency").text
+
+
 def test_a_chart_can_be_switched_between_settings(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

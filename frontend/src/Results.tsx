@@ -1659,7 +1659,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   // Every set-up of a ranking has its own load, which can explain its place.
   const loads =
     chart.kind === "ranking" && points.some((p) => requestsAtOnce(p) !== null);
+  // A chart by link that draws a cost is not about the speed limits, which have their own.
+  const links = chart.x === "link";
+  const aside =
+    links &&
+    !thresholds.some((t) => t.limits.some((l) => l.metric === metric.key));
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
+  const columns = aside ? [] : checked;
   const rows = (
     chart.kind === "ranking"
       ? ranked(points, metric).flatMap(
@@ -1670,7 +1676,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     (s) =>
       points.some((p) => p.series === s.key) &&
       // Nothing but "Baseline" could be said of it, unless it has a load.
-      (checked.length > 0 || loads || s.role !== "baseline"),
+      (columns.length > 0 || loads || s.role !== "baseline"),
   );
   // A share of runs is judged by what is needed; a multiple of another share says little.
   const baselines = study.series.filter(
@@ -1738,14 +1744,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
         )
       : null;
   // "3 of 3 links" says more than "3 of 3 tested points".
-  const links = variable?.key === "link";
   const counted = (text: string) =>
     links
       ? text
           .replace(/\bat ((both|all|\d)[^,]*?) tested point/g, "on $1 link")
           .replace(/tested point/g, "link")
       : text;
-  const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
+  const ranged = rows.some((s) => columns.some((t) => reaches(s.key, t)));
   const versus = (
     key: string,
     {
@@ -1852,13 +1857,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
               <th scope="col">
                 {ranged && line
                   ? `For which ${lower(line.label)}…`
-                  : checked.length
+                  : columns.length
                     ? links
                       ? "On how many of the links with a value…"
                       : "At how many of the tested points…"
                     : "Option"}
               </th>
-              {checked.map((t) => (
+              {columns.map((t) => (
                 <th scope="col" key={t.id}>
                   {t.label}: all limits hold
                   <small>
@@ -1913,7 +1918,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                     )}
                     {s.label}
                   </th>
-                  {checked.map((t) => {
+                  {columns.map((t) => {
                     const part = same ? null : reaches(s.key, t);
                     if (part)
                       return (
@@ -2029,7 +2034,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       {points.some(
         (p) =>
           p.also?.length &&
-          checked.some((t) => judge(p, t, study).state === "unknown"),
+          columns.some((t) => judge(p, t, study).state === "unknown"),
       ) && (
         <p className="hint">
           “Cannot tell” stands where the bar is on one side of a limit and a

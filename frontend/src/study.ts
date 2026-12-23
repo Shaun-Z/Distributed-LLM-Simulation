@@ -77,6 +77,8 @@ export type Point = {
   /** How the values were put together, if the runs are parts of one result. */
   composed?: string | null;
   note?: string | null;
+  /** How the requests were grouped, for a point without runs that could say so. */
+  load?: { batch_size: number; requests_in_flight: number } | null;
   /** The same setting with other figures for the devices or for the link. */
   also?: Variant[];
 };
@@ -1453,8 +1455,10 @@ export function requestsAtOnce(point: Point): number | null {
  * of machines that work apart give the load of each one.
  */
 export function loadBehind(point: Point): string | null {
+  const sources: Partial<StudyRun>[] =
+    !point.runs.length && point.load ? [point.load] : point.runs;
   const texts = new Set(
-    point.runs.map((run) => {
+    sources.map((run) => {
       const { batch_size: size, requests_in_flight: batches } = run;
       if (typeof size !== "number" || typeof batches !== "number") return null;
       const load =

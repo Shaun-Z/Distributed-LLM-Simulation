@@ -642,6 +642,24 @@ describe("results page", () => {
     expect(screen.getAllByText(/Cannot tell/i).length).toBeGreaterThan(1);
     expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
   });
+  it("leaves the speed limits out of a chart by link that draws something else", async () => {
+    const { study: s, warnings } = study();
+    const [metric] = s.metrics;
+    const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+    const at = (series: string, cost: number) => ({ ...s.points[0], series, stochastic: false, x: { link: "Cable" }, metrics: { [metric.key]: stat(0.1), usd: stat(cost) } }) as unknown as (typeof s.points)[number]; // prettier-ignore
+    s.variables = [{ key: "link", label: "Link", unit: "" }];
+    s.metrics = [...s.metrics, { key: "usd", label: "Cost", unit: "USD", better: "lower" }]; // prettier-ignore
+    s.series = [{ key: "a", label: "Alone", role: "baseline" }, { key: "b", label: "Shared", role: "candidate" }] as typeof s.series; // prettier-ignore
+    s.points = [at("a", 2), at("b", 1)];
+    s.predictions = [];
+    s.thresholds = [{ label: "Quick enough", limits: [{ metric: metric.key, max: 0.2 }] }] as typeof s.thresholds; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", x: "link", metric: "usd", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+    const { container } = show(catalog(), { study: s, warnings });
+    await screen.findByRole("img");
+    const table = container.querySelector(".glance")!;
+    expect(table).toHaveTextContent("2× lower than the baseline");
+    expect(table).not.toHaveTextContent("Quick enough");
+  });
   it("marks the point that was selected in a chart", async () => {
     const response = study();
     Object.assign(response.study.charts[0], { kind: "line", y: null });

@@ -128,6 +128,13 @@ class Variant(Entry):
     note: str | None = None
 
 
+class Load(Entry):
+    """How the requests were grouped: so many batches at once, each of this size."""
+
+    batch_size: int = Field(ge=1)
+    requests_in_flight: int = Field(ge=1)
+
+
 class Point(Entry):
     series: str
     x: Coordinate
@@ -148,6 +155,8 @@ class Point(Entry):
     # How the values were put together, if the runs of this point are parts of one result.
     composed: str | None = Field(default=None, min_length=1)
     note: str | None = None
+    # Runs state their own load; a calculated point has none.
+    load: Load | None = None
     also: list[Variant] = Field(default_factory=list)
 
     @property

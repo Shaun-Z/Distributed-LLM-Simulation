@@ -910,6 +910,11 @@ describe("number wording", () => {
     expect(load(shared, { ...shared, batch_size: 2 })).toBeNull();
     expect(load({})).toBeNull();
     expect(load()).toBeNull();
+    // A calculated point has no run that could say it.
+    const calculated = { runs: [], load: { batch_size: 9, requests_in_flight: 4 } }; // prettier-ignore
+    expect(loadBehind(calculated as unknown as Point)).toBe(
+      "4 batches of 9 requests",
+    );
   });
   it("labels a short logarithmic axis with more than powers of ten", () => {
     expect(logTicks(0.13, 9)).toEqual([0.2, 0.5, 1, 2, 5]);

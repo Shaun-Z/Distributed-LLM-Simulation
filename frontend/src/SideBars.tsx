@@ -368,39 +368,34 @@ function SideBars({
             const [from, to] = range
               ? [range.low, range.high].map((v) => api.coord([v, 0])[0])
               : [x, x];
+            // Always the same parts in the same order: where a redraw finds another part in
+            // the place of one, the chart library can leave a mark of the old one behind.
             const stroke = (
+              shown: boolean,
               x1: number,
               y1: number,
               x2: number,
               y2: number,
+              style: object = { lineWidth: 1.5 },
             ) => ({
               type: "line",
+              ignore: !shown,
+              x: 0,
+              y: 0,
               shape: { x1, y1, x2, y2 },
-              style: { stroke: palette.text, lineWidth: 1.5 },
+              style: { stroke: palette.text, ...style },
             });
+            const wide = to - from >= 1;
             return {
               type: "group",
               children: [
-                ...(to - from < 1
-                  ? []
-                  : [
-                      stroke(from, y, to, y),
-                      stroke(from, y - 5, from, y + 5),
-                      stroke(to, y - 5, to, y + 5),
-                    ]),
-                ...(mark === null
-                  ? []
-                  : [
-                      {
-                        type: "line",
-                        shape: { x1: mark, x2: mark, y1: y - 9, y2: y + 9 },
-                        style: {
-                          stroke: palette.text,
-                          lineWidth: 3,
-                          lineDash: [3, 2],
-                        },
-                      },
-                    ]),
+                stroke(wide, from, y, to, y),
+                stroke(wide, from, y - 5, from, y + 5),
+                stroke(wide, to, y - 5, to, y + 5),
+                stroke(mark !== null, mark ?? x, y - 9, mark ?? x, y + 9, {
+                  lineWidth: 3,
+                  lineDash: [3, 2],
+                }),
                 {
                   type: "text",
                   x: Math.max(x, mark ?? x, to) + 7,
