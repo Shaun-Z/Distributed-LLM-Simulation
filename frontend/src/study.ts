@@ -791,6 +791,17 @@ export function rangeOf(point: Point, metric: string) {
     ? null
     : { low: Math.min(main, ...others), high: Math.max(main, ...others) };
 }
+/**
+ * Where to cut the bars of a metric that is better when it is low, or null. A few bars many
+ * times as long as the rest would leave no room for the short ones, which are the good ones.
+ */
+export function cutOff(lengths: number[]): number | null {
+  const sorted = lengths.filter((v) => v > 0).sort((a, b) => a - b);
+  if (sorted.length < 3) return null;
+  const middle = sorted[Math.floor((sorted.length - 1) / 2)];
+  const kept = sorted.filter((v) => v <= 4 * middle).at(-1)!;
+  return sorted.at(-1)! > 3 * kept ? kept : null;
+}
 /** The points that a breakdown has bars for, in the order it draws them. */
 export function barsOf(study: Study, chart: ChartInfo, points: Point[]) {
   const xs = order(points.flatMap((p) => p.x[chart.x] ?? []));

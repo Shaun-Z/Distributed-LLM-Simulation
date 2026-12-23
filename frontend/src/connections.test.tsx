@@ -13,6 +13,7 @@ import { LinkMap } from "./LinkMap";
 import {
   chartGaps,
   chosen,
+  cutOff,
   otherSettings,
   rangeWords,
   sharedSetting,
@@ -271,6 +272,12 @@ describe("a chart for several settings", () => {
     expect(second.where).toEqual({ model: "m", group: "Macs", load: "many" });
     const single = { ...chart, choose: undefined };
     expect(versions(single)).toEqual([single]);
+  });
+  it("cuts a few bars that are many times as long as the others", () => {
+    expect(cutOff([1.2, 0.8, 1.3, 1.2, 4, 8, 26, 173])).toBe(4);
+    expect(cutOff([1, 2, 3, 8])).toBeNull();
+    expect(cutOff([1, 100])).toBeNull();
+    expect(cutOff([])).toBeNull();
   });
   it("names the grouping of the requests once, or on each point", () => {
     const point = (setting_name: string) => ({ series: "a", runs: [], setting_name }) as unknown as Point; // prettier-ignore

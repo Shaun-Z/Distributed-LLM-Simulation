@@ -91,7 +91,7 @@ export function hatch(color: string, surface: string, outlined: boolean) {
 }
 /** Beside or on a line there is no room for a remark in brackets; the legend has it. */
 export const shortName = (line: ReferenceLine) =>
-  line.label.replace(/ \(.*\)$/, "");
+  line.label.replace(/ \([^)]*\)/g, "");
 /** The name of a line level with it, and what each side means above and below. */
 const besideLine = (line: ReferenceLine) => {
   const lines = (text: string) => wrapped(text, 20).split("\n");

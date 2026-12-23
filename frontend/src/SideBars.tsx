@@ -16,6 +16,7 @@ import {
   allCalculated,
   chartGaps,
   coordinate,
+  cutOff,
   fits,
   gapWords,
   loadBehind,
@@ -62,7 +63,7 @@ function SideBars({
   const narrow = useNarrow();
   const metric = study.metrics.find((m) => m.key === chart.metric)!;
   const variable = study.variables.find((v) => v.key === chart.x)!;
-  const { option, height, outside } = useMemo(() => {
+  const { option, height, outside, cut } = useMemo(() => {
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
     const xs = order(points.map((p) => p.x[chart.x]));
@@ -94,7 +95,8 @@ function SideBars({
       ...points.map((p) => rangeOf(p, metric.key)?.high ?? value(p) ?? 0),
       ...predictions.map((p) => p.value!),
     ];
-    const longest = Math.max(...drawn) || 1;
+    const cutAt = metric.better === "lower" ? cutOff(drawn) : null;
+    const longest = cutAt ?? (Math.max(...drawn) || 1);
     const limits = thresholds.flatMap((t) =>
       t.limits
         .filter((l) => l.metric === metric.key)
@@ -114,7 +116,11 @@ function SideBars({
           : [
               {
                 name: referenceText(
-                  { y: l.y, label: shortName(l) },
+                  {
+                    y: l.y,
+                    // A phone has room for the first words; the legend has them all.
+                    label: narrow ? shortName(l).split(",")[0] : shortName(l),
+                  },
                   metric.unit,
                 ),
                 at: l.y,
@@ -154,7 +160,7 @@ function SideBars({
     /** The legend names a choice that a whole series shares, and a phone has the tooltip. */
     const choice = (p: Point) =>
       !narrow && value(p) !== null && !sharedSetting(points, p.series)
-        ? (p.setting_name ?? "")
+        ? `, ${p.setting_name ?? ""}`.replace(/^, $/, "")
         : "";
     /** " (4.7 to 7.1)", unless both ends read like the value itself. */
     const spread = (p: Point) => {
@@ -172,7 +178,7 @@ function SideBars({
             (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
           )?.value ?? null,
         range: rangeOf(p, metric.key),
-        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)} ${[remarks(p), choice(p)].filter(Boolean).join(", ")}`.trim(), // prettier-ignore
+        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)}${remarks(p) && ` ${remarks(p)}`}${choice(p)}`, // prettier-ignore
         muted: false,
       })),
       // An empty place could be taken for a zero.
@@ -205,7 +211,8 @@ function SideBars({
         20,
         ...numbers.map((n) => {
           const share =
-            Math.max(n.value, n.told ?? 0, n.range?.high ?? 0) / end;
+            Math.min(end, Math.max(n.value, n.told ?? 0, n.range?.high ?? 0)) /
+            end;
           const size = n.text.length * (narrow ? 5.8 : 6.6) + 16;
           return share && size / share - (wide - left) * (1 / share - 1);
         }),
@@ -341,7 +348,7 @@ function SideBars({
             const outlined = (slots[s.key]?.variant ?? 0) > 0;
             return {
               // Without a value there is no bar, but the words still need a place.
-              value: value(p) ?? 0,
+              value: Math.min(value(p) ?? 0, end),
               point: p,
               itemStyle: {
                 color: origin(p)
@@ -366,14 +373,17 @@ function SideBars({
           encode: { x: 0, y: 2 },
           data: numbers.map((n, i) => [n.value, n.told, n.row, n.slot, i]),
           renderItem: (_: any, api: any) => {
-            const [x, middle] = api.coord([api.value(0), api.value(2)]);
+            const number = numbers[api.value(4)];
+            const at = (v: number) => api.coord([Math.min(v, end), 0])[0];
+            const x = at(number.value);
+            const middle = api.coord([0, api.value(2)])[1];
+            const broken = number.value > end;
             const y = middle + (api.value(3) - (shown.length - 1) / 2) * step;
-            const told = numbers[api.value(4)].told;
-            const mark = told === null ? null : api.coord([told, 0])[0];
-            const range = numbers[api.value(4)].range;
-            const [from, to] = range
-              ? [range.low, range.high].map((v) => api.coord([v, 0])[0])
-              : [x, x];
+            const { told, range } = number;
+            const mark = told === null || told > end ? null : at(told);
+            // What lies beyond a break has no place on the axis.
+            const [from, to] =
+              range && !broken ? [at(range.low), at(range.high)] : [x, x];
             // Always the same parts in the same order: where a redraw finds another part in
             // the place of one, the chart library can leave a mark of the old one behind.
             const stroke = (
@@ -397,19 +407,43 @@ function SideBars({
               children: [
                 stroke(wide, from, y, to, y),
                 stroke(wide, from, y - 5, from, y + 5),
-                stroke(wide, to, y - 5, to, y + 5),
+                stroke(
+                  wide && !!range && range.high <= end,
+                  to,
+                  y - 5,
+                  to,
+                  y + 5,
+                ),
                 stroke(mark !== null, mark ?? x, y - 9, mark ?? x, y + 9, {
                   lineWidth: 3,
                   lineDash: [3, 2],
                 }),
                 {
+                  // Two slanted lines with a gap between them: the bar goes on.
+                  type: "polygon",
+                  ignore: !broken,
+                  x: 0,
+                  y: 0,
+                  shape: {
+                    points: [
+                      [x - 22, y + 10],
+                      [x - 14, y - 10],
+                      [x - 8, y - 10],
+                      [x - 16, y + 10],
+                    ],
+                  },
+                  style: { fill: surface },
+                },
+                stroke(broken, x - 22, y + 10, x - 14, y - 10),
+                stroke(broken, x - 16, y + 10, x - 8, y - 10),
+                {
                   type: "text",
                   x: Math.max(x, mark ?? x, to) + 7,
                   y,
                   style: {
-                    text: numbers[api.value(4)].text,
+                    text: number.text,
                     fill: palette.text,
-                    opacity: numbers[api.value(4)].muted ? 0.75 : 1,
+                    opacity: number.muted ? 0.75 : 1,
                     font: `${narrow ? 11 : 12}px DM Sans, sans-serif`,
                     verticalAlign: "middle",
                     // Keeps the number readable where a line passes behind it.
@@ -427,6 +461,7 @@ function SideBars({
       option,
       height: top + bottom + xs.length * band,
       outside: limits.filter((l) => !inside.includes(l)),
+      cut: points.filter((p) => (value(p) ?? 0) > end).length,
     };
   }, [study, chart, points, thresholds, slots, selected, theme, narrow]);
   return (
@@ -446,6 +481,14 @@ function SideBars({
           if (hit) onSelect(hit);
         }}
       />
+      {cut > 0 && (
+        <p className="hint">
+          {cut === 1 ? "One bar is" : `${cut} bars are`} cut at the double line,
+          because {cut === 1 ? "it is" : "they are"} much longer than most
+          others. The number beside {cut === 1 ? "it" : "each"} is the whole
+          value.
+        </p>
+      )}
       {outside.map((l) => (
         <p className="hint" key={l.name}>
           Outside this chart: {l.name}.
