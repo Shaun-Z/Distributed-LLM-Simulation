@@ -72,6 +72,7 @@ import {
   swapped,
   coordinate,
   drawnAsBars,
+  withoutResult,
   drawnAsLine,
   hidden,
   gapWords,
@@ -1298,6 +1299,7 @@ function PointFigure({
     (key) =>
       chart.kind === "line" &&
       metric &&
+      drawnAsBars(chart, points) &&
       points.some((p) =>
         variantsOf(p, metric.key).some(
           // An equal value, such as the price of a cable, leaves no line to explain.
@@ -1467,7 +1469,7 @@ function PointFigure({
           `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run${points.some((p) => p.composed) ? ", or put together from two," : ""} and has no spread. `
         )}
         {points.some((p) => loadBehind(p))
-          ? "Point at a value to see which load it was reached with, or select it to see its runs."
+          ? `Point at a value to see which load it was reached with, or select it to see its ${formula ? "details" : "runs"}.`
           : `Select a point to see its ${formula ? "details" : "runs"}.`}
       </p>
       {chart.kind === "line" &&
@@ -2076,7 +2078,7 @@ const chosenByLimit = (points: Point[], thresholds: Threshold[]) =>
 /** A value without a run behind it is a zero that stands for "found nothing". */
 const found = (p: Point, m: Study["metrics"][number]) => {
   const value = typical(p, m.key);
-  return value === 0 && !p.n_runs && !p.basis
+  return value === 0 && withoutResult(p)
     ? nothingFound
     : quantity(value, m.unit);
 };

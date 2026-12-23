@@ -1724,6 +1724,8 @@ export const separateCases = (chart: ChartInfo, points: Point[]) => {
     (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0))
   );
 };
+/** A search without a run found nothing; a calculated point has no runs but a value. */
+export const withoutResult = (p: Point) => !p.n_runs && !p.basis;
 /**
  * Bars lie on their side if their names are long or many. On a narrow screen also if there
  * are limits, whose names would otherwise stand on the bars.

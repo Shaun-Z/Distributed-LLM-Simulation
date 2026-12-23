@@ -634,7 +634,7 @@ describe("results page", () => {
       } as unknown as (typeof s.points)[number],
     ];
     s.thresholds = [{ label: "Limit", limits: [{ metric: metric.key, max: 0.2 }] }] as typeof s.thresholds; // prettier-ignore
-    s.charts = [{ ...s.charts[0], kind: "line", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", x_scale: "category", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
     show(catalog(), { study: s, warnings });
     expect(await screen.findByText(/Thin line:/)).toHaveTextContent(
       "Thin line: slower devices",
@@ -660,7 +660,7 @@ describe("results page", () => {
     const [metric] = s.metrics;
     const metrics = { [metric.key]: { mean: 70, p50: 70, min: 70, max: 70, n: 1 } }; // prettier-ignore
     s.points = [{ ...s.points[0], stochastic: false, metrics, also: [{ key: "slower_devices", metrics, runs: [] }] }] as unknown as typeof s.points; // prettier-ignore
-    s.charts = [{ ...s.charts[0], kind: "line", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", x_scale: "category", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
     show(catalog(), { study: s, warnings });
     await screen.findAllByRole("img");
     expect(screen.queryByText(/Thin line:/)).toBeNull();

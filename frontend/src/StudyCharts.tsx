@@ -30,6 +30,7 @@ import {
   required,
   seriesColors,
   separateCases,
+  withoutResult,
   shareOfRuns,
   typical,
   withMark,
@@ -398,7 +399,7 @@ export function SweepChart({
       }
       const known = varying.filter((p) => typical(p, metric.key) !== null);
       // Zero without a run stands for a search that found nothing. A line must not lead there.
-      const visible = known.filter((p) => bars || p.n_runs > 0);
+      const visible = known.filter((p) => bars || !withoutResult(p));
       const nothing = known.filter((p) => !visible.includes(p));
       if (nothing.length)
         lines.push({
@@ -437,7 +438,7 @@ export function SweepChart({
         note(
           p.x[chart.x],
           key,
-          (!p.n_runs
+          (withoutResult(p)
             ? "none within the limits"
             : quantity(value, metric.unit)) +
             (range
@@ -487,7 +488,7 @@ export function SweepChart({
                     textBorderWidth: 3,
                     // On a narrow screen the word would run into its neighbors. Both cases
                     // are spelled out, or a resized chart keeps the old one.
-                    ...(narrow && !p.n_runs
+                    ...(narrow && withoutResult(p)
                       ? { rotate: 90, align: "left", verticalAlign: "middle" }
                       : {
                           rotate: 0,
@@ -495,7 +496,7 @@ export function SweepChart({
                           verticalAlign: "bottom",
                         }),
                     // Without a run behind it, zero stands for a search that found nothing.
-                    formatter: p.n_runs
+                    formatter: !withoutResult(p)
                       ? quantity(
                           typical(p, metric.key),
                           // Longer units stand at the axis only.
@@ -987,9 +988,10 @@ export function RankingChart({
   const option = useMemo(() => {
     const name = (p: Point) =>
       study.series.find((s) => s.key === p.series)?.label ?? p.series;
-    const value = (p: Point) => (p.n_runs ? typical(p, metric.key) : null);
+    const value = (p: Point) =>
+      withoutResult(p) ? null : typical(p, metric.key);
     const words = (p: Point) =>
-      !p.n_runs
+      withoutResult(p)
         ? "none within the limits"
         : value(p) === null
           ? "no finished run"
