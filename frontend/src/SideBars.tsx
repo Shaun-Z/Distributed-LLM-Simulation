@@ -13,6 +13,7 @@ import {
   type ChartProps,
 } from "./StudyCharts";
 import {
+  allCalculated,
   chartGaps,
   coordinate,
   fits,
@@ -61,6 +62,7 @@ function SideBars({
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
     const xs = order(points.map((p) => p.x[chart.x]));
+    const origin = allCalculated(points) ? () => "" : madeFrom;
     const gaps = chartGaps(study, chart, points);
     const shown = study.series.filter((s) =>
       [...points, ...gaps].some((p) => p.series === s.key),
@@ -138,9 +140,7 @@ function SideBars({
       slot: shown.findIndex((s) => s.key === p.series),
     });
     const remarks = (p: Point) =>
-      [madeFrom(p), guess(p.series) ? "assumed" : ""]
-        .filter(Boolean)
-        .join(", ");
+      [origin(p), guess(p.series) ? "assumed" : ""].filter(Boolean).join(", ");
     const numbers = [
       ...points.map((p) => ({
         ...place(p),
@@ -241,7 +241,7 @@ function SideBars({
             return [
               ...(p
                 ? [
-                    `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, madeFrom(p)].filter(Boolean).join(", ") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
+                    `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, origin(p)].filter(Boolean).join(", ") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
                   ]
                 : []),
               ...(gap
@@ -309,7 +309,7 @@ function SideBars({
               value: value(p) ?? 0,
               point: p,
               itemStyle: {
-                color: madeFrom(p)
+                color: origin(p)
                   ? hatch(color(s.key), surface, outlined)
                   : outlined
                     ? surface

@@ -12,12 +12,14 @@ import {
 import { LinkMap } from "./LinkMap";
 import {
   chartGaps,
+  choose,
   gapWords,
   madeFrom,
   sideways,
   type ChartInfo,
   type Point,
   type Study,
+  versions,
 } from "./study";
 
 const from = { basis: "measured" as const, sources: ["page"] };
@@ -249,5 +251,28 @@ describe("places without a bar", () => {
     expect(madeFrom(point)).toBe("");
     expect(madeFrom({ ...point, basis: "calculated" })).toBe("calculated");
     expect(madeFrom({ ...point, n_runs: 2, composed: "Parts." })).toBe("from two runs"); // prettier-ignore
+  });
+});
+
+describe("a chart for several settings", () => {
+  const choices = [
+    { where: { group: "Macs", load: "one" }, title: "Macs are fast" },
+    { where: { group: "Macs", load: "many" }, series: ["a"] },
+    { where: { group: "Cards", load: "one" } },
+  ];
+  it("stands for one chart for each setting", () => {
+    const chart = { title: "Speed", series: ["a", "b"], where: { model: "m" }, choose: choices } as unknown as ChartInfo; // prettier-ignore
+    const [first, second] = versions(chart);
+    expect(first).toMatchObject({ title: "Macs are fast", series: ["a", "b"] });
+    expect(second).toMatchObject({ title: "Speed", series: ["a"] });
+    expect(second.where).toEqual({ model: "m", group: "Macs", load: "many" });
+    const single = { ...chart, choose: undefined };
+    expect(versions(single)).toEqual([single]);
+  });
+  it("keeps the other variables where that was studied", () => {
+    expect(choose(choices, 0, "load", "many")).toBe(1);
+    expect(choose(choices, 1, "load", "one")).toBe(0);
+    // Many requests on cards were not studied.
+    expect(choose(choices, 1, "group", "Cards")).toBe(2);
   });
 });

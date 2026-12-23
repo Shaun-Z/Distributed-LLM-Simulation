@@ -1029,13 +1029,19 @@ details.warning-box {
 .results .devices tr:has(+ tr.part) > :not([rowspan]) {
   border-bottom: 0;
 }
-.map-choices {
+.map-choices,
+.chart-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 20px;
   margin-bottom: 12px;
 }
+.chart-choices {
+  margin: 12px 0 4px;
+}
+.chart-choices > div,
+.chart-choices label,
 .map-choices label {
   display: inline-flex;
   align-items: center;
@@ -1231,4 +1237,15 @@ details.warning-box {
 }
 .results .links .link-group small {
   font-weight: 400;
+}
+.chart-choices .segmented button {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .chart-choices > div,
+  .chart-choices label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
 }

@@ -224,6 +224,15 @@ class LinkMap(Entry):
     points: list[MapPoint] = Field(default_factory=list)
 
 
+class Choice(Entry):
+    """One of the settings a reader can switch a chart to, with a title of its own."""
+
+    where: Coordinate = Field(min_length=1)
+    title: str | None = None
+    reading: str | None = None
+    series: list[str] | None = None
+
+
 class ChartInfo(Entry):
     id: str
     title: str
@@ -240,6 +249,7 @@ class ChartInfo(Entry):
     curves: str | None = None  # The variable whose values are the curves of a tradeoff.
     slow: SlowMetrics | None = None  # The two metrics of a tradeoff on slower devices.
     where: Coordinate = Field(default_factory=dict)
+    choose: list[Choice] = Field(default_factory=list)  # The first one is shown at first.
     series: list[str] | None = None
     x_scale: Scale = "linear"
     y_scale: Literal["log", "linear"] = "linear"
@@ -529,6 +539,20 @@ def close(a, b):
     return math.isclose(a, b, rel_tol=1e-3, abs_tol=1e-12)
 
 
+def versions(chart):
+    """The chart itself, or one for each setting that a reader can switch it to."""
+    return [
+        chart.model_copy(
+            update={
+                **{k: v for k in ("title", "reading", "series") if (v := getattr(choice, k))},
+                "where": {**chart.where, **choice.where},
+                "choose": [],
+            }
+        )
+        for choice in chart.choose
+    ] or [chart]
+
+
 def check_references(study):
     """Every key a page would look up has to be declared."""
     variables = {v.key for v in study.variables}
@@ -562,10 +586,11 @@ def check_references(study):
             need("metric", chart.metric, metrics, where)
         if chart.mark:
             need("metric", chart.mark, metrics, where)
-        for key in chart.where:
-            need("variable", key, variables, where)
-        for key in chart.series or ():
-            need("series", key, series, where)
+        for version in versions(chart):
+            for key in version.where:
+                need("variable", key, variables, where)
+            for key in version.series or ():
+                need("series", key, series, where)
     baselines = {s.key for s in study.series if s.role == "baseline"}
     if study.primary_baseline is not None:
         need("baseline", study.primary_baseline, baselines, "The primary baseline")
@@ -607,10 +632,34 @@ def check_maps(chart):
     return found
 
 
-def check_charts(study):
-    """A chart position may hold only one point per series, or one would hide the other."""
+def check_choices(study):
+    """A reader has to be able to reach every setting, and to find something there."""
     found = []
     for chart in study.charts:
+        if not chart.choose:
+            continue
+        name, settings = f"Chart '{chart.id}'", [c.where for c in chart.choose]
+        if chart.kind not in ("line", "breakdown"):
+            found.append(f"{name} is no line chart and no breakdown, so its choices are not used")
+        if any(set(s) != set(settings[0]) for s in settings):
+            found.append(f"{name}: every choice has to name the same variables")
+        if any(s in settings[:i] for i, s in enumerate(settings)):
+            found.append(f"{name} offers the same choice twice")
+        for version in versions(chart):
+            if not any(
+                all(p.x.get(k, v) == v for k, v in version.where.items())
+                and (not version.series or p.series in version.series)
+                for p in study.points
+            ):
+                where = ", ".join(f"{k}={v}" for k, v in version.where.items())
+                found.append(f"{name}: no point for the choice {where}")
+    return found
+
+
+def check_charts(study):
+    """A chart position may hold only one point per series, or one would hide the other."""
+    found = check_choices(study)
+    for chart in (version for c in study.charts for version in versions(c)):
         if chart.kind == "map":
             found += check_maps(chart)
             continue

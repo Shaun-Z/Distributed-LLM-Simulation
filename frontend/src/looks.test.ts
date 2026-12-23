@@ -10,6 +10,7 @@ import {
   type Question,
   seriesLooks,
   type Study,
+  versions,
 } from "./study";
 import { markers } from "./StudyCharts";
 
@@ -55,6 +56,7 @@ describe("looks in the committed studies", () => {
   const charts = studies.flatMap((study) =>
     study.charts
       .filter((chart) => chart.kind === "line")
+      .flatMap(versions)
       .map((chart) => ({ study, chart, name: `${study.id} ${chart.id}` })),
   );
   it("finds the studies", () => {

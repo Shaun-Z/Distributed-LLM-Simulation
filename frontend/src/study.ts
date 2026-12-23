@@ -105,7 +105,16 @@ export type ReferenceLine = {
   above?: string | null;
   below?: string | null;
 };
+/** A setting that a reader can switch a chart to. */
+export type Choice = {
+  where: Coordinate;
+  title?: string | null;
+  reading?: string | null;
+  series?: string[] | null;
+};
 export type ChartInfo = {
+  /** The first one is shown at first. */
+  choose?: Choice[];
   id: string;
   title: string;
   reading?: string | null;
@@ -619,6 +628,38 @@ export const limitWords = (
 /** A variable the point does not name has no effect on it, so it fits any value. */
 export const fits = (x: Coordinate, where: Coordinate) =>
   Object.entries(where).every(([k, v]) => x[k] === undefined || x[k] === v);
+/** The chart itself, or one for each setting that a reader can switch it to. */
+export const versions = (chart: ChartInfo): ChartInfo[] =>
+  chart.choose?.length
+    ? chart.choose.map((c) => ({
+        ...chart,
+        title: c.title ?? chart.title,
+        reading: c.reading ?? chart.reading,
+        series: c.series ?? chart.series,
+        where: { ...chart.where, ...c.where },
+      }))
+    : [chart];
+/**
+ * The setting to show after one of its variables was changed: with the others as they are,
+ * or, where that was not studied, with as many of them as possible.
+ */
+export function choose(
+  choices: Choice[],
+  now: number,
+  key: string,
+  value: string | number,
+) {
+  const kept = ({ where }: Choice) =>
+    Object.entries(where).filter(
+      ([k, v]) => k !== key && v === choices[now].where[k],
+    ).length;
+  const open = choices.filter((c) => c.where[key] === value);
+  const best = Math.max(...open.map(kept));
+  return choices.indexOf(open.find((c) => kept(c) === best)!);
+}
+/** If every value comes from a formula, that is said once and not at each of them. */
+export const allCalculated = (points: Point[]) =>
+  points.length > 0 && points.every((p) => p.basis === "calculated");
 export function chartPoints(study: Study, chart: ChartInfo): Point[] {
   return study.points.filter(
     (p) =>
@@ -1379,7 +1420,7 @@ export function seriesLooks(
     c.kind !== "ranking" && c.kind !== "breakdown" && !c.curves;
   const keysOf = (study: Study, id?: string | null) =>
     (study.charts?.length
-      ? study.charts.filter(colored)
+      ? study.charts.filter(colored).flatMap(versions)
       : [{ id: null, series: null }]
     )
       .filter((c) => !id || c.id === id)

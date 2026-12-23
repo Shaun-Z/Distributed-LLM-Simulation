@@ -46,8 +46,11 @@ import {
   limitSentence,
   limitWords,
   offAxis,
+  allCalculated,
   calculated,
   chartGaps,
+  choose,
+  versions,
   causeIn,
   comparedNames,
   hasTail,
@@ -956,8 +959,103 @@ type FigureInput = {
 function Figure(props: FigureInput) {
   return props.chart.kind === "map" ? (
     <MapFigure {...props} />
+  ) : props.chart.choose?.length ? (
+    <SwitchedFigure {...props} />
   ) : (
     <PointFigure {...props} />
+  );
+}
+/** The setting last chosen for a chart, for the way back from one of its runs. */
+const lastChosen = new Map<string, number>();
+/** One chart that can be switched between settings, instead of a chart for each of them. */
+function SwitchedFigure(props: FigureInput) {
+  const { response, chart } = props;
+  const { variables } = response.study;
+  const id = figureId(response.study.id, chart.id);
+  const choices = chart.choose!;
+  const charts = useMemo(() => versions(chart), [chart]);
+  const [now, setNow] = useState(lastChosen.get(id) ?? 0);
+  const [changed, setChanged] = useState<string[]>([]);
+  const current = choices[now] ?? choices[0];
+  const at = choices.indexOf(current);
+  const offered = variables.flatMap((v) => {
+    const values = [...new Set(choices.flatMap((c) => c.where[v.key] ?? []))];
+    return values.length > 1 ? [{ v, values }] : [];
+  });
+  const go = (key: string, value: string | number) => {
+    const next = choose(choices, at, key, value);
+    lastChosen.set(id, next);
+    setNow(next);
+    setChanged(
+      offered
+        .map(({ v }) => v)
+        .filter(
+          (v) =>
+            v.key !== key &&
+            choices[next].where[v.key] !== current.where[v.key],
+        )
+        .map(
+          (v) =>
+            `${v.label} to “${coordinate(choices[next].where[v.key], v.unit)}”`,
+        ),
+    );
+  };
+  return (
+    <PointFigure
+      {...props}
+      chart={charts[at]}
+      titled={!!current.title}
+      choices={
+        offered.length > 0 && (
+          <>
+            <div className="chart-choices">
+              {offered.map(({ v, values }) => {
+                const names = values.map((x) => coordinate(x, v.unit));
+                return values.length > 3 || names.join("").length > 60 ? (
+                  <label key={v.key}>
+                    <span>{v.label}</span>
+                    <select
+                      value={values.indexOf(current.where[v.key])}
+                      onChange={(e) =>
+                        go(v.key, values[Number(e.target.value)])
+                      }
+                    >
+                      {names.map((name, i) => (
+                        <option key={name} value={i}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <div role="group" aria-label={v.label} key={v.key}>
+                    <span>{v.label}</span>
+                    <div className="segmented">
+                      {values.map((x, i) => (
+                        <button
+                          key={x}
+                          aria-pressed={x === current.where[v.key]}
+                          className={
+                            x === current.where[v.key] ? "selected" : ""
+                          }
+                          onClick={() => go(v.key, x)}
+                        >
+                          {names[i]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="hint" role="status">
+              {changed.length > 0 &&
+                `That combination was not studied. Also changed: ${listed(changed)}.`}
+            </p>
+          </>
+        )
+      }
+    />
   );
 }
 /** Areas that were calculated: there are no runs, so nothing of a chart of points applies. */
@@ -1033,11 +1131,20 @@ function PointFigure({
   target,
   devices,
   folded = false,
-}: FigureInput) {
+  titled = false,
+  choices,
+}: FigureInput & {
+  /** Has a title of its own that the summary around it does not show. */
+  titled?: boolean;
+  choices?: ReactNode;
+}) {
   const id = figureId(study.id, chart.id);
-  const [selected, setSelected] = useState<Point>();
+  const [picked, setPicked] = useState<{ point?: Point; points: Point[] }>();
   const [slow, setSlow] = useState(false);
   const points = useMemo(() => chartPoints(study, chart), [study, chart]);
+  // A point of another setting is not in this chart any more.
+  const selected = picked?.points === points ? picked.point : undefined;
+  const setSelected = (point?: Point) => setPicked({ point, points });
   const thresholds = useMemo(
     () => withOverrides(study.thresholds, overrides),
     [study, overrides],
@@ -1055,7 +1162,9 @@ function PointFigure({
     [...points, ...gaps].some((p) => p.series === s.key),
   );
   // Only bars show by their stripes that a value is not from one run.
+  const formula = allCalculated(points);
   const striped = chart.kind === "line" &&
+    !formula &&
     sideways(study, chart, points, thresholds, false) && [
       ...new Set(points.map(madeFrom).filter(Boolean)),
     ];
@@ -1179,7 +1288,7 @@ function PointFigure({
       className={`figure ${study.status}${!folded && target.id === id ? " target" : ""}`}
     >
       <div className="figure-head">
-        {!folded && (
+        {(!folded || titled) && (
           <h3>
             <Explained text={chart.title} terms={[...terms, ...levels]} />
           </h3>
@@ -1190,6 +1299,7 @@ function PointFigure({
           </p>
         )}
         {held.length > 0 && <p>{held.join(" ")}</p>}
+        {choices}
         {outdated.length > 0 && (
           <p className="outdated">
             <TriangleAlert size={14} /> This chart does not follow your limits:
@@ -1302,7 +1412,12 @@ function PointFigure({
               </Fragment>
             ),
         )}
-        {stochastic ? (
+        {formula ? (
+          <>
+            <strong>Calculated, not simulated:</strong> all values come from a
+            formula, so there are no runs.{" "}
+          </>
+        ) : stochastic ? (
           <>
             {shares
               ? `Each dot is the share of ${perPoint} random runs; the shaded box is its 95% confidence interval. `
@@ -1322,7 +1437,7 @@ function PointFigure({
         )}
         {points.some((p) => loadBehind(p))
           ? "Point at a value to see which load it was reached with, or select it to see its runs."
-          : "Select a point to see its runs."}
+          : `Select a point to see its ${formula ? "details" : "runs"}.`}
       </p>
       {chart.kind === "line" &&
         metric &&

@@ -319,6 +319,36 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+def test_a_chart_can_be_switched_between_settings(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    study["variables"].append({"key": "load", "label": "Requests"})
+    (point,) = study["points"]
+    study["points"] = [
+        point | {"x": {"latency_ms": 20, "load": load}, "runs": point["runs"]}
+        for load in ("one", "many")
+    ]
+    chart = study["charts"][0]
+    write(study)
+    assert "several points at the same place" in str(client.get("/api/studies/latency").json())
+    chart["choose"] = [{"where": {"load": "one"}, "title": "One"}, {"where": {"load": "many"}}]
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    assert body["study"]["charts"][0]["choose"][0]["title"] == "One"
+    chart["choose"] += [{"where": {"load": "one", "latency_ms": 5}, "series": ["other"]}]
+    chart["choose"] += [{"where": {"load": "many"}}]
+    write(study)
+    warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])
+    assert "has to name the same variables" in warnings
+    assert "the same choice twice" in warnings
+    assert "no point for the choice load=one, latency_ms=5" in warnings
+    assert "undeclared series 'other'" in warnings
+    chart["kind"] = "ranking"
+    write(study)
+    assert "choices are not used" in str(client.get("/api/studies/latency").json()["warnings"])
+
+
 def test_missing_and_composed_points_say_why(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

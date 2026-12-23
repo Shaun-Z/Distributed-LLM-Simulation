@@ -562,6 +562,51 @@ describe("results page", () => {
     expect(within(panel).getByText("slower")).toBeVisible();
     expect(within(panel).queryByText("as simulated")).toBeNull();
   });
+  it("switches a chart between settings and keeps to those that were studied", async () => {
+    const { study: s, warnings } = study();
+    const at = (load: string, place: string) => ({
+      ...s.points[0],
+      series: "pipeline",
+      x: { latency_ms: 5, load, place },
+    });
+    s.variables.push({ key: "load", label: "Requests", unit: "" }, { key: "place", label: "Place", unit: "" }); // prettier-ignore
+    s.points = [at("one", "home"), at("many", "home"), at("one", "away")];
+    s.charts = [
+      {
+        ...s.charts[0],
+        title: "Token time",
+        kind: "line",
+        where: {},
+        choose: [
+          { where: { load: "one", place: "home" }, title: "One is fast" },
+          { where: { load: "many", place: "home" }, title: "Many are slow" },
+          { where: { load: "one", place: "away" } },
+        ],
+      },
+    ];
+    const index = catalog();
+    index.index!.questions = [
+      { ...index.index!.questions[0], evidence: [{ study: s.id, chart: s.charts[0].id, main: true }] }, // prettier-ignore
+    ];
+    show(index, { study: s, warnings });
+    expect(
+      await screen.findByRole("heading", { name: "One is fast" }),
+    ).toBeVisible();
+    const pick = (group: string, name: string) =>
+      fireEvent.click(
+        within(screen.getByRole("group", { name: group })).getByText(name),
+      );
+    pick("Requests", "many");
+    expect(screen.getByRole("heading", { name: "Many are slow" })).toBeVisible(); // prettier-ignore
+    expect(screen.queryByText(/was not studied/)).toBeNull();
+    pick("Place", "away");
+    // Without a title of its own it has the one that is true for all.
+    expect(screen.getByRole("heading", { name: "Token time" })).toBeVisible();
+    expect(screen.getByText(/was not studied/)).toHaveTextContent(
+      "Also changed: Requests to “one”.",
+    );
+    expect(screen.getByRole("button", { name: "one" })).toHaveAttribute("aria-pressed", "true"); // prettier-ignore
+  });
   it("marks the point that was selected in a chart", async () => {
     const response = study();
     Object.assign(response.study.charts[0], { kind: "line", y: null });
