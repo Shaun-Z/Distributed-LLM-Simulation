@@ -24,6 +24,7 @@ import {
   plural,
   quantity,
   rangeOf,
+  sharedSetting,
   referenceText,
   sideways,
   typical,
@@ -150,6 +151,11 @@ function SideBars({
         : [origin(p), guess(p.series) ? "assumed" : ""]
             .filter(Boolean)
             .join(", ");
+    /** The legend names a choice that a whole series shares, and a phone has the tooltip. */
+    const choice = (p: Point) =>
+      !narrow && value(p) !== null && !sharedSetting(points, p.series)
+        ? (p.setting_name ?? "")
+        : "";
     /** " (4.7 to 7.1)", unless both ends read like the value itself. */
     const spread = (p: Point) => {
       const range = rangeOf(p, metric.key);
@@ -166,7 +172,7 @@ function SideBars({
             (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
           )?.value ?? null,
         range: rangeOf(p, metric.key),
-        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)} ${remarks(p)}`.trim(), // prettier-ignore
+        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)} ${[remarks(p), choice(p)].filter(Boolean).join(", ")}`.trim(), // prettier-ignore
         muted: false,
       })),
       // An empty place could be taken for a zero.

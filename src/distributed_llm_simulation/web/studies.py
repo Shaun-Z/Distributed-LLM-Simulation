@@ -128,6 +128,17 @@ class Variant(Entry):
     note: str | None = None
 
 
+class OtherSetting(Entry):
+    """The same point with a choice that the point itself made otherwise."""
+
+    label: str = Field(min_length=1)
+    metrics: dict[str, Summary | None]
+    runs: list[RunReference] = Field(default_factory=list)
+    basis: Literal["calculated"] | None = None
+    composed: str | None = Field(default=None, min_length=1)
+    note: str | None = None
+
+
 class Load(Entry):
     """How the requests were grouped: so many batches at once, each of this size."""
 
@@ -158,10 +169,15 @@ class Point(Entry):
     # Runs state their own load; a calculated point has none.
     load: Load | None = None
     also: list[Variant] = Field(default_factory=list)
+    # The name of a choice made for this point, such as how its requests were grouped, and
+    # the same point with the other choices.
+    setting_name: str | None = Field(default=None, min_length=1)
+    other_settings: list[OtherSetting] = Field(default_factory=list)
 
     @property
     def all_runs(self):
-        return [*self.runs, *(self.slow_runs or ()), *(r for v in self.also for r in v.runs)]
+        parts = (*self.also, *self.other_settings)
+        return [*self.runs, *(self.slow_runs or ()), *(r for v in parts for r in v.runs)]
 
 
 class Gap(Entry):
@@ -632,7 +648,8 @@ def check_references(study):
         for key in row.x:
             need("variable", key, variables, where)
     for point in study.points:
-        for key in dict.fromkeys(k for part in (point, *point.also) for k in part.metrics):
+        parts = (point, *point.also, *point.other_settings)
+        for key in dict.fromkeys(k for part in parts for k in part.metrics):
             need("metric", key, metrics, f"Point {describe(point)}")
         for key in filter(None, (point.limited_by, point.limited_by_slow)):
             need("limiter", key, limiters, f"Point {describe(point)}")
@@ -758,13 +775,19 @@ def check_breakdown(study, point):
 def check_variants(point, better):
     """The other values of a point follow the same rules as the point itself."""
     name, found = describe(point), []
-    keys = [v.key for v in point.also]
-    if len(set(keys)) != len(keys):
+    others = [
+        *((v.key, v) for v in point.also),
+        *((v.label, v) for v in point.other_settings),
+    ]
+    keys = [key for key, _ in others]
+    if len(set(keys)) != len(keys) or point.setting_name in keys:
         found.append(f"{name}: the same other value is given twice")
-    for variant in point.also:
+    if point.other_settings and not point.setting_name:
+        found.append(f"{name}: has other settings but does not name its own")
+    for key, variant in others:
         done = sum(run.status == "SUCCESS" for run in variant.runs)
         if not variant.runs and not variant.basis:
-            found.append(f"{name}, {variant.key}: neither runs nor a calculation")
+            found.append(f"{name}, {key}: neither runs nor a calculation")
         alone = Point(
             series=point.series,
             x=point.x,
@@ -777,7 +800,7 @@ def check_variants(point, better):
             basis=variant.basis,
             composed=variant.composed,
         )
-        found += [f"{message} ({variant.key})" for message in check_point(alone, better)]
+        found += [f"{message} ({key})" for message in check_point(alone, better)]
     return found
 
 
@@ -1022,6 +1045,14 @@ class StudyStore:
                                 "variant": next(
                                     (v.key for v in point.also if any(run is r for r in v.runs)),
                                     None,
+                                ),
+                                "setting": next(
+                                    (
+                                        o.label
+                                        for o in point.other_settings
+                                        if any(run is r for r in o.runs)
+                                    ),
+                                    point.setting_name,
                                 ),
                             },
                         )

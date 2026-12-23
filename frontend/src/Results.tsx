@@ -51,7 +51,9 @@ import {
   chartGaps,
   chosen,
   variantsOf,
+  otherSettings,
   rangeWords,
+  sharedSetting,
   variantNames,
   variantWords,
   version,
@@ -1352,7 +1354,9 @@ function PointFigure({
                       line={drawnAsLine(study, chart, points, s.key)}
                     />
                   )}
-                  {s.label}
+                  {[s.label, sharedSetting(points, s.key)]
+                    .filter(Boolean)
+                    .join(", ")}
                   {s.role === "baseline" && <em>baseline</em>}
                   {s.role === "control" && <em>control</em>}
                   {s.assumed && (
@@ -2171,7 +2175,12 @@ function ValueTable({
   );
   const parts = metric ? [] : study.breakdown_components;
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
-  const rows = [...points].sort((a, b) => {
+  // The other choices for a point follow it. They have no bar, only a line here.
+  const extra = useMemo(
+    () => new Map(points.map((p) => [p, otherSettings(p)])),
+    [points],
+  );
+  const sorted = [...points].sort((a, b) => {
     for (const v of variables) {
       const [x, y] = [a.x[v.key], b.x[v.key]];
       if (x === y) continue;
@@ -2181,6 +2190,7 @@ function ValueTable({
     }
     return 0;
   });
+  const rows = sorted.flatMap((p) => [p, ...extra.get(p)!]);
   return (
     <>
       {left > 0 && (
@@ -2250,6 +2260,7 @@ function ValueTable({
                       />
                     )}
                     {info?.label ?? p.series}
+                    {!points.includes(p) && <small>not in the chart</small>}
                   </td>
                   {variables.map((v) => (
                     <td key={v.key}>

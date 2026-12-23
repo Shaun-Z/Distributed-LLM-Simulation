@@ -21,6 +21,7 @@ import {
   type StudyCatalog,
   type StudyResponse,
   type Threshold,
+  otherSettings,
   variantWords,
 } from "./study";
 import { DeviceFigures } from "./Devices";
@@ -69,7 +70,7 @@ function ownPoint(
     ? shared?.slow_runs
     : place.variant
       ? shared?.also?.find((v) => v.key === place.variant)?.runs
-      : shared?.runs;
+      : shared && [shared, ...otherSettings(shared)].flatMap((p) => p.runs);
   const run = runs?.find((r) => r.run_id === d.id);
   if (!shared || !run) return null;
   const metrics = Object.fromEntries(

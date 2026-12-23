@@ -7,6 +7,7 @@ export const placeText = (place: Place) =>
     ...place.where.map(
       (w) => `${w.label} ${coordinate(w.value, w.unit ?? "")}`,
     ),
+    place.setting,
     place.seed != null && `seed ${place.seed}`,
     place.slow && "with slower devices",
     place.variant && variantWords[place.variant],

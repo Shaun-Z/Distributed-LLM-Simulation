@@ -81,6 +81,10 @@ export type Point = {
   load?: { batch_size: number; requests_in_flight: number } | null;
   /** The same setting with other figures for the devices or for the link. */
   also?: Variant[];
+  /** A choice made for this point, such as how its requests were grouped. */
+  setting_name?: string | null;
+  /** The same point with the other choices; for the tables, not for the charts. */
+  other_settings?: (Omit<Variant, "key"> & { label: string })[];
 };
 export type Variant = {
   key: "slower_devices" | "link_low" | "link_high" | "link_low_slower";
@@ -1450,11 +1454,41 @@ export function requestsAtOnce(point: Point): number | null {
   );
   return totals.size === 1 ? [...totals][0] : null;
 }
+/** The other choices for a point, each as a point of its own. */
+export const otherSettings = (point: Point): Point[] =>
+  (point.other_settings ?? []).map(({ label, ...other }) => {
+    const runs = other.runs ?? [];
+    const done = runs.filter((r) => r.status === "SUCCESS").length;
+    return {
+      ...point,
+      note: undefined,
+      breakdown: undefined,
+      load: undefined,
+      basis: undefined,
+      composed: undefined,
+      also: undefined,
+      other_settings: undefined,
+      ...other,
+      runs,
+      n_runs: runs.length,
+      n_success: done,
+      n_failed: runs.length - done,
+      setting_name: label,
+    };
+  });
+/** The choice that all points of a series share, so that it needs to be said only once. */
+export function sharedSetting(points: Point[], series: string) {
+  const names = new Set(
+    points.filter((p) => p.series === series).map((p) => p.setting_name),
+  );
+  return names.size === 1 ? ([...names][0] ?? null) : null;
+}
 /**
  * The requests that the runs of a point had to serve, if the runs say so and agree. Runs
  * of machines that work apart give the load of each one.
  */
 export function loadBehind(point: Point): string | null {
+  if (point.setting_name) return point.setting_name;
   const sources: Partial<StudyRun>[] =
     !point.runs.length && point.load ? [point.load] : point.runs;
   const texts = new Set(

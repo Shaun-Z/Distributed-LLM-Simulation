@@ -400,6 +400,30 @@ def test_other_values_of_a_point_are_checked_like_the_point(studies):
     assert "link_low: neither runs nor a calculation" in warnings
 
 
+def test_a_point_can_hold_the_other_groupings_of_its_requests(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    point = study["points"][0]
+    point.update(n_runs=0, n_success=0, n_failed=0, stochastic=False, runs=[], basis="calculated")
+    point.update(metrics={"tpot_s": {"n": 0, "p50": 0.1}}, setting_name="4 batches of 9")
+    run = {**RUN, "seed": 0, "run_dir": "studies/latency/seed0", "tpot_s": 0.2}
+    other = {"label": "9 batches of 4", "metrics": {"tpot_s": {"n": 1, "p50": 0.2}}, "runs": [run]}
+    point["other_settings"] = [other]
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    (shown,) = body["study"]["points"][0]["other_settings"]
+    place = client.get(f"/api/runs/{shown['runs'][0]['run_id']}").json()["study"]
+    assert place["setting"] == "9 batches of 4"
+    other["metrics"] = {"tpot_s": {"n": 1, "p50": 0.4}, "speed": None}
+    del point["setting_name"]
+    write(study)
+    warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])
+    assert "tpot_s p50 is 0.4 but its runs give 0.2 (9 batches of 4)" in warnings
+    assert "undeclared metric 'speed'" in warnings
+    assert "does not name its own" in warnings
+
+
 def test_missing_and_composed_points_say_why(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

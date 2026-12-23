@@ -13,7 +13,9 @@ import { LinkMap } from "./LinkMap";
 import {
   chartGaps,
   chosen,
+  otherSettings,
   rangeWords,
+  sharedSetting,
   gapWords,
   madeFrom,
   sideways,
@@ -269,6 +271,16 @@ describe("a chart for several settings", () => {
     expect(second.where).toEqual({ model: "m", group: "Macs", load: "many" });
     const single = { ...chart, choose: undefined };
     expect(versions(single)).toEqual([single]);
+  });
+  it("names the grouping of the requests once, or on each point", () => {
+    const point = (setting_name: string) => ({ series: "a", runs: [], setting_name }) as unknown as Point; // prettier-ignore
+    const [four, two] = [point("4 batches of 9"), point("2 batches of 18")];
+    expect(sharedSetting([four, four], "a")).toBe("4 batches of 9");
+    expect(sharedSetting([four, two], "a")).toBeNull();
+    const other = { label: "9 batches of 4", metrics: {}, runs: [{ status: "SUCCESS" }] }; // prettier-ignore
+    const [found] = otherSettings({ ...four, basis: "calculated", other_settings: [other] } as unknown as Point); // prettier-ignore
+    expect(found).toMatchObject({ setting_name: "9 batches of 4", n_success: 1, n_failed: 0 }); // prettier-ignore
+    expect(found.basis).toBeUndefined();
   });
   it("names what the thin line on a bar covers", () => {
     expect(rangeWords(["slower_devices", "link_low", "link_high"])).toBe(
