@@ -8,6 +8,7 @@ predictions.md, section 19. Standard library only, billing as in moe.py.
     uv run python docs/theory/home_links.py --map FILE   # delay x rate maps, as JSON
     uv run python docs/theory/home_links.py --full       # the full set, many requests too
     uv run python docs/theory/home_links.py --extra      # what the full set lacked or got wrong
+    uv run python docs/theory/home_links.py --corrected  # Wi-Fi rows, corrected after the runs
     uv run python docs/theory/home_links.py --check      # self-checks only
 """
 
@@ -98,8 +99,10 @@ def tensor_device(m, dev, p, *, seq, context, batch=1, exchange="ring", repeated
 # --------------------------------------------------------------------------------------
 
 
-def exchange_s(link, p, size, how):
-    """(delay, transfer) of adding up a vector of ``size`` bytes held by each of ``p``."""
+def exchange_s(link, p, size, how, overlap=False):
+    """(delay, transfer) of adding up a vector of ``size`` bytes held by each of ``p``.
+    ``overlap``: in the air, a computer starts its next round while others still send, so the
+    delay is hidden behind their messages. The locked tables were made without it."""
     if p == 1:
         return 0.0, 0.0
     both = 1 if link.full else 2
@@ -107,20 +110,23 @@ def exchange_s(link, p, size, how):
         rounds, sent = 2 * (p - 1), size / p
         # on cables a direction is used once, except between two computers
         busy = {"port": both, "cable": both if p == 2 else 1, "air": p}[link.medium]
+        if overlap and link.medium == "air":
+            one = sent / link.rate
+            return rounds * link.delay, rounds * (max(p * one, one + link.delay) - link.delay)
     else:  # each sends to every other at the same time
         rounds, sent = (1, size) if p == 2 or size < WHOLE_BYTES else (2, size / p)
         busy = {"port": both * (p - 1), "cable": both, "air": p * (p - 1)}[link.medium]
     return rounds * link.delay, rounds * busy * sent / link.rate
 
 
-def tensor(m, dev, p, link, *, seq=1, context, batch=1, slow=1.0, repeated=1.0):
+def tensor(m, dev, p, link, *, seq=1, context, batch=1, slow=1.0, repeated=1.0, overlap=False):
     """(seconds of a step, device, delay, transfer) with every layer divided."""
     size, found = seq * batch * m.hidden * M.ACT, []
     for how in ("direct", "ring") if link.exchange == "best" else (link.exchange,):
         work = slow * tensor_device(
             m, dev, p, seq=seq, context=context, batch=batch, exchange=how, repeated=repeated
         )
-        delay, sent = (2 * m.layers * x for x in exchange_s(link, p, size, how))
+        delay, sent = (2 * m.layers * x for x in exchange_s(link, p, size, how, overlap))
         found.append((work + delay + sent, work, delay, sent))
     return min(found)
 
@@ -257,7 +263,7 @@ def results(m, name, p, link, *, slow=1.0, repeated=1.0):
             1 / many_chain(m, dev, p, link, slow=slow, added=added)[0],
             chain(m, dev, p, link, seq=PROMPT, context=PROMPT, slow=slow, added=added)[0],
         )
-    key["repeated"] = repeated
+    key.update(repeated=repeated, overlap=True)
     out["tensor split"] = (
         1 / tensor(m, dev, p, link, **key)[0],
         1 / tensor(m, dev, p, link, **{**key, "context": LONG}, batch=USERS)[0],
@@ -432,7 +438,9 @@ def map_data(m, name, p, users):
     def divided(link):
         ways = work if link.exchange == "best" else (link.exchange,)
         size = users * m.hidden * M.ACT
-        return min(work[how] + 2 * m.layers * sum(exchange_s(link, p, size, how)) for how in ways)
+        return min(
+            work[how] + 2 * m.layers * sum(exchange_s(link, p, size, how, True)) for how in ways
+        )
 
     ways = {"layers": layers, "tensor": divided}
     xs, ys = log_grid(1e-6, 0.1, 60), log_grid(1.25e6, top, 40)
@@ -551,11 +559,13 @@ def chain_run(name, p, link, added, groups, batch, slow):
     return groups * batch * ANSWER / max(x[-1] for x in t), max(x[0] for x in t), user
 
 
-def tensor_run(name, p, link, people, slow):
+def tensor_run(name, p, link, people, slow, **key):
     """The same for a tensor split with all requests in one batch."""
     m, dev = QWEN, M.device(name)
-    first = tensor(m, dev, p, link, seq=ASKED, context=ASKED, batch=people, slow=slow[1])[0]
-    rest = (ANSWER - 1) * tensor(m, dev, p, link, context=LONG, batch=people, slow=slow[0])[0]
+    first = tensor(m, dev, p, link, seq=ASKED, context=ASKED, batch=people, slow=slow[1], **key)[0]
+    rest = (ANSWER - 1) * tensor(m, dev, p, link, context=LONG, batch=people, slow=slow[0], **key)[
+        0
+    ]
     return people * ANSWER / (first + rest), first, (ANSWER - 1) / rest
 
 
@@ -626,6 +636,27 @@ def extra():
             runs = [tensor_run(name, 8, LINKS[k], n, f) for f in ((1, 1), U.SLOW[name])]
             cells = [(x[2], x[1], x[0]) for x in runs]
             print(line(name, 8, k, "what if tensor split", f"1 x {n}", cells))
+
+
+def corrected():
+    print("# Rows of the predictions for the full set that were wrong, corrected after the first")
+    print("# runs showed it (first token 12.6 s instead of 16.8 s). Columns as there. Every layer")
+    print("# divided, ring over Wi-Fi: the locked rows let all computers finish a round before the")
+    print("# next one starts. In a ring a computer only waits for its neighbor, so the delay is")
+    print("# hidden behind the messages of the others. Approximation, up to 1.7% too slow.")
+    name, p, k = U.PRO, 4, "wifi7"
+    for n in (1, 36, 275):
+        cells = []
+        for f in ((1, 1), U.SLOW[name]):
+            if n == 1:
+                key = dict(m=QWEN, dev=M.device(name), p=p, link=LINKS[k], overlap=True)
+                x = tensor(context=CONTEXT, slow=f[0], **key)[0]
+                y = tensor(seq=PROMPT, context=PROMPT, slow=f[1], **key)[0]
+                cells.append((1 / x, y, math.nan))
+            else:
+                x = tensor_run(name, p, LINKS[k], n, f, overlap=True)
+                cells.append((x[2], x[1], x[0]))
+        print(line(name, p, k, "tensor split", f"1 x {n}", cells))
 
 
 def small_rows():
@@ -727,7 +758,7 @@ def check():
 
 
 if __name__ == "__main__":
-    if not {"--pilot", "--full", "--extra"} & set(sys.argv):
+    if not {"--pilot", "--full", "--extra", "--corrected"} & set(sys.argv):
         check()
     if "--check" in sys.argv:
         pass
@@ -737,6 +768,8 @@ if __name__ == "__main__":
         maps(sys.argv[sys.argv.index("--map") + 1])
     elif "--full" in sys.argv:
         full()
+    elif "--corrected" in sys.argv:
+        corrected()
     elif "--extra" in sys.argv:
         extra()
     elif "--pilot" in sys.argv:

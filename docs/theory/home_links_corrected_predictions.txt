@@ -1,0 +1,8 @@
+# Rows of the predictions for the full set that were wrong, corrected after the first
+# runs showed it (first token 12.6 s instead of 16.8 s). Columns as there. Every layer
+# divided, ring over Wi-Fi: the locked rows let all computers finish a round before the
+# next one starts. In a ring a computer only waits for its neighbor, so the delay is
+# hidden behind the messages of the others. Approximation, up to 1.7% too slow.
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 1,0.247,12.81,,0.2465,12.94,
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 36,0.2179,1797,4.405,0.2149,1812,4.354
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 275,0.07256,1.372e+04,6.675,0.07197,1.384e+04,6.618
