@@ -3,6 +3,7 @@
  "command": "uv run python docs/theory/whole_requests.py --json FILE",
  "prompt_tokens": 1000,
  "answer_tokens": 500,
+ "electricity_basis": "Upper limit: every computer draws its full power all the time. The home study (R6) counts idle power while a computer waits, so its figures for the same computers are lower, for example 0.095 USD instead of 0.116 for 36 requests on four Mac mini.",
  "setups": {
   "mac": {
    "computers": 4,
@@ -15,20 +16,20 @@
    "cables_usd": 414,
    "answer_s": [
     12.729338474901185,
-    17.783194331551773
+    17.90910901240046
    ],
    "answer_from_another_home_s": {
     "10": [
      12.749338474901185,
-     17.803194331551772
+     17.92910901240046
     ],
     "30": [
      12.789338474901186,
-     17.84319433155177
+     17.96910901240046
     ],
     "100": [
      12.929338474901185,
-     17.983194331551772
+     18.10910901240046
     ]
    },
    "tokens_per_s": [
@@ -59,14 +60,14 @@
      "slow": 1.5,
      "together": false,
      "users": 3,
-     "busy": 0.2194600075490598
+     "busy": 0.21825379578422144
     },
     {
      "homes": 1,
      "slow": 1.5,
      "together": true,
      "users": 10,
-     "busy": 0.5729419164864678
+     "busy": 0.5632233982968251
     },
     {
      "homes": 3,
@@ -87,14 +88,14 @@
      "slow": 1.5,
      "together": false,
      "users": 32,
-     "busy": 0.5918062448527053
+     "busy": 0.590654569864455
     },
     {
      "homes": 3,
      "slow": 1.5,
      "together": true,
      "users": 57,
-     "busy": 1.0143856509079399
+     "busy": 1.004472112787238
     },
     {
      "homes": 10,
@@ -115,14 +116,14 @@
      "slow": 1.5,
      "together": false,
      "users": 155,
-     "busy": 0.8297292987881519
+     "busy": 0.8290866507104511
     },
     {
      "homes": 10,
      "slow": 1.5,
      "together": true,
-     "users": 233,
-     "busy": 1.2167292465418553
+     "users": 231,
+     "busy": 1.2080736299827373
     },
     {
      "homes": 30,
@@ -143,14 +144,14 @@
      "slow": 1.5,
      "together": false,
      "users": 527,
-     "busy": 0.9289746188751451
+     "busy": 0.928653757668144
     },
     {
      "homes": 30,
      "slow": 1.5,
      "together": true,
-     "users": 731,
-     "busy": 1.268374150054731
+     "users": 726,
+     "busy": 1.2601549223074606
     }
    ],
    "guests_in_peak_hours": [
@@ -170,9 +171,9 @@
      "hours": 6,
      "users": 38,
      "users_if_homes_peak_too": 31,
-     "requests_per_day": 242.9259850315674,
+     "requests_per_day": 241.2180302777087,
      "light_user_requests_per_day": 30,
-     "light_users": 315
+     "light_users": 313
     }
    ],
    "requests_per_hour_of_one_user": 14.140562006023435,
@@ -214,37 +215,37 @@
     },
     {
      "people": 1,
-     "tokens_per_s": 28.11643345272771,
-     "electricity_usd": 0.6899879400642088,
+     "tokens_per_s": 27.91875350436443,
+     "electricity_usd": 0.694873429681138,
      "years": null,
      "slow": 1.5
     },
     {
      "people": 4,
-     "tokens_per_s": 52.988805594314975,
-     "electricity_usd": 0.36611506491630325,
-     "years": 29.62883309845796,
+     "tokens_per_s": 52.2910269619617,
+     "electricity_usd": 0.3710005545332325,
+     "years": 30.712858395008812,
      "slow": 1.5
     },
     {
      "people": 16,
-     "tokens_per_s": 83.7905930892659,
-     "electricity_usd": 0.2315295701431819,
-     "years": 11.582649880242498,
+     "tokens_per_s": 82.05907026263498,
+     "electricity_usd": 0.23641505976011107,
+     "years": 11.993290071388223,
      "slow": 1.5
     },
     {
      "people": 36,
-     "tokens_per_s": 118.79202134883727,
-     "electricity_usd": 0.1633106313009959,
-     "years": 6.845057048650085,
+     "tokens_per_s": 115.34154232645261,
+     "electricity_usd": 0.1681961209179251,
+     "years": 7.132661113276659,
      "slow": 1.5
     },
     {
      "people": 64,
-     "tokens_per_s": 155.33364039727536,
-     "electricity_usd": 0.12489245697444097,
-     "years": 4.796737281322236,
+     "tokens_per_s": 149.48610691987972,
+     "electricity_usd": 0.12977794659137015,
+     "years": 5.0379845742129,
      "slow": 1.5
     }
    ],
@@ -472,20 +473,20 @@
    "cables_usd": 0,
    "answer_s": [
     47.51309741890099,
-    67.66418843590704
+    85.69895634322219
    ],
    "answer_from_another_home_s": {
     "10": [
      47.533097418900994,
-     67.68418843590703
+     85.71895634322219
     ],
     "30": [
      47.57309741890099,
-     67.72418843590704
+     85.7589563432222
     ],
     "100": [
      47.71309741890099,
-     67.86418843590704
+     85.8989563432222
     ]
    },
    "tokens_per_s": [
@@ -516,14 +517,14 @@
      "slow": 1.5,
      "together": false,
      "users": 0,
-     "busy": 0.06880968614132144
+     "busy": 0.05512742595419695
     },
     {
      "homes": 1,
      "slow": 1.5,
      "together": true,
-     "users": 1,
-     "busy": 0.1305404108487489
+     "users": 0,
+     "busy": 0.0887188404468027
     },
     {
      "homes": 3,
@@ -543,15 +544,15 @@
      "homes": 3,
      "slow": 1.5,
      "together": false,
-     "users": 20,
-     "busy": 0.3922182394499032
+     "users": 18,
+     "busy": 0.36256637719270657
     },
     {
      "homes": 3,
      "slow": 1.5,
      "together": true,
-     "users": 27,
-     "busy": 0.5149601128868644
+     "users": 23,
+     "busy": 0.43807362371188824
     },
     {
      "homes": 10,
@@ -571,15 +572,15 @@
      "homes": 10,
      "slow": 1.5,
      "together": false,
-     "users": 129,
-     "busy": 0.6999787048471262
+     "users": 125,
+     "busy": 0.6770180209996397
     },
     {
      "homes": 10,
      "slow": 1.5,
      "together": true,
-     "users": 154,
-     "busy": 0.8228046107791738
+     "users": 140,
+     "busy": 0.754110911446819
     },
     {
      "homes": 30,
@@ -599,15 +600,15 @@
      "homes": 30,
      "slow": 1.5,
      "together": false,
-     "users": 484,
-     "busy": 0.8568841429278109
+     "users": 475,
+     "busy": 0.8426966566339615
     },
     {
      "homes": 30,
      "slow": 1.5,
      "together": true,
-     "users": 543,
-     "busy": 0.95643075275697
+     "users": 513,
+     "busy": 0.9056617481699354
     }
    ],
    "guests_in_peak_hours": [
@@ -625,11 +626,11 @@
      "homes": 10,
      "slow": 1.5,
      "hours": 6,
-     "users": 32,
-     "users_if_homes_peak_too": 24,
-     "requests_per_day": 63.844702786792396,
+     "users": 31,
+     "users_if_homes_peak_too": 23,
+     "requests_per_day": 50.40901528250247,
      "light_user_requests_per_day": 30,
-     "light_users": 69
+     "light_users": 52
     }
    ],
    "requests_per_hour_of_one_user": 3.7884290812073,
@@ -671,37 +672,37 @@
     },
     {
      "people": 1,
-     "tokens_per_s": 7.389433192915787,
-     "electricity_usd": 2.1878087594276607,
+     "tokens_per_s": 5.8343767688081565,
+     "electricity_usd": 2.7709329217641847,
      "years": null,
      "slow": 1.5
     },
     {
      "people": 4,
-     "tokens_per_s": 12.152992604210576,
-     "electricity_usd": 1.330262199045978,
+     "tokens_per_s": 8.449243181071687,
+     "electricity_usd": 1.9133863613825017,
      "years": null,
      "slow": 1.5
     },
     {
      "people": 16,
-     "tokens_per_s": 18.36452754777344,
-     "electricity_usd": 0.8803203145090848,
+     "tokens_per_s": 11.04699694621365,
+     "electricity_usd": 1.4634444768456083,
      "years": null,
      "slow": 1.5
     },
     {
      "people": 36,
-     "tokens_per_s": 26.513747624198064,
-     "electricity_usd": 0.6097465698101455,
+     "tokens_per_s": 13.552739815800004,
+     "electricity_usd": 1.1928707321466692,
      "years": null,
      "slow": 1.5
     },
     {
      "people": 64,
-     "tokens_per_s": 36.12668324054016,
-     "electricity_usd": 0.44749933336047215,
-     "years": 44.32240643755129,
+     "tokens_per_s": 15.686297405565535,
+     "electricity_usd": 1.0306234956969957,
+     "years": null,
      "slow": 1.5
     }
    ],
@@ -922,15 +923,15 @@
  "split_over_4_homes_s": {
   "10": [
    51.26126251896585,
-   65.35741681844878
+   65.85560518964812
   ],
   "30": [
    91.26126251896586,
-   105.3574168184488
+   105.85560518964812
   ],
   "100": [
    231.26126251896588,
-   245.3574168184488
+   245.85560518964812
   ]
  }
 }

@@ -34,11 +34,16 @@ SETUPS = {
 }
 
 
+def factor(name, tokens, slow):
+    """``slow`` for generation; slower devices need still longer for a prompt, as in R5 and R6."""
+    return U.SLOW[name][1] if tokens > 1 and slow > 1 else slow
+
+
 @cache
 def home_s(setup, tokens, context, people, slow=1.0):
     """Seconds of one step of a home for ``people`` requests in one batch."""
     name, p, way, link, _ = SETUPS[setup]
-    key = dict(seq=tokens, context=context, batch=people, slow=slow)
+    key = dict(seq=tokens, context=context, batch=people, slow=factor(name, tokens, slow))
     if way == "tensor":
         return H.tensor(H.QWEN, M.device(name), p, H.LINKS[link], **key)[0]
     return H.chain(H.QWEN, M.device(name), p, H.LINKS[link], added=H.llama_extra(name), **key)[0]
@@ -54,7 +59,8 @@ def split_s(delay_ms, slow=1.0, homes=4, name=U.PRO):
     """The answer time with one computer of the group in each home and the model split over them,
     by a program as good as MLX."""
     link, dev = H.Link(delay_ms / 1e3 + H.PROGRAM, UPLOAD), M.device(name)
-    first = H.chain(H.QWEN, dev, homes, link, seq=PROMPT, context=PROMPT, slow=slow)[0]
+    late = factor(name, PROMPT, slow)
+    first = H.chain(H.QWEN, dev, homes, link, seq=PROMPT, context=PROMPT, slow=late)[0]
     return first + (ANSWER - 1) * H.chain(H.QWEN, dev, homes, link, context=CONTEXT, slow=slow)[0]
 
 
@@ -174,7 +180,12 @@ def money(setup, slow=1.0):
 
 def data():
     out = {"basis": "calculated", "command": "uv run python docs/theory/whole_requests.py --json FILE",
-           "prompt_tokens": PROMPT, "answer_tokens": ANSWER, "setups": {}}  # fmt: skip
+           "prompt_tokens": PROMPT, "answer_tokens": ANSWER,
+           "electricity_basis": "Upper limit: every computer draws its full power all the time."
+           " The home study (R6) counts idle power while a computer waits, so its figures for the"
+           " same computers are lower, for example 0.095 USD instead of 0.116 for 36 requests on"
+           " four Mac mini.",
+           "setups": {}}  # fmt: skip
     for key, (name, p, way, link, price) in SETUPS.items():
         cables = p * (p - 1) // 2 * CABLE_USD if link == "tb5_rdma" else 0
         a, b = answer_s(key), answer_s(key, H.SLOW)
