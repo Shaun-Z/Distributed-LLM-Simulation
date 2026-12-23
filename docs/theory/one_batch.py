@@ -4,6 +4,7 @@ Devices, links and billing as in home_links.py; prices as in R6.
 
     uv run python docs/theory/one_batch.py              # the locked table
     uv run python docs/theory/one_batch.py --json FILE  # the same for the page
+    uv run python docs/theory/one_batch.py --prompts    # corrected waits for the first token
     uv run python docs/theory/one_batch.py --pairs      # two desktops, as in R2
     uv run python docs/theory/one_batch.py --check      # against the replay and limits
 """
@@ -51,8 +52,11 @@ def prompts(name, p, link, n, way, **key):
     """(seconds until all ``n`` prompts are read, computing seconds). ``whole``: all in one pass,
     as the simulator does with one group. ``parts``: PART tokens at a time, each part through
     all computers before the next one starts. ``fours``: four parts follow each other closely,
-    then the program waits for them, as llama.cpp's source reads (n_batch 2048, checked
-    2026-12-23). ``overlap``: all parts follow each other closely, a lower limit."""
+    then the program waits for them: WRONG for computers joined by llama.cpp's RPC, kept
+    because the first table has it. ``last``: the correction. The main computer passes every
+    result on itself and waits for it, so a part can only start while the last computer works
+    on the part before; after 2048 tokens (n_batch) it waits for that one too. ``overlap``: all
+    parts follow each other closely, a lower limit."""
     if way == "whole":
         return step(name, p, link, n, seq=PROMPT, context=PROMPT, **key)
     parts = math.ceil(n * PROMPT / PART)
@@ -60,7 +64,12 @@ def prompts(name, p, link, n, way, **key):
     one, work = step(name, p, link, 1, **key)
     if way == "parts":
         return parts * one, parts * work
-    slowest = key["slow"] * max(H.stage_s(H.QWEN, M.device(name), p, PART, PROMPT // 2, 1))
+    waits = math.ceil(parts / 4) if way in ("fours", "last") else 1
+    stages = H.stage_s(H.QWEN, M.device(name), p, PART, PROMPT // 2, 1)
+    if way == "last":
+        behind = key["slow"] * stages[-1]
+        return parts * one - (parts - waits) * min(behind, one - behind), parts * work
+    slowest = key["slow"] * max(stages)
     sent = key.get("wide", 1) * PART * H.QWEN.hidden * M.ACT / link.rate
     waits = math.ceil(parts / 4) if way == "fours" else 1
     return waits * one + (parts - waits) * max(slowest, sent), parts * work
@@ -130,10 +139,14 @@ def data():
                            "one_batch": costs(run(name, p, H.LINKS[k], n, slow), usd),
                            "groups": f"{g} x {b}",
                            "several": costs(several(name, p, k, g, b, slow), usd)}  # fmt: skip
-                    for way in ("parts", "fours", "overlap"):
+                    for way in ("parts", "fours", "last", "overlap"):
                         x = run(name, p, H.LINKS[k], n, slow, way)
                         row[f"first_s_{way}"] = x["first_s"]
                         row[f"total_{way}"] = x["total"]
+                        if way == "last":
+                            row |= {
+                                f"cost_{y}y_last": costs(x, usd)[f"cost_{y}y_usd"] for y in YEARS
+                            }
                     row["user_32_bits"] = run(name, p, H.LINKS[k], n, slow, wide=2)["user"]
                     rows.append(row)
     return {"basis": "calculated", "rows": rows,
@@ -161,6 +174,29 @@ def show(d):
         print(",".join([r["computers"], r["link"], str(r["requests"]), "yes" if r["slower"] else "no",
                         *(f"{x:.4g}" for x in cells), "|", r["groups"],
                         *(f"{x:.4g}" for x in more)]))  # fmt: skip
+
+
+def show_prompts(d):
+    print(
+        "# Corrects first_s_fours of one_batch_predictions.txt, which let four parts of the prompts"
+    )
+    print(
+        "# overlap. Between computers joined by llama.cpp's RPC (commit 7013832) the main computer"
+    )
+    print(
+        "# passes on every result itself and waits for it, so only the last computer can still work"
+    )
+    print(
+        "# on one part while another starts. first_s, run_total and the costs with that; found by"
+    )
+    print("# experimenter on 2026-12-23, after the first table. Speed per user does not change.")
+    print("computers,link,requests,slower,first_s,run_total,cost_3y_usd,cost_5y_usd,|,"
+          "first_s one by one,first_s one pass,first_s_fours (wrong)")  # fmt: skip
+    for r in d["rows"]:
+        cells = [r["first_s_last"], r["total_last"], *(r[f"cost_{y}y_last"] for y in YEARS)]
+        more = [r["first_s_parts"], r["one_batch"]["first_s"], r["first_s_fours"]]
+        print(",".join([r["computers"], r["link"], str(r["requests"]), "yes" if r["slower"] else "no",
+                        *(f"{x:.4g}" for x in cells), "|", *(f"{x:.4g}" for x in more)]))  # fmt: skip
 
 
 def pairs(job):
@@ -227,6 +263,8 @@ if __name__ == "__main__":
         check()
     elif "--json" in sys.argv:
         Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(data(), indent=1) + "\n")
+    elif "--prompts" in sys.argv:
+        show_prompts(data())
     elif "--pairs" in sys.argv:
         show_pairs()
     else:
