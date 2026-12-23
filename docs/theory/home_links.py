@@ -9,6 +9,7 @@ predictions.md, section 19. Standard library only, billing as in moe.py.
     uv run python docs/theory/home_links.py --full       # the full set, many requests too
     uv run python docs/theory/home_links.py --extra      # what the full set lacked or got wrong
     uv run python docs/theory/home_links.py --corrected  # Wi-Fi rows, corrected after the runs
+    uv run python docs/theory/home_links.py --groups     # 36 requests in fewer, larger groups
     uv run python docs/theory/home_links.py --check      # self-checks only
 """
 
@@ -659,6 +660,54 @@ def corrected():
         print(line(name, p, k, "tensor split", f"1 x {n}", cells))
 
 
+def electricity_usd(name, p, busy, seconds, tokens):
+    """USD per million tokens as in R5: idle power all the time, load power while computing.
+    ``busy``: computing seconds, summed over the computers."""
+    joules = p * U.IDLE[name] * seconds + (U.WATTS[name] - U.IDLE[name]) * busy
+    return joules / tokens / 3.6 * U.KWH_USD
+
+
+def group_row(job):
+    name, p, k, way, g, b = job
+    dev, cells, n = M.device(name), [], g * b
+    for f in ((1, 1), U.SLOW[name]):
+        if way == "tensor split":
+            total, first, user = tensor_run(name, p, LINKS[k], n, f, overlap=True)
+            steps = [tensor_device(QWEN, dev, p, seq=q, context=c, batch=n, exchange=how)
+                     for how in [LINKS[k].exchange] for q, c in ((ASKED, ASKED), (1, LONG))]  # fmt: skip
+            busy = p * (f[1] * steps[0] + (ANSWER - 1) * f[0] * steps[1])
+        else:
+            added = llama_extra(name) if way == "chain llama.cpp" else 0.0
+            total, first, user = chain_run(name, p, LINKS[k], added, g, b, f)
+            steps = [sum(stage_s(QWEN, dev, p, q, c, b)) for q, c in ((ASKED, ASKED), (1, LONG))]
+            busy = g * (f[1] * steps[0] + (ANSWER - 1) * f[0] * steps[1])
+        tokens = n * ANSWER
+        cells.append((user, first, total, electricity_usd(name, p, busy, tokens / total, tokens)))
+    return line(name, p, k, way, f"{g} x {b}", cells)
+
+
+def groups():
+    print("# 36 requests at once with other groups x batch than 9 x 4 of the full set, which was")
+    print(
+        "# chosen for 30 ms. Written after the first runs of the full set and before any run with"
+    )
+    print("# these groups. Prompt, answer, columns and slower devices as there, and after each")
+    print("# run_total the electricity in USD per million answer tokens, method of R5. The rows")
+    print("# with 9 x 4 and the tensor split are for comparison.")
+    jobs = []
+    for name, p, links, shapes in (
+        (U.PRO, 4, ("eth1", "eth2_5", "eth10", "tb5_tcp", "tb5_rdma"), ((9, 4), (6, 6), (4, 9))),
+        (U.STRIX, 2, ("usb4_tcp",), ((9, 4), (4, 9), (2, 18))),
+        (U.STRIX, 4, ("eth1", "eth2_5", "eth10"), ((9, 4), (6, 6), (4, 9))),
+    ):
+        for k in links:
+            way = "chain llama.cpp" if LINKS[k].exchange == "ring" else "chain"
+            jobs += [(name, p, k, way, g, b) for g, b in shapes]
+    jobs.append((U.PRO, 4, "tb5_rdma", "tensor split", 1, 36))
+    with ProcessPoolExecutor(8) as pool:
+        print("\n".join(pool.map(group_row, jobs)))
+
+
 def small_rows():
     out = []
     for name in (U.R4090, U.R5090):
@@ -758,7 +807,7 @@ def check():
 
 
 if __name__ == "__main__":
-    if not {"--pilot", "--full", "--extra", "--corrected"} & set(sys.argv):
+    if not {"--pilot", "--full", "--extra", "--corrected", "--groups"} & set(sys.argv):
         check()
     if "--check" in sys.argv:
         pass
@@ -768,6 +817,8 @@ if __name__ == "__main__":
         maps(sys.argv[sys.argv.index("--map") + 1])
     elif "--full" in sys.argv:
         full()
+    elif "--groups" in sys.argv:
+        groups()
     elif "--corrected" in sys.argv:
         corrected()
     elif "--extra" in sys.argv:
