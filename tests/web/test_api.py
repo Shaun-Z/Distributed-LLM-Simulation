@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
+import sys
 import time
 
 import pytest
@@ -167,6 +169,8 @@ def test_worker_cli_equivalence_and_artifacts(client, tmp_path):
     d["config"] = d["config"].replace("resource_changes", "summary")
     short = client.post("/api/jobs", json=d).json()
     assert wait_for(client, short["id"])["state"] == "finished"
+    late = client.post("/api/jobs/" + short["id"] + "/cancel", json={}).json()
+    assert late["state"] == "finished"
     row = next(
         r for r in client.get("/api/runs").json() if r["directory"] == short["run_directory"]
     )
@@ -175,19 +179,41 @@ def test_worker_cli_equivalence_and_artifacts(client, tmp_path):
     assert not unavailable["series"]
 
 
-def test_cancel_queued_and_running_jobs(client):
-    draft = template(client, requests=100)
-    first = client.post("/api/jobs", json=draft).json()
-    second = client.post("/api/jobs", json=draft).json()
-    assert (
-        client.post("/api/jobs/" + second["id"] + "/cancel", json={}).json()["state"] == "cancelled"
-    )
-    assert (
-        client.post("/api/jobs/" + first["id"] + "/cancel", json={}).json()["state"] == "cancelled"
-    )
-    assert wait_for(client, first["id"])["state"] == "cancelled"
-    time.sleep(0.15)
-    assert client.get("/api/jobs/" + second["id"]).json()["state"] == "cancelled"
+def test_cancel_queued_and_running_jobs(client, monkeypatch):
+    create, started = asyncio.create_subprocess_exec, []
+
+    async def spawn(*command, **options):
+        """A worker that ends only when it is stopped, however slow the machine is."""
+        endless = "import time\nwhile True: time.sleep(60)"
+        started.append(await create(sys.executable, "-c", endless, **options))
+        return started[-1]
+
+    def wait_for_start(count):
+        deadline = time.monotonic() + 15
+        while len(started) < count:
+            assert time.monotonic() < deadline, "worker did not start"
+            time.sleep(0.01)
+
+    def cancel(job):
+        return client.post("/api/jobs/" + job["id"] + "/cancel", json={}).json()["state"]
+
+    def state(job):
+        return client.get("/api/jobs/" + job["id"]).json()["state"]
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+    draft = template(client)
+    running, queued = (client.post("/api/jobs", json=draft).json() for _ in range(2))
+    wait_for_start(1)
+    assert state(running) == "running" and state(queued) == "queued"
+    assert cancel(queued) == "cancelled"
+    assert cancel(running) == "cancelled"
+    assert started[0].returncode is not None
+    # The next job gets the worker, so the queue has passed the cancelled one without a start.
+    last = client.post("/api/jobs", json=draft).json()
+    wait_for_start(2)
+    assert [state(job) for job in (running, queued, last)] == ["cancelled", "cancelled", "running"]
+    assert not (client.app.state.jobs.root / queued["run_directory"]).exists()
+    assert cancel(last) == "cancelled" and len(started) == 2
 
 
 def test_restart_marks_tasks_interrupted(tmp_path):
@@ -317,8 +343,6 @@ def test_preview_validates_runtime_config_without_executing(client):
 
 
 def test_shutdown_during_subprocess_creation_cleans_up(tmp_path, monkeypatch):
-    import asyncio
-
     from distributed_llm_simulation.web.jobs import JobManager
 
     async def scenario():
