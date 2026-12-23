@@ -1570,3 +1570,44 @@ R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 �
 **界面用的说明**（不含公式）：
 
 > Homes switch off, and passing whole requests still works, if about ten homes or more take part. If each of ten homes is on 80% of the time, they can serve 130 outside users who each ask as much as one home, instead of 170. An answer rarely has to start again: about once in 1,100 answers if homes stay on for 4 hours at a time. A model split over four fixed homes works only while all four are on, which is 41% of the time, and with the same 4-hour stretches 1 in 40 of its answers is cut off. Two things matter most: how many homes are on in the hours when people ask, and that a request goes elsewhere if no home is free within 22 seconds. Without that second rule, requests pile up and ten homes serve only 82 to 99 users. These are calculations. Homes are assumed to switch off independently of each other; old measurements of volunteers' computers found them on 62% to 81% of the time.
+
+### 19.9 一次只有一批在路上（盲测，更正 R6 的一个前提）
+
+脚本 `one_batch.py`（`--check` 与逐条消息的重放核对，最多差 0.06%；`--pairs` 是 R2 的两台台式机；`--json` 给页面）。预测存在 `one_batch_predictions.txt`，在看到 experimenter 的整次运行之前写下。
+
+**前提**：19.5 让几组请求同时在不同机器上（R6 称为「llama.cpp as it is today」）。如果程序等所有机器都做完一步才开始下一步，任何时刻只有一台机器在算。
+
+**公式**（**已证明**，前提是所有请求在同一批，上下文长度取回答中点 1250）。$n$ 个请求，$p$ 台机器，$c_i(n)$ 是第 $i$ 台做一步的时间，$a=8192$ 字节（16 位），$\delta+\sigma$ 和 $r$ 同 19.2：
+
+$$T(n)=\sum_i c_i(n)+p(\delta+\sigma)+(p-1)\frac{n a}{r}$$
+
+- 每人速度 $1/T$；生成时总速度 $n/T$；整次运行 $\dfrac{500\,n}{F+499\,T}$，$F$ 是最后一个首 token。
+- 电费 $\dfrac{p\,P_\text{空闲}\,(F+499T)+(P_\text{负载}-P_\text{空闲})\,B}{500\,n}$，$B$ 是各台计算时间之和。同时计算的机器至多一台。
+- 硬件费与 19.5 相同，除以更低的总速度。RTX 另加显卡与主存之间的拷贝。
+- 与几组同时在路上相比，有两个相反的作用：计算不再重叠，但权重每步只读一遍，所以计算用电更少。机器多、链路时延占得多时（8×RTX）前者大得多；只有两台机器、请求很多时后者可以更大：2×Strix Halo、275 个请求时一批是每人 0.96 token/s，5 组是 0.39。所以没有一般的先后。
+
+**提示怎样处理**（假设）。表中 `first_s` 把全部提示当作一遍，与仿真器的一组相同。llama.cpp 默认一次最多取 2048 个 token，分成 512 个一份。我读到的源码（2026-12-23，提交 7013832）中，RPC 设备声明支持异步和事件，所以这 4 份可以依次重叠，然后程序等它们全部做完，这是 `first_s_fours`。生成时 36 个 token 只有一份，不会重叠。这只是读源码，没有运行。若把一份设得更小（例如 9 个 token），生成时也会重叠，8×RTX 4090 可从 4.0 升到约 5.5 token/s，但提示会按同样小的份处理，没有计算其代价。
+
+**主要数值**（36 个请求；1 Gbit/s 以太网，2×Strix Halo 用 USB4；括号内是慢设备；首 token 是「一遍 / 四份重叠」）：
+
+| 机器组 | 每人 token/s：一批 | R6 的几组 | 最后的首 token，s：一批 | 几组 | 电费：一批 / 几组 | 3 年总成本：一批 / 几组 |
+|---|---|---|---|---|---|---|
+| 4×Mac mini | 2.0（1.35） | 3.5（2.3） | 97 / 41 | 41 | 0.11 / 0.15 | 2.3 / 1.2 |
+| 2×Strix Halo | 1.5（1.0） | 1.8（0.85） | 120 / 74 | 90 | 0.22 / 0.28 | 2.1 / 1.7 |
+| 4×Strix Halo | 1.4（0.98） | 2.4（1.1） | 127 / 55 | 47 | 0.25 / 0.39 | 4.1 / 2.3 |
+| 8×RTX 4090 | 4.0（3.0） | 9.0（7.3） | 25 / 11 | 5.2 | 0.37 / 0.39 | 3.2 / 1.5 |
+| 8×RTX 5090 | 5.7（4.4） | 10.9（9.3） | 25 / 10 | 5.1 | 0.32 / 0.32 | 4.3 / 2.0 |
+
+最高负载：8×RTX 4090、143 个请求是每人 2.8（1 Gbit/s）到 3.4（10 Gbit/s），不是 5.2 – 5.8；3 年总成本 1.0 – 1.5 美元，不是 0.68 – 0.75。llama.cpp 一次最多 256 个序列（`LLAMA_MAX_SEQ`），所以 275、312 和 948 个请求它本来就不能同时服务。
+
+**哪些结论反过来**：8×RTX 4090 用 llama.cpp 每人 4.0 – 4.3，低于四台 Mac mini 张量切分的 6.7（张量切分本来就只有一批，不受影响）；R5 中「145 W 且慢设备仍低于 0.58 美元」不再成立（30 ms、36 个请求时是 0.95 – 1.19）；Q4 的 1.6 倍（65 个 token 的回答）变为约 0.9 倍。R2 的比例见预测文件：至多 64 个请求、16 位、256 个 token 时，两台 RTX 4090 从 1.9 – 3.5 倍变为 1.75 – 2.6 倍；32 位、65 个 token 时从 0.9 – 1.7 变为 0.7 – 1.7 倍。
+
+**有没有程序允许几批在路上**：vLLM 的源码（2026-12-23，提交 2a092f0）为按层切分保留与机器数一样多的批（`max_concurrent_batches`）。它在家用链路上每步要多少时间、能否用这个 4 位模型，没有查。所以「几批」的结果更像是这类程序的上限，不是 llama.cpp 的现状。
+
+**19.6 – 19.8 不受影响**：Mac 是张量切分，一批；Strix Halo 的同时回答本来就按一批计算（19.6 说「分成两批会更快」，若只能有一批，这句不适用）；其余都是一次只答一个。
+
+**没有计入**：llama.cpp 传 32 位（表中有一列）；机器多于两台时中间结果经过主机转发，会再增加传输（8×RTX 4090、1 Gbit/s 约从 4.0 降到 3.4，估算）；新请求中途加入。
+
+**界面用的说明**：
+
+> llama.cpp works on one batch at a time: while one computer runs its layers, the others wait. For one person this changes nothing. With 36 requests at once, eight RTX 4090 desktops then give each user about 4 tokens/s instead of 9, and four Mac mini over Ethernet 2 instead of 3.5. Electricity per token falls a little, because the model is read only once per step, but the computers cost about twice as much per token. A program that keeps several batches on their way could reach the higher figures. All of this is calculated.
