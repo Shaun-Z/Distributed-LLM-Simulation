@@ -268,7 +268,7 @@
    "y_scale": "linear",
    "id": "total-65",
    "title": "Does sharing still pay with faster PCIe? Total speed, 65 output tokens",
-   "reading": "Higher is better. Best tested load of each that meets the tolerable limits; the time to read the prompts is counted.",
+   "reading": "Higher is better. Best tested load of each that meets the tolerable limits; the time to read the prompts is counted. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "pcie_GBps"
@@ -308,7 +308,8 @@
    "kept_whole": 0,
    "why": "removed to save space at the user's request on 2026-12-21; the command makes a run again",
    "command": "uv run python experiments/run_study.py q4-bus-speed --drop-runs --why <the reason>"
-  }
+  },
+  "note_on_batches": "uv run python experiments/note_several_batches.py"
  },
  "points": [
   {

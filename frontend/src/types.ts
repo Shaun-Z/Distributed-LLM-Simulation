@@ -167,6 +167,8 @@ export type Place = {
   slow?: boolean;
   /** The run gives another value of a point, for example the one with slower devices. */
   variant?: Variant["key"] | null;
+  /** What differs in it, if not what the key says. */
+  variant_words?: string | null;
   /** A choice made for the point, such as how its requests were grouped. */
   setting?: string | null;
   /** Where the device figures come from, if they stand for real products. */

@@ -24,6 +24,8 @@
   "source_file_sha256": "cb88bbdb7586da7b5237603fe7dcff12b6d3be6d7abbe25c03971db7c728e9e2",
   "speeds_of_one_request_file": "experiments/results/r6-home/study.json",
   "also_computed_with": "docs/theory/whole_requests.py",
+  "homes_that_switch_off_file": "docs/theory/homes_off.json",
+  "homes_that_switch_off_file_sha256": "67cb48c8aa82713088f378e56a8e723a7020646c26cc63619fad380ed58c9bfe",
   "source_revision": "107527227224aa33a78bf8b050fdbf6a3b8401be"
  },
  "variables": [
@@ -41,6 +43,11 @@
    "key": "asking",
    "label": "How outside users ask",
    "unit": ""
+  },
+  {
+   "key": "on",
+   "label": "Time that a home is switched on",
+   "unit": "%"
   }
  ],
  "metrics": [
@@ -93,6 +100,28 @@
    ],
    "definition": "Every home holds the whole model on two Strix Halo 128 GB, each running half of the layers with llama.cpp over USB4.",
    "like": "layers_llamacpp_pc"
+  },
+  {
+   "key": "whole_leave",
+   "label": "A request that finds no free home goes elsewhere after 22 s",
+   "role": "candidate",
+   "baseline_id": null,
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "definition": "Homes with 4 Mac mini that answer whole requests and switch off now and then. A request that is not taken up within 22 s is sent somewhere else, for example to an API.",
+   "like": "tensor_mlx"
+  },
+  {
+   "key": "whole_stay",
+   "label": "Everybody waits until a home is free (homes on for 4 h at a time)",
+   "role": "control",
+   "baseline_id": null,
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "definition": "The same homes, on for 4 hours at a time on average, when every request waits until a home is free.",
+   "like": "tensor_mlx"
   }
  ],
  "primary_baseline": "split_mac",
@@ -169,7 +198,7 @@
  ],
  "limitations": [
   "The home that answers sees the prompt and writes the answer; no way to keep them private was looked at.",
-  "Homes are switched off or fail: not calculated. Neither is the time to find a free home, or how the owners would be paid.",
+  "Homes that fail are not calculated, and homes that switch off only in the chart of the time they are on. Neither is the time to find a free home, or how the owners would be paid.",
   "Nothing was run, and no program was tried that passes requests between homes in this study's sense."
  ],
  "charts": [
@@ -226,6 +255,24 @@
    "series": [
     "whole_mac",
     "whole_strix"
+   ]
+  },
+  {
+   "id": "time-on",
+   "kind": "line",
+   "title": "Ten homes that are switched on 80% of the time serve 130 outside users instead of 170",
+   "reading": "Higher is better. Each home has 4 Mac mini; an outside user asks as much as one home does. The title is for requests that go elsewhere if no home is free after 22 s. If everybody waits instead, homes on 80% of the time serve 90 instead of 161. A home that switches off drops its answer, which starts again in another home. At most 5% of the requests may find no home within 22 s, whether they then leave or keep waiting, and the mean wait is at most 5 s. With slower devices the numbers are up to 6 lower. A fixed group of four homes that split the model works 41% of the time when each home is on 80% of it; if any four of the ten could form a group, one would nearly always exist (99.9%). In the worst daily pattern calculated, homes on 35% of the time when outside users ask and 95% otherwise, ten homes serve 53 users with 30 requests a day each, instead of 396 with homes that are always on. The shares of time on are based on measurements of volunteers' computers from 2006 to 2008, not of computers like these. A calculation: homes switch off independently of one another, a free home is known at once, and loading the model after switching on is not counted.",
+   "metric": "outside_users",
+   "x": "on",
+   "x_scale": "linear",
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "shows": "outside users by time switched on"
+   },
+   "series": [
+    "whole_leave",
+    "whole_stay"
    ]
   }
  ],
@@ -817,6 +864,406 @@
        "p95": null,
        "min": 81,
        "max": 81,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_leave",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 50
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 60,
+     "p50": 60,
+     "p95": null,
+     "min": 60,
+     "max": 60,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 55,
+       "p50": 55,
+       "p95": null,
+       "min": 55,
+       "max": 55,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_leave",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 62
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 90,
+     "p50": 90,
+     "p95": null,
+     "min": 90,
+     "max": 90,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 85,
+       "p50": 85,
+       "p95": null,
+       "min": 85,
+       "max": 85,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_leave",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 80
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 130,
+     "p50": 130,
+     "p95": null,
+     "min": 130,
+     "max": 130,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 130,
+       "p50": 130,
+       "p95": null,
+       "min": 130,
+       "max": 130,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_leave",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 95
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 159,
+     "p50": 159,
+     "p95": null,
+     "min": 159,
+     "max": 159,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 159,
+       "p50": 159,
+       "p95": null,
+       "min": 159,
+       "max": 159,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_leave",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 100
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 170,
+     "p50": 170,
+     "p95": null,
+     "min": 170,
+     "max": 170,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 168,
+       "p50": 168,
+       "p95": null,
+       "min": 168,
+       "max": 168,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_stay",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 50
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 18,
+     "p50": 18,
+     "p95": null,
+     "min": 18,
+     "max": 18,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 18,
+       "p50": 18,
+       "p95": null,
+       "min": 18,
+       "max": 18,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_stay",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 62
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 42,
+     "p50": 42,
+     "p95": null,
+     "min": 42,
+     "max": 42,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 42,
+       "p50": 42,
+       "p95": null,
+       "min": 42,
+       "max": 42,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_stay",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 80
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 90,
+     "p50": 90,
+     "p95": null,
+     "min": 90,
+     "max": 90,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 89,
+       "p50": 89,
+       "p95": null,
+       "min": 89,
+       "max": 89,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_stay",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 95
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 142,
+     "p50": 142,
+     "p95": null,
+     "min": 142,
+     "max": 142,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 136,
+       "p50": 136,
+       "p95": null,
+       "min": 136,
+       "max": 136,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_stay",
+   "x": {
+    "shows": "outside users by time switched on",
+    "on": 100
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 161,
+     "p50": 161,
+     "p95": null,
+     "min": 161,
+     "max": 161,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 155,
+       "p50": 155,
+       "p95": null,
+       "min": 155,
+       "max": 155,
        "n": 0
       }
      },

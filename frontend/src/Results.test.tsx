@@ -25,7 +25,7 @@ vi.mock("./Charts", () => ({
 import { Results } from "./Results";
 import { Explained } from "./ui";
 import { DeviceFigures } from "./Devices";
-import { LineStyles } from "./StudyCharts";
+import { LineStyles, SeriesMark } from "./StudyCharts";
 
 const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
 const study = (): StudyResponse => ({
@@ -645,6 +645,29 @@ describe("results page", () => {
     );
     expect(screen.getAllByText(/Cannot tell/i).length).toBeGreaterThan(1);
     expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
+  });
+  it("says which end of an assumed range a value stands for", async () => {
+    const { study: s, warnings } = study();
+    const [metric] = s.metrics;
+    const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+    const quick = { key: "link_high", words: "with 1 ms for each message instead of 7", name: "1 ms a message", metrics: { [metric.key]: stat(0.1) }, runs: [], basis: "calculated" }; // prettier-ignore
+    s.points = [{ ...s.points[0], stochastic: false, metrics: { [metric.key]: stat(0.3) }, main_name: "7 ms a message", also: [quick] }] as unknown as typeof s.points; // prettier-ignore
+    s.series = s.series.map((x) => x.key === s.points[0].series ? { ...x, assumed: "Nobody tried it.", assumed_short: "not tried here", sources: [{ title: "A test", url: "https://example.org/test", note: "Two computers." }] } : x); // prettier-ignore
+    s.thresholds = [{ label: "Limit", limits: [{ metric: metric.key, max: 0.2 }] }] as typeof s.thresholds; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", x_scale: "category", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
+    const { container } = show(catalog(), { study: s, warnings });
+    expect(await screen.findByText(/Thin line:/)).toHaveTextContent(
+      "Thin line: 1 ms a message instead of 7 ms a message",
+    );
+    expect(container).toHaveTextContent(
+      /with 7 ms a message is outside the limit, but within it at .* with 1 ms for each message instead of 7/,
+    );
+    expect(container).not.toHaveTextContent("figures of the link");
+    expect(container).toHaveTextContent("not tried here, with 7 ms a message");
+    expect(screen.queryByText("assumed")).toBeNull();
+    const link = screen.getByRole("link", { name: "A test", hidden: true });
+    expect(link).toHaveAttribute("href", "https://example.org/test");
+    expect(link.closest("details")).toHaveTextContent(/^Source for “.+”A test: Two computers\.$/); // prettier-ignore
   });
   it("opens the parts of a token's time by link as shares", async () => {
     const { study: s, warnings } = study();
@@ -1316,4 +1339,38 @@ describe("devices of a run", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+});
+
+it("tells three bars of one color apart by their edge", () => {
+  const slots = Object.fromEntries(
+    ["own", "second", "third"].map((key, variant) => [
+      key,
+      { slot: 0, variant, marker: 0, stroke: "solid" as const, hollow: false },
+    ]),
+  );
+  const { container } = render(
+    <>
+      {Object.keys(slots).map((key) => (
+        <SeriesMark key={key} series={key} slots={slots} />
+      ))}
+    </>,
+  );
+  const looks = [...container.querySelectorAll<HTMLElement>(".swatch")].map(
+    (box) => [box.style.background !== "", box.style.borderStyle],
+  );
+  expect(looks).toEqual([
+    [true, ""],
+    [false, "solid"],
+    [false, "dashed"],
+  ]);
+});
+
+it("keeps a number and its unit on one line of an answer", async () => {
+  const { study: s, warnings } = study();
+  const c = catalog();
+  c.index!.answer = "It depends. Then it takes 13 s and gives 5 tokens/s.";
+  show(c, { study: s, warnings });
+  expect((await screen.findByText(/^Then it takes/)).textContent).toBe(
+    "Then it takes 13\u00a0s and gives 5\u00a0tokens/s.",
+  );
 });

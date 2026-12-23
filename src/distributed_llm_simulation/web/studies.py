@@ -44,6 +44,14 @@ class Metric(Variable):
     better: Literal["lower", "higher"]
 
 
+class Source(Entry):
+    title: str
+    # Shown as a link, so nothing that a browser would run.
+    url: str = Field(pattern=r"^https?://")
+    # How far it can be trusted, for example "one user's measurement".
+    note: str | None = None
+
+
 class SeriesInfo(Entry):
     key: str
     label: str
@@ -61,6 +69,10 @@ class SeriesInfo(Entry):
     devices: list[str] | None = None
     # Why its settings are a guess, for example because no program is known that works this way.
     assumed: str | None = None
+    # The mark for it instead of "assumed", such as "not tried here"; `assumed` is the reason.
+    assumed_short: str | None = Field(default=None, min_length=1)
+    # Published pages about this way of working, such as a test of its program.
+    sources: list[Source] = Field(default_factory=list)
 
 
 class Limit(Entry):
@@ -121,6 +133,9 @@ class Variant(Entry):
     """The same setting with other figures for the devices or for the link."""
 
     key: Literal["slower_devices", "link_low", "link_high", "link_low_slower"]
+    # What differs, if it is not what the key says: in a sentence, and in a table.
+    words: str | None = Field(default=None, min_length=1)
+    name: str | None = Field(default=None, min_length=1)
     metrics: dict[str, Summary | None]
     runs: list[RunReference] = Field(default_factory=list)
     basis: Literal["calculated"] | None = None
@@ -169,6 +184,8 @@ class Point(Entry):
     # Runs state their own load; a calculated point has none.
     load: Load | None = None
     also: list[Variant] = Field(default_factory=list)
+    # Which end of an assumed range the main value stands for. The page then puts the range first.
+    main_name: str | None = Field(default=None, min_length=1)
     # The name of a choice made for this point, such as how its requests were grouped, and
     # the same point with the other choices.
     setting_name: str | None = Field(default=None, min_length=1)
@@ -389,14 +406,6 @@ class StudyIndex(Entry):
     synthetic_note: str | None = None
     questions: list[Question] = Field(default_factory=list)
     glossary: list[Term] = Field(default_factory=list)
-
-
-class Source(Entry):
-    title: str
-    # Shown as a link, so nothing that a browser would run.
-    url: str = Field(pattern=r"^https?://")
-    # How far it can be trusted, for example "one user's measurement".
-    note: str | None = None
 
 
 class Figure(Entry):
@@ -637,6 +646,8 @@ def check_references(study):
     if study.primary_baseline is not None:
         need("baseline", study.primary_baseline, baselines, "The primary baseline")
     for s in study.series:
+        if s.assumed_short and not s.assumed:
+            unknown.append(f"Series '{s.key}': 'assumed_short' without its reason in 'assumed'")
         if s.compare_with is not None:
             need("baseline", s.compare_with, baselines, f"Series '{s.key}'")
     for threshold in study.thresholds:
@@ -782,6 +793,11 @@ def check_variants(point, better):
     keys = [key for key, _ in others]
     if len(set(keys)) != len(keys) or point.setting_name in keys:
         found.append(f"{name}: the same other value is given twice")
+    for variant in point.also:
+        if (variant.words is None) != (variant.name is None):
+            found.append(f"{name}, {variant.key}: 'words' and 'name' belong together")
+    if point.main_name and not point.also:
+        found.append(f"{name}: 'main_name' without other values")
     if point.other_settings and not point.setting_name:
         found.append(f"{name}: has other settings but does not name its own")
     for key, variant in others:
@@ -1027,6 +1043,9 @@ class StudyStore:
                     elif run.run_dir:
                         # Equal machines that work apart: one was simulated, the study counts all.
                         machines = getattr(run, "devices_apart", None)
+                        variant = next(
+                            (v for v in point.also if any(run is r for r in v.runs)), None
+                        )
                         found.setdefault(
                             run.run_dir,
                             {
@@ -1042,10 +1061,8 @@ class StudyStore:
                                 else None,
                                 "machines": machines if machines and machines > 1 else None,
                                 "slow": any(run is r for r in slower),
-                                "variant": next(
-                                    (v.key for v in point.also if any(run is r for r in v.runs)),
-                                    None,
-                                ),
+                                "variant": variant.key if variant else None,
+                                "variant_words": variant.words if variant else None,
                                 "setting": next(
                                     (
                                         o.label

@@ -10,7 +10,10 @@ formula's values and are marked as calculated.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -52,44 +55,97 @@ COMPOSED = (
 SERIES = {
     # key: (label, role, devices, definition)
     "layers_mlx": (
-        "Each computer runs some of the layers, MLX",
+        "Each computer runs some of the layers, one batch at a time, MLX",
         "baseline",
         ["mac_m5pro_64"],
-        "Each computer holds its share of the layers and passes the result on. The delay of "
-        "a message is what was measured for MLX. Also called pipeline parallelism.",
+        "Each computer holds its share of the layers and passes the result on. All requests in "
+        "progress are one batch, as MLX's server runs them today, so one computer works at a "
+        "time while answers are generated. The delay of a message is what was measured for MLX. "
+        "The server generates for at most 32 requests at once unless told otherwise "
+        "(--decode-concurrency); the figures assume that it is. Also called pipeline "
+        "parallelism.",
     ),
     "layers_llamacpp": (
-        "Each computer runs some of the layers, llama.cpp",
+        "Each computer runs some of the layers, one batch at a time, llama.cpp",
         "candidate",
         ["mac_m5pro_64"],
         "Each computer holds its share of the layers and passes the result on, with "
-        "llama.cpp's software delay on Macs, 3 ms for each message.",
+        "llama.cpp's software delay on Macs, 3 ms for each message. All requests are one batch, "
+        "as llama.cpp's server runs them today. It accepts at most 256 requests at once.",
     ),
     "layers_llamacpp_pc": (
-        "Each computer runs some of the layers, llama.cpp",
+        "Each computer runs some of the layers, one batch at a time, llama.cpp",
         "baseline",
         ["strix_128", "rtx4090", "rtx5090"],
         "Each computer holds its share of the layers and passes the result on, with "
-        "llama.cpp's software delay, 7 ms for each message. Also called pipeline parallelism.",
+        "llama.cpp's software delay, 7 ms for each message. All requests are one batch, as "
+        "llama.cpp's server runs them today, so one computer works at a time while answers are "
+        "generated. It accepts at most 256 requests at once. Also called pipeline parallelism.",
+    ),
+    "layers_vllm": (
+        "Each computer runs some of the layers, several batches at once (vLLM, estimate)",
+        "candidate",
+        ["rtx4090", "rtx5090"],
+        "The same split with 8 batches on their way, one for each computer. vLLM is built for "
+        "this from release 0.23.0 on. Nobody was found to have tried it with this model on such "
+        "computers, so this is an estimate: each computer is given the speed measured with "
+        "llama.cpp. The delay the program adds to each message between computers is not "
+        "published: the values are given with 7 ms, which is llama.cpp's, and with 1 ms, and "
+        "neither is more likely to be right. vLLM loads a published 4-bit GPTQ file of this "
+        "model (116 GiB). By calculation its weights take about 14.5 GiB of each card and every "
+        "request 0.034 GiB more at full length, so 144 requests fit cards of 24 GB with little "
+        "room. vLLM accepts 256 requests at once unless told otherwise. It reads long prompts "
+        "in pieces of 2048 tokens, which was not modelled: what that does to the wait is not "
+        "known.",
+    ),
+    "layers_several": (
+        "Each computer runs some of the layers, several batches at once",
+        "control",
+        ["mac_m5pro_64", "strix_128"],
+        "The same split with 5 to 12 batches on their way, with the delay of MLX on Macs and of "
+        "llama.cpp on the others: what such a program would give. None was found for Mac mini. "
+        "vLLM, which is built for this, has been run on Strix Halo computers, but no speed of it "
+        "with this split was found.",
     ),
     "tensor_mlx": (
         "All computers work on every layer, MLX",
         "candidate",
         ["mac_m5pro_64"],
         "Every computer computes its part of every layer at the same time, and they add their "
-        "results up twice in each layer. Also called tensor parallelism.",
+        "results up twice in each layer. MLX's server generates for at most 32 requests at once "
+        "unless told otherwise; with more, the figures assume that it is. Also called tensor "
+        "parallelism.",
     ),
     "tensor_what_if": (
-        "All computers work on every layer, a program like MLX",
+        "All computers work on every layer (vLLM)",
         "candidate",
         ["strix_128", "rtx4090", "rtx5090"],
         "Every computer computes its part of every layer at the same time, and they add their "
-        "results up twice in each layer. Also called tensor parallelism.",
+        "results up twice in each layer. vLLM is a program that does this, and it has been run "
+        "so on two Strix Halo computers (public test kyuz0/amd-strix-halo-vllm-toolboxes, "
+        "result files of 2026-04-22). The delay it adds to each sum is not published: the "
+        "delays measured for MLX on Macs are assumed, and each computer is given the speed "
+        "measured with llama.cpp. Eight cards hold two copies of the cache of each request. No "
+        "speed of this model split so on these computers was found. Also called tensor "
+        "parallelism.",
     ),
 }
+VLLM, SEVERAL = "layers_vllm", "layers_several"
+# The series of programs that do this today, and the program of each.
+PROGRAM = {
+    "layers_mlx": "MLX",
+    "layers_llamacpp": "llama.cpp",
+    "layers_llamacpp_pc": "llama.cpp",
+    "tensor_mlx": "MLX",
+}
+LLAMA_MOST = 256  # requests that llama.cpp accepts at once (LLAMA_MAX_SEQ)
+VLLM_ASSUMED = (
+    "No test of vLLM with this model on such computers was found, and the delay it adds between "
+    "computers is assumed: 1 to 7 ms."
+)
 ASSUMED = (
-    "No program with a published delay this short was found for these computers: one is "
-    "assumed that adds the delays measured for MLX on Macs."
+    "vLLM can split every layer in this way, but the delay it adds at each sum on these "
+    "computers is not published: the delays measured for MLX on Macs are assumed."
 )
 PROGRAM_SERIES = {
     ("m5pro", "mlx", "layers"): "layers_mlx",
@@ -485,36 +541,227 @@ def predictions_of(key, x, row, metrics):
     ]
 
 
-def make_points(rows, records):
+def batches():
+    """experiments/batches_in_flight.py, which reads this module."""
+    from experiments import batches_in_flight
+
+    return batches_in_flight
+
+
+def chain_many(row):
+    return row["split"] == "layers" and load_of(row) != ONE
+
+
+def measured(values):
+    return {k: summarize([v]) for k, v in values.items()}
+
+
+def step_times():
+    found = json.loads((batches().FOLDER / "steps.json").read_text())
+    return {(r["group"], r["program"], r["link"], r["batch"], r["slow"]): r for r in found}
+
+
+def one_batch_part(row, slow, steps, used):
+    """The part of a point that holds its values, or those with slower devices: all requests
+    in one batch."""
+    B = batches()
+    group, program, link = row["group"], row["program"], row["link"]
+    requests = row["groups"] * row["batch"]
+    values, how = B.one_batch(group, program, link, requests, slow, steps)
+    record, passes = B.passes(group, program, link, requests, slow)
+    used[B.name_of(B.part_setting(group, program, link, slow))] = record
+    if how == "calculated":
+        used[f"step {group} {program} {link} {requests} {slow}"] = steps[
+            group, program, link, requests, slow
+        ]
+        return {"basis": "calculated", "metrics": calculated_metrics(values), "runs": []}
+    found = []
+    for kind in ("whole", "prompt"):
+        setting = B.whole_setting(group, link, 1, requests, slow, program, kind)
+        found.append(B.record_of(setting))
+        used[B.name_of(setting)] = found[-1]
+    size = "512 prompt tokens" if program == "llama.cpp" else "8 prompts of 1000 tokens"
+    text = (
+        f"Put together from runs: one answers all {requests} requests as one batch. Its wait "
+        f"for the first token is replaced by that of {passes} passes of {size} each, as the "
+        "program reads prompts, timed by a run of one pass."
+    )
+    return {
+        "metrics": measured(values),
+        "runs": [run_entry(r, {}) for r in found],
+        "composed": text,
+    }
+
+
+def one_batch_notes(row):
+    requests = row["groups"] * row["batch"]
+    notes = []
+    if row["program"] == "llama.cpp" and requests > LLAMA_MOST:
+        notes.append(
+            f"llama.cpp accepts at most {LLAMA_MOST} requests at once, so as it is today it cannot "
+            f"serve these {requests}."
+        )
+    return notes
+
+
+def one_batch_point(row, steps, used):
+    requests = row["groups"] * row["batch"]
+    part = one_batch_part(row, False, steps, used)
+    n = len(part["runs"])
+    point = {"series": series_of(row), "x": where(row), "stochastic": False, "breakdown": None}
+    point |= {"n_runs": n, "n_success": n, "n_failed": 0} | part
+    point["also"] = [{"key": "slower_devices"} | one_batch_part(row, True, steps, used)]
+    notes = []
+    if "basis" in part:
+        point["load"] = {"batch_size": requests, "requests_in_flight": 1}
+        notes.append(
+            f"Calculated: a run of the whole answers would hold all {requests} prompts in working "
+            "memory at once, and the simulator stops there. Put together from a short run that "
+            "times a token half way through the answers and a run of one pass of the prompts."
+        )
+    notes += one_batch_notes(row)
+    if notes:
+        point["note"] = " ".join(notes)
+    return point
+
+
+def one_batch_predictions(point, row):
+    """theorist's speed for one batch, locked before the values of the runs were known."""
+    path = run_home.ROOT / "docs" / "theory" / "one_batch_predictions.txt"
+    text = path.read_text().split("\n\n# ")[0]
+    lines = [line for line in text.splitlines() if not line.startswith("#")]
+    head, *body = list(csv.reader(io.StringIO("\n".join(lines))))
+    cut = head.index("|")
+    wanted = [label(row["group"]), row["link"], str(row["groups"] * row["batch"]), "no"]
+    for line in body:
+        if line[:4] == wanted and row["program"] == "llama.cpp":
+            return [
+                {
+                    "series": point["series"],
+                    "metric": "user_tokens_per_s",
+                    "x": point["x"],
+                    "value": float(dict(zip(head[:cut], line[:cut], strict=True))["user_token_s"]),
+                    "source": "theorist",
+                    "label": "Analytical prediction",
+                    "formula_ref": "docs/theory/one_batch.py",
+                }
+            ]
+    return []
+
+
+def vllm_values(group, link, requests, slow, delay, used):
+    """(values, records) of vLLM's 8 batches, or None if a run is missing. 36 requests lie
+    between the runs with 32 and 40."""
+    B = batches()
+    low, high, most = B.VLLM_BATCHES[group]
+    sizes = (low, high) if requests == 36 else (most,)
+    settings = [B.whole_setting(group, link, 8, size, slow) for size in sizes]
+    records = [B.record_of(x, delay) for x in settings]
+    if not all(r and r["status"] == "SUCCESS" for r in records):
+        return None
+    for setting, record in zip(settings, records, strict=True):
+        used[B.name_of(setting, delay)] = record
+    values = [
+        figures(B.row_of(group, link, 8, size), [record])[0]
+        for size, record in zip(sizes, records, strict=True)
+    ]
+    if len(values) == 1:
+        return values[0], records
+    share = (requests - 8 * low) / (8 * (high - low))
+    first, second = values
+    return {k: v + share * (second[k] - v) for k, v in first.items()}, records
+
+
+def vllm_point(row, used):
+    """The point of vLLM beside one of llama.cpp with many requests, or None. Its values are
+    those with 7 ms for each message; the other end of the assumed range is 1 ms."""
+    B = batches()
+    group, link = row["group"], row["link"]
+    low, high, most = B.VLLM_BATCHES[group]
+    requests = 36 if load_of(row) == MANY else 8 * most
+
+    def part(delay, slow):
+        found = vllm_values(group, link, requests, slow, delay, used)
+        if not found:
+            return None
+        values, records = found
+        out = {"metrics": measured(values), "runs": [run_entry(r, {}) for r in records]}
+        if len(records) == 2:
+            out["composed"] = (
+                f"Interpolated between runs with 8 batches of {low} and of {high} requests."
+            )
+        return out
+
+    main = part(B.VLLM_HIGH_MS, False)
+    if not main:
+        return None
+    n = len(main["runs"])
+    point = {"series": VLLM, "x": where(row), "stochastic": False, "breakdown": None}
+    point |= {"n_runs": n, "n_success": n, "n_failed": 0} | main
+    also = []
+    quick = part(B.VLLM_DELAY_MS, False)
+    if quick:
+        words = {"words": "with 1 ms for each message instead of 7", "name": "1 ms a message"}
+        also.append({"key": "link_high"} | words | quick)
+        point["main_name"] = "7 ms a message"
+    slow = part(B.VLLM_HIGH_MS, True)
+    if slow:
+        also.append({"key": "slower_devices"} | slow)
+    if also:
+        point["also"] = also
+    if requests != 36 and requests != row["groups"] * row["batch"]:
+        point["note"] = (
+            f"{requests} requests, 8 batches of {most}: not the {row['groups'] * row['batch']} of "
+            "the other way, which do not divide into 8 equal batches."
+        )
+    return point
+
+
+def several_point(row, records, tables, in_runs):
+    """What a program with several batches on their way would give, where none was found."""
+    shapes = shapes_of(row, tables)
+    if len(shapes) > 1:
+        shapes.sort(key=lambda r: -speed_of(r, records, in_runs))
+    best = shapes[0]
+    part, _ = values_of(best, records, in_runs)
+    point = {"series": SEVERAL, "x": where(row), "stochastic": False, "breakdown": None, **part}
+    point["also"] = also_of(best, records, in_runs)
+    point["setting_name"] = grouping(best)
+    if "basis" in point:
+        point["load"] = {"batch_size": best["batch"], "requests_in_flight": best["groups"]}
+    return point
+
+
+def make_points(rows, records, used):
     run = {id(r) for r in run_home.simulated_rows(rows)}
     tables = {run_home.shape(r): r for r in run_home.grouped_rows()}
+    steps = step_times()
     points, predictions = [], []
     for row in sorted(rows, key=lambda r: LINK_ORDER.index(r["link"])):
+        if chain_many(row):
+            point = one_batch_point(row, steps, used)
+            points.append(point)
+            if "basis" not in point:
+                predictions += one_batch_predictions(point, row)
+            if row["group"] in batches().VLLM_BATCHES:
+                other = vllm_point(row, used)
+                if other:
+                    points.append(other)
+                else:
+                    records.missing.append(f"vllm {row['group']} {row['link']} {load_of(row)}")
+            elif row["program"] == ("mlx" if row["group"] == MAC else "llama.cpp"):
+                points.append(several_point(row, records, tables, id(row) in run))
+            continue
         key, x, in_runs = series_of(row), where(row), id(row) in run
-        shapes = shapes_of(row, tables)
-        # The bar shows the grouping that is faster for each user; all values are of it.
-        if len(shapes) > 1:
-            shapes.sort(key=lambda r: -speed_of(r, records, in_runs))
-        best = shapes[0]
-        part, breakdown = values_of(best, records, in_runs)
+        part, breakdown = values_of(row, records, in_runs)
         point = {"series": key, "x": x, "stochastic": False, "breakdown": breakdown, **part}
-        point["also"] = also_of(best, records, in_runs)
-        point["_load"] = (best["groups"], best["batch"])  # for the readings; not written
-        chain = best["split"] == "layers" and load_of(best) == MANY
-        if chain and best["group"] in run_home.GROUPED:
-            point["setting_name"] = grouping(best)
-        elif "basis" in point:  # a run states its own load
-            point["load"] = {"batch_size": best["batch"], "requests_in_flight": best["groups"]}
+        point["also"] = also_of(row, records, in_runs)
+        if "basis" in point:  # a run states its own load
+            point["load"] = {"batch_size": row["batch"], "requests_in_flight": row["groups"]}
         notes = [point["note"]] if "note" in point else []
-        if len(shapes) > 1:
-            other, _ = values_of(shapes[1], records, in_runs)
-            keep = ("metrics", "runs", "basis", "composed")
-            point["other_settings"] = [
-                {"label": grouping(shapes[1])} | {k: other[k] for k in keep if k in other}
-            ]
         if "basis" not in point and point["n_failed"] == 0:
-            if best.get("predicted", True):
-                predictions += predictions_of(key, x, best, point["metrics"])
+            if row.get("predicted", True):
+                predictions += predictions_of(key, x, row, point["metrics"])
             else:
                 notes.append("No prediction was made for this grouping before the run.")
         if load_of(row) == ONE and row["link"] in run_home.WIFI and in_runs:
@@ -530,6 +777,14 @@ def make_points(rows, records):
             )
         if uncounted_sync(row["group"], row["link"], row["split"]):
             notes.append(UPPER_LIMIT)
+        if load_of(row) == MOST and row["split"] == "tensor":
+            held = row["batch"] * row["groups"]
+            most = math.prod(batches().HIGHEST[row["group"]])
+            if held < most:
+                notes.append(
+                    f"{held} requests, not the {most} of the other way: more do not fit when "
+                    "every computer works on every layer."
+                )
         if notes:
             point["note"] = " ".join(notes)
         points.append(point)
@@ -638,6 +893,11 @@ def gaps_of(points):
                             "Not studied: no delay of llama.cpp with direct memory access "
                             "has been measured."
                         )
+                elif one in (VLLM, SEVERAL) and name in direct:
+                    reason = (
+                        "Not run: the message delay assumed for this way is that of a network, "
+                        "not that of direct memory access."
+                    )
                 x = {"computers": key[0], "requests": key[1], "link": name}
                 out.append({"series": one, "x": x, "why": why, "reason": reason})
     return out
@@ -775,15 +1035,6 @@ def lead_of(combination):
     return f"{short_name(group)}, {load}: "
 
 
-def below(point, key, limit):
-    """The other values of a point, by key, that fall short of ``limit``."""
-    return {
-        a["key"]
-        for a in point.get("also", [])
-        if a["metrics"].get(key) and a["metrics"][key]["p50"] < limit
-    }
-
-
 def best_of(found, name, key):
     """(value, link) of the lowest value of one way of sharing over the home links."""
     values = of_family(found, name, key)
@@ -796,26 +1047,9 @@ def two_cheapest(found, key):
     return sorted((v[0], name, v[1]) for name, v in best.items() if v)
 
 
-def against_api(value_of):
-    cheap, standard = cheapest_api()
-    for price, name in ((cheap, "lower"), (standard, "higher")):
-        if abs(value_of / price - 1) < 0.02:
-            return f"about the same as the {name} API price"
-    if value_of < cheap:
-        return "below both API prices"
-    return "between the two API prices" if value_of <= standard else "above both API prices"
-
-
-def doubts(series, point):
-    """What a title has to add if it gives a figure without naming the way it rests on."""
-    words = ["assumed program"] if series == "tensor_what_if" else []
-    words += ["calculated"] if point.get("basis") == "calculated" else []
-    return f" ({', '.join(words)})" if words else ""
-
-
 def layers_with_quick_program(combination, links):
     """(tokens/s, link) of one request with some layers on each computer, had it the same
-    assumed quick program as the other way: the best of the links, by formula."""
+    assumed short delay as the other way: the best of the links, by formula."""
     (group,) = [g for g in H.GROUPS if label(g) == combination[0]]
     tag, count, _ = H.GROUPS[group]
     device = theory.M.device(theory_name(tag))
@@ -847,6 +1081,7 @@ def internet_sentence(points, combination):
             for p in points
             if (p["x"]["computers"], p["x"]["requests"]) == (combination[0], load)
             and p["x"]["link"] == NAMES["internet"]
+            and p["series"] not in (VLLM, SEVERAL)
             and p["metrics"].get("user_tokens_per_s")
         ]
         return max(speeds, default=None)
@@ -858,21 +1093,6 @@ def internet_sentence(points, combination):
     if many is None:
         return [f"{said}; more requests at once were not studied for these computers."]
     return [f"{said}: with 36 requests it is {number(many)}."]
-
-
-def today(found):
-    """The points of programs that exist."""
-    return {k: p for k, p in found.items() if k[0] != "tensor_what_if"}
-
-
-def over_links(links):
-    """ "over home Ethernet", or the speeds of the Ethernet links that are meant."""
-    if not all(link.startswith("Ethernet ") for link in links):
-        return "over cables"
-    speeds = sorted({float(link.split()[1]) for link in links})
-    if len(speeds) == 3:
-        return "over home Ethernet"
-    return f"over {' and '.join(f'{s:g}' for s in speeds)} Gbit/s Ethernet"
 
 
 def one_request_title(points, combination, found):
@@ -913,23 +1133,23 @@ def one_request_title(points, combination, found):
         calculated_only = " (calculated)" if found[one, link].get("basis") else ""
         title = (
             f"{span(wired)} tokens/s over cables with llama.cpp as it is today; "
-            f"{most}{number(best)} with an assumed quick program and {WAY['tensor']}"
+            f"{most}{number(best)} with {WAY['tensor']} and an assumed short delay"
             f"{calculated_only}"
         )
         said = (
-            f"With the assumed quick program, {WAY['tensor']} {over(link)} would be "
+            f"With vLLM and the assumed short delay, {WAY['tensor']} {over(link)} would be "
             f"{most}{ratio:.1f} times as fast as the best with {WAY['layers']}"
         )
     elif what_if:
-        title = f"with an assumed quick program, {title}"
+        title = f"with an assumed short delay, {title}"
     details.insert(0, said + (" with llama.cpp as it is today." if what_if else "."))
     if what_if:
         quick, its = layers_with_quick_program(combination, {x for _, x in found})
         details.insert(
             1,
-            f"With the same assumed quick program, {WAY['layers']} would make {number(quick)} "
+            f"With the same assumed delay, {WAY['layers']} would make {number(quick)} "
             f"tokens/s {over(its)} (calculated), and {WAY['tensor']} would be {most}"
-            f"{best / quick:.1f} times as fast, not {ratio:.1f}: the rest of that is the program.",
+            f"{best / quick:.1f} times as fast, not {ratio:.1f}: the rest of that is the delay.",
         )
     slow = sum(v < 0.9 * max(chain.values()) for v in tensor.values())
     if slow:
@@ -940,93 +1160,210 @@ def one_request_title(points, combination, found):
     return title, details + internet_sentence(points, combination)
 
 
+def against_api(value_of):
+    cheap, standard = cheapest_api()
+    for price, name in ((cheap, "lower"), (standard, "higher")):
+        if abs(value_of / price - 1) < 0.02:
+            return f"about the same as the {name} API price"
+    if value_of < cheap:
+        return "below both API prices"
+    return "between the two API prices" if value_of <= standard else "above both API prices"
+
+
+def slower(point, key):
+    """``key`` of a point with slower devices, or None."""
+    for other in point.get("also", []):
+        if other["key"] == "slower_devices" and other["metrics"].get(key):
+            return other["metrics"][key]["p50"]
+    return None
+
+
+def cheapest_api():
+    return five.price_lines()[0]["y"], five.price_lines()[1]["y"]
+
+
+TODAY_WAY = {"layers": "one batch at a time", "tensor": "every layer on all computers"}
+TOKENS = lambda v: f"{number(v)} tokens/s"  # noqa: E731
+SECONDS = lambda v: f"{number(v)} s"  # noqa: E731
+USD = lambda v: f"{v:.2f} USD"  # noqa: E731
+
+
+def requests_of(combination):
+    """The number of requests of a setting with many."""
+    group = group_of(combination)
+    return 36 if combination[1] == MANY else math.prod(batches().HIGHEST[group])
+
+
+def many_lead(combination):
+    if combination[1] == MANY:
+        return lead_of(combination)
+    return f"{short_name(combination[0])}, highest load of {requests_of(combination)} requests: "
+
+
+def of_series(found, series):
+    return {k: p for k, p in found.items() if k[0] in series}
+
+
+def best(found, key, pick):
+    """((series, link), point) of the highest or lowest value, as ``pick`` is max or min."""
+    return pick(found.items(), key=lambda item: value(item[1], key))
+
+
+def calculated_mark(point):
+    return ", calculated" if point.get("basis") == "calculated" else ""
+
+
+def with_slower(point, key, text):
+    found = slower(point, key)
+    return "" if found is None else f"; {text(found)} with slower devices"
+
+
+def slower_too(point, key, text):
+    found = slower(point, key)
+    return "" if found is None else f" ({text(found)} with slower devices)"
+
+
+# How a title begins whose figure is llama.cpp's for more requests than it accepts.
+NOT_SERVED = f"llama.cpp accepts only {LLAMA_MOST}; "
+
+
+def vllm_range(found, key, pick, text):
+    """Lowest and highest value of the estimate for vLLM over its assumed delay, as text, on
+    the link where it does best; None where there is no estimate."""
+    own = of_series(found, (VLLM,))
+    if not own:
+        return None
+    _, point = best(own, key, pick)
+    ends = sorted([value(point, key), other_value(point, key, "link_high")])
+    return f"{text(ends[0])} to {text(ends[1])}"
+
+
+def over_limit(series, combination):
+    if PROGRAM[series] == "llama.cpp" and requests_of(combination) > LLAMA_MOST:
+        return (
+            f"llama.cpp accepts at most {LLAMA_MOST} requests at once and cannot serve this load."
+        )
+    return ""
+
+
+def other_value(point, key, variant):
+    for other in point.get("also", []):
+        if other["key"] == variant and other["metrics"].get(key):
+            return other["metrics"][key]["p50"]
+    return None
+
+
+def vllm_said(found, key, pick, text):
+    """What the estimate for vLLM gives over the assumed range of its delay."""
+    own = of_series(found, (VLLM,))
+    if not own:
+        return []
+    (_, link), point = best(own, key, pick)
+    quick, slow = other_value(point, key, "link_high"), slower(point, key)
+    said = (
+        "vLLM is built to keep 8 batches on their way, but no test of it with this model on such "
+        f"computers was found. An estimate gives {text(value(point, key))} {over(link)} with 7 ms added "
+        "to each message"
+    )
+    if quick is not None:
+        said += f" and {text(quick)} with 1 ms"
+    if slow is not None:
+        said += f"; {text(slow)} with slower devices and 7 ms"
+    return [said + "."]
+
+
+def beside(found, series, key, pick, text):
+    """The other way of today, the assumed program and vLLM, beside the best of today."""
+    out = []
+    today = of_series(found, PROGRAM)
+    other = {k: p for k, p in today.items() if family(k[0]) != family(series)}
+    if other:
+        (its, link), point = best(other, key, pick)
+        out.append(
+            f"With {WAY[family(its)]}, {PROGRAM[its]} gives {text(value(point, key))} at best "
+            f"({over(link)}{calculated_mark(point)})."
+        )
+    assumed = of_series(found, ("tensor_what_if",))
+    if assumed:
+        (_, link), point = best(assumed, key, pick)
+        out.append(
+            f"With vLLM and an assumed short delay, {WAY['tensor']}: {text(value(point, key))} at "
+            f"best ({over(link)}{calculated_mark(point)})."
+        )
+    return out + vllm_said(found, key, pick, text)
+
+
+def many_title(
+    points, combination, series, key, pick, text, said, after="", estimate=None, waits=False
+):
+    """(title, reading) of a chart of many requests, and where the title has no room for the
+    longest wait, the sentence that names it first. ``said`` builds the title from the value of
+    the best way of today: said(value, program, point, served, waiting), ``text`` writes a value.
+    ``estimate`` is (words, how to write a value) for what vLLM's estimate adds to the title,
+    where there is one. ``waits``: the title of this chart may name the longest wait."""
+    found = here(points, combination, series, key)
+    (one, link), point = best(of_series(found, PROGRAM), key, pick)
+    served = not over_limit(one, combination)
+    spread = vllm_range(found, key, pick, estimate[1]) if estimate else None
+    waiting = waits and served and not spread
+    title = many_lead(combination) + ("" if served else NOT_SERVED)
+    title += said(value(point, key), PROGRAM[one], point, served, waiting)
+    title += calculated_mark(point)
+    if spread:
+        title += f"; vLLM might {estimate[0]} {spread} (estimate, no test found)"
+    first = []
+    if waits and not waiting:
+        how = f"with {PROGRAM[one]} today" if served else "if llama.cpp took this load"
+        first.append(
+            f"Longest wait for a first token {how}: {number(value(point, 'ttft_s'))} s"
+            f"{slower_too(point, 'ttft_s', SECONDS)}."
+        )
+    detail = [f"Best of today: {PROGRAM[one]} {over(link)}, {TODAY_WAY[family(one)]}."]
+    detail += [over_limit(one, combination)] if not served else []
+    detail += beside(found, one, key, pick, text)
+    detail += [after] if after else []
+    return title, " ".join(detail), *first
+
+
 def speed_title(points, combination, series):
     key = KEY_SPEED
-    found = here(points, combination, series, key)
     if combination[1] == ONE:
-        title, details = one_request_title(points, combination, found)
-        return lead_of(combination) + title, " ".join(details)
-    every = of_family(found, "layers", key) | of_family(found, "tensor", key)
-    (one, link), best = max(every.items(), key=lambda item: item[1])
-    passing = {k: v for k, v in every.items() if v >= LIMIT}
-    point = found[one, link]
-    wait = f"first token after up to {number(value(point, 'ttft_s'))} s"
-    upper = uncounted_sync(group_of(combination), link_id(link), family(one))
-    most = "at most " if upper else ""
-    fastest = f"{WAY[family(one)]} {over(link)}"
-    others = [
-        ("with slower devices", "slower_devices"),
-        ("at the slow end of the link", "link_low"),
-    ]
-    waits = [
-        f"{number(a['metrics']['ttft_s']['p50'])} s {words}"
-        for words, k in others
-        for a in point.get("also", [])
-        if a["key"] == k and a["metrics"].get("ttft_s")
-    ]
-    also = f" ({', '.join(waits)})" if waits else ""
-    detail = [
-        f"With the fastest way here, {fastest}, the last first token comes after "
-        f"{number(value(point, 'ttft_s'))} s{also}."
-    ]
-    exists = {k: v for k, v in passing.items() if k[0] != "tensor_what_if"}
-    if one == "tensor_what_if" and exists:
-        longest = max(value(found[k], "ttft_s") for k in exists)
-        slow = [slower(found[k], key) for k in exists]
-        under = ""
-        if any(v is not None and v < LIMIT for v in slow):
-            under = f", {span([v for v in slow if v is not None])} with slower devices"
-        title = (
-            f"{span(exists.values())} tokens/s per user {over_links([x for _, x in exists])} "
-            f"with llama.cpp as it is today{under}; first token after up to {number(longest)} s"
+        title, details = one_request_title(
+            points, combination, here(points, combination, series, key)
         )
-        detail = [
-            f"With an assumed quick program, {fastest} would give {most}{number(best)} tokens/s "
-            f"per user, the last first token after {number(value(point, 'ttft_s'))} s{also}."
-        ]
-        detail += [
-            f"With llama.cpp {over(x)} it is just under {LIMIT}, {v:.3f} tokens/s."
-            if v >= 0.99 * LIMIT
-            else f"With llama.cpp {over(x)} it is {number(v)} tokens/s."
-            for (s, x), v in every.items()
-            if s != "tensor_what_if" and v < LIMIT
-        ]
-        return lead_of(combination) + title, " ".join(detail)
-    if not passing:
-        said = f"no home link gives {LIMIT} tokens/s per user; the best is {most}{number(best)}"
-        if best >= 0.99 * LIMIT:
-            said = f"about {LIMIT} tokens/s per user at best"
-            detail.append(f"The best is {number(best)} tokens/s.")
-        title = f"{said}, {wait}{doubts(one, point)}"
-    elif len(passing) == 1:
-        slow = slower(point, key)
-        under = ""
-        if slow is not None and slow < LIMIT:
-            under = f", {number(slow)} with slower devices"
-        title = f"{most}{number(best)} tokens/s per user with {fastest}{under}; {wait}"
-        short = below(point, key, LIMIT)
-        named = {"slower_devices": "with slower devices", "link_low": "at the slow end of the link"}
-        failing = [words for k, words in named.items() if k in short]
-        said = f"No other home link passes {LIMIT} tokens/s per user"
-        if failing:
-            said += f", and this one does not {' or '.join(failing)}"
-        detail.append(said + ".")
-    else:
-        after = "" if upper else " at best"
-        title = f"{most}{number(best)} tokens/s per user{after}, {wait}{doubts(one, point)}"
-        if len({family(s) for s, _ in passing}) == 1:
-            said = f"{WAY[family(one)]} passes {LIMIT} tokens/s per user over {len(passing)} home links"
-        else:
-            said = f"both ways pass {LIMIT} tokens/s per user over some home links"
-        short = [below(found[k], key, LIMIT) for k in passing]
-        if any("slower_devices" in s for s in short):
-            said += ", but not all of them with slower devices"
-        detail.append(said[0].upper() + said[1:] + ".")
-    return lead_of(combination) + title, " ".join(detail)
+        return lead_of(combination) + title, " ".join(details)
+
+    def said(v, program, point, served, waiting):
+        start = f"{program} today gives" if served else "it would give"
+        wait = f"; longest wait {number(value(point, 'ttft_s'))} s" if waiting else ""
+        return (
+            f"{start} {number(v)} tokens/s per user at best{slower_too(point, key, number)}{wait}"
+        )
+
+    return many_title(
+        points,
+        combination,
+        series,
+        key,
+        max,
+        TOKENS,
+        said,
+        estimate=("give", lambda v: f"{v:.2g}"),
+        waits=True,
+    )
 
 
 def first_title(points, combination, series):
     key = "ttft_s"
+    if combination[1] != ONE:
+
+        def said(v, program, point, served, waiting):
+            slow = slower_too(point, key, SECONDS)
+            if served:
+                return f"longest wait for a first token {number(v)} s at best with {program} today{slow}"
+            return f"its longest wait for a first token would be {number(v)} s at best{slow}"
+
+        return many_title(points, combination, series, key, min, SECONDS, said)
     found = here(points, combination, series, key)
     chain, tensor = of_family(found, "layers", key), of_family(found, "tensor", key)
     if not chain or not tensor:
@@ -1056,7 +1393,7 @@ def first_title(points, combination, series):
     grouped, other_grouping = min(soonest.values(), key=lambda pair: pair[0])
     turns = sooner and other_grouping and min(tensor.values()) >= grouped
     (one, link), least = min((chain | tensor).items(), key=lambda item: item[1])
-    guess = " (assumed program)" if any(s == "tensor_what_if" for s, _ in tensor) else ""
+    guess = " (delay assumed)" if any(s == "tensor_what_if" for s, _ in tensor) else ""
     if turns:
         text = (
             f"which way gives the first token sooner depends on how the requests are grouped{guess}"
@@ -1093,151 +1430,39 @@ def first_title(points, combination, series):
         detail.append(
             f"Over {many} {links}, {WAY['tensor']} waits longer{than if not sooner else ''}."
         )
+    detail.append(
+        "In the titles, one way counts as sooner or later only where the difference is more "
+        "than 10 percent; closer than that is about the same."
+    )
     return lead_of(combination) + text, " ".join(detail)
 
 
 def total_title(points, combination, series):
     key = "run_tokens_per_s"
-    found = here(points, combination, series, key)
-    values = {k: value(p, key) for k, p in found.items()}
-    (one, link), best = max(values.items(), key=lambda item: item[1])
-    title = f"up to {number(best)} tokens/s in total, with {WAY[family(one)]}" + doubts(
-        one, found[one, link]
-    )
-    detail = f"Highest: {WAY[family(one)]} {over(link)}."
-    other = [v for (s, _), v in values.items() if family(s) != family(one)]
-    if other:
-        detail += f" The other way reaches {number(max(other))} tokens/s."
-    return lead_of(combination) + title, detail
 
+    def said(v, program, point, served, waiting):
+        start = f"{program} today gives" if served else "it would give"
+        return f"{start} {number(v)} tokens/s in total at best{slower_too(point, key, number)}"
 
-def cheapest_api():
-    return five.price_lines()[0]["y"], five.price_lines()[1]["y"]
-
-
-def today_first(found, key):
-    """The points a title speaks of, those of programs that exist wherever there are any, and
-    (value, link, point) of an assumed program where that would be cheaper."""
-    exists = today(found)
-    (series, link), point = min(found.items(), key=lambda item: value(item[1], key))
-    if series != "tensor_what_if" or not exists:
-        return found, None
-    return exists, (value(point, key), link, point)
-
-
-def beside_assumed(found):
-    """Whether the points of one setting hold an assumed program besides today's."""
-    return len(today(found)) < len(found)
+    return many_title(points, combination, series, key, max, TOKENS, said)
 
 
 def electricity_title(points, combination, series):
     key = "usd_per_million_tokens_whole_run"
-    found = here(points, combination, series, key)
-    chain = [p for k, p in found.items() if family(k[0]) == "layers"]
-    tensor = {k: value(p, key) for k, p in found.items() if family(k[0]) == "tensor"}
-    if not chain or not tensor:
-        values = [value(p, key) for p in found.values()]
-        return lead_of(combination) + f"{span(values)} USD per million answer tokens", ""
-    exists, assumed = today_first(found, key)
-    (best, where), lowest = min(
-        ((k, value(p, key)) for k, p in exists.items()), key=lambda item: item[1]
-    )
-    named = f"electricity {lowest:.3f} USD per million answer tokens"
-    if assumed:
-        least, link, point = assumed
-        saved = 1 - least / lowest
-        less = "about as much" if saved <= 0.1 else f"{saved:.0%} less"
-        detail = (
-            f"Best way of today: {WAY[family(best)]} {over(where)}. With an assumed quick "
-            f"program, {WAY['tensor']} {over(link)} would need {least:.3f} USD, "
-            f"{less} than that."
-        )
-        text = f"{named} with llama.cpp as it is today{doubts(best, exists[best, where])}"
-        return lead_of(combination) + text, detail
-    fastest = max(chain, key=lambda p: value(p, "user_tokens_per_s"))
-    (one, link), least = min(tensor.items(), key=lambda item: item[1])
-    change = least / value(fastest, key) - 1
-    if change >= 1:
-        how = f"{change + 1:.1f} times the electricity of"
-    elif abs(change) <= 0.1:
-        how = "about as much electricity as"
-    else:
-        how = f"{abs(change):.0%} {'less' if change < 0 else 'more'} electricity than"
-    title = f"{named} at best, with {WAY[family(best)]}{doubts(best, found[best, where])}"
-    detail = (
-        f"At best, {WAY['tensor']} needs {how} the fastest way with {WAY['layers']}: "
-        f"{least:.3f} USD {over(link)} against "
-        f"{value(fastest, key):.3f} USD."
-    )
-    return lead_of(combination) + title, detail
 
+    def text(v):
+        return f"{v:.3f} USD"
 
-def requests_of(point):
-    groups, batch = point["_load"]
-    return groups * batch
+    def said(v, program, point, served, waiting):
+        slow = slower_too(point, key, text)
+        if served:
+            return (
+                f"electricity {v:.3f} USD per million answer tokens at best with {program} today"
+                f"{slow}"
+            )
+        return f"its electricity would be {v:.3f} USD per million answer tokens at best{slow}"
 
-
-def slower(point, key):
-    """``key`` of a point with slower devices, or None."""
-    for other in point.get("also", []):
-        if other["key"] == "slower_devices" and other["metrics"].get(key):
-            return other["metrics"][key]["p50"]
-    return None
-
-
-def cost_case(point, key):
-    """ "0.52 USD, below both API prices; with slower devices 0.76 USD, ..."."""
-    text = f"{value(point, key):.2f} USD, {against_api(value(point, key))}"
-    slow = slower(point, key)
-    if slow is not None:
-        text += f"; with slower devices {slow:.2f} USD, {against_api(slow)}"
-    return text
-
-
-def cheapest_way(found, key):
-    """(value, way, link, series, point) of the cheapest, and how many times as much the other
-    way costs at best."""
-    ways = two_cheapest(found, key)
-    least, name, link = ways[0]
-    one, point = next(
-        (s, p)
-        for (s, x), p in found.items()
-        if family(s) == name and x == link and value(p, key) == least
-    )
-    return (least, name, link, one, point), ways[1][0] / least if len(ways) > 1 else None
-
-
-def slower_beside_api(point, key):
-    """What a title adds where slower devices put a figure on another side of the API prices."""
-    slow = slower(point, key)
-    if slow is None or against_api(slow) == against_api(value(point, key)):
-        return ""
-    return f", {slow:.2f} with slower devices"
-
-
-def other_load_sentence(points, combination, key):
-    """What the same setting costs with the other number of requests at once."""
-    found = here(points, combination, list(SERIES), key)
-    if not found:
-        return None
-    exists, assumed = today_first(found, key)
-    point = min(exists.values(), key=lambda p: value(p, key))
-    speed = number(value(point, "user_tokens_per_s"))
-    if not assumed:
-        return (
-            f"With {requests_of(point)} requests at once, where each user gets {speed} "
-            f"tokens/s: {cost_case(point, key)}."
-        )
-    quick = assumed[2]
-    as_well = (
-        "" if requests_of(quick) == requests_of(point) else f" and {requests_of(quick)} requests"
-    )
-    return (
-        f"With {requests_of(point)} requests at once, llama.cpp as it is today gives each user "
-        f"{speed} tokens/s: {cost_case(point, key)}. With an assumed quick program{as_well}"
-        f"{doubts('', quick)}, each user would get {number(value(quick, 'user_tokens_per_s'))} "
-        f"tokens/s: {cost_case(quick, key)}."
-    )
+    return many_title(points, combination, series, key, min, text, said)
 
 
 def cost_title(years):
@@ -1245,76 +1470,86 @@ def cost_title(years):
 
     def title(points, combination, series):
         group, load = combination
-        every = here(points, combination, series, key)
-        found, assumed = today_first(every, key)
-        (least, name, link, one, point), ratio = cheapest_way(found, key)
-        named = {ONE: "one request", MANY: "36 requests", MOST: "highest load"}[load]
-        lead = f"{short_name(group)}, {named}, used for {years} years: {least:.2f} USD per million "
-        if beside_assumed(every):
-            text = (
-                f"{lead}answer tokens with llama.cpp as it is today{doubts(one, point)}, "
-                f"{against_api(least)}{slower_beside_api(point, key)}"
+
+        def said(v, program, point, served, waiting):
+            under = slower_too(point, key, lambda x: f"{x:.2f}")
+            start = f"{program} today," if served else "it would need"
+            wait = f"; longest wait {number(value(point, 'ttft_s'))} s" if waiting else ""
+            return (
+                f"{start} {v:.2f} USD per million answer tokens over {years} years"
+                f"{under}, {against_api(v)}{wait}"
             )
-            detail = [f"Best way of today: {WAY[name]} {over(link)}."]
-            if assumed:
-                detail.append(
-                    f"With an assumed quick program, {WAY['tensor']} {over(assumed[1])} would "
-                    f"cost {assumed[0]:.2f} USD, {against_api(assumed[0])}."
-                )
-        else:
-            text = f"{lead}answer tokens at best{doubts(one, point)}, {against_api(least)}"
-            detail = [f"Best way: {WAY[name]} {over(link)}."]
-        if ratio:
-            much = "about as much" if ratio < 1.05 else f"{ratio:.1f} times as much"
-            detail.append(f"The other way costs {much} at best.")
-        slow = slower(point, key)
-        if slow is not None:
-            detail.append(f"With slower devices: {slow:.2f} USD, {against_api(slow)}.")
-        # What the figure depends on besides the link: the years of use and the load.
+
+        after = []
         for other in five.YEARS:
-            if other == years:
-                continue
             its = f"usd_per_million_tokens_total_{other}y"
-            every = here(points, combination, list(SERIES), its)
-            if every:
-                best = min(today_first(every, its)[0].values(), key=lambda p: value(p, its))
-                detail.append(f"With {other} years of use: {cost_case(best, its)}.")
-        busier = other_load_sentence(points, (group, MANY if load == MOST else MOST), key)
-        if busier:
-            detail.append(busier)
-        detail.append(
+            found = of_series(here(points, combination, series, its), PROGRAM)
+            if other != years and found:
+                v = value(best(found, its, min)[1], its)
+                after.append(f"With {other} years of use: {v:.2f} USD, {against_api(v)}.")
+        busier = (group, MANY if load == MOST else MOST)
+        found = of_series(here(points, busier, series_at(points, busier), key), PROGRAM)
+        if found:
+            (its, _), point = best(found, key, min)
+            v = value(point, key)
+            beyond = over_limit(its, busier)
+            after.append(
+                f"With {requests_of(busier)} requests at once, today's programs cost {v:.2f} USD "
+                f"at best, {against_api(v)}"
+                + (f" (llama.cpp accepts only {LLAMA_MOST}, so not as it is)." if beyond else ".")
+            )
+        after.append(
             "All figures assume that the computers are used day and night with that many "
             "requests at once."
         )
-        return text, " ".join(detail)
+        return many_title(
+            points,
+            combination,
+            series,
+            key,
+            min,
+            USD,
+            said,
+            " ".join(after),
+            estimate=("bring it to", lambda v: f"{v:.2f}"),
+            waits=True,
+        )
 
     return title
 
 
 def hardware_title(points, combination, series):
     key = "hardware_usd_per_million_tokens_3y"
-    every = here(points, combination, series, key)
-    found, assumed = today_first(every, key)
-    (least, name, link, one, point), ratio = cheapest_way(found, key)
-    start = f"computers and links alone cost {least:.2f} USD per million answer tokens"
-    if beside_assumed(every):
-        title = (
-            f"{start} with llama.cpp as it is today{doubts(one, point)}, {against_api(least)}"
-            f"{slower_beside_api(point, key)}"
-        )
-        detail = f"Best way of today: {WAY[name]} {over(link)}."
-        if assumed:
-            detail += (
-                f" With an assumed quick program, {WAY['tensor']} {over(assumed[1])} would cost "
-                f"{assumed[0]:.2f} USD, {against_api(assumed[0])}."
-            )
-    else:
-        title = f"{start} at best{doubts(one, point)}, {against_api(least)}"
-        detail = f"Best way: {WAY[name]} {over(link)}."
-    if ratio:
-        much = "about as much" if ratio < 1.05 else f"{ratio:.1f} times as much"
-        detail += f" The other way costs {much} at best."
-    return lead_of(combination) + title, detail
+
+    def said(v, program, point, served, waiting):
+        under = slower_too(point, key, lambda x: f"{x:.2f}")
+        if served:
+            start, what = f"{program} today, hardware alone", "per million answer tokens"
+        else:
+            start, what = "it would need", "per million answer tokens for hardware alone"
+        return f"{start} {v:.2f} USD {what}{under}, {against_api(v)}"
+
+    return many_title(points, combination, series, key, min, USD, said)
+
+
+def several_title(points, combination, series):
+    key = KEY_SPEED
+    found = here(points, combination, series, key)
+    (_, link), point = best(of_series(found, (SEVERAL,)), key, max)
+    (one, its), today = best(of_series(found, PROGRAM), key, max)
+    other = f"{PROGRAM[one]} today gives"
+    if over_limit(one, combination):
+        other = f"llama.cpp accepts only {LLAMA_MOST} and would give"
+    title = (
+        f"{many_lead(combination)}several batches at once would give "
+        f"{number(value(point, key))} tokens/s per user; {other} {number(value(today, key))}"
+    )
+    detail = (
+        f"With several batches, the most is {over(link)}: the last first token then comes after "
+        f"{number(value(point, 'ttft_s'))} s{with_slower(point, key, TOKENS)}. Today's best is "
+        f"{over(its)}."
+    )
+    return title, detail
 
 
 def links_title(points, combination, series):
@@ -1373,8 +1608,13 @@ def combinations(points, loads, groups=tuple(H.GROUPS), first=None):
             found = {
                 p["series"] for p in points if (p["x"]["computers"], p["x"]["requests"]) == key
             }
-            out[key] = [s for s in SERIES if s in found]
+            out[key] = [s for s in SERIES if s in found and s != SEVERAL]
     return out
+
+
+def series_at(points, combination):
+    ((key, series),) = combinations(points, (combination[1],), (group_of(combination),)).items()
+    return series
 
 
 ONLY_ONE = (
@@ -1383,47 +1623,20 @@ ONLY_ONE = (
 )
 
 
-def grouping_sentence(points, combination):
-    """How the requests of one setting are grouped, for each way of sharing."""
-    found = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
-    parts = []
-    for name in WAY:
-        loads = {}
-        for p in found:
-            if family(p["series"]) == name:
-                groups, batch = p["_load"]
-                text = grouping({"groups": groups, "batch": batch})
-                loads.setdefault(p["x"]["link"] == NAMES["internet"], {})[text] = None
-        home = " or ".join(loads.get(False, {}))
-        if not home:
-            continue
-        away = " or ".join(loads.get(True, {}))
-        if away and away != home:
-            home += f" ({away} over the internet)"
-        parts.append(f"{WAY[name]}, as {home}")
-    return f" How the requests run: with {'; with '.join(parts)}." if parts else ""
-
-
 def reading_of(points, combination, key, reading):
     """The chart's reading, with what only this setting needs to be told."""
     found = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
     if key.startswith("usd_per") and any(key not in p["metrics"] for p in found):
         reading += " Some points that are only calculated have no figure here."
-    if key == "usd_per_million_tokens_whole_run" and combination == (label(MAC), MANY):
-        reading += (
-            " With every layer on all computers, one batch reads the weights once per step for "
-            "all 36 requests; with some layers on each computer, several batches are needed to "
-            "keep all computers busy, and the weights are read once for each batch."
-        )
     split = any(family(p["series"]) == "tensor" for p in found)
     if split and key == KEY_SPEED and combination[1] == ONE:
         if combination[0] == label(MAC):
             reading += " The delay over Thunderbolt 5 used as a network is assumed."
     elif key not in ("link_usd", "tpot_s") and any(p["series"] == "tensor_what_if" for p in found):
         reading += (
-            f" The way with {WAY['tensor']} is given the assumed quick program, the other "
-            "way llama.cpp as it is today, so a part of the difference between them is the "
-            "program."
+            f" The way with {WAY['tensor']} is given an assumed short delay, the other way "
+            "llama.cpp's as it is today, so a part of the difference between them is the "
+            "delay."
         )
     missing = any(p.get("note", "").endswith(UPPER_LIMIT) for p in found)
     if missing and key not in ("link_usd", "tpot_s"):
@@ -1432,9 +1645,14 @@ def reading_of(points, combination, key, reading):
             "times and costs lower limits: the time to synchronize graphics card and main "
             "memory for every sum was not found and is not counted."
         )
-    # The charts of cost name the batches beside their bars and have much else to say.
     if combination[1] != ONE and not key.startswith("usd_per_million_tokens_total"):
-        reading += grouping_sentence(points, combination)
+        reading += (
+            " How the requests run: with some layers on each computer as one batch, as today's "
+            "programs do, so one computer works at a time; with every layer on all computers as "
+            "one batch."
+        )
+        if any(p["series"] == VLLM for p in found):
+            reading += " vLLM's estimate has 8 batches on their way, one for each computer."
     return reading
 
 
@@ -1452,7 +1670,7 @@ def marked(title, points, combination, series):
         if only:
             title = title.replace(phrase, f"{phrase} (calculated)")
     if "tensor_what_if" in series and "assumed" not in title:
-        title = title.replace(WAY["tensor"], f"{WAY['tensor']} (assumed program)", 1)
+        title = title.replace(WAY["tensor"], f"{WAY['tensor']} (delay assumed)", 1)
     return title
 
 
@@ -1480,13 +1698,20 @@ def chart(cid, kind, title, key, points, combos, reading, say, **more):
             said = lead_of((group, load)) + "no figure, these values are only calculated", ""
             if here(points, (group, load), series, key):
                 said = say(points, (group, load), series)
-            # One sentence with the result as the title, the details under it.
-            verdict, detail = said if isinstance(said, tuple) else (said, "")
-            under = reading_of(points, (group, load), key, reading)
+            # One sentence with the result as the title, the details under it, and where the
+            # title had no room for it, a sentence that the reading begins with.
+            verdict, detail, *first = said if isinstance(said, tuple) else (said, "")
+            under = reading
+            if SEVERAL not in series:
+                under = reading_of(points, (group, load), key, reading)
+            if load == ONE:  # titles of many requests mark themselves
+                verdict = marked(verdict, points, (group, load), series)
+                detail = detail and marked(detail, points, (group, load), series)
             if detail:
-                under += " " + marked(detail, points, (group, load), series)
+                under += " " + detail
+            under = " ".join([*first, under])
             choice |= {
-                "title": marked(verdict, points, (group, load), series),
+                "title": verdict,
                 "reading": under,
                 "series": series,
             }
@@ -1594,8 +1819,7 @@ def charts(points):
             "Longest wait for a first token by link",
             "ttft_s",
             every,
-            "Lower is better. In the titles, one way counts as sooner or later only where the "
-            "difference is more than 10 percent; closer than that is about the same.",
+            "Lower is better.",
             first_title,
         ),
         line(
@@ -1634,6 +1858,35 @@ def charts(points):
             time_title,
         ),
     ]
+    found = {}
+    for p in points:
+        if p["series"] == SEVERAL:
+            found.setdefault((p["x"]["computers"], p["x"]["requests"]), None)
+    several = {
+        key: [
+            s
+            for s in SERIES
+            if (s == SEVERAL or s in PROGRAM and family(s) == "layers")
+            and any(
+                p["series"] == s and (p["x"]["computers"], p["x"]["requests"]) == key
+                for p in points
+            )
+        ]
+        for key in found
+    }
+    out.append(
+        line(
+            "speed-several",
+            "Speed per user if a program kept several batches on their way",
+            "user_tokens_per_s",
+            several,
+            "Higher is better. One series shows what a program that keeps several batches on "
+            "their way would give, the others what today's programs do. None was found for Mac "
+            "mini; vLLM is built for this and has been run on Strix Halo computers, but no speed "
+            "of it with this split was found.",
+            several_title,
+        )
+    )
     out.append(
         {
             "id": "map",
@@ -1652,6 +1905,49 @@ def charts(points):
     return out
 
 
+SEVERAL_ASSUMED = (
+    "The program is a hypothetical one that keeps several batches on their way, with the message "
+    "delay of MLX on a Mac and of llama.cpp on the others."
+)
+
+
+# The public test of vLLM on two Strix Halo that the answer of R6 cites: another model
+# (gpt-oss-120b, up to 64 requests at once), so it shows only the direction. Read 2026-12-23.
+TOOLBOX = "https://github.com/kyuz0/amd-strix-halo-vllm-toolboxes/tree/"
+CITED = [
+    {
+        "title": "kyuz0/amd-strix-halo-vllm-toolboxes, result files of 2026-04-22",
+        "url": TOOLBOX
+        + "bf52edd1260c0596fe61f8a14edbe2d1a492512e/benchmarks/2025-12/benchmark_results",
+        "note": "Two Strix Halo computers, not RTX, and the model gpt-oss-120b, not ours; vLLM "
+        "splitting every layer, up to 64 requests at once. With direct memory access 1.63 times "
+        "the total speed of one computer; over two kinds of Ethernet 1.14 and 1.46 times.",
+    },
+    {
+        "title": "kyuz0/amd-strix-halo-vllm-toolboxes, result files of 2026-04-25",
+        "url": TOOLBOX
+        + "3fa35a5f0500b85f5a4a0543dd2c0cf12b09e773/benchmarks/vllm_benchmark_results",
+        "note": "A later run on the same kind of computers, two Strix Halo, with gpt-oss-120b, "
+        "not ours (folder triton): 1.83 times the total speed of one computer.",
+    },
+]
+
+
+# The hash of the code takes in the whole package, so also the web server. It changed while the
+# runs of batches_in_flight.py went on. The value below is that of the same tree as the other
+# records with another web/studies.py, which the simulator does not import: hashing the tree
+# with that file as of commit a94d274 gives the hash of the other records.
+SAME_CODE = {
+    "9e62d0ffcc2c72520dfd28a030b2293a7b047b713bf6d0e5a21dd9958de7aaa5": "differs from the "
+    "code of the other records only in web/studies.py, which no run imports",
+}
+
+
+# Both ways with vLLM: no test of this model so split on these computers was found, and the
+# delay that vLLM adds is assumed.
+UNTESTED = "no test with this model found, delay assumed"
+
+
 def series_entries(points):
     used = {p["series"] for p in points}
     out = []
@@ -1666,10 +1962,19 @@ def series_entries(points):
             "devices": devices,
             "definition": definition,
         }
-        if key.startswith("layers_llamacpp"):
+        if key.startswith("layers_") and key != "layers_mlx":
             entry["like"] = "layers_mlx"
+        if key == VLLM:
+            entry |= {"assumed": VLLM_ASSUMED, "assumed_short": UNTESTED}
+        if key == SEVERAL:
+            entry |= {"assumed": SEVERAL_ASSUMED, "assumed_short": "hypothetical program"}
         if key == "tensor_what_if":
-            entry |= {"like": "tensor_mlx", "assumed": ASSUMED}
+            entry |= {
+                "like": "tensor_mlx",
+                "assumed": ASSUMED,
+                "assumed_short": UNTESTED,
+                "sources": CITED,
+            }
         out.append(entry)
     return out
 
@@ -1696,9 +2001,14 @@ ASSUMPTIONS = [
     "summaries.",
     "The API prices and the data-center figures are for the model in 8 bits; our runs use "
     "the 4-bit file.",
-    "With 36 requests and some layers on each computer, the computers of a home run them "
-    "either as 9 batches of 4 or in fewer, larger batches, whichever is faster for each user; "
-    "the bar names it.",
+    "With many requests and some layers on each computer, llama.cpp and MLX keep all requests "
+    "in one batch, one token of each per step (read from their source in December 2026: "
+    "llama.cpp 7013832, mlx-lm bd0c171). llama.cpp reads the prompts 512 tokens at a time, "
+    "MLX's server 8 prompts at a time.",
+    "vLLM is given 8 batches on their way, one per computer, as its scheduler does (read from "
+    "vLLM 2a092f0), and 1 to 7 ms added to each message, which nobody published. Each computer "
+    "is given the speed measured with llama.cpp; vLLM would load a 4-bit GPTQ file of 116 GiB, "
+    "not the GGUF file of 132 GiB, and the time its scheduler needs for a step is not counted.",
 ]
 LIMITATIONS = [
     "No failures, no computers joining or leaving, no heat or power limits, no other traffic "
@@ -1709,11 +2019,9 @@ LIMITATIONS = [
     "Loads are fixed: all requests arrive at once, none joins a running batch.",
     "MLX is given llama.cpp's speeds on each computer; none was measured with MLX. The "
     "comparison of the two ways rests on MLX delays measured on other Macs.",
-    "The largest loads keep their grouping: by the formula other groups change the speed by 3 "
-    "to 5% and the electricity by about 10% on the Macs.",
-    "Eight RTX desktops keep 9 groups of 4 with 36 requests: by the formula 18 groups of 2 "
-    "would give eight RTX 4090 over 10 Gbit/s about 11.4 instead of 9.4 tokens/s per user, "
-    "with 11% more electricity.",
+    "With many requests on llama.cpp the waits are rather too short than too long: the values "
+    "passed between computers are counted as 16 bits each, where a program may pass 32, and "
+    "the extra way through the main computer is not included.",
 ]
 
 
@@ -1728,9 +2036,10 @@ def model_size():
     )
 
 
-def build(records, provenance, status, note=None):
+def build(records, provenance, status, note=None, used=None):
     rows = run_home.locked_rows()
-    points, predictions = make_points(rows, records)
+    used = {} if used is None else used
+    points, predictions = make_points(rows, records, used)
     facts = [
         real_studies.fact("Model", "Qwen3-235B-A22B, 4-bit (Q4_K_M)"),
         real_studies.fact("Size of the model", model_size()),
@@ -1754,6 +2063,7 @@ def build(records, provenance, status, note=None):
     done = [records.found[H.name_of(s)] for s in planned if H.name_of(s) in records.found]
     checks = [r for r in done if r["setting"]["kind"] == "fit"]
     given = [r for r in done if r["setting"]["kind"] != "fit"]
+    given += [r for r in used.values() if "status" in r]
     unfinished = sum(r["status"] != "SUCCESS" for r in given)
     blocked = sum(r["status"] != "SUCCESS" for r in checks)
     facts.append(
@@ -1805,8 +2115,6 @@ def build(records, provenance, status, note=None):
         "points": points,
         "predictions": predictions,
     }
-    for point in points:
-        del point["_load"]
     return out
 
 
@@ -1814,6 +2122,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs-dir", type=Path, default=run_home.ROOT / "runs")
     parser.add_argument("--results-dir", type=Path, default=run_home.ROOT / "experiments/results")
+    parser.add_argument("--no-index", action="store_true", help="leave index.json as it is")
     args = parser.parse_args()
     records = Records(args.runs_dir / "studies" / STUDY / "records")
     planned = [s for stage in (1, 2) for s in run_home.settings(stage)]
@@ -1833,17 +2142,29 @@ def main():
         )
     provenance = {
         "command": "uv run python experiments/run_home.py --stage 1, then --stage 2, then "
+        "uv run python experiments/batches_in_flight.py single, parts, steps and vllm, then "
         "uv run python experiments/home_full_study.py",
         "source_revision": sorted({r["source_revision"] for r in done})[0],
         "source_sha256": hashes[0],
         "source_dirty": dirty,
         "records": len(done),
     }
-    study = build(records, provenance, status, note)
+    used = {}
+    study = build(records, provenance, status, note, used)
+    # The runs with one and several batches must come from the same code as the others.
+    found = {r.get("source_sha256") for r in used.values()}
+    other = found - {provenance["source_sha256"], *SAME_CODE}
+    if other:
+        raise SystemExit(f"runs of batches_in_flight.py come from other code: {other}")
+    study["provenance"]["records_of_batches"] = len(used)
+    study["provenance"]["source_sha256_of_batches"] = {
+        value: SAME_CODE.get(value, "the code of the other records") for value in sorted(found)
+    }
     target = args.results_dir / STUDY / "study.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(study, indent=1) + "\n")
-    write_index(args.results_dir.resolve())
+    if not args.no_index:
+        write_index(args.results_dir.resolve())
     print(f"{target}: {len(study['points'])} points, {len(study['gaps'])} gaps, {status}")
     print("composed against whole:", study["provenance"].get("composed_check"))
 

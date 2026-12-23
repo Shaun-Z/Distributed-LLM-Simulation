@@ -296,11 +296,25 @@ describe("a chart for several settings", () => {
     expect(found.basis).toBeUndefined();
   });
   it("names what the thin line on a bar covers", () => {
-    expect(rangeWords(["slower_devices", "link_low", "link_high"])).toBe(
+    expect(
+      rangeWords([
+        { key: "slower_devices" },
+        { key: "link_low" },
+        { key: "link_high" },
+      ]),
+    ).toBe(
       "slower devices, and the slowest and fastest published figures of the link",
     );
-    expect(rangeWords(["link_low"])).toBe(
+    expect(rangeWords([{ key: "link_low" }])).toBe(
       "the slowest published figures of the link",
+    );
+    // A setting of the program is no figure of the link, though it is the fast end.
+    const quick = { key: "link_high", name: "1 ms a message", main: "7 ms a message" } as const; // prettier-ignore
+    expect(rangeWords([{ key: "slower_devices" }, quick, quick])).toBe(
+      "slower devices, and 1 ms a message instead of 7 ms a message",
+    );
+    expect(rangeWords([{ key: "link_high" }, quick])).toBe(
+      "the fastest published figures of the link, and 1 ms a message instead of 7 ms a message",
     );
   });
   it("finds only the very settings that were chosen", () => {

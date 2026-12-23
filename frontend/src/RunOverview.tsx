@@ -246,7 +246,12 @@ export function RunOverview({
             <TriangleAlert size={15} />
             <span>
               <strong>
-                This run repeats a setting {variantWords[place.variant]}.
+                This run repeats a setting{" "}
+                {variantWords({
+                  key: place.variant,
+                  words: place.variant_words,
+                })}
+                .
               </strong>{" "}
               The study shows it as a part of the thin line on the bar of that
               setting.

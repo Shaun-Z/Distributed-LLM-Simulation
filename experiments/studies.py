@@ -2264,11 +2264,13 @@ def index(available, status):
                     "links-price",
                     "time",
                     "map",
+                    "speed-several",
                 )
             ),
             # Whole requests passed between homes: a calculation.
             ("r6-homes-share", "delay"),
             ("r6-homes-share", "guests"),
+            ("r6-homes-share", "time-on"),
             ("r6-homes-share", "guests-kinds"),
         ],
         "R1": [

@@ -3,6 +3,7 @@ import type { EChartsOption } from "echarts";
 import { Chart } from "./Charts";
 import {
   hatch,
+  outline,
   kept,
   shortName,
   SweepChart,
@@ -24,6 +25,7 @@ import {
   order,
   plural,
   quantity,
+  assumedMark,
   rangeOf,
   sharedSetting,
   referenceText,
@@ -81,7 +83,7 @@ function SideBars({
           : p.basis
             ? "no value"
             : "none within the limits";
-    const guess = (key: string) => shown.find((s) => s.key === key)?.assumed;
+    const guess = (key: string) => assumedMark(shown.find((s) => s.key === key)); // prettier-ignore
     const predictions = study.predictions.filter(
       (p) =>
         p.metric === metric.key &&
@@ -151,28 +153,59 @@ function SideBars({
       row: xs.indexOf(p.x[chart.x]),
       slot: shown.findIndex((s) => s.key === p.series),
     });
-    const remarks = (p: Point) =>
+    const remarks = (p: Point, brief: number) =>
       value(p) === null
         ? ""
-        : [origin(p), guess(p.series) ? "assumed" : ""]
+        : [
+            origin(p),
+            guess(p.series) && brief > 0 ? "assumed" : guess(p.series),
+          ]
             .filter(Boolean)
             .join(", ");
-    /** The legend names a choice that a whole series shares, and a phone has the tooltip. */
+    /** The legend names a choice that a whole series shares. */
     const choice = (p: Point) =>
-      !narrow && value(p) !== null && !sharedSetting(points, p.series)
+      value(p) !== null && !sharedSetting(points, p.series)
         ? `, ${p.setting_name ?? ""}`.replace(/^, $/, "")
         : "";
-    /** " (4.7 to 7.1)", unless both ends read like the value itself. */
-    const spread = (p: Point) => {
+    /** "4.7 to 7.1", unless both ends read like the value itself. */
+    const between = (p: Point) => {
       const range = rangeOf(p, metric.key);
       if (!range) return "";
       const [low, high] = [range.low, range.high].map((v) => quantity(v, unit));
-      return low === high ? "" : ` (${low} to ${high})`;
+      return low === high ? "" : `${low} to ${high}`;
     };
-    /** A phone has no room for both; the stripes and the legend still tell the origin. */
-    const remark = (p: Point) =>
-      remarks(p) && !(narrow && spread(p)) ? ` ${remarks(p)}` : "";
-    const numbers = [
+    const spread = (p: Point) => (between(p) ? ` (${between(p)})` : "");
+    /**
+     * The words beside a bar, with less of them at each level of `brief`. The tooltip and the
+     * table have the choice and the main value; the stripes and the legend tell the origin
+     * and what is assumed.
+     */
+    const beside = (p: Point, brief: number) => {
+      const found = remarks(p, brief);
+      const remark = found && !(brief > 2 && spread(p)) ? ` ${found}` : "";
+      const more = brief > 1 ? "" : choice(p);
+      if (p.main_name && spread(p))
+        return `${between(p)}${remark}${brief > 1 ? "" : `, ${quantity(value(p), unit)} with ${p.main_name}`}${more}`;
+      const number = value(p) === null ? words(p) : quantity(value(p), unit);
+      return `${number}${spread(p)}${remark}${more}`;
+    };
+    /** Room right of the plot for these words: a short bar leaves some of the plot for them. */
+    const need = (
+      n: {
+        value: number;
+        told: number | null;
+        range: { high: number } | null;
+        text: string;
+      },
+      letter: number,
+    ) => {
+      const share =
+        Math.min(end, Math.max(n.value, n.told ?? 0, n.range?.high ?? 0)) / end;
+      const size = n.text.length * letter + 16;
+      return share && size / share - (wide - left) * (1 / share - 1);
+    };
+    const most = (wide - left) * (narrow ? 0.68 : 0.5);
+    const numbersAt = (brief: number) => [
       ...points.map((p) => ({
         ...place(p),
         value: value(p) ?? 0,
@@ -181,7 +214,7 @@ function SideBars({
             (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
           )?.value ?? null,
         range: rangeOf(p, metric.key),
-        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${spread(p)}${remark(p)}${choice(p)}`, // prettier-ignore
+        text: beside(p, brief),
         muted: false,
       })),
       // An empty place could be taken for a zero.
@@ -207,19 +240,16 @@ function SideBars({
           }),
       ),
     ];
-    // Room for each number beside its bar: a short bar leaves some of the plot for it.
+    // All bars say as much as the longest text has room for, so that none is cut off.
+    const brief = narrow
+      ? 3
+      : ([0, 1, 2].find((level) =>
+          numbersAt(level).every((n) => need(n, 5.8) <= most),
+        ) ?? 3);
+    const numbers = numbersAt(brief);
     const right = Math.min(
-      (wide - left) * (narrow ? 0.68 : 0.5),
-      Math.max(
-        20,
-        ...numbers.map((n) => {
-          const share =
-            Math.min(end, Math.max(n.value, n.told ?? 0, n.range?.high ?? 0)) /
-            end;
-          const size = n.text.length * (narrow ? 5.8 : 6.6) + 16;
-          return share && size / share - (wide - left) * (1 / share - 1);
-        }),
-      ),
+      most,
+      Math.max(20, ...numbers.map((n) => need(n, narrow ? 5.8 : 6.6))),
     );
     const lines = {
       silent: true,
@@ -282,12 +312,12 @@ function SideBars({
             return [
               ...(p
                 ? [
-                    `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, origin(p)].filter(Boolean).join(", ") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
+                    `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, p.main_name && `with ${p.main_name}`, origin(p)].filter(Boolean).join(", ") + (s.assumed ? ` (${assumedMark(s)}: ${s.assumed})` : ""))}`,
                   ]
                 : []),
               ...(p ? variantsOf(p, metric.key) : []).map(
                 (v) =>
-                  `<span style="opacity:.8">&emsp;<b>${text(quantity(v.value, metric.unit))}</b> ${text([variantWords[v.key], origin(v.point)].filter(Boolean).join(", "))}</span>`,
+                  `<span style="opacity:.8">&emsp;<b>${text(quantity(v.value, metric.unit))}</b> ${text([variantWords(v), origin(v.point)].filter(Boolean).join(", "))}</span>`,
               ),
               ...(gap
                 ? [
@@ -348,7 +378,8 @@ function SideBars({
               (p) => p.series === s.key && p.x[chart.x] === x,
             );
             if (!p) return { value: null };
-            const outlined = (slots[s.key]?.variant ?? 0) > 0;
+            const variant = slots[s.key]?.variant ?? 0;
+            const outlined = variant > 0;
             return {
               // Without a value there is no bar, but the words still need a place.
               value: Math.min(value(p) ?? 0, end),
@@ -362,6 +393,7 @@ function SideBars({
                 borderColor: p === selected ? palette.text : color(s.key),
                 borderWidth:
                   value(p) === null ? 0 : p === selected || outlined ? 2 : 0,
+                borderType: outline(variant),
                 borderRadius: [0, 3, 3, 0],
               },
             };

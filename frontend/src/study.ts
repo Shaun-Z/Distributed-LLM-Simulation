@@ -30,6 +30,10 @@ export type SeriesInfo = {
   devices?: string[] | null;
   /** Why its settings are a guess, such as a way of working that no known program has. */
   assumed?: string | null;
+  /** The mark for it, where "assumed" would not say what is: "not tried here". */
+  assumed_short?: string | null;
+  /** Published pages about this way of working, such as a test of its program. */
+  sources?: { title: string; url: string; note?: string | null }[];
 };
 export type Limit = {
   metric: string;
@@ -81,6 +85,8 @@ export type Point = {
   load?: { batch_size: number; requests_in_flight: number } | null;
   /** The same setting with other figures for the devices or for the link. */
   also?: Variant[];
+  /** Which end of an assumed range the main value stands for, such as "7 ms a message". */
+  main_name?: string | null;
   /** A choice made for this point, such as how its requests were grouped. */
   setting_name?: string | null;
   /** The same point with the other choices; for the tables, not for the charts. */
@@ -88,28 +94,45 @@ export type Point = {
 };
 export type Variant = {
   key: "slower_devices" | "link_low" | "link_high" | "link_low_slower";
+  /** What differs, if it is not what the key says: in a sentence, and in a table. */
+  words?: string | null;
+  name?: string | null;
   metrics: Record<string, Summary | null>;
   runs?: StudyRun[];
   basis?: "calculated" | null;
   composed?: string | null;
   note?: string | null;
 };
-export const variantWords: Record<Variant["key"], string> = {
+const keyWords: Record<Variant["key"], string> = {
   slower_devices: "with slower devices",
   link_low: "with the slowest published figures of the link",
   link_high: "with the fastest published figures of the link",
   link_low_slower: "with slower devices and the slowest figures of the link",
 };
-/** The same in a table, where there is little room. */
-export const variantNames: Record<Variant["key"], string> = {
+/** How another value of a point differs from the main one. */
+export const variantWords = (v: Pick<Variant, "key" | "words">) =>
+  v.words || keyWords[v.key];
+const keyNames: Record<Variant["key"], string> = {
   slower_devices: "slower devices",
   link_low: "slow end of the link",
   link_high: "fast end of the link",
   link_low_slower: "slower devices, slow end",
 };
-/** What the thin line on a bar covers besides the main value. */
-export function rangeWords(keys: Variant["key"][]) {
-  const has = (key: Variant["key"]) => keys.includes(key);
+/** The same in a table, where there is little room. */
+export const variantNames = (v: Pick<Variant, "key" | "name">) =>
+  v.name || keyNames[v.key];
+/**
+ * What the thin line on a bar covers besides the main value. Values with a name of their own
+ * are named by it, against the end that the main value stands for.
+ */
+export function rangeWords(
+  found: (Pick<Variant, "key" | "name"> & { main?: string | null })[],
+) {
+  const has = (key: Variant["key"]) =>
+    found.some((v) => v.key === key && !v.name);
+  const own = found.flatMap((v) =>
+    v.name ? [v.main ? `${v.name} instead of ${v.main}` : v.name] : [],
+  );
   const both = has("link_low_slower");
   const ends = [
     (has("link_low") || both) && "slowest",
@@ -118,6 +141,7 @@ export function rangeWords(keys: Variant["key"][]) {
   return [
     (has("slower_devices") || both) && "slower devices",
     ends.length && `the ${ends.join(" and ")} published figures of the link`,
+    ...new Set(own),
   ]
     .filter(Boolean)
     .join(", and ");
@@ -486,8 +510,9 @@ export function judge(
         reason: split
           .map(({ limit, value, other }) => {
             const unit = info(limit)?.unit;
+            const main = point.main_name ? `with ${point.main_name} ` : "";
             const side = (v: number) => (holds(v, limit) ? "within" : "outside"); // prettier-ignore
-            return `${name(limit)} ${quantity(value, unit)} is ${side(value)} the limit, but ${side(other.value)} it at ${quantity(other.value, unit)} ${variantWords[other.key]}`;
+            return `${name(limit)} ${quantity(value, unit)} ${main}is ${side(value)} the limit, but ${side(other.value)} it at ${quantity(other.value, unit)} ${variantWords(other)}`;
           })
           .join("; "),
         because: split.map((s) => name(s.limit)),
@@ -779,10 +804,22 @@ export const variantsOf = (point: Point, metric: string) =>
       composed: v.composed,
       note: v.note,
       also: undefined,
+      main_name: undefined,
     };
     const value = typical(own, metric);
-    return value === null ? [] : [{ key: v.key, value, point: own }];
+    return value === null
+      ? []
+      : [{ key: v.key, words: v.words, name: v.name, value, point: own }];
   });
+/** The mark of a series that nobody has seen work this way, or nothing. */
+export const assumedMark = (
+  s?: Pick<SeriesInfo, "assumed" | "assumed_short">,
+) => (s?.assumed ? s.assumed_short || "assumed" : "");
+/** The end of an assumed range that all points of a series stand for, if they agree. */
+export function sharedMain(points: Point[]): string | null {
+  const names = new Set(points.map((p) => p.main_name ?? null));
+  return names.size === 1 ? [...names][0] : null;
+}
 /** From the lowest to the highest value of a point, if it has more than one. */
 export function rangeOf(point: Point, metric: string) {
   const main = typical(point, metric);

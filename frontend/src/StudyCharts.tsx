@@ -182,6 +182,9 @@ export const lineMark = (
   const dash = dashes[look?.stroke ?? "solid"];
   return `<svg width="36" height="14" viewBox="0 0 36 14" aria-hidden="true" ${text}><path d="M0 7H36" stroke="${color}" stroke-width="2"${typeof dash === "string" ? "" : ` stroke-dasharray="${dash.join(" ")}"`}/><path transform="translate(12.5 1.5) scale(.79)" d="${markers[look?.marker ?? 0]}" fill="${look?.hollow ? "var(--panel)" : color}"${look?.hollow ? ` stroke="${color}" stroke-width="2.5"` : ""}/></svg>`;
 };
+/** The edge of an empty bar: a second series like the same one has a broken edge. */
+export const outline = (variant: number) =>
+  variant > 1 ? ("dashed" as const) : ("solid" as const);
 /** The CSS background of a box in the pattern of its series. */
 export const pattern = (color: string, variant = 0) =>
   variant === 0
@@ -212,11 +215,7 @@ export function SeriesMark({
       style={
         variant === 0
           ? { background: color }
-          : variant === 1
-            ? { border: `3px solid ${color}` }
-            : {
-                background: `repeating-linear-gradient(0deg, ${color} 0 2px, transparent 2px 4px)`,
-              }
+          : { border: `${variant > 1 ? 2 : 3}px ${outline(variant)} ${color}` }
       }
     />
   );
@@ -523,6 +522,7 @@ export function SweepChart({
                           ? color(key)
                           : surface,
                     borderWidth: p === selected || variant(key) ? 3 : 1,
+                    borderType: outline(variant(key)),
                     borderRadius: [4, 4, 0, 0],
                   }
                 : few

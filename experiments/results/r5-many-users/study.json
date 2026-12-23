@@ -1337,7 +1337,7 @@
   {
    "id": "cost-prompts",
    "title": "With real prompts, 30 ms apart: electricity can cost less than the API price, but each user gets far fewer tokens per second than in a data center",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The Mac minis and Strix Halo computers let transfers over one upload share it; the RTX groups send them one after the other, which is faster for them in the simulation. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The Mac minis and Strix Halo computers let transfers over one upload share it; the RTX groups send them one after the other, which is faster for them in the simulation. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1382,7 +1382,7 @@
   {
    "id": "hardware-prompts",
    "title": "With real prompts, 30 ms apart: computers bought for this cost more than the cheapest API price in every setting tried",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1425,7 +1425,7 @@
   {
    "id": "wait-prompts",
    "title": "With real prompts, 30 ms apart: a higher total means a longer wait for the first token",
-   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token. The computers are 30 ms apart (one way), with 100 Mbit/s upload. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
+   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token. The computers are 30 ms apart (one way), with 100 Mbit/s upload. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "tradeoff",
    "x": "run_tokens_per_s",
    "metric": "ttft_s",
@@ -2293,7 +2293,8 @@
     0.3265752539396747
    ]
   },
-  "limits_of_runs_with_prompts": "uv run python experiments/generating_limits.py"
+  "limits_of_runs_with_prompts": "uv run python experiments/generating_limits.py",
+  "note_on_batches": "uv run python experiments/note_several_batches.py"
  },
  "points": [
   {

@@ -108,6 +108,15 @@ uv run python experiments/home_full_study.py   # 由记录汇总页面数据 res
 
 记录在 `runs/studies/r6-home/records/`，同一代码写出的记录会复用。脚本开工时数空闲处理器，最多占一半；磁盘剩余低于 40 GB 时停止。
 
+按层切分、多个请求时，llama.cpp 和 MLX 现在一次只跑一批，所以页面上它们的数值来自另一组仿真（`batches_in_flight.py`，记录在 `runs/studies/r6-batches/`），同时跑多批的 vLLM（8×RTX，估计值，每条消息时延取 1 和 7 ms 两端）也由它仿真。汇总脚本要求这些记录和 `run_home.py` 的记录来自同一版代码，所以两组要在同一版代码上生成（代码校验值包含整个程序包，仿真期间改了网页端文件也算改代码；2026-12-23 那一次的例外写在 `home_full_study.py` 的 `SAME_CODE`）。顺序：上面的 `run_home.py` 之后、汇总之前运行
+
+```bash
+for stage in single parts steps vllm pieces; do uv run python experiments/batches_in_flight.py $stage --jobs 6; done   # vllm 一步 96 次运行，6 个进程约 3 小时；其余几步合计约半小时
+uv run python experiments/batches_in_flight.py check   # 每类重跑一条记录并逐项比较
+```
+
+R2、Q4、R5 里几张靠同时多批得到的图另加一句说明，重建这些研究后运行 `uv run python experiments/note_several_batches.py`。
+
 把整个请求转给别的家（`r6-homes-share`）只有计算、没有仿真运行，数值取自 theorist 的 `docs/theory/whole_requests.json`；一个请求的几个速度取自主研究的 `results/r6-home/study.json`（所以要先生成主研究）；“每天问 30 次、本户请求也集中在同一时段”的人数和等待时间用 `whole_requests.py` 的函数另算：
 
 ```bash

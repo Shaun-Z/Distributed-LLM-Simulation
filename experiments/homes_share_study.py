@@ -33,9 +33,12 @@ from experiments.run_study import summarize, write_index  # noqa: E402
 
 STUDY = "r6-homes-share"
 SOURCE = ROOT / "docs" / "theory" / "whole_requests.json"
+OFF_SOURCE = ROOT / "docs" / "theory" / "homes_off.json"  # homes that switch off
 HOME_STUDY = ROOT / "experiments" / "results" / "r6-home" / "study.json"
 HOMES = 10
 OWN_SHARE, LATER_S = 0.05, 5  # as whole_requests.py: own use of a home, accepted mean wait
+ON_HOURS = 4  # how long a home stays on at a time, in the line where nobody leaves
+BY_TIME_ON = "outside users by time switched on"
 NOT_COUNTED = (
     "Not counted: the home that answers can read the request, computers can be switched off "
     "during an answer, and a free home has to be found first."
@@ -67,6 +70,21 @@ SERIES = {
         ["strix_128"],
         "Every home holds the whole model on two Strix Halo 128 GB, each running half of the "
         "layers with llama.cpp over USB4.",
+    ),
+    "whole_leave": (
+        "A request that finds no free home goes elsewhere after 22 s",
+        "candidate",
+        ["mac_m5pro_64"],
+        "Homes with 4 Mac mini that answer whole requests and switch off now and then. A "
+        "request that is not taken up within 22 s is sent somewhere else, for example to an "
+        "API.",
+    ),
+    "whole_stay": (
+        "Everybody waits until a home is free (homes on for 4 h at a time)",
+        "control",
+        ["mac_m5pro_64"],
+        "The same homes, on for 4 hours at a time on average, when every request waits until a "
+        "home is free.",
     ),
 }
 WAYS_OF_ASKING = ("Spread over the day", "All within 6 hours", "30 a day, within 6 hours")
@@ -193,6 +211,88 @@ def guest_points(data):
     return points
 
 
+def time_on_points(off, data):
+    """Outside users of HOMES homes by the share of the time a home is on. ``off``: theorist's
+    homes_off.json. With every home always on and nobody leaving, nothing switches off: the
+    value is that of whole_requests.json."""
+    main, slow = off["speeds"]
+    assert (main["slow"], slow["slow"]) == (1.0, formulas.H.SLOW)
+
+    def leaving(found):
+        return {x["on"]: x["users"] for x in found["whole"] if x["homes"] == HOMES}
+
+    def staying(found):
+        by_on = {
+            x["on"]: x["users"]
+            for x in found["patient"]
+            if (x["homes"], x["hours"]) == (HOMES, ON_HOURS)
+        }
+        (always,) = [
+            g["users"]
+            for g in data["setups"]["mac"]["guests"]
+            if (g["homes"], g["together"], g["slow"] > 1) == (HOMES, False, found["slow"] > 1)
+        ]
+        return by_on | {1.0: always}
+
+    points = []
+    for series, read in (("whole_leave", leaving), ("whole_stay", staying)):
+        ours, others = read(main), read(slow)
+        for on, users in sorted(ours.items()):
+            x = {"shows": BY_TIME_ON, "on": round(100 * on)}
+            points.append(point(series, x, "outside_users", users, others[on]))
+    return points
+
+
+def time_on_chart(off, points):
+    at = {
+        (p["series"], p["x"]["on"]): p["metrics"]["outside_users"]["p50"]
+        for p in points
+        if p["x"]["shows"] == BY_TIME_ON
+    }
+    lower = max(
+        p["metrics"]["outside_users"]["p50"] - p["also"][0]["metrics"]["outside_users"]["p50"]
+        for p in points
+        if p["x"]["shows"] == BY_TIME_ON
+    )
+    main = off["speeds"][0]
+    split = {x["on"]: x for x in main["split"]}[0.8]
+    worst, always = (
+        next(x["users"] for x in main["evening"] if x["homes"] == HOMES and x["pattern"] == pattern)
+        for pattern in ("off when outside users ask", "always on")
+    )
+    return {
+        "id": "time-on",
+        "kind": "line",
+        "title": f"Ten homes that are switched on 80% of the time serve "
+        f"{at['whole_leave', 80]:.0f} outside users instead of {at['whole_leave', 100]:.0f}",
+        "reading": "Higher is better. Each home has 4 Mac mini; an outside user asks as much "
+        "as one home does. The title is for requests that go elsewhere if no home is free "
+        f"after {off['give_up_s']:.0f} s. If everybody waits instead, homes on 80% of the time "
+        f"serve {at['whole_stay', 80]:.0f} instead of {at['whole_stay', 100]:.0f}. A home that "
+        "switches off drops its answer, which starts again in another home. At most "
+        f"{off['most_missed']:.0%} of the requests may find no home within "
+        f"{off['give_up_s']:.0f} s, whether they then leave or keep waiting, and the mean wait "
+        f"is at most {LATER_S} s. With slower devices the numbers are up to {lower:.0f} lower. "
+        "A fixed group of four homes that split the model works "
+        f"{split['works']:.0%} of the time when each home is on 80% of it; if any four of the "
+        "ten could form a group, one would nearly always exist "
+        f"({split['some_group_of_10']:.1%}). In the worst daily pattern calculated, homes on "
+        "35% of the time when outside users ask and 95% otherwise, ten homes serve "
+        f"{worst} users with 30 requests a day each, instead of {always} with homes that are "
+        "always on. The shares of time on are based on measurements of volunteers' computers "
+        "from 2006 to 2008, not of computers like these. A calculation: homes switch off "
+        "independently of one another, a free home is known at once, and loading the model "
+        "after switching on is not counted.",
+        "metric": "outside_users",
+        "x": "on",
+        "x_scale": "linear",
+        "y": None,
+        "y_scale": "linear",
+        "where": {"shows": BY_TIME_ON},
+        "series": ["whole_leave", "whole_stay"],
+    }
+
+
 def values(points, series, key):
     return [
         p["metrics"][key]["p50"] for p in points if p["series"] == series and key in p["metrics"]
@@ -243,7 +343,7 @@ def held_on_four_gib():
     return (model.total_bytes() + 3 * (model.output_bytes + model.embedding_bytes)) / 2**30
 
 
-def charts(data, points, speeds, same_way):
+def charts(data, off, points, speeds, same_way):
     mac, strix = data["setups"]["mac"], data["setups"]["strix"]
     whole = values(points, "whole_mac", "answer_s")
     split = values(points, "split_mac", "answer_s")
@@ -345,6 +445,7 @@ def charts(data, points, speeds, same_way):
             "where": {"shows": "outside users", "asking": light},
             "series": ["whole_mac", "whole_strix"],
         },
+        time_on_chart(off, points),
     ]
 
 
@@ -353,6 +454,8 @@ LIKE = {
     "whole_mac": "tensor_mlx",
     "split_mac": "layers_mlx",
     "whole_strix": "layers_llamacpp_pc",
+    "whole_leave": "tensor_mlx",
+    "whole_stay": "tensor_mlx",
 }
 
 
@@ -379,8 +482,8 @@ def series_entries():
     ]
 
 
-def build(data, speeds, same_way, provenance):
-    points = answer_points(data) + guest_points(data)
+def build(data, off, speeds, same_way, provenance):
+    points = answer_points(data) + guest_points(data) + time_on_points(off, data)
     mac = data["setups"]["mac"]
     fact = real_studies.fact
     return {
@@ -400,6 +503,7 @@ def build(data, speeds, same_way, provenance):
             {"key": "shows", "label": "What is shown", "unit": ""},
             {"key": "delay", "label": "Delay between homes, one way", "unit": "ms"},
             {"key": "asking", "label": "How outside users ask", "unit": ""},
+            {"key": "on", "label": "Time that a home is switched on", "unit": "%"},
         ],
         "metrics": [
             {
@@ -455,12 +559,13 @@ def build(data, speeds, same_way, provenance):
         "limitations": [
             "The home that answers sees the prompt and writes the answer; no way to keep them "
             "private was looked at.",
-            "Homes are switched off or fail: not calculated. Neither is the time to find a free "
-            "home, or how the owners would be paid.",
+            "Homes that fail are not calculated, and homes that switch off only in the chart of "
+            "the time they are on. Neither is the time to find a free home, or how the owners "
+            "would be paid.",
             "Nothing was run, and no program was tried that passes requests between homes in this "
             "study's sense.",
         ],
-        "charts": charts(data, points, speeds, same_way),
+        "charts": charts(data, off, points, speeds, same_way),
         "gaps": [],
         "links": [],
         "points": points,
@@ -485,13 +590,16 @@ def main():
         "source_file_sha256": hashlib.sha256(text).hexdigest(),
         "speeds_of_one_request_file": str(HOME_STUDY.relative_to(ROOT)),
         "also_computed_with": "docs/theory/whole_requests.py",
+        "homes_that_switch_off_file": str(OFF_SOURCE.relative_to(ROOT)),
+        "homes_that_switch_off_file_sha256": hashlib.sha256(OFF_SOURCE.read_bytes()).hexdigest(),
     }
     # The commit that holds the file as it is, if one does.
     if not git("status", "--porcelain", "--", str(SOURCE)):
         provenance["source_revision"] = git("log", "-1", "--format=%H", "--", str(SOURCE))
     home_study = json.loads(HOME_STUDY.read_text())
     speeds, same_way = speed_range(home_study), speeds_with_layers(home_study)
-    study = build(json.loads(text), speeds, same_way, provenance)
+    off = json.loads(OFF_SOURCE.read_text())
+    study = build(json.loads(text), off, speeds, same_way, provenance)
     target = args.results_dir / STUDY / "study.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(study, indent=1) + "\n")

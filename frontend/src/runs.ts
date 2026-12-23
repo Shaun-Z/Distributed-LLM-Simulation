@@ -10,7 +10,8 @@ export const placeText = (place: Place) =>
     place.setting,
     place.seed != null && `seed ${place.seed}`,
     place.slow && "with slower devices",
-    place.variant && variantWords[place.variant],
+    place.variant &&
+      variantWords({ key: place.variant, words: place.variant_words }),
     place.machines && `1 of ${place.machines} equal machines simulated`,
   ]
     .filter(Boolean)

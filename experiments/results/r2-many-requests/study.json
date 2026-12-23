@@ -554,7 +554,7 @@
    "y_scale": "linear",
    "id": "speedup-65",
    "title": "Two desktops sharing against the same two on their own, 65 output tokens",
-   "reading": "At most this many requests on the two computers together; each set-up picks its fastest load within that, so they may serve different numbers.",
+   "reading": "At most this many requests on the two computers together; each set-up picks its fastest load within that, so they may serve different numbers. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "line",
    "metric": "speedup",
    "x": "requests_limit",
@@ -639,7 +639,7 @@
    "y_scale": "linear",
    "id": "speedup-256",
    "title": "Two desktops sharing against the same two on their own, 256 output tokens",
-   "reading": "At most this many requests on the two computers together; each set-up picks its fastest load within that, so they may serve different numbers.",
+   "reading": "At most this many requests on the two computers together; each set-up picks its fastest load within that, so they may serve different numbers. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "line",
    "metric": "speedup",
    "x": "requests_limit",
@@ -767,7 +767,7 @@
    "y_scale": "linear",
    "id": "total-all-65",
    "title": "Total speed at 30 ms with no limit on requests: every set-up side by side, 65 output tokens",
-   "reading": "Longer is better. The number of requests is not limited here, so each set-up takes its own fastest load and serves a different number. The order can therefore differ from the charts of how many times faster sharing is, which give both sides the same limit on requests. For example, two RTX 4090 on their own take 158 requests at once here and total 131 token/s, against 125 for the sharing pair with 75, although sharing is ahead at every equal limit from 2 to 128 requests. Two machines or more are 30 ms apart. Limits: first token within 30 s, 1 s per token. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster.",
+   "reading": "Longer is better. The number of requests is not limited here, so each set-up takes its own fastest load and serves a different number. The order can therefore differ from the charts of how many times faster sharing is, which give both sides the same limit on requests. For example, two RTX 4090 on their own take 158 requests at once here and total 131 token/s, against 125 for the sharing pair with 75, although sharing is ahead at every equal limit from 2 to 128 requests. Two machines or more are 30 ms apart. Limits: first token within 30 s, 1 s per token. A sharing pair holds several batches at once and a lone desktop one. Larger batches are less trustworthy. A desktop alone: layers that do not fit on the card run on its processor or are re-read over PCIe, whichever is faster. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
    "kind": "ranking",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"
@@ -1162,7 +1162,8 @@
   "source_dirty": false,
   "aggregation_command": "uv run python experiments/run_study.py r2-many-requests --reaggregate",
   "aggregation_revision": "c5c86c4344874a904ad916e0cd8b270aa11625a1",
-  "aggregation_dirty": false
+  "aggregation_dirty": false,
+  "note_on_batches": "uv run python experiments/note_several_batches.py"
  },
  "points": [
   {

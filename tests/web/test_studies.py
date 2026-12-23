@@ -400,6 +400,44 @@ def test_other_values_of_a_point_are_checked_like_the_point(studies):
     assert "link_low: neither runs nor a calculation" in warnings
 
 
+def test_another_value_can_say_itself_what_differs(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    point = study["points"][0]
+    point.update(n_runs=1, n_success=1, n_failed=0, stochastic=False)
+    point["metrics"] = {"tpot_s": {"n": 1, "p50": 0.3}}
+    point["runs"] = [{**RUN, "seed": 0, "tpot_s": 0.3}]
+    quick = {"key": "link_high", "metrics": {"tpot_s": {"n": 1, "p50": 0.2}}}
+    quick["runs"] = [{**RUN, "seed": 0, "run_dir": "studies/latency/seed0", "tpot_s": 0.2}]
+    quick |= {"words": "with 1 ms for each message instead of 7", "name": "1 ms a message"}
+    point |= {"main_name": "7 ms a message", "also": [quick]}
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    shown = body["study"]["points"][0]
+    assert shown["main_name"] == "7 ms a message"
+    assert shown["also"][0]["name"] == "1 ms a message"
+    run_id = shown["also"][0]["runs"][0]["run_id"]
+    place = client.get(f"/api/runs/{run_id}").json()["study"]
+    assert place["variant_words"] == quick["words"]
+    del quick["name"]
+    study["series"][0]["sources"] = [{"title": "A test", "url": "https://example.org/test"}]
+    write(study)
+    shown = client.get("/api/studies/latency").json()["study"]["series"][0]["sources"]
+    assert shown == [{"title": "A test", "url": "https://example.org/test", "note": None}]
+    warnings = str(client.get("/api/studies/latency").json()["warnings"])
+    assert "'words' and 'name' belong together" in warnings
+    point["also"] = []
+    study["series"][0].update(assumed_short="not tried here", sources=[])
+    write(study)
+    assert "'assumed_short' without its reason" in str(
+        client.get("/api/studies/latency").json()["warnings"]
+    )
+    assert "'main_name' without other values" in str(
+        client.get("/api/studies/latency").json()["warnings"]
+    )
+
+
 def test_a_point_can_hold_the_other_groupings_of_its_requests(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

@@ -12,7 +12,7 @@ import {
   type Study,
   versions,
 } from "./study";
-import { markers } from "./StudyCharts";
+import { markers, outline } from "./StudyCharts";
 
 // The committed studies, as the page gets them: their looks depend on all of them.
 const files = import.meta.glob<Study>(
@@ -41,8 +41,8 @@ function alike(study: Study, chart: ChartInfo, looks: Record<string, Look>) {
       own.every((p) => offAxis(study, chart, p)) ||
       (named && own.every((p) => p.x[chart.x] !== undefined));
     const look = !line
-      ? // A bar stands at its own place; its other patterns look the same when drawn.
-        `bar ${slot} ${variant ? "hollow" : "filled"}`
+      ? // A bar stands at its own place and is told apart by its fill and its edge.
+        `bar ${slot} ${variant ? `hollow ${outline(variant)}` : "filled"}`
       : single
         ? `point ${marker}`
         : `line ${marker} ${stroke}`;

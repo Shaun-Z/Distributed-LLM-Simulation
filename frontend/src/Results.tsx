@@ -53,6 +53,8 @@ import {
   variantsOf,
   otherSettings,
   rangeWords,
+  assumedMark,
+  sharedMain,
   sharedSetting,
   variantNames,
   variantWords,
@@ -184,6 +186,12 @@ function Outdated() {
     </p>
   );
 }
+/** A number and its unit on one line: on a phone "13 s" would often break between them. */
+const together = (text: string) =>
+  text.replace(
+    /(\d) (?=(s|ms|GB|USD|tokens\/s|Gbit\/s|percent)\b)/g,
+    "$1\u00a0",
+  );
 /** The conclusion first and large; the sentences that qualify it follow in text size. */
 function Answer({
   text,
@@ -205,7 +213,7 @@ function Answer({
         <ul className="answer-rest">
           {rest.map((sentence) => (
             <li key={sentence}>
-              <Explained text={sentence} terms={terms} />
+              <Explained text={together(sentence)} terms={terms} />
             </li>
           ))}
         </ul>
@@ -1404,20 +1412,15 @@ function PointFigure({
       </Card>
     );
   // Which other values the bars of this chart show besides the main one.
-  const others = (
-    Object.keys(variantWords) as (keyof typeof variantWords)[]
-  ).filter(
-    (key) =>
-      chart.kind === "line" &&
-      metric &&
-      drawnAsBars(chart, points) &&
-      points.some((p) =>
-        variantsOf(p, metric.key).some(
-          // An equal value, such as the price of a cable, leaves no line to explain.
-          (v) => v.key === key && v.value !== typical(p, metric.key),
-        ),
-      ),
-  );
+  const others =
+    chart.kind === "line" && metric && drawnAsBars(chart, points)
+      ? points.flatMap((p) =>
+          variantsOf(p, metric.key)
+            // An equal value, such as the price of a cable, leaves no line to explain.
+            .filter((v) => v.value !== typical(p, metric.key))
+            .map((v) => ({ key: v.key, name: v.name, main: p.main_name })),
+        )
+      : [];
   return (
     <Card
       id={folded ? undefined : id}
@@ -1480,7 +1483,7 @@ function PointFigure({
                   {s.assumed && (
                     <em>
                       <TermTip
-                        term={{ term: "assumed", definition: s.assumed }}
+                        term={{ term: assumedMark(s), definition: s.assumed }}
                       />
                     </em>
                   )}
@@ -1684,6 +1687,29 @@ function PointFigure({
           thresholds={thresholds}
           onClose={() => setSelected(undefined)}
         />
+      )}
+      {series.map(
+        ({ key, label, sources = [] }) =>
+          sources.length > 0 && (
+            <details key={key}>
+              <summary>
+                {sources.length === 1
+                  ? "Source"
+                  : `Sources (${sources.length})`}{" "}
+                for “{label}”
+              </summary>
+              <ul className="sources">
+                {sources.map((of) => (
+                  <li key={of.url}>
+                    <a href={of.url} target="_blank" rel="noopener noreferrer">
+                      {of.title}
+                    </a>
+                    {of.note && `: ${of.note}`}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ),
       )}
       <details>
         <summary>All values in this chart ({points.length} points)</summary>
@@ -2049,6 +2075,16 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                       />
                     )}
                     {s.label}
+                    {(s.assumed || sharedMain(own)) && (
+                      <small>
+                        {[
+                          assumedMark(s),
+                          sharedMain(own) && `with ${sharedMain(own)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </small>
+                    )}
                   </th>
                   {columns.map((t) => {
                     const part = same ? null : reaches(s.key, t);
@@ -2440,6 +2476,9 @@ function ValueTable({
                     return (
                       <td key={m.key}>
                         {found(p, m)}
+                        {m.key === metric && p.main_name && (
+                          <small className="line">with {p.main_name}</small>
+                        )}
                         {p.stochastic && typical(p, m.key) !== null && (
                           <small>
                             {share
@@ -2477,7 +2516,7 @@ function ValueTable({
                         {(m.key === metric ? variantsOf(p, m.key) : []).map(
                           (v) => (
                             <small key={v.key} className="line">
-                              {quantity(v.value, m.unit)} {variantNames[v.key]}
+                              {quantity(v.value, m.unit)} {variantNames(v)}
                               {madeFrom(v.point) && `, ${madeFrom(v.point)}`}
                             </small>
                           ),
@@ -2628,6 +2667,9 @@ function PointPanel({
           <dt>{m.label}</dt>
           <dd>
             <strong>{found(point, m)}</strong>
+            {point.main_name && variantsOf(point, m.key).length > 0 && (
+              <small>with {point.main_name}</small>
+            )}
             {calculated(point, m.key) && (
               <small>calculated from the results, no run of its own</small>
             )}
@@ -2666,7 +2708,7 @@ function PointPanel({
             )}
             {variantsOf(point, m.key).map((v) => (
               <small key={v.key}>
-                {quantity(v.value, m.unit)} {variantWords[v.key]}
+                {quantity(v.value, m.unit)} {variantWords(v)}
               </small>
             ))}
           </dd>
@@ -2758,18 +2800,22 @@ function PointPanel({
         ].filter(Boolean);
         return how.length > 0 ? (
           <p key={v.key}>
-            <strong>The same {variantWords[v.key]}:</strong> {how.join(" ")}
+            <strong>The same {variantWords(v)}:</strong> {how.join(" ")}
           </p>
         ) : null;
       })}
       <RunTable
         rows={[
-          ...point.runs.map((run) => ({ run, point, of: "main value" })),
+          ...point.runs.map((run) => ({
+            run,
+            point,
+            of: ["main value", point.main_name].filter(Boolean).join(", "),
+          })),
           ...others.flatMap(({ v, own }) =>
             own.runs.map((run) => ({
               run,
               point: own,
-              of: variantWords[v.key],
+              of: variantWords(v),
             })),
           ),
         ]}
@@ -2782,7 +2828,7 @@ function PointPanel({
 
 /** A sentence that opens like its heading would say it twice. */
 const howComposed = (text: string) =>
-  capital(text.replace(/^put together from \w+ runs:\s*/i, ""));
+  capital(text.replace(/^put together from (\w+ )?runs:\s*/i, ""));
 
 function RunTable({
   rows,
