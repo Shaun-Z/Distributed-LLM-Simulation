@@ -382,6 +382,17 @@
   font-size: 12px;
   color: var(--fg-secondary);
 }
+.chart-key .striped {
+  width: 16px;
+  height: 11px;
+  border: 1px solid var(--viz-text);
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--viz-text) 0 2px,
+    transparent 2px 5px
+  );
+}
 .chart-key .line {
   width: 24px;
   height: 3px;
@@ -1091,13 +1102,9 @@ details.warning-box {
   border: 2px solid var(--fg);
   border-radius: 50%;
 }
-.map-note {
+.results .map-note {
   margin: 0 0 12px;
   font-size: 14px;
-}
-.map-note svg {
-  display: inline;
-  vertical-align: -2px;
 }
 .map-readout {
   min-height: 3.2em;
@@ -1113,10 +1120,10 @@ details.warning-box {
 }
 @media (min-width: 701px) {
   .results .links tbody th {
-    width: 26%;
+    width: 33%;
   }
   .results .links .programs {
-    min-width: 150px;
+    min-width: 290px;
   }
 }
 .results .link-name {
@@ -1217,4 +1224,11 @@ details.warning-box {
 }
 .results .links .together {
   white-space: nowrap;
+}
+.results .links .link-group th {
+  padding-top: 22px;
+  font-weight: 600;
+}
+.results .links .link-group small {
+  font-weight: 400;
 }

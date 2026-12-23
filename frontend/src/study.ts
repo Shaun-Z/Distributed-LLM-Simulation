@@ -74,6 +74,16 @@ export type Point = {
   limited_by_slow?: string | null;
   /** Taken from a publication or worked out with a formula, so there is no run. */
   basis?: "published" | "calculated" | null;
+  /** How the values were put together, if the runs are parts of one result. */
+  composed?: string | null;
+  note?: string | null;
+};
+/** A setting without a point, and why. */
+export type Gap = {
+  series: string;
+  x: Coordinate;
+  why: "impossible" | "not_run";
+  reason: string;
 };
 export type Prediction = {
   series: string;
@@ -159,6 +169,7 @@ export type Study = {
   limiters?: { key: string; label: string; definition?: string | null }[];
   limiters_basis?: "simulation" | "calculation" | null;
   points: Point[];
+  gaps?: Gap[];
   predictions: Prediction[];
 };
 export type StudyResponse = { study: Study; warnings: string[] };
@@ -615,6 +626,25 @@ export function chartPoints(study: Study, chart: ChartInfo): Point[] {
       fits(p.x, chart.where),
   );
 }
+export const gapWords = {
+  impossible: "not possible",
+  not_run: "not simulated",
+};
+/** The settings of a chart that have a reason instead of a point. */
+export const chartGaps = (study: Study, chart: ChartInfo, points: Point[]) =>
+  (study.gaps ?? []).filter(
+    (g) =>
+      (!chart.series || chart.series.includes(g.series)) &&
+      fits(g.x, chart.where) &&
+      points.some((p) => p.x[chart.x] === g.x[chart.x]),
+  );
+/** What is to be said beside a value that is not from one run. */
+export const madeFrom = (p: Point) =>
+  p.composed
+    ? `from ${p.n_runs === 2 ? "two" : p.n_runs} runs`
+    : p.basis === "calculated"
+      ? "calculated"
+      : "";
 export function order(values: (number | string)[]): (number | string)[] {
   const unique = [...new Set(values)];
   // Text keeps the order of the file, which is the order its author chose.
@@ -1536,6 +1566,8 @@ export function sideways(
     return false;
   const names = [...new Set(points.map((p) => String(p.x[chart.x])))];
   return (
+    !!study.gaps?.length ||
+    points.some((p) => p.composed) ||
     names.length > 5 ||
     names.some((n) => n.length > 14) ||
     (narrow &&

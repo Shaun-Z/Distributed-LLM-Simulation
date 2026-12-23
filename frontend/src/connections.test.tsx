@@ -10,7 +10,15 @@ import {
   type LinkFile,
 } from "./connections";
 import { LinkMap } from "./LinkMap";
-import { sideways, type ChartInfo, type Point, type Study } from "./study";
+import {
+  chartGaps,
+  gapWords,
+  madeFrom,
+  sideways,
+  type ChartInfo,
+  type Point,
+  type Study,
+} from "./study";
 
 const from = { basis: "measured" as const, sources: ["page"] };
 const file: LinkFile = {
@@ -71,15 +79,50 @@ describe("links between the computers", () => {
     expect(row).toHaveTextContent(
       "varies: half above 2 ms, 1 in 100 above 6 ms",
     );
-    expect(row).toHaveTextContent("not found");
     fireEvent.click(screen.getByRole("button", { name: "Wi-Fi 6" }));
     const details = screen.getByText("With MLX:").closest("ul")!;
     expect(details).toHaveTextContent("its delay is already in it");
     expect(details).toHaveTextContent("(sources give 1 ms to 4 ms)");
-    expect(details).toHaveTextContent("Data goes: not found. Nobody says.");
+    expect(details).toHaveTextContent(/Data goes.*: not found. Nobody says./);
     expect(
       within(details).getAllByRole("link", { name: "Source 1: Page" })[0],
     ).toHaveAttribute("href", "https://example.org/1");
+  });
+  it("keeps the links without usable values apart, at the end", () => {
+    const [link] = file.links;
+    const rate = { value: null, unit: "B/s", note: "Nobody says." };
+    const values = { ...link.values, rate_send_Bps: rate, rate_receive_Bps: rate }; // prettier-ignore
+    const [mlx] = link.values.software_delay_s.slice(1);
+    const like = { ...mlx, program: "A program like MLX (does not exist)", machines: "other" }; // prettier-ignore
+    const known = { ...link, values: { ...link.values, software_delay_s: [like] } }; // prettier-ignore
+    const { container } = render(
+      <Links links={[{ ...link, key: "lost", name: "Lost", values }, known]} file={file} />, // prettier-ignore
+    );
+    const text = container.querySelector("table")!.textContent!;
+    expect(text).toMatch(/Wi-Fi 6.*Looked at, not studied.*Lost/);
+    expect(text).toContain("a program like MLX*, other computers");
+    expect(text).not.toContain("does not exist");
+    expect(within(container).getByText(/^\* A program like MLX: does not exist/)).toBeTruthy(); // prettier-ignore
+    // The values that are nearly the same everywhere are still there.
+    expect(text).not.toContain("all together, by air");
+    fireEvent.click(within(container).getByRole("button", { name: "Wi-Fi 6" }));
+    expect(within(container).getByText(/all together, by air/)).toBeTruthy();
+  });
+  it("does not call a delay missing that was measured with the program", () => {
+    const [link] = file.links;
+    const wire_delay_s = { value: null, unit: "s" };
+    const row = (software_delay_s: typeof link.values.software_delay_s) => {
+      const values = { ...link.values, wire_delay_s, software_delay_s };
+      const { container, unmount } = render(
+        <Links links={[{ ...link, values }]} file={file} />,
+      );
+      const text = container.querySelector("tbody td")!.textContent;
+      unmount();
+      return text;
+    };
+    const [apart, together] = link.values.software_delay_s;
+    expect(row([apart, together])).toMatch(/^only known with the program/);
+    expect(row([apart])).toMatch(/^not found/);
   });
 });
 
@@ -176,5 +219,35 @@ describe("the map of links", () => {
     );
     const row = screen.getByRole("row", { name: /^Wi-Fi 6 200 µs ?assumed/ });
     expect(row).toHaveTextContent("12 tokens/s, faster");
+  });
+});
+
+describe("places without a bar", () => {
+  const study = {
+    series: [{ key: "a" }, { key: "b" }],
+    gaps: [
+      { series: "b", x: { link: "Cable", model: "m" }, why: "impossible", reason: "No port." }, // prettier-ignore
+      { series: "b", x: { link: "Cable", model: "n" }, why: "not_run", reason: "Too big." }, // prettier-ignore
+      { series: "b", x: { link: "Radio", model: "m" }, why: "not_run", reason: "Slow." }, // prettier-ignore
+    ],
+  } as unknown as Study;
+  const chart = { x: "link", metric: "speed", x_scale: "category", y_scale: "linear", where: { model: "m" } } as unknown as ChartInfo; // prettier-ignore
+  const point = { series: "a", x: { link: "Cable" }, metrics: {}, n_runs: 1 } as unknown as Point; // prettier-ignore
+  it("gives the reason for a setting of this chart only", () => {
+    const found = chartGaps(study, chart, [point]);
+    expect(found.map((g) => g.reason)).toEqual(["No port."]);
+    expect(gapWords[found[0].why]).toBe("not possible");
+    expect(chartGaps(study, { ...chart, series: ["a"] }, [point])).toEqual([]);
+    expect(chartGaps({ ...study, gaps: undefined }, chart, [point])).toEqual(
+      [],
+    );
+    // Upright bars have no room for the words.
+    expect(sideways(study, chart, [point], [], false)).toBe(true);
+    expect(sideways({ ...study, gaps: [] }, chart, [point], [], false)).toBe(false); // prettier-ignore
+  });
+  it("says where a value comes from, unless it is one run", () => {
+    expect(madeFrom(point)).toBe("");
+    expect(madeFrom({ ...point, basis: "calculated" })).toBe("calculated");
+    expect(madeFrom({ ...point, n_runs: 2, composed: "Parts." })).toBe("from two runs"); // prettier-ignore
   });
 });

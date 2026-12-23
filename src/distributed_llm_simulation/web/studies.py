@@ -134,6 +134,18 @@ class Point(Entry):
     limited_by_slow: str | None = None
     # Figures from a publication or worked out with a formula have no run.
     basis: Literal["published", "calculated"] | None = None
+    # How the values were put together, if the runs of this point are parts of one result.
+    composed: str | None = Field(default=None, min_length=1)
+    note: str | None = None
+
+
+class Gap(Entry):
+    """A setting without a point, and why: it cannot exist, or nobody simulated it."""
+
+    series: str
+    x: Coordinate
+    why: Literal["impossible", "not_run"]
+    reason: str = Field(min_length=1)
 
 
 class Prediction(Entry):
@@ -273,6 +285,7 @@ class Study(Entry):
     limiters: list[Component] = Field(default_factory=list)
     limiters_basis: Literal["simulation", "calculation"] | None = None
     points: list[Point]
+    gaps: list[Gap] = Field(default_factory=list)
     predictions: list[Prediction] = Field(default_factory=list)
 
 
@@ -562,8 +575,8 @@ def check_references(study):
     for threshold in study.thresholds:
         for limit in threshold.limits:
             need("metric", limit.metric, metrics, f"Threshold '{threshold.id}'")
-    for row in (*study.points, *study.predictions):
-        where = f"Point {describe(row)}"
+    for row in (*study.points, *study.gaps, *study.predictions):
+        where = f"{'Gap' if isinstance(row, Gap) else 'Point'} {describe(row)}"
         need("series", row.series, series, where)
         for key in row.x:
             need("variable", key, variables, where)
@@ -644,6 +657,15 @@ def check_charts(study):
     return found
 
 
+def check_gaps(study):
+    """A setting that is said to have no value must not have one."""
+    return [
+        f"Gap {describe(gap)}: there is a point at the same place"
+        for gap in study.gaps
+        if any(p.series == gap.series and p.x == gap.x for p in study.points)
+    ]
+
+
 def check_breakdown(study, point):
     summary = point.metrics.get("tpot_s")
     parts = [v for v in (point.breakdown or {}).values() if v is not None]
@@ -669,6 +691,10 @@ def check_point(point, better=None):
         found.append(
             f"{name}: {point.n_success} successes declared but {len(succeeded)} runs succeeded"
         )
+    if point.composed:
+        if point.n_runs < 2 or point.stochastic:
+            found.append(f"{name}: put together from runs, but not from several without chance")
+        return found  # Each run holds only a part of the values.
     if not point.stochastic and point.n_runs > 1:
         found.append(f"{name}: marked deterministic but lists {point.n_runs} runs")
     for key, summary in point.metrics.items():
@@ -898,7 +924,7 @@ class StudyStore:
         if sid not in paths:
             raise KeyError(f"Unknown study: {sid}")
         study = self.read(sid, paths[sid])
-        warnings = check_references(study) + check_charts(study)
+        warnings = check_references(study) + check_charts(study) + check_gaps(study)
         if study.id != sid:
             warnings.append(f"The file declares id '{study.id}' but is stored as '{sid}'")
         basis = study.hardware_basis

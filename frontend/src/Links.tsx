@@ -46,6 +46,9 @@ const parameters = {
     definition:
       "Whether a computer can send at full rate while it receives, or the two share one rate.",
   },
+};
+/** Nearly the same for every link, so only where a link is opened. */
+const others = {
   medium: {
     label: "Who shares it",
     definition: "Which transfers slow each other down.",
@@ -66,6 +69,18 @@ const Head = ({ of }: { of: { label: string; definition: string } }) => (
     <TermTip term={{ term: of.label, definition: of.definition }} />
   </th>
 );
+/** "A program like MLX (does not exist …)": the remark stands once, under the table. */
+const program = (name: string) => {
+  const [, short, remark] = name.match(/^(.*?) \((.*)\)$/) ?? [, name];
+  return { short: short!.replace(/^A /, "a "), remark };
+};
+const machines = (name: string) =>
+  name === "other" ? "other computers" : name;
+/** Without a delay and a data rate there is nothing to compute with. */
+const usable = ({ values: v }: LinkInfo) =>
+  v.rate_send_Bps.value !== null &&
+  (v.wire_delay_s.value !== null ||
+    v.software_delay_s.some((s) => s.value !== null));
 /** Assumed values stand out in the table itself; the other origins are in the details. */
 function Marked({ of, children }: { of: LinkOrigin; children: string }) {
   // A number stays beside its unit.
@@ -82,6 +97,12 @@ function Marked({ of, children }: { of: LinkOrigin; children: string }) {
     </span>
   );
 }
+/** A delay measured only together with the program is known, but not on its own. */
+const wireDelay = ({ values: v }: LinkInfo) =>
+  v.wire_delay_s.value === null &&
+  v.software_delay_s.some((s) => s.includes_wire && s.value !== null)
+    ? "only known with the program"
+    : null;
 const varies = ({ values: { delay_spread } }: LinkInfo) => {
   const law = delay_spread.value;
   if (!law) return null;
@@ -103,10 +124,14 @@ function Details({ link, file }: { link: LinkInfo; file: LinkFile }) {
   const figure = (f: LinkFigure) =>
     linkValue(f.value, f.unit) +
     (linkRange(f) ? ` (sources give ${linkRange(f)})` : "");
-  const rows: [string, string, LinkOrigin][] = [
-    ["Delay, one way", figure(v.wire_delay_s), v.wire_delay_s],
+  const rows: [string, string, LinkOrigin, string?][] = [
+    [
+      "Delay, one way",
+      wireDelay(link) ?? figure(v.wire_delay_s),
+      v.wire_delay_s,
+    ],
     ...v.software_delay_s.map((s): [string, string, LinkOrigin] => [
-      `With ${s.program}${s.machines ? ` on ${s.machines}` : ""}`,
+      `With ${program(s.program).short}${s.machines ? ` on ${machines(s.machines)}` : ""}`,
       figure(s) +
         (s.includes_wire
           ? ", measured with the link: its delay is already in it"
@@ -124,11 +149,13 @@ function Details({ link, file }: { link: LinkInfo; file: LinkFile }) {
       "Who shares it",
       v.medium.value ? words.medium[v.medium.value] : "not found",
       v.medium,
+      others.medium.definition,
     ],
     [
       "Data goes",
       v.copies.value ? words.copies[v.copies.value] : "not found",
       v.copies,
+      others.copies.definition,
     ],
     [
       "Change of the delay",
@@ -140,14 +167,22 @@ function Details({ link, file }: { link: LinkInfo; file: LinkFile }) {
       "Most computers",
       v.most_computers.value?.toString() ?? "no fixed number",
       v.most_computers,
+      others.computers.definition,
     ],
   ];
   return (
     <ul className="link-details">
-      {rows.map(([label, value, origin]) => (
+      {rows.map(([label, value, origin, definition]) => (
         <li key={label}>
-          <strong>{label}:</strong> {value}.{" "}
-          {origin.basis && <BasisMark basis={origin.basis} />}{" "}
+          <strong>
+            {definition ? (
+              <TermTip term={{ term: label, definition }} />
+            ) : (
+              label
+            )}
+            :
+          </strong>{" "}
+          {value}. {origin.basis && <BasisMark basis={origin.basis} />}{" "}
           <Refs ids={origin.sources} file={file} />
           {origin.date && ` ${origin.date}.`}
           {origin.note && ` ${origin.note}`}
@@ -185,7 +220,8 @@ function Row({ link, file }: { link: LinkInfo; file: LinkFile }) {
         </th>
         <td data-label={parameters.wire.label}>
           <Marked of={v.wire_delay_s}>
-            {linkValue(v.wire_delay_s.value, v.wire_delay_s.unit)}
+            {wireDelay(link) ??
+              linkValue(v.wire_delay_s.value, v.wire_delay_s.unit)}
           </Marked>
           {varies(link) && <small>{varies(link)}</small>}
         </td>
@@ -196,8 +232,9 @@ function Row({ link, file }: { link: LinkInfo; file: LinkFile }) {
               <Marked of={s}>{linkValue(s.value, s.unit)}</Marked>
               <small>
                 {" "}
-                {s.program}
-                {s.machines && `, ${s.machines}`}
+                {program(s.program).short}
+                {program(s.program).remark && "*"}
+                {s.machines && `, ${machines(s.machines)}`}
                 {s.includes_wire && ", link included"}
               </small>
             </div>
@@ -222,25 +259,10 @@ function Row({ link, file }: { link: LinkInfo; file: LinkFile }) {
           v.duplex,
           v.duplex.value ? words.duplex[v.duplex.value] : undefined,
         )}
-        {choice(
-          parameters.medium.label,
-          v.medium,
-          v.medium.value ? words.medium[v.medium.value] : undefined,
-        )}
-        {choice(
-          parameters.copies.label,
-          v.copies,
-          v.copies.value ? words.copies[v.copies.value] : undefined,
-        )}
-        {choice(
-          parameters.computers.label,
-          v.most_computers,
-          v.most_computers.value?.toString() ?? "no fixed number",
-        )}
       </tr>
       {open && (
         <tr className="link-origin">
-          <td colSpan={8}>
+          <td colSpan={5}>
             <Details link={link} file={file} />
           </td>
         </tr>
@@ -256,6 +278,14 @@ export function Links({ links, file }: { links: LinkInfo[]; file: LinkFile }) {
     .flatMap(originsOf)
     .filter((o) => (o as { value?: unknown }).value != null);
   const assumed = given.filter((o) => o.basis === "assumed").length;
+  const studied = links.filter(usable);
+  const unused = links.filter((l) => !usable(l));
+  const remarks = new Map(
+    links
+      .flatMap((l) => l.values.software_delay_s)
+      .map((s) => program(s.program))
+      .flatMap((p) => (p.remark ? [[p.short, p.remark] as const] : [])),
+  );
   return (
     <details className="more">
       <summary>
@@ -270,8 +300,8 @@ export function Links({ links, file }: { links: LinkInfo[]; file: LinkFile }) {
         out from them
         {file.accessed && ` (read on ${file.accessed})`} and {assumed}{" "}
         {assumed === 1 ? "is" : "are"} assumed, marked with a triangle. Nothing
-        was measured for this study. Open a link to see where each value comes
-        from.
+        was measured for this study. Open a link to see who shares it, how many
+        computers it can join and where each value comes from.
       </p>
       <TableWrap>
         <table className="glance links">
@@ -284,12 +314,32 @@ export function Links({ links, file }: { links: LinkInfo[]; file: LinkFile }) {
             </tr>
           </thead>
           <tbody>
-            {links.map((l) => (
+            {studied.map((l) => (
               <Row link={l} file={file} key={l.key} />
             ))}
           </tbody>
+          {unused.length > 0 && (
+            <tbody>
+              <tr className="link-group">
+                <th scope="colgroup" colSpan={5}>
+                  Looked at, not studied
+                  <small>
+                    No delay or no data rate was found that could be used.
+                  </small>
+                </th>
+              </tr>
+              {unused.map((l) => (
+                <Row link={l} file={file} key={l.key} />
+              ))}
+            </tbody>
+          )}
         </table>
       </TableWrap>
+      {[...remarks].map(([name, remark]) => (
+        <p className="hint" key={name}>
+          * {name[0].toUpperCase() + name.slice(1)}: {remark}.
+        </p>
+      ))}
       <SourceList
         ids={links.flatMap(originsOf).flatMap((o) => o.sources ?? [])}
         file={file}

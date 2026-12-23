@@ -7,12 +7,14 @@ import { Chart } from "./Charts";
 import { palettes, useTheme } from "./theme";
 import { TableWrap } from "./ui";
 import {
+  chartGaps,
   coordinate,
   barsOf,
   linesOf,
   drawnAsBars,
   drawnAsLine,
   fits,
+  gapWords,
   judge,
   liftOver,
   loadBehind,
@@ -67,6 +69,26 @@ export const wrapped = (name: string, width: number) =>
     const line = text.slice(text.lastIndexOf("\n") + 1);
     return text + (line.length + word.length < width ? " " : "\n") + word;
   });
+/** A number stays on one line with its unit. */
+export const kept = (name: string) =>
+  name.replace(/(\d) (?=\S*(bit|GB|ms))/g, "$1\u00a0");
+/** Stripes for a value that is not from one run; an outlined series keeps its empty look. */
+export function hatch(color: string, surface: string, outlined: boolean) {
+  const image = document.createElement("canvas");
+  image.width = image.height = 8;
+  const pen = image.getContext("2d");
+  if (!pen) return outlined ? surface : color;
+  pen.fillStyle = outlined ? surface : color;
+  pen.fillRect(0, 0, 8, 8);
+  pen.strokeStyle = outlined ? color : surface;
+  pen.lineWidth = 2;
+  for (const from of [-8, 0, 8]) {
+    pen.moveTo(from - 1, 9);
+    pen.lineTo(from + 9, -1);
+  }
+  pen.stroke();
+  return { image, repeat: "repeat" as const };
+}
 /** Beside or on a line there is no room for a remark in brackets; the legend has it. */
 export const shortName = (line: ReferenceLine) =>
   line.label.replace(/ \(.*\)$/, "");
@@ -1105,6 +1127,45 @@ export function RankingChart({
   );
 }
 
+/** A line of a breakdown: the name of a group, a bar, or the reason why there is none. */
+type Place = { name: string; head?: boolean; point?: Point; word?: string };
+/** The bars under the name of their setting, if the settings have names and several bars. */
+function groupsOf(
+  study: Study,
+  chart: ChartInfo,
+  points: Point[],
+  bars: Point[],
+): Place[] | null {
+  const xs = order(bars.flatMap((p) => p.x[chart.x] ?? []));
+  const gaps = chartGaps(study, chart, bars);
+  const shown = study.series.filter((s) =>
+    [...bars, ...gaps].some((p) => p.series === s.key),
+  );
+  if (
+    chart.sort === "value" ||
+    xs.length < 2 ||
+    shown.length < 2 ||
+    bars.some((p) => typeof p.x[chart.x] !== "string")
+  )
+    return null;
+  return xs.flatMap((x) => [
+    { name: String(x), head: true },
+    ...shown.flatMap((s): Place[] => {
+      const at = (p: { series: string; x: Point["x"] }) =>
+        p.series === s.key && p.x[chart.x] === x;
+      const point = bars.find(at);
+      if (point) return [{ name: s.label, point }];
+      const gap = gaps.find(at);
+      const word = points.some(at)
+        ? "time not split up"
+        : gap
+          ? gapWords[gap.why]
+          : "no data";
+      return study.gaps?.length ? [{ name: s.label, word }] : [];
+    }),
+  ]);
+}
+
 export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
   const { theme } = useTheme();
   const [share, setShare] = useState(false);
@@ -1123,6 +1184,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
     () => barsOf(study, chart, points),
     [study, chart, points],
   );
+  const groups = useMemo(
+    () => groupsOf(study, chart, points, rows),
+    [study, chart, points, rows],
+  );
+  // On a narrow screen the names in a group stand over the bars, which get the whole width.
+  const over = !!groups && narrow;
   // The longest name needs all its lines, or it would run into the next one.
   const lines = Math.max(
     0,
@@ -1133,7 +1200,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       ),
     ),
   );
-  const rowHeight = Math.max(narrow ? 58 : 40, lines * 12 + 8);
+  const rowHeight = over
+    ? 42
+    : Math.max(narrow ? 58 : groups ? 32 : 40, lines * 12 + 8);
   // A second time has no share of the first one.
   const marked = study.metrics.find((m) => m.key === chart.mark);
   const marks =
@@ -1154,6 +1223,7 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       parts.reduce((sum, part) => sum + value(p, part.key), 0);
     const reach = (p: Point) => Math.max(total(p), mark(p) ?? 0);
     const longest = Math.max(...rows.map(reach)) || 1;
+    const places: Place[] = groups ?? rows.map((p) => ({ name: "", point: p }));
     const label = (p: Point) =>
       [
         several && study.series.find((s) => s.key === p.series)?.label,
@@ -1167,10 +1237,12 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       animation: false,
       textStyle: { color: palette.text, fontFamily: "DM Sans, sans-serif" },
       grid: {
-        left: several ? (narrow ? 118 : 230) : 90,
+        left: over ? 8 : several ? (narrow ? 118 : 230) : 90,
         right: narrow ? 62 : marks ? 130 : 80,
-        top: 30,
+        top: groups ? 4 : 30,
         bottom: 46,
+        // The name of the axis is wider than the names on it and would shrink the plot.
+        outerBoundsMode: "none",
       },
       tooltip: {
         trigger: "item",
@@ -1180,8 +1252,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
         borderColor: palette.border,
         textStyle: { color: palette.text },
         formatter: (item: any) => {
-          const p = rows[item.dataIndex],
-            all = total(p);
+          const p = places[item.dataIndex].point;
+          if (!p) return "";
+          const all = total(p);
           return `${text(label(p))}<br/>${parts
             .map(
               (part) =>
@@ -1212,14 +1285,26 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       yAxis: {
         type: "category",
         inverse: true,
-        data: rows.map(label),
-        name: varies ? variable.label + (several ? " of each option" : "") : "",
+        data: places.map((r, i) =>
+          groups ? (over || r.head ? "" : r.name) : label(rows[i]),
+        ),
+        name:
+          varies && !groups
+            ? variable.label + (several ? " of each option" : "")
+            : "",
         nameLocation: "start",
         nameGap: 12,
-        nameTextStyle: { color: palette.text, fontSize: 12, align: "left" },
+        nameTextStyle: {
+          color: palette.text,
+          fontSize: 12,
+          align: "left",
+          // From the edge of a narrow chart, where it would not fit beside the axis.
+          padding: narrow && several ? [0, 0, 0, -110] : 0,
+        },
         axisTick: { show: false },
         axisLine: { lineStyle: { color: palette.border } },
         axisLabel: {
+          interval: 0,
           color: palette.text,
           width: several ? (narrow ? 106 : 215) : 80,
           overflow: "break",
@@ -1230,27 +1315,30 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
           name: part.label,
           type: "bar",
           stack: "token",
-          barMaxWidth: 22,
+          barMaxWidth: over ? 14 : 22,
           itemStyle: {
             color: partColor(study.breakdown_components, part.key, theme),
             borderColor: surface,
             borderWidth: 1,
           },
-          data: rows.map((p) => ({
-            // A sum that rounds to more than the axis holds would lose its label.
-            value:
-              (1 - 1e-9) *
-              (share
-                ? (value(p, part.key) / total(p)) * 100
-                : value(p, part.key)),
-            point: p,
-            // The gap between parts would cover a part of a few pixels.
-            itemStyle:
-              value(p, part.key) / (share ? total(p) : longest) <
-              (narrow ? 0.03 : 0.006)
-                ? { borderWidth: 0 }
-                : { borderWidth: 1 },
-          })),
+          data: places.map(({ point: p }) => {
+            if (!p) return { value: null };
+            return {
+              // A sum that rounds to more than the axis holds would lose its label.
+              value:
+                (1 - 1e-9) *
+                (share
+                  ? (value(p, part.key) / total(p)) * 100
+                  : value(p, part.key)),
+              point: p,
+              // The gap between parts would cover a part of a few pixels.
+              itemStyle:
+                value(p, part.key) / (share ? total(p) : longest) <
+                (narrow ? 0.03 : 0.006)
+                  ? { borderWidth: 0 }
+                  : { borderWidth: 1 },
+            };
+          }),
         })),
         {
           // Of its own: a part that is missing from a bar would take the label with it.
@@ -1260,13 +1348,15 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
           lineStyle: { width: 0 },
           symbolSize: 0.1,
           showAllSymbol: true,
-          data: rows.map((p, i) => [share ? 100 : (1 - 1e-9) * reach(p), i]),
+          data: places.flatMap(({ point: p }, i) =>
+            p ? [[share ? 100 : (1 - 1e-9) * reach(p), i]] : [],
+          ),
           label: {
             show: true,
             position: "right",
             color: palette.text,
             formatter: (item: any) => {
-              const p = rows[item.dataIndex];
+              const p = places[item.value[1]].point!;
               return withMark(total(p), mark(p), narrow ? "\n" : " ");
             },
           },
@@ -1277,8 +1367,8 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
           type: "custom",
           silent: true,
           z: 5,
-          data: rows.flatMap((p, i) =>
-            mark(p) === null ? [] : [[total(p), i, mark(p)!]],
+          data: places.flatMap(({ point: p }, i) =>
+            !p || mark(p) === null ? [] : [[total(p), i, mark(p)!]],
           ),
           renderItem: (_: unknown, api: any) => {
             const [from, y] = api.coord([api.value(0), api.value(1)]);
@@ -1297,9 +1387,50 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
             };
           },
         },
+        {
+          // The names over the groups, and why a bar is missing.
+          name: "words",
+          type: "custom",
+          silent: true,
+          clip: false,
+          z: 6,
+          data: groups ? places.map((_, i) => [0, i]) : [],
+          renderItem: (_: unknown, api: any) => {
+            const { name, head, word } = places[api.value(1)];
+            const [start, y] = api.coord([0, api.value(1)]);
+            const write = (
+              text: string,
+              x: number,
+              y: number,
+              bold = false,
+            ) => ({
+              type: "text",
+              x,
+              y,
+              style: {
+                text,
+                fill: palette.text,
+                opacity: text === word ? 0.75 : 1,
+                font: `${bold ? "600 13" : over ? "11" : "12"}px DM Sans, sans-serif`,
+                verticalAlign: "middle",
+                stroke: surface,
+                lineWidth: 3,
+              },
+            });
+            return {
+              type: "group",
+              children: head
+                ? [write(name, 4, y + (over ? 8 : 4), true)]
+                : [
+                    ...(over ? [write(name, start + 2, y - 15)] : []),
+                    ...(word ? [write(word, start + 7, y)] : []),
+                  ],
+            };
+          },
+        },
       ],
     } as EChartsOption;
-  }, [study, chart, rows, share, theme, narrow, marks]);
+  }, [study, chart, rows, groups, over, share, theme, narrow, marks]);
   if (!rows.length)
     return <p className="hint">No breakdown was recorded for these points.</p>;
   return (
@@ -1351,7 +1482,9 @@ export function BreakdownChart({ study, chart, points, onSelect }: ChartProps) {
       </div>
       <Chart
         option={option}
-        height={rows.length * rowHeight + 70}
+        height={
+          groups ? groups.length * rowHeight + 50 : rows.length * rowHeight + 70
+        }
         label={`${chart.title}. The same values are in the table below.`}
         onClick={(data) => {
           const hit = (data as { point?: Point } | undefined)?.point;

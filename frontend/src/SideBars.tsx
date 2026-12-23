@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import type { EChartsOption } from "echarts";
 import { Chart } from "./Charts";
 import {
+  hatch,
+  kept,
   shortName,
   SweepChart,
   text,
@@ -11,9 +13,12 @@ import {
   type ChartProps,
 } from "./StudyCharts";
 import {
+  chartGaps,
   coordinate,
   fits,
+  gapWords,
   loadBehind,
+  madeFrom,
   order,
   plural,
   quantity,
@@ -56,8 +61,9 @@ function SideBars({
     const palette = palettes[theme];
     const surface = theme === "dark" ? "#111720" : "#ffffff";
     const xs = order(points.map((p) => p.x[chart.x]));
+    const gaps = chartGaps(study, chart, points);
     const shown = study.series.filter((s) =>
-      points.some((p) => p.series === s.key),
+      [...points, ...gaps].some((p) => p.series === s.key),
     );
     const value = (p: Point) => (p.n_runs || p.basis ? typical(p, metric.key) : null); // prettier-ignore
     const words = (p: Point) =>
@@ -118,24 +124,62 @@ function SideBars({
     );
     const top = marks.length * 16 + 8;
     const bottom = 34 + 14 * axis.split("\n").length;
-    const longName = Math.max(...xs.map((x) => coordinate(x, variable.unit).length)); // prettier-ignore
+    const names = xs.map((x) => {
+      const name = coordinate(x, variable.unit);
+      return narrow ? wrapped(kept(name), 16) : name;
+    });
+    const longName = Math.max(...names.map((n) => n.length));
     const left = narrow ? 112 : Math.min(260, 24 + longName * 7);
     const unit = ["s", "×", "share"].includes(metric.unit) ? metric.unit : "";
-    const right = (narrow ? 44 : 60) + (shown.some((s) => s.assumed) ? 56 : 0);
     // Roughly the width of the chart, to keep the names of the lines inside it.
     const wide = Math.min(window.innerWidth - (narrow ? 110 : 340), 1080);
-    const numbers = points.map((p) => ({
-      value: value(p) ?? 0,
-      told:
-        predictions.find(
-          (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
-        )?.value ?? null,
+    const place = (p: { series: string; x: Point["x"] }) => ({
       row: xs.indexOf(p.x[chart.x]),
       slot: shown.findIndex((s) => s.key === p.series),
-      text:
-        (value(p) === null ? words(p) : quantity(value(p), unit)) +
-        (guess(p.series) ? " assumed" : ""),
-    }));
+    });
+    const remarks = (p: Point) =>
+      [madeFrom(p), guess(p.series) ? "assumed" : ""]
+        .filter(Boolean)
+        .join(", ");
+    const numbers = [
+      ...points.map((p) => ({
+        ...place(p),
+        value: value(p) ?? 0,
+        told:
+          predictions.find(
+            (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
+          )?.value ?? null,
+        text: `${value(p) === null ? words(p) : quantity(value(p), unit)} ${remarks(p)}`.trim(), // prettier-ignore
+        muted: false,
+      })),
+      // An empty place could be taken for a zero.
+      ...(study.gaps?.length ? xs : []).flatMap((x) =>
+        shown
+          .filter(
+            (s) => !points.some((p) => p.series === s.key && p.x[chart.x] === x), // prettier-ignore
+          )
+          .map((s) => {
+            const at = { series: s.key, x: { [chart.x]: x } };
+            const gap = gaps.find(
+              (g) => g.series === s.key && g.x[chart.x] === x,
+            );
+            const text = gap ? gapWords[gap.why] : "no data";
+            return { ...place(at), value: 0, told: null, text, muted: true };
+          }),
+      ),
+    ];
+    // Room for each number beside its bar: a short bar leaves some of the plot for it.
+    const right = Math.min(
+      (wide - left) / 2,
+      Math.max(
+        20,
+        ...numbers.map((n) => {
+          const share = Math.max(n.value, n.told ?? 0) / end;
+          const size = n.text.length * (narrow ? 5.8 : 6.6) + 16;
+          return share && size / share - (wide - left) * (1 / share - 1);
+        }),
+      ),
+    );
     const lines = {
       silent: true,
       symbol: "none",
@@ -191,10 +235,18 @@ function SideBars({
             const told = predictions.find(
               (q) => q.series === s.key && q.x[chart.x] === x,
             );
+            const gap = gaps.find(
+              (g) => g.series === s.key && g.x[chart.x] === x,
+            );
             return [
               ...(p
                 ? [
-                    `<b>${text(words(p))}</b> ${text(s.label + (load ? `, with ${load}` : "") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
+                    `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, madeFrom(p)].filter(Boolean).join(", ") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
+                  ]
+                : []),
+              ...(gap
+                ? [
+                    `<b>${text(gapWords[gap.why])}</b> ${text(`${s.label}: ${gap.reason}`)}`,
                   ]
                 : []),
               ...(told
@@ -227,7 +279,7 @@ function SideBars({
       yAxis: {
         type: "category",
         inverse: true,
-        data: xs.map((x) => coordinate(x, variable.unit)),
+        data: names,
         axisTick: { show: false },
         axisLine: { lineStyle: { color: palette.border } },
         axisLabel: {
@@ -257,7 +309,11 @@ function SideBars({
               value: value(p) ?? 0,
               point: p,
               itemStyle: {
-                color: outlined ? surface : color(s.key),
+                color: madeFrom(p)
+                  ? hatch(color(s.key), surface, outlined)
+                  : outlined
+                    ? surface
+                    : color(s.key),
                 borderColor: p === selected ? palette.text : color(s.key),
                 borderWidth:
                   value(p) === null ? 0 : p === selected || outlined ? 2 : 0,
@@ -302,6 +358,7 @@ function SideBars({
                   style: {
                     text: numbers[api.value(4)].text,
                     fill: palette.text,
+                    opacity: numbers[api.value(4)].muted ? 0.75 : 1,
                     font: `${narrow ? 11 : 12}px DM Sans, sans-serif`,
                     verticalAlign: "middle",
                     // Keeps the number readable where a line passes behind it.

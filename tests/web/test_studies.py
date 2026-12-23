@@ -319,6 +319,38 @@ def test_disagreements_are_reported_not_repaired(studies, change, message):
     assert any(message in warning for warning in body["warnings"]), body["warnings"]
 
 
+def test_missing_and_composed_points_say_why(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    gap = {"series": "pipeline", "x": {"latency_ms": 5}, "why": "not_run", "reason": "No time."}
+    runs = [{**RUN, "seed": 0, "tpot_s": 0.1}, {**RUN, "seed": 0, "ttft_s": 2.0}]
+    composed = {
+        "series": "pipeline",
+        "x": {"latency_ms": 50},
+        "n_runs": 2,
+        "n_success": 2,
+        "n_failed": 0,
+        "stochastic": False,
+        "composed": "One run gives the first token, the other the rest.",
+        "metrics": {"tpot_s": {"n": 1, "p50": 0.1}},
+        "runs": runs,
+    }
+    study["points"].append(composed)
+    write(study | {"gaps": [gap]})
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    assert body["study"]["gaps"] == [gap]
+    assert body["study"]["points"][1]["composed"].startswith("One run")
+    composed["stochastic"] = True
+    write(study | {"gaps": [gap | {"x": {"latency_ms": 20}}, gap | {"series": "other"}]})
+    warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])
+    assert "Gap pipeline (latency_ms=20): there is a point" in warnings
+    assert "Gap other (latency_ms=5) refers to undeclared series 'other'" in warnings
+    assert "not from several without chance" in warnings
+    write(study | {"gaps": [gap | {"why": "forgotten"}]})
+    assert client.get("/api/studies/latency").status_code != 200
+
+
 @pytest.fixture
 def tradeoff():
     study = copy.deepcopy(STUDY)

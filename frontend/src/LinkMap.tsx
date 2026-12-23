@@ -147,6 +147,18 @@ export function LinkMap({
     tensor: speedsAt(map, grid.x[0], grid.y.at(-1)!),
     layers: speedsAt(map, grid.x.at(-1)!, grid.y[0]),
   };
+  const dots = map.points.map((p) => ({ x: X(p.x), y: Y(p.y) }));
+  const moved = new Set<number>();
+  if (narrow)
+    // Numbers that would cover each other stand side by side; the list has the exact values.
+    dots.forEach((dot, i) => {
+      for (const other of dots.slice(0, i))
+        if (Math.hypot(dot.x - other.x, dot.y - other.y) < 15) {
+          dot.x = other.x + 17;
+          moved.add(i + 1);
+        }
+    });
+  const around = dots.map(({ x, y }) => ({ x: x - 8, y: y - 8, width: 16, height: 16 })); // prettier-ignore
   const areas = (["tensor", "layers"] as const)
     .filter((way) => !narrow && fasterWay(corner[way]) === way)
     .map((way) => {
@@ -155,23 +167,31 @@ export function LinkMap({
         way === "tensor" ? 28 : 99,
       ).split("\n");
       const size = Math.max(...lines.map((l) => l.length)) * letter * 1.04;
+      // At the top, or lower down where no link is under the words.
+      const top = [22, 62, 82, 102].find(
+        (y) =>
+          !around.some(
+            (dot) =>
+            meet(dot, { x: box.x + 12, y: box.y + y - 14, width: size, height: 2 + 16 * lines.length }), // prettier-ignore
+          ),
+      );
       return {
         way,
         lines,
         width: size,
         // Clear of the lines that end at the right and at the top of the map.
         x: way === "tensor" ? box.x + 12 : box.x + box.width * 0.4,
-        y: way === "tensor" ? box.y + 22 : box.y + box.height - 14,
+        y: way === "tensor" ? box.y + (top ?? 22) : box.y + box.height - 14,
       };
     });
   const taken: Box[] = [
     ...areas.map((a) => ({ x: a.x, y: a.y - 14, width: a.width, height: 2 + 16 * a.lines.length })), // prettier-ignore
-    ...map.points.map((p) => ({ x: X(p.x) - 8, y: Y(p.y) - 8, width: 16, height: 16 })), // prettier-ignore
+    ...around,
   ];
   const names = map.points.map((p, i) => {
     if (narrow) return null;
     const text = nameOf(p.link);
-    const [px, py, w] = [X(p.x), Y(p.y), text.length * letter];
+    const [px, py, w] = [dots[i].x, dots[i].y, text.length * letter];
     const spots = [
       [px + 11, py - 8],
       [px - 11 - w, py - 8],
@@ -246,11 +266,7 @@ export function LinkMap({
           </div>
         )}
       </div>
-      {map.note && (
-        <p className="map-note">
-          <TriangleAlert size={14} /> {map.note}
-        </p>
-      )}
+      {map.note && <p className="map-note">{map.note}</p>}
       <div className="chart-key">
         {(["layers", "tensor"] as const).map((way) => (
           <span key={way}>
@@ -360,22 +376,22 @@ export function LinkMap({
                 onBlur={() => setSpot(undefined)}
               >
                 <circle
-                  cx={X(p.x)}
-                  cy={Y(p.y)}
+                  cx={dots[i].x}
+                  cy={dots[i].y}
                   r={narrow ? 8 : 6}
                   fill={narrow || !way ? "var(--panel)" : colors[way]}
                   style={narrow && way ? { stroke: colors[way] } : undefined}
                 />
                 {p.wrong_colour && (
                   <circle
-                    cx={X(p.x)}
-                    cy={Y(p.y)}
+                    cx={dots[i].x}
+                    cy={dots[i].y}
                     r={narrow ? 12 : 10}
                     className="wrong"
                   />
                 )}
                 {narrow ? (
-                  <text x={X(p.x)} y={Y(p.y) + 4} textAnchor="middle">
+                  <text x={dots[i].x} y={dots[i].y + 4} textAnchor="middle">
                     {i + 1}
                   </text>
                 ) : (
@@ -390,6 +406,12 @@ export function LinkMap({
           })}
         </svg>
       </div>
+      {moved.size > 0 && (
+        <p className="map-note">
+          Moved to the right to be readable: {[...moved].join(", ")}. The exact
+          values are in the list below.
+        </p>
+      )}
       <p className="map-readout">
         {spot && read ? (
           <>

@@ -47,6 +47,7 @@ import {
   limitWords,
   offAxis,
   calculated,
+  chartGaps,
   causeIn,
   comparedNames,
   hasTail,
@@ -64,8 +65,10 @@ import {
   drawnAsBars,
   drawnAsLine,
   hidden,
+  gapWords,
   judge,
   loadBehind,
+  madeFrom,
   lower,
   phrase,
   mainBaseline,
@@ -79,6 +82,7 @@ import {
   sameWithin,
   sentences,
   shareOfRuns,
+  sideways,
   standing,
   standingText,
   required,
@@ -1046,9 +1050,15 @@ function PointFigure({
     (chart.kind === "breakdown" || metric) &&
     (chart.kind !== "heatmap" ||
       study.variables.some((v) => v.key === chart.y));
+  const gaps = metric || chart.kind === "breakdown" ? chartGaps(study, chart, points) : []; // prettier-ignore
   const series = study.series.filter((s) =>
-    points.some((p) => p.series === s.key),
+    [...points, ...gaps].some((p) => p.series === s.key),
   );
+  // Only bars show by their stripes that a value is not from one run.
+  const striped = chart.kind === "line" &&
+    sideways(study, chart, points, thresholds, false) && [
+      ...new Set(points.map(madeFrom).filter(Boolean)),
+    ];
   const beside = series.filter((s) =>
     points.some((p) => p.series === s.key && offAxis(study, chart, p)),
   );
@@ -1228,6 +1238,12 @@ function PointFigure({
                   )}
                 </span>
               ))}
+              {striped && striped.length > 0 && (
+                <span>
+                  <i className="striped" />
+                  Striped: {striped.join(" or ")}
+                </span>
+              )}
               {predicted && predicted.length > 0 && (
                 <span>
                   <i className="line dotted" />
@@ -1302,7 +1318,7 @@ function PointFigure({
               `A point meets a set of limits if at least ${percentText(required)} of runs meet all of them at once, with 95% confidence. A run that did not finish counts as a miss. `}
           </>
         ) : (
-          `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run and has no spread. `
+          `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run${points.some((p) => p.composed) ? ", or put together from two," : ""} and has no spread. `
         )}
         {points.some((p) => loadBehind(p))
           ? "Point at a value to see which load it was reached with, or select it to see its runs."
@@ -1359,7 +1375,9 @@ function PointFigure({
       {[
         {
           points: empty.filter((p) => p.basis),
-          why: "Not drawn because the study gives no value",
+          why: metric
+            ? "Not drawn because the study gives no value"
+            : "Not drawn because the time was not split up",
         },
         {
           // A point without any run stands for a search that found nothing.
@@ -1391,6 +1409,25 @@ function PointFigure({
             </p>
           ),
       )}
+      {(["impossible", "not_run"] as const).map((why) => {
+        const own = gaps.filter((g) => g.why === why);
+        return [...new Set(own.map((g) => g.reason))].map((reason) => (
+          <p className="figure-note" key={why + reason}>
+            <strong>{capital(gapWords[why])}:</strong>{" "}
+            {study.series
+              .flatMap((s) => {
+                const at = own.filter(
+                  (g) => g.series === s.key && g.reason === reason,
+                );
+                return at.length
+                  ? `${s.label} (${listed(at.map((g) => coordinate(g.x[chart.x], study.variables.find((v) => v.key === chart.x)?.unit)))})`
+                  : [];
+              })
+              .join("; ")}
+            . {reason}
+          </p>
+        ));
+      })}
       {selected && (
         <PointPanel
           study={study}
@@ -1561,6 +1598,14 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           metric,
         )
       : null;
+  // "3 of 3 links" says more than "3 of 3 tested points".
+  const links = variable?.key === "link";
+  const counted = (text: string) =>
+    links
+      ? text
+          .replace(/\bat ((both|all|\d)[^,]*?) tested point/g, "on $1 link")
+          .replace(/tested point/g, "link")
+      : text;
   const ranged = rows.some((s) => checked.some((t) => reaches(s.key, t)));
   const versus = (
     key: string,
@@ -1589,11 +1634,19 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           if (!ratios.length) return null;
           const { headline, range } = (
             checked.length ? standingText : searchText
-          )(ratios, metric.unit, baseline.label, second);
+          )(
+            ratios,
+            metric.unit,
+            // The only baseline is marked as such, and its name would be half of the sentence.
+            links && baselines.length === 1 ? "the baseline" : baseline.label,
+            second,
+          );
           const crossed = by === "p50" && turn;
           return (
             <Fragment key={by}>
-              <strong>{said(by, crossed ? crossed.headline : headline)}</strong>
+              <strong>
+                {said(by, counted(crossed ? crossed.headline : headline))}
+              </strong>
               {crossed && crossed.detail && <small>{crossed.detail}</small>}
               {range && <small>{range}</small>}
             </Fragment>
@@ -1615,7 +1668,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 {m.label}
                 {own.some((p) => p.stochastic) &&
                   `, ${comparedNames[by].toLowerCase()}`}
-                : {text.headline}
+                : {counted(text.headline)}
                 {text.range && ` (${text.range})`}
               </small>
             );
@@ -1654,7 +1707,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                 {ranged && line
                   ? `For which ${lower(line.label)}…`
                   : checked.length
-                    ? "At how many of the tested points…"
+                    ? links
+                      ? "On how many of the links with a value…"
+                      : "At how many of the tested points…"
                     : "Option"}
               </th>
               {checked.map((t) => (
@@ -1737,7 +1792,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                         <strong>
                           {single
                             ? answer[found[0].state]
-                            : `${of("meets").length} of ${own.length} tested points`}
+                            : counted(
+                                `${of("meets").length} of ${own.length} tested points`,
+                              )}
                         </strong>
                         {misses.length > 0 && (
                           <small>
@@ -2093,6 +2150,7 @@ function ValueTable({
                     {p.basis
                       ? upper(originOf(p)!)
                       : `${p.n_success} of ${p.n_runs}`}
+                    {p.composed && <small>parts of one result</small>}
                     {p.n_failed > 0 && (
                       <small>{p.n_failed} did not finish</small>
                     )}
@@ -2269,6 +2327,12 @@ function PointPanel({
               <strong>Calculated, not simulated</strong>
             </p>
           )}
+          {point.composed && (
+            <p>
+              <strong>Put together {madeFrom(point)}:</strong> {point.composed}
+            </p>
+          )}
+          {point.note && <p>{point.note}</p>}
           {load && <p>Load: {load}</p>}
         </div>
         <button
