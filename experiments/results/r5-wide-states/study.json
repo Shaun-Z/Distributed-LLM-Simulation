@@ -683,22 +683,22 @@
   {
    "key": "computing",
    "label": "Computing",
-   "definition": "Some computer computes at least 90% of the time."
+   "definition": "Some computer computes at least 90% of the time while all requests are generating answer tokens."
   },
   {
    "key": "upload",
    "label": "Upload speed",
-   "definition": "Some upload link carries data at least 90% of the time."
+   "definition": "Some upload link carries data at least 90% of the time while all requests are generating answer tokens."
   },
   {
    "key": "contexts",
    "label": "Memory for contexts",
-   "definition": "About as many requests as memory holds, and neither computing nor upload is full."
+   "definition": "About as many requests as memory holds, and neither computing nor upload is full while all requests are generating answer tokens."
   },
   {
    "key": "delay",
-   "label": "Delay",
-   "definition": "Nothing is full: more requests or larger batches would raise the total."
+   "label": "Waiting",
+   "definition": "Nothing is full while all requests are generating answer tokens: the computers wait part of the time, for messages on the way or for each other. More requests or larger batches would raise the total."
   }
  ],
  "limiters_basis": "simulation",
@@ -735,7 +735,8 @@
    "8x5090-d0.2-u1000-c1500-g12-b26-t500-p1000-inturn-w32-slow"
   ],
   "runs_of_16_bits": "runs/studies/r5-many-users/records, from experiments/run_many_users.py",
-  "runs_of_32_bits": "runs/studies/wide-states/records, from uv run python experiments/run_wide_states.py r5"
+  "runs_of_32_bits": "runs/studies/wide-states/records, from uv run python experiments/run_wide_states.py r5",
+  "limits_of_runs_with_prompts": "uv run python experiments/generating_limits.py"
  },
  "points": [
   {
@@ -1074,7 +1075,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.17177596640500073,
      "usd_per_million_tokens_with_prompts_low": 0.1241568870567639,
      "usd_per_million_tokens_with_prompts_high": 0.2979778054427765,
-     "usd_per_million_tokens_with_prompts_always": 0.20594220123180856
+     "usd_per_million_tokens_with_prompts_always": 0.20594220123180856,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.0778339840526568
     }
    ],
    "slow_runs": [
@@ -1123,7 +1126,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.2621627940918041,
      "usd_per_million_tokens_with_prompts_low_slow": 0.18912025157744614,
      "usd_per_million_tokens_with_prompts_high_slow": 0.4544040313132002,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.3088054020621526
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3088054020621526,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.05190089378150202
     }
    ],
    "limited_by": "computing",
@@ -1466,7 +1471,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.1717759664050164,
      "usd_per_million_tokens_with_prompts_low": 0.12845050762107013,
      "usd_per_million_tokens_with_prompts_high": 0.3022714260070986,
-     "usd_per_million_tokens_with_prompts_always": 0.27034650969625096
+     "usd_per_million_tokens_with_prompts_always": 0.27034650969625096,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.155681368743505
     }
    ],
    "slow_runs": [
@@ -1516,11 +1523,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.2621627940918204,
      "usd_per_million_tokens_with_prompts_low_slow": 0.19086586576651027,
      "usd_per_million_tokens_with_prompts_high_slow": 0.45614964550228104,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.33498961489795714
+     "usd_per_million_tokens_with_prompts_always_slow": 0.33498961489795714,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.10379995871877797
     }
    ],
-   "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by": "computing",
+   "limited_by_slow": "computing"
   },
   {
    "series": "4xm5pro-275",
@@ -1858,7 +1867,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.0661119317981668,
      "usd_per_million_tokens_with_prompts_low": 0.04993208221889798,
      "usd_per_million_tokens_with_prompts_high": 0.11683106082418583,
-     "usd_per_million_tokens_with_prompts_always": 0.11147331951543267
+     "usd_per_million_tokens_with_prompts_always": 0.11147331951543267,
+     "generating_computer_share": 0.8583588818745543,
+     "generating_upload_share": 0.22887040040019335
     }
    ],
    "slow_runs": [
@@ -1907,11 +1918,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.103666742181565,
      "usd_per_million_tokens_with_prompts_low_slow": 0.0770297618203871,
      "usd_per_million_tokens_with_prompts_high_slow": 0.18193063188506595,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.15580284198357255
+     "usd_per_million_tokens_with_prompts_always_slow": 0.15580284198357255,
+     "generating_computer_share": 0.9626507664994695,
+     "generating_upload_share": 0.1711183026169853
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "4xm5pro-275",
@@ -2250,7 +2263,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.06611193179818357,
      "usd_per_million_tokens_with_prompts_low": 0.05527276897504555,
      "usd_per_million_tokens_with_prompts_high": 0.12217174758035035,
-     "usd_per_million_tokens_with_prompts_always": 0.19158362085748432
+     "usd_per_million_tokens_with_prompts_always": 0.19158362085748432,
+     "generating_computer_share": 0.7509818563864696,
+     "generating_upload_share": 0.40127321516144177
     }
    ],
    "slow_runs": [
@@ -2300,7 +2315,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.1036667421815818,
      "usd_per_million_tokens_with_prompts_low_slow": 0.07971635103878204,
      "usd_per_million_tokens_with_prompts_high_slow": 0.1846172211034779,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.1961016802593346
+     "usd_per_million_tokens_with_prompts_always_slow": 0.1961016802593346,
+     "generating_computer_share": 0.8727527396909928,
+     "generating_upload_share": 0.31022756210208746
     }
    ],
    "limited_by": "delay",
@@ -2642,7 +2659,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.2049793055708834,
      "usd_per_million_tokens_with_prompts_low": 0.2108195742332048,
      "usd_per_million_tokens_with_prompts_high": 0.27279006196393696,
-     "usd_per_million_tokens_with_prompts_always": 0.3141139529978216
+     "usd_per_million_tokens_with_prompts_always": 0.3141139529978216,
+     "generating_computer_share": 0.8832949846552574,
+     "generating_upload_share": 0.0540261798682112
     }
    ],
    "slow_runs": [
@@ -2691,11 +2710,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.3299260695159261,
      "usd_per_million_tokens_with_prompts_low_slow": 0.32967397181983676,
      "usd_per_million_tokens_with_prompts_high_slow": 0.4294190626037214,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.43663926166039313
+     "usd_per_million_tokens_with_prompts_always_slow": 0.43663926166039313,
+     "generating_computer_share": 1.0000000000000002,
+     "generating_upload_share": 0.040776903268715976
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "8x4090-143",
@@ -3034,7 +3055,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.20497930557089353,
      "usd_per_million_tokens_with_prompts_low": 0.21824554503073498,
      "usd_per_million_tokens_with_prompts_high": 0.2802160327614702,
-     "usd_per_million_tokens_with_prompts_always": 0.36715660155154983
+     "usd_per_million_tokens_with_prompts_always": 0.36715660155154983,
+     "generating_computer_share": 0.853723499274172,
+     "generating_upload_share": 0.1044346170813085
     }
    ],
    "slow_runs": [
@@ -3084,11 +3107,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.3299260695159588,
      "usd_per_million_tokens_with_prompts_low_slow": 0.3347415051127096,
      "usd_per_million_tokens_with_prompts_high_slow": 0.43448659589660404,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.4728359280378662
+     "usd_per_million_tokens_with_prompts_always_slow": 0.4728359280378662,
+     "generating_computer_share": 0.9805843273537879,
+     "generating_upload_share": 0.07996901947967668
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "8x5090-312",
@@ -3426,7 +3451,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.12038046923635594,
      "usd_per_million_tokens_with_prompts_low": 0.11448690031774421,
      "usd_per_million_tokens_with_prompts_high": 0.16728535173719858,
-     "usd_per_million_tokens_with_prompts_always": 0.20950720320611999
+     "usd_per_million_tokens_with_prompts_always": 0.20950720320611999,
+     "generating_computer_share": 0.8638090271103346,
+     "generating_upload_share": 0.12736767349507713
     }
    ],
    "slow_runs": [
@@ -3475,11 +3502,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.21098568581548216,
      "usd_per_million_tokens_with_prompts_low_slow": 0.19241840033510157,
      "usd_per_million_tokens_with_prompts_high_slow": 0.2849559818331201,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.3002615152747475
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3002615152747475,
+     "generating_computer_share": 1.0000000000000002,
+     "generating_upload_share": 0.09830183534256383
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "8x5090-312",
@@ -3818,7 +3847,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.12038046923639234,
      "usd_per_million_tokens_with_prompts_low": 0.12259788849213892,
      "usd_per_million_tokens_with_prompts_high": 0.17539633991160924,
-     "usd_per_million_tokens_with_prompts_always": 0.2754089821228588
+     "usd_per_million_tokens_with_prompts_always": 0.2754089821228588,
+     "generating_computer_share": 0.8039061025448409,
+     "generating_upload_share": 0.23707010872987333
     }
    ],
    "slow_runs": [
@@ -3868,11 +3899,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.21098568581552454,
      "usd_per_million_tokens_with_prompts_low_slow": 0.1978442077177022,
      "usd_per_million_tokens_with_prompts_high_slow": 0.29038178921573926,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.344346200258124
+     "usd_per_million_tokens_with_prompts_always_slow": 0.344346200258124,
+     "generating_computer_share": 0.9541908691368788,
+     "generating_upload_share": 0.18759222428290953
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   }
  ],
  "predictions": []

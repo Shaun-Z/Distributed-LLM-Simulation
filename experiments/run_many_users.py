@@ -450,6 +450,11 @@ def main():
             "window_check": checked,
         },
     )
+    from experiments import generating_limits  # noqa: PLC0415
+
+    # What limits the runs with prompts is judged over their generating stretch.
+    measured = generating_limits.records_for([study], args.runs_dir.resolve(), args.jobs)
+    generating_limits.apply(study, measured)
     target = args.results_dir.resolve() / STUDY / "study.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(study, indent=1) + "\n")

@@ -80,6 +80,8 @@ uv run python experiments/run_many_users.py --stage rtx --reuse --jobs 6        
 
 一次运行只保存指标和输入哈希（`runs/studies/r5-many-users/records/`），不保存 trace；页面先展示的设置和部分提示词运行另写完整产物（`full/`），其中三个做 replay。`--reuse` 复用同一源码写出的记录。8 个生成 token 的运行另用 64 个 token 复核。含提示词的电费有两种来源：整段运行直接得到的，和“生成运行加一次提示词计算”合成的；后者漏掉发送提示词时的等待，只在整段运行与它相差不超过 3% 的机器和时延上给出（不同地点的 RTX 台式机一律不给），实际差值写在页面的固定条件里。硬件价格按昼夜使用 3 年和 5 年摊到每百万答案 token，单独成图，不并入电费。
 
+页面上“什么限制了速度”对带提示词的运行按“所有请求都在生成回答 token”的那一段判定（横轴的每用户速度也在这一段测得），阈值和规则同 `many_users.limited_by`。记录里只有整次运行的忙碌占比，所以 `generating_limits.py` 把页面上每个带提示词的运行再仿真一遍，速度、等待、电费、忙碌占比和输入哈希与页面完全一致才写入（`uv run python experiments/generating_limits.py --jobs 6`，记录在 `runs/studies/r5-many-users/generating/`）。`run_many_users.py` 和 `run_wide_states.py r5page` 重写页面时会自动调用它。
+
 ## 同一个家里的链路（r6）
 
 链路目录是 `link_sources.json`：每种链路用同一组参数（单向时延、程序另加的时延、收发速率、是否全双工、谁和谁共用、数据是否经主存、时延的抖动、最多几台机器），每个值带来源和依据。`links_export.py` 由它生成页面读取的 `results/links.json`。仿真里用 `scenarios.named_link` 取链路。理论预测和地图公式在 `docs/theory/home_links.py`。

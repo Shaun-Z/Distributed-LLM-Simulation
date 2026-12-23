@@ -824,7 +824,7 @@
   {
    "id": "cost-4090",
    "title": "8 RTX 4090 desktops: electricity is surely below the API price only in one room, at 1 token/s or more per user",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most 5%, so the gaps between the curves are mostly the delay.",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2 ms one-way delay; farther apart it is not given. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. At 30 ms, 1000 instead of 100 Mbit/s changes the speed per user by at most 5%, so the gaps between the curves are mostly the delay. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 39% of the run, and up to 37% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -866,7 +866,7 @@
   {
    "id": "hardware-4090",
    "title": "8 RTX 4090 desktops: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 39% of the run, and up to 37% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -924,7 +924,7 @@
   {
    "id": "cost-5090",
    "title": "8 RTX 5090 desktops: electricity is surely below the API price only in one room, at 1 token/s or more per user",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers.",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. Farther apart than one room, RTX points come only from runs with real prompts: these desktops also wait while prompts are sent. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 31% of the run, and up to 38% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -966,7 +966,7 @@
   {
    "id": "hardware-5090",
    "title": "8 RTX 5090 desktops: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 31% of the run, and up to 38% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1024,7 +1024,7 @@
   {
    "id": "cost-strix",
    "title": "4 Strix Halo 128 GB computers: faster answers cost more electricity; whether it stays below the API price cannot be told",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. All curves have 100 Mbit/s upload. Electricity figures exist only for the runs at 30 ms.",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is not given: no whole run yet shows that adding the prompt by calculation is close enough. Only electricity is counted: for computers that are bought for this, add the hardware. All curves have 100 Mbit/s upload. Electricity figures exist only for the runs at 30 ms. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1065,7 +1065,7 @@
   {
    "id": "hardware-strix",
    "title": "4 Strix Halo 128 GB computers: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1122,7 +1122,7 @@
   {
    "id": "cost-m5pro",
    "title": "4 Mac minis M5 Pro 64 GB, assumed power: electricity can stay below the API price, also between regions",
-   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers. The combined points and the runs with real prompts agree for the same setting; the lowest combined points are other settings, with batches of up to 116 requests where no run with real prompts has more than 55.",
+   "reading": "Each point is one number of requests and their grouping into batches. Their electricity with prompts is combined by calculation, not run: whole runs agree with it within 3% at 0.2, 10, 30, 100 ms one-way delay; at other delays this is assumed from those. Only electricity is counted: for computers that are bought for this, add the hardware. The 0.2 ms curve also has a 1000 Mbit/s upload, the others 100 Mbit/s. The two were not run apart for these computers. The combined points and the runs with real prompts agree for the same setting; the lowest combined points are other settings, with batches of up to 116 requests where no run with real prompts has more than 55. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 52% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1163,7 +1163,7 @@
   {
    "id": "hardware-m5pro",
    "title": "4 Mac minis M5 Pro 64 GB: hardware bought for this costs less per token only with many requests at once",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 52% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1337,7 +1337,7 @@
   {
    "id": "cost-prompts",
    "title": "With real prompts, 30 ms apart: electricity can cost less than the API price, but each user gets far fewer tokens per second than in a data center",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The Mac minis and Strix Halo computers let transfers over one upload share it; the RTX groups send them one after the other, which is faster for them in the simulation. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 30 ms apart (one way), with 100 Mbit/s upload. The Mac minis and Strix Halo computers let transfers over one upload share it; the RTX groups send them one after the other, which is faster for them in the simulation. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1382,7 +1382,7 @@
   {
    "id": "hardware-prompts",
    "title": "With real prompts, 30 ms apart: computers bought for this cost more than the cheapest API price in every setting tried",
-   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top.",
+   "reading": "Each point is one number of requests and their grouping into batches. The price of the computers spread over 3 years of use day and night; electricity comes on top. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "hardware_usd_per_million_tokens_3y",
@@ -1425,7 +1425,7 @@
   {
    "id": "wait-prompts",
    "title": "With real prompts, 30 ms apart: a higher total means a longer wait for the first token",
-   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token. The computers are 30 ms apart (one way), with 100 Mbit/s upload.",
+   "reading": "Each point is one number of requests and their grouping into batches. All requests arrive at once; more of them raise the total speed, and the one answered last waits longer for its first token. The computers are 30 ms apart (one way), with 100 Mbit/s upload. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 50% of the run, and up to 80% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "run_tokens_per_s",
    "metric": "ttft_s",
@@ -1449,7 +1449,7 @@
   {
    "id": "cost-far",
    "title": "With real prompts, 100 ms apart: four Mac minis cost less in electricity than the standard API price, not certainly less than the cheapest",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 100 ms apart (one way), with 100 Mbit/s upload. Only the Mac minis were run whole at this distance. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 100 ms apart (one way), with 100 Mbit/s upload. Only the Mac minis were run whole at this distance. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1490,7 +1490,7 @@
   {
    "id": "cost-room",
    "title": "With real prompts, all computers in one room: the best case, not computers in different places",
-   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 0.2 ms apart with 1000 Mbit/s: the best case for a chain, not computers in different places. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware.",
+   "reading": "Each point is one number of requests and their grouping into batches. Each request here reads its prompt and gets its whole answer; the speed per user is that of the slowest. The computers are 0.2 ms apart with 1000 Mbit/s: the best case for a chain, not computers in different places. The data-center curves are published measurements of other requests: see their definitions. Only electricity is counted: for computers that are bought for this, add the hardware. What limits a setting is judged while all requests are generating answer tokens, the stretch whose speed the horizontal axis gives. Runs with prompts begin with reading them: the last request gets its first token only after up to 31% of the run, and up to 38% with slower devices. Users wait during this time, but the limit named here does not speak of it.",
    "kind": "tradeoff",
    "x": "user_tokens_per_s",
    "metric": "usd_per_million_tokens_with_prompts",
@@ -1536,22 +1536,22 @@
   {
    "key": "computing",
    "label": "Computing",
-   "definition": "Some computer computes at least 90% of the time."
+   "definition": "Some computer computes at least 90% of the time while all requests are generating answer tokens."
   },
   {
    "key": "upload",
    "label": "Upload speed",
-   "definition": "Some upload link carries data at least 90% of the time."
+   "definition": "Some upload link carries data at least 90% of the time while all requests are generating answer tokens."
   },
   {
    "key": "contexts",
    "label": "Memory for contexts",
-   "definition": "About as many requests as memory holds, and neither computing nor upload is full."
+   "definition": "About as many requests as memory holds, and neither computing nor upload is full while all requests are generating answer tokens."
   },
   {
    "key": "delay",
-   "label": "Delay",
-   "definition": "Nothing is full: more requests or larger batches would raise the total."
+   "label": "Waiting",
+   "definition": "Nothing is full while all requests are generating answer tokens: the computers wait part of the time, for messages on the way or for each other. More requests or larger batches would raise the total."
   }
  ],
  "limiters_basis": "simulation",
@@ -2292,7 +2292,8 @@
     0.003137837098245333,
     0.3265752539396747
    ]
-  }
+  },
+  "limits_of_runs_with_prompts": "uv run python experiments/generating_limits.py"
  },
  "points": [
   {
@@ -46214,7 +46215,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.20341707480102453,
      "usd_per_million_tokens_with_prompts_low": 0.15028356496907205,
      "usd_per_million_tokens_with_prompts_high": 0.3561222716129659,
-     "usd_per_million_tokens_with_prompts_always": 0.29273168181191567
+     "usd_per_million_tokens_with_prompts_always": 0.29273168181191567,
+     "generating_computer_share": 0.8115797479755585,
+     "generating_upload_share": 0.050826377673782425
     }
    ],
    "slow_runs": [
@@ -46263,7 +46266,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.3096244566858363,
      "usd_per_million_tokens_with_prompts_low_slow": 0.22362121087125017,
      "usd_per_million_tokens_with_prompts_high_slow": 0.5369316729938227,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.36865375931247285
+     "usd_per_million_tokens_with_prompts_always_slow": 0.36865375931247285,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.04175087893378981
     }
    ],
    "limited_by": "delay",
@@ -46612,7 +46617,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.17177596640500073,
      "usd_per_million_tokens_with_prompts_low": 0.1241568870567639,
      "usd_per_million_tokens_with_prompts_high": 0.2979778054427765,
-     "usd_per_million_tokens_with_prompts_always": 0.20594220123180856
+     "usd_per_million_tokens_with_prompts_always": 0.20594220123180856,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.0778339840526568
     }
    ],
    "slow_runs": [
@@ -46661,7 +46668,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.2621627940918041,
      "usd_per_million_tokens_with_prompts_low_slow": 0.18912025157744614,
      "usd_per_million_tokens_with_prompts_high_slow": 0.4544040313132002,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.3088054020621526
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3088054020621526,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.05190089378150202
     }
    ],
    "limited_by": "computing",
@@ -47010,7 +47019,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.0661119317981668,
      "usd_per_million_tokens_with_prompts_low": 0.04993208221889798,
      "usd_per_million_tokens_with_prompts_high": 0.11683106082418583,
-     "usd_per_million_tokens_with_prompts_always": 0.11147331951543267
+     "usd_per_million_tokens_with_prompts_always": 0.11147331951543267,
+     "generating_computer_share": 0.8583588818745543,
+     "generating_upload_share": 0.22887040040019335
     }
    ],
    "slow_runs": [
@@ -47059,11 +47070,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.103666742181565,
      "usd_per_million_tokens_with_prompts_low_slow": 0.0770297618203871,
      "usd_per_million_tokens_with_prompts_high_slow": 0.18193063188506595,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.15580284198357255
+     "usd_per_million_tokens_with_prompts_always_slow": 0.15580284198357255,
+     "generating_computer_share": 0.9626507664994695,
+     "generating_upload_share": 0.1711183026169853
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_4xm5pro",
@@ -47408,7 +47421,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.2552392123579345,
      "usd_per_million_tokens_with_prompts_low": 0.184396750002523,
      "usd_per_million_tokens_with_prompts_high": 0.44267452441233773,
-     "usd_per_million_tokens_with_prompts_always": 0.30471598801490535
+     "usd_per_million_tokens_with_prompts_always": 0.30471598801490535,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.04704185385581671
     }
    ],
    "slow_runs": [
@@ -47457,7 +47472,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.3873576630211482,
      "usd_per_million_tokens_with_prompts_low_slow": 0.27958047734030006,
      "usd_per_million_tokens_with_prompts_high_slow": 0.6715495411117,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.4584725524005706
+     "usd_per_million_tokens_with_prompts_always_slow": 0.4584725524005706,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.03136471445513761
     }
    ],
    "limited_by": "computing",
@@ -47806,7 +47823,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.15665232876062277,
      "usd_per_million_tokens_with_prompts_low": 0.13000242446909466,
      "usd_per_million_tokens_with_prompts_high": 0.28851966190543915,
-     "usd_per_million_tokens_with_prompts_always": 0.4394603397018438
+     "usd_per_million_tokens_with_prompts_always": 0.4394603397018438,
+     "generating_computer_share": 0.4001276326516665,
+     "generating_upload_share": 0.03490854617583108
     }
    ],
    "slow_runs": [
@@ -47855,7 +47874,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.23947733762523374,
      "usd_per_million_tokens_with_prompts_low_slow": 0.19179330864425295,
      "usd_per_million_tokens_with_prompts_high_slow": 0.43412156695550136,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.5676538739918979
+     "usd_per_million_tokens_with_prompts_always_slow": 0.5676538739918979,
+     "generating_computer_share": 0.47494524678655525,
+     "generating_upload_share": 0.027623866028464603
     }
    ],
    "limited_by": "delay",
@@ -48204,7 +48225,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.18354215971634005,
      "usd_per_million_tokens_with_prompts_low": 0.13235648534542016,
      "usd_per_million_tokens_with_prompts_high": 0.31808367077266897,
-     "usd_per_million_tokens_with_prompts_always": 0.215476454345166
+     "usd_per_million_tokens_with_prompts_always": 0.215476454345166,
+     "generating_computer_share": 0.9999999999999998,
+     "generating_upload_share": 0.007149508139261712
     }
    ],
    "slow_runs": [
@@ -48253,7 +48276,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.27981208405883945,
      "usd_per_million_tokens_with_prompts_low_slow": 0.20186364714122326,
      "usd_per_million_tokens_with_prompts_high_slow": 0.48500682743885837,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.32976675369382574
+     "usd_per_million_tokens_with_prompts_always_slow": 0.32976675369382574,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.004766353893623976
     }
    ],
    "limited_by": "computing",
@@ -48602,7 +48627,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.25523921235801944,
      "usd_per_million_tokens_with_prompts_low": 0.1946274412280661,
      "usd_per_million_tokens_with_prompts_high": 0.45290521563796665,
-     "usd_per_million_tokens_with_prompts_always": 0.4581763563972326
+     "usd_per_million_tokens_with_prompts_always": 0.4581763563972326,
+     "generating_computer_share": 0.6364398142603994,
+     "generating_upload_share": 0.029938364932008795
     }
    ],
    "slow_runs": [
@@ -48651,11 +48678,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.38735766302121355,
      "usd_per_million_tokens_with_prompts_low_slow": 0.28233416264125855,
      "usd_per_million_tokens_with_prompts_high_slow": 0.6743032264127247,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.49977783191431835
+     "usd_per_million_tokens_with_prompts_always_slow": 0.49977783191431835,
+     "generating_computer_share": 0.9061373546064514,
+     "generating_upload_share": 0.028411472350087962
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_4xstrix",
@@ -49000,7 +49029,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.5972666939873392,
      "usd_per_million_tokens_with_prompts_low": 0.6195967078731142,
      "usd_per_million_tokens_with_prompts_high": 0.8367845965957829,
-     "usd_per_million_tokens_with_prompts_always": 1.3104620324981089
+     "usd_per_million_tokens_with_prompts_always": 1.3104620324981089,
+     "generating_computer_share": 0.5335139999836083,
+     "generating_upload_share": 0.01755295516102833
     }
    ],
    "slow_runs": [
@@ -49049,7 +49080,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 1.1621384772424659,
      "usd_per_million_tokens_with_prompts_low_slow": 1.1591318542874967,
      "usd_per_million_tokens_with_prompts_high_slow": 1.581727664193848,
-     "usd_per_million_tokens_with_prompts_always_slow": 1.9923804120908541
+     "usd_per_million_tokens_with_prompts_always_slow": 1.9923804120908541,
+     "generating_computer_share": 0.6867083490328193,
+     "generating_upload_share": 0.015058899470518174
     }
    ],
    "limited_by": "delay",
@@ -49398,7 +49431,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.38833926265418145,
      "usd_per_million_tokens_with_prompts_low": 0.3705320219836644,
      "usd_per_million_tokens_with_prompts_high": 0.5117462993124577,
-     "usd_per_million_tokens_with_prompts_always": 0.4641416431320033
+     "usd_per_million_tokens_with_prompts_always": 0.4641416431320033,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.056165612399412514
     }
    ],
    "slow_runs": [
@@ -49447,11 +49482,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.8487473302428854,
      "usd_per_million_tokens_with_prompts_low_slow": 0.8153765395472153,
      "usd_per_million_tokens_with_prompts_high_slow": 1.1240119323628102,
-     "usd_per_million_tokens_with_prompts_always_slow": 1.0810003971668127
+     "usd_per_million_tokens_with_prompts_always_slow": 1.0810003971668127,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.03744324273426029
     }
    ],
    "limited_by": "computing",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_4xstrix",
@@ -49796,7 +49833,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.12128058942358778,
      "usd_per_million_tokens_with_prompts_low": 0.1168653543276068,
      "usd_per_million_tokens_with_prompts_high": 0.16096738684527506,
-     "usd_per_million_tokens_with_prompts_always": 0.15870693493303575
+     "usd_per_million_tokens_with_prompts_always": 0.15870693493303575,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.2645104267303391
     }
    ],
    "slow_runs": [
@@ -49845,11 +49884,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.44815932039690254,
      "usd_per_million_tokens_with_prompts_low_slow": 0.43303670404698874,
      "usd_per_million_tokens_with_prompts_high_slow": 0.5960037296458623,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.6007703266756279
+     "usd_per_million_tokens_with_prompts_always_slow": 0.6007703266756279,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.1762862330291813
     }
    ],
-   "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by": "computing",
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_4xstrix",
@@ -50194,7 +50235,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.5972666939875265,
      "usd_per_million_tokens_with_prompts_low": 0.5692831064861882,
      "usd_per_million_tokens_with_prompts_high": 0.7864709952089252,
-     "usd_per_million_tokens_with_prompts_always": 0.706698815853077
+     "usd_per_million_tokens_with_prompts_always": 0.706698815853077,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.03289816913463928
     }
    ],
    "slow_runs": [
@@ -50243,7 +50286,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 1.1621384772435643,
      "usd_per_million_tokens_with_prompts_low_slow": 1.1078771958980496,
      "usd_per_million_tokens_with_prompts_high_slow": 1.5304730058048002,
-     "usd_per_million_tokens_with_prompts_always_slow": 1.3773245114062247
+     "usd_per_million_tokens_with_prompts_always_slow": 1.3773245114062247,
+     "generating_computer_share": 0.9999999999999998,
+     "generating_upload_share": 0.021932189452094835
     }
    ],
    "limited_by": "computing",
@@ -50592,7 +50637,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.21101264629786726,
      "usd_per_million_tokens_with_prompts_low": 0.3275863900103828,
      "usd_per_million_tokens_with_prompts_high": 0.3913809109841566,
-     "usd_per_million_tokens_with_prompts_always": 1.1130850747543368
+     "usd_per_million_tokens_with_prompts_always": 1.1130850747543368,
+     "generating_computer_share": 0.3489772006574614,
+     "generating_upload_share": 0.20711787688254277
     }
    ],
    "slow_runs": [
@@ -50641,7 +50688,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.33897608060592316,
      "usd_per_million_tokens_with_prompts_low_slow": 0.4456301782480508,
      "usd_per_million_tokens_with_prompts_high_slow": 0.5481113188963531,
-     "usd_per_million_tokens_with_prompts_always_slow": 1.212281535458285
+     "usd_per_million_tokens_with_prompts_always_slow": 1.212281535458285,
+     "generating_computer_share": 0.469636073325517,
+     "generating_upload_share": 0.18581925740238636
     }
    ],
    "limited_by": "delay",
@@ -50990,7 +51039,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.2049793055708834,
      "usd_per_million_tokens_with_prompts_low": 0.2108195742332048,
      "usd_per_million_tokens_with_prompts_high": 0.27279006196393696,
-     "usd_per_million_tokens_with_prompts_always": 0.3141139529978216
+     "usd_per_million_tokens_with_prompts_always": 0.3141139529978216,
+     "generating_computer_share": 0.8832949846552574,
+     "generating_upload_share": 0.0540261798682112
     }
    ],
    "slow_runs": [
@@ -51039,11 +51090,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.3299260695159261,
      "usd_per_million_tokens_with_prompts_low_slow": 0.32967397181983676,
      "usd_per_million_tokens_with_prompts_high_slow": 0.4294190626037214,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.43663926166039313
+     "usd_per_million_tokens_with_prompts_always_slow": 0.43663926166039313,
+     "generating_computer_share": 1.0000000000000002,
+     "generating_upload_share": 0.040776903268715976
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_8x5090",
@@ -51388,7 +51441,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.12038046923635594,
      "usd_per_million_tokens_with_prompts_low": 0.11448690031774421,
      "usd_per_million_tokens_with_prompts_high": 0.16728535173719858,
-     "usd_per_million_tokens_with_prompts_always": 0.20950720320611999
+     "usd_per_million_tokens_with_prompts_always": 0.20950720320611999,
+     "generating_computer_share": 0.8638090271103346,
+     "generating_upload_share": 0.12736767349507713
     }
    ],
    "slow_runs": [
@@ -51437,11 +51492,13 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.21098568581548216,
      "usd_per_million_tokens_with_prompts_low_slow": 0.19241840033510157,
      "usd_per_million_tokens_with_prompts_high_slow": 0.2849559818331201,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.3002615152747475
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3002615152747475,
+     "generating_computer_share": 1.0000000000000002,
+     "generating_upload_share": 0.09830183534256383
     }
    ],
    "limited_by": "delay",
-   "limited_by_slow": "delay"
+   "limited_by_slow": "computing"
   },
   {
    "series": "prompt_4xm5pro",
@@ -51786,7 +51843,9 @@
      "usd_per_million_tokens_with_prompts_extra": 0.17177596640500067,
      "usd_per_million_tokens_with_prompts_low": 0.1241317661981875,
      "usd_per_million_tokens_with_prompts_high": 0.29795268458420016,
-     "usd_per_million_tokens_with_prompts_always": 0.20556538835316293
+     "usd_per_million_tokens_with_prompts_always": 0.20556538835316293,
+     "generating_computer_share": 1.0,
+     "generating_upload_share": 0.07785122206154406
     }
    ],
    "slow_runs": [
@@ -51835,7 +51894,9 @@
      "usd_per_million_tokens_with_prompts_extra_slow": 0.262162794091804,
      "usd_per_million_tokens_with_prompts_low_slow": 0.18909725898485352,
      "usd_per_million_tokens_with_prompts_high_slow": 0.4543810387206077,
-     "usd_per_million_tokens_with_prompts_always_slow": 0.3084605131732639
+     "usd_per_million_tokens_with_prompts_always_slow": 0.3084605131732639,
+     "generating_computer_share": 0.9999999999999999,
+     "generating_upload_share": 0.051900830362699275
     }
    ],
    "limited_by": "computing",

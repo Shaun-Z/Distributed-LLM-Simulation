@@ -651,6 +651,10 @@ def r5_page(args):
         "points": points,
         "predictions": [],
     }
+    from experiments import generating_limits  # noqa: PLC0415
+
+    measured = generating_limits.records_for([study], args.runs_dir.resolve(), args.jobs)
+    generating_limits.apply(study, measured)
     target = args.results_dir.resolve() / R5_PAGE
     target.mkdir(parents=True, exist_ok=True)
     (target / "study.json").write_text(json.dumps(study, indent=1) + "\n")

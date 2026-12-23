@@ -1001,15 +1001,32 @@ LIMITATIONS = [
     "and passes everything between two helpers through the main computer; that is not "
     "simulated.",
 ]
+# What limits a setting is judged over this stretch; see experiments/generating_limits.py,
+# which also says why the one named "Waiting" has the identifier "delay".
+STRETCH = "while all requests are generating answer tokens"
 LIMITERS = [
-    ("computing", "Computing", f"Some computer computes at least {U.FULL:.0%} of the time."),
-    ("upload", "Upload speed", f"Some upload link carries data at least {U.FULL:.0%} of the time."),
+    (
+        "computing",
+        "Computing",
+        f"Some computer computes at least {U.FULL:.0%} of the time {STRETCH}.",
+    ),
+    (
+        "upload",
+        "Upload speed",
+        f"Some upload link carries data at least {U.FULL:.0%} of the time {STRETCH}.",
+    ),
     (
         "contexts",
         "Memory for contexts",
-        "About as many requests as memory holds, and neither computing nor upload is full.",
+        "About as many requests as memory holds, and neither computing nor upload is full "
+        f"{STRETCH}.",
     ),
-    ("delay", "Delay", "Nothing is full: more requests or larger batches would raise the total."),
+    (
+        "delay",
+        "Waiting",
+        f"Nothing is full {STRETCH}: the computers wait part of the time, for messages on the "
+        "way or for each other. More requests or larger batches would raise the total.",
+    ),
 ]
 
 
