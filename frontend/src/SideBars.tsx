@@ -23,9 +23,12 @@ import {
   order,
   plural,
   quantity,
+  rangeOf,
   referenceText,
   sideways,
   typical,
+  variantsOf,
+  variantWords,
   type Point,
 } from "./study";
 import { palettes, useTheme } from "./theme";
@@ -85,7 +88,7 @@ function SideBars({
         shown.some((s) => s.key === p.series),
     );
     const drawn = [
-      ...points.map((p) => value(p) ?? 0),
+      ...points.map((p) => rangeOf(p, metric.key)?.high ?? value(p) ?? 0),
       ...predictions.map((p) => p.value!),
     ];
     const longest = Math.max(...drawn) || 1;
@@ -141,6 +144,13 @@ function SideBars({
     });
     const remarks = (p: Point) =>
       [origin(p), guess(p.series) ? "assumed" : ""].filter(Boolean).join(", ");
+    /** " (4.7 to 7.1)", unless both ends read like the value itself. */
+    const spread = (p: Point) => {
+      const range = rangeOf(p, metric.key);
+      if (!range) return "";
+      const [low, high] = [range.low, range.high].map((v) => quantity(v, unit));
+      return low === high ? "" : ` (${low} to ${high})`;
+    };
     const numbers = [
       ...points.map((p) => ({
         ...place(p),
@@ -149,7 +159,8 @@ function SideBars({
           predictions.find(
             (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
           )?.value ?? null,
-        text: `${value(p) === null ? words(p) : quantity(value(p), unit)} ${remarks(p)}`.trim(), // prettier-ignore
+        range: rangeOf(p, metric.key),
+        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)} ${remarks(p)}`.trim(), // prettier-ignore
         muted: false,
       })),
       // An empty place could be taken for a zero.
@@ -164,17 +175,25 @@ function SideBars({
               (g) => g.series === s.key && g.x[chart.x] === x,
             );
             const text = gap ? gapWords[gap.why] : "no data";
-            return { ...place(at), value: 0, told: null, text, muted: true };
+            return {
+              ...place(at),
+              value: 0,
+              told: null,
+              range: null,
+              text,
+              muted: true,
+            };
           }),
       ),
     ];
     // Room for each number beside its bar: a short bar leaves some of the plot for it.
     const right = Math.min(
-      (wide - left) / 2,
+      (wide - left) * (narrow ? 0.68 : 0.5),
       Math.max(
         20,
         ...numbers.map((n) => {
-          const share = Math.max(n.value, n.told ?? 0) / end;
+          const share =
+            Math.max(n.value, n.told ?? 0, n.range?.high ?? 0) / end;
           const size = n.text.length * (narrow ? 5.8 : 6.6) + 16;
           return share && size / share - (wide - left) * (1 / share - 1);
         }),
@@ -244,6 +263,10 @@ function SideBars({
                     `<b>${text(words(p))}</b> ${text([s.label, load && `with ${load}`, origin(p)].filter(Boolean).join(", ") + (s.assumed ? ` (assumed: ${s.assumed})` : ""))}`,
                   ]
                 : []),
+              ...(p ? variantsOf(p, metric.key) : []).map(
+                (v) =>
+                  `<span style="opacity:.8">&emsp;<b>${text(quantity(v.value, metric.unit))}</b> ${text([variantWords[v.key], origin(v.point)].filter(Boolean).join(", "))}</span>`,
+              ),
               ...(gap
                 ? [
                     `<b>${text(gapWords[gap.why])}</b> ${text(`${s.label}: ${gap.reason}`)}`,
@@ -335,9 +358,30 @@ function SideBars({
             const y = middle + (api.value(3) - (shown.length - 1) / 2) * step;
             const told = numbers[api.value(4)].told;
             const mark = told === null ? null : api.coord([told, 0])[0];
+            const range = numbers[api.value(4)].range;
+            const [from, to] = range
+              ? [range.low, range.high].map((v) => api.coord([v, 0])[0])
+              : [x, x];
+            const stroke = (
+              x1: number,
+              y1: number,
+              x2: number,
+              y2: number,
+            ) => ({
+              type: "line",
+              shape: { x1, y1, x2, y2 },
+              style: { stroke: palette.text, lineWidth: 1.5 },
+            });
             return {
               type: "group",
               children: [
+                ...(to - from < 1
+                  ? []
+                  : [
+                      stroke(from, y, to, y),
+                      stroke(from, y - 5, from, y + 5),
+                      stroke(to, y - 5, to, y + 5),
+                    ]),
                 ...(mark === null
                   ? []
                   : [
@@ -353,7 +397,7 @@ function SideBars({
                     ]),
                 {
                   type: "text",
-                  x: Math.max(x, mark ?? x) + 7,
+                  x: Math.max(x, mark ?? x, to) + 7,
                   y,
                   style: {
                     text: numbers[api.value(4)].text,

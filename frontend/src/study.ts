@@ -77,6 +77,29 @@ export type Point = {
   /** How the values were put together, if the runs are parts of one result. */
   composed?: string | null;
   note?: string | null;
+  /** The same setting with other figures for the devices or for the link. */
+  also?: Variant[];
+};
+export type Variant = {
+  key: "slower_devices" | "link_low" | "link_high" | "link_low_slower";
+  metrics: Record<string, Summary | null>;
+  runs?: StudyRun[];
+  basis?: "calculated" | null;
+  composed?: string | null;
+  note?: string | null;
+};
+export const variantWords: Record<Variant["key"], string> = {
+  slower_devices: "with slower devices",
+  link_low: "with the slowest published figures of the link",
+  link_high: "with the fastest published figures of the link",
+  link_low_slower: "with slower devices and the slowest figures of the link",
+};
+/** The same in a table, where there is little room. */
+export const variantNames: Record<Variant["key"], string> = {
+  slower_devices: "slower devices",
+  link_low: "slow end of the link",
+  link_high: "fast end of the link",
+  link_low_slower: "slower devices, slow end",
 };
 /** A setting without a point, and why. */
 export type Gap = {
@@ -111,6 +134,8 @@ export type Choice = {
   title?: string | null;
   reading?: string | null;
   series?: string[] | null;
+  /** Why there is nothing to show for this setting. */
+  missing?: string | null;
 };
 export type ChartInfo = {
   /** The first one is shown at first. */
@@ -420,6 +445,32 @@ export function judge(
     const missed = values.filter(
       (v) => v.value !== null && !holds(v.value, v.limit),
     );
+    // Where another value of the same setting lies on the other side of a limit, the main
+    // value alone does not decide.
+    const split = threshold.limits.flatMap((limit) => {
+      const value = typical(point, limit.metric);
+      const other =
+        value !== null &&
+        variantsOf(point, limit.metric).find(
+          (v) => holds(v.value, limit) !== holds(value, limit),
+        );
+      return other ? [{ limit, value, other }] : [];
+    });
+    if (
+      split.length &&
+      missed.every((m) => split.some((s) => s.limit === m.limit))
+    )
+      return {
+        state: "unknown",
+        reason: split
+          .map(({ limit, value, other }) => {
+            const unit = info(limit)?.unit;
+            const side = (v: number) => (holds(v, limit) ? "within" : "outside"); // prettier-ignore
+            return `${name(limit)} ${quantity(value, unit)} is ${side(value)} the limit, but ${side(other.value)} it at ${quantity(other.value, unit)} ${variantWords[other.key]}`;
+          })
+          .join("; "),
+        because: split.map((s) => name(s.limit)),
+      };
     if (missed.length)
       return {
         state: "misses",
@@ -628,35 +679,23 @@ export const limitWords = (
 /** A variable the point does not name has no effect on it, so it fits any value. */
 export const fits = (x: Coordinate, where: Coordinate) =>
   Object.entries(where).every(([k, v]) => x[k] === undefined || x[k] === v);
-/** The chart itself, or one for each setting that a reader can switch it to. */
+export const version = (chart: ChartInfo, c: Choice): ChartInfo => ({
+  ...chart,
+  title: c.title ?? chart.title,
+  reading: c.reading ?? chart.reading,
+  series: c.series ?? chart.series,
+  where: { ...chart.where, ...c.where },
+});
+/** The chart itself, or one for each setting with values that it can be switched to. */
 export const versions = (chart: ChartInfo): ChartInfo[] =>
   chart.choose?.length
-    ? chart.choose.map((c) => ({
-        ...chart,
-        title: c.title ?? chart.title,
-        reading: c.reading ?? chart.reading,
-        series: c.series ?? chart.series,
-        where: { ...chart.where, ...c.where },
-      }))
+    ? chart.choose.flatMap((c) => (c.missing ? [] : version(chart, c)))
     : [chart];
-/**
- * The setting to show after one of its variables was changed: with the others as they are,
- * or, where that was not studied, with as many of them as possible.
- */
-export function choose(
-  choices: Choice[],
-  now: number,
-  key: string,
-  value: string | number,
-) {
-  const kept = ({ where }: Choice) =>
-    Object.entries(where).filter(
-      ([k, v]) => k !== key && v === choices[now].where[k],
-    ).length;
-  const open = choices.filter((c) => c.where[key] === value);
-  const best = Math.max(...open.map(kept));
-  return choices.indexOf(open.find((c) => kept(c) === best)!);
-}
+/** The choice with exactly these settings; not every combination has to be studied. */
+export const chosen = (choices: Choice[], where: Coordinate) =>
+  choices.findIndex((c) =>
+    Object.entries(c.where).every(([k, v]) => where[k] === v),
+  );
 /** If every value comes from a formula, that is said once and not at each of them. */
 export const allCalculated = (points: Point[]) =>
   points.length > 0 && points.every((p) => p.basis === "calculated");
@@ -707,6 +746,30 @@ export function linesOf(text: string, letters: number) {
   return lines;
 }
 
+/** The other values of a point for one metric, as points of their own. */
+export const variantsOf = (point: Point, metric: string) =>
+  (point.also ?? []).flatMap((v) => {
+    const own: Point = {
+      ...point,
+      metrics: v.metrics,
+      runs: v.runs ?? [],
+      n_runs: v.runs?.length ?? 0,
+      basis: v.basis,
+      composed: v.composed,
+      note: v.note,
+      also: undefined,
+    };
+    const value = typical(own, metric);
+    return value === null ? [] : [{ key: v.key, value, point: own }];
+  });
+/** From the lowest to the highest value of a point, if it has more than one. */
+export function rangeOf(point: Point, metric: string) {
+  const main = typical(point, metric);
+  const others = variantsOf(point, metric).map((v) => v.value);
+  return main === null || !others.length
+    ? null
+    : { low: Math.min(main, ...others), high: Math.max(main, ...others) };
+}
 /** The points that a breakdown has bars for, in the order it draws them. */
 export function barsOf(study: Study, chart: ChartInfo, points: Point[]) {
   const xs = order(points.flatMap((p) => p.x[chart.x] ?? []));
@@ -1608,7 +1671,7 @@ export function sideways(
   const names = [...new Set(points.map((p) => String(p.x[chart.x])))];
   return (
     !!study.gaps?.length ||
-    points.some((p) => p.composed) ||
+    points.some((p) => p.composed || p.also?.length) ||
     names.length > 5 ||
     names.some((n) => n.length > 14) ||
     (narrow &&

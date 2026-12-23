@@ -342,11 +342,47 @@ def test_a_chart_can_be_switched_between_settings(studies):
     warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])
     assert "has to name the same variables" in warnings
     assert "the same choice twice" in warnings
-    assert "no point for the choice load=one, latency_ms=5" in warnings
+    assert "no point and no reason for the choice load=one, latency_ms=5" in warnings
     assert "undeclared series 'other'" in warnings
+    chart["choose"] = [
+        {"where": {"load": "one"}, "missing": "Too long."},
+        {"where": {"load": "none"}, "missing": "Not planned."},
+    ]
+    write(study)
+    (warning,) = client.get("/api/studies/latency").json()["warnings"]
+    assert "the choice load=one is called missing but has points" in warning
     chart["kind"] = "ranking"
     write(study)
     assert "choices are not used" in str(client.get("/api/studies/latency").json()["warnings"])
+
+
+def test_other_values_of_a_point_are_checked_like_the_point(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    stored = {**RUN, "seed": 0, "run_dir": "studies/latency/seed0", "tpot_s": 0.2}
+    point = study["points"][0]
+    point.update(n_runs=1, n_success=1, n_failed=0, stochastic=False)
+    point["metrics"] = {"tpot_s": {"n": 1, "p50": 0.1}}
+    point["runs"] = [{**RUN, "seed": 0, "tpot_s": 0.1}]
+    slower = {"key": "slower_devices", "metrics": {"tpot_s": {"n": 1, "p50": 0.2}}}
+    slower["runs"] = [stored]
+    low = {"key": "link_low", "metrics": {"tpot_s": {"n": 0, "p50": 0.3}}, "basis": "calculated"}
+    point["also"] = [slower, low]
+    write(study)
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    shown = body["study"]["points"][0]["also"]
+    assert [v["key"] for v in shown] == ["slower_devices", "link_low"]
+    run_id = shown[0]["runs"][0]["run_id"]
+    assert client.get(f"/api/runs/{run_id}").json()["study"]["variant"] == "slower_devices"
+    slower["metrics"] = {"tpot_s": {"n": 1, "p50": 0.4}, "speed": None}
+    point["also"] = [slower, low, {**low, "basis": None}]
+    write(study)
+    warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])
+    assert "tpot_s p50 is 0.4 but its runs give 0.2 (slower_devices)" in warnings
+    assert "undeclared metric 'speed'" in warnings
+    assert "given twice" in warnings
+    assert "link_low: neither runs nor a calculation" in warnings
 
 
 def test_missing_and_composed_points_say_why(studies):

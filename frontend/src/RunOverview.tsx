@@ -21,6 +21,7 @@ import {
   type StudyCatalog,
   type StudyResponse,
   type Threshold,
+  variantWords,
 } from "./study";
 import { DeviceFigures } from "./Devices";
 import {
@@ -64,7 +65,11 @@ function ownPoint(
   d: Detail,
 ) {
   const shared = study.points[place.point];
-  const runs = place.slow ? shared?.slow_runs : shared?.runs;
+  const runs = place.slow
+    ? shared?.slow_runs
+    : place.variant
+      ? shared?.also?.find((v) => v.key === place.variant)?.runs
+      : shared?.runs;
   const run = runs?.find((r) => r.run_id === d.id);
   if (!shared || !run) return null;
   const metrics = Object.fromEntries(
@@ -89,6 +94,9 @@ function ownPoint(
     stochastic: false,
     metrics,
     runs: [run],
+    // This run is judged by its own values only.
+    also: undefined,
+    composed: undefined,
   };
   return { point, shared };
 }
@@ -229,6 +237,18 @@ export function RunOverview({
               times. This page shows this machine only; for “{place.series}” the
               study counts the requests in progress and the total speeds of all{" "}
               {place.machines} together.
+            </span>
+          </p>
+        )}
+        {place?.variant && (
+          <p className="limits-note one-of">
+            <TriangleAlert size={15} />
+            <span>
+              <strong>
+                This run repeats a setting {variantWords[place.variant]}.
+              </strong>{" "}
+              The study shows it as a part of the thin line on the bar of that
+              setting.
             </span>
           </p>
         )}

@@ -382,6 +382,14 @@
   font-size: 12px;
   color: var(--fg-secondary);
 }
+.chart-key .range {
+  position: relative;
+  width: 24px;
+  height: 10px;
+  border: solid var(--viz-text);
+  border-width: 0 2px;
+  background: linear-gradient(var(--viz-text) 0 0) center / 100% 2px no-repeat;
+}
 .chart-key .striped {
   width: 16px;
   height: 11px;
@@ -606,6 +614,10 @@
 .point-head p {
   font-size: 13px;
   color: var(--fg-secondary);
+}
+.point-panel > div > p {
+  margin-top: 10px;
+  font-size: 13px;
 }
 .point-panel .table-wrap {
   margin-top: 14px;
@@ -885,6 +897,9 @@ details.warning-box {
 .results .values td small {
   white-space: normal;
   min-width: 84px;
+}
+.results .values td small.line {
+  white-space: nowrap;
 }
 .results .values th:first-child,
 .results .values td:first-child {

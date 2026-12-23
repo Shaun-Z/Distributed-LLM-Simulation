@@ -12,7 +12,7 @@ import {
 import { LinkMap } from "./LinkMap";
 import {
   chartGaps,
-  choose,
+  chosen,
   gapWords,
   madeFrom,
   sideways,
@@ -269,10 +269,9 @@ describe("a chart for several settings", () => {
     const single = { ...chart, choose: undefined };
     expect(versions(single)).toEqual([single]);
   });
-  it("keeps the other variables where that was studied", () => {
-    expect(choose(choices, 0, "load", "many")).toBe(1);
-    expect(choose(choices, 1, "load", "one")).toBe(0);
+  it("finds only the very settings that were chosen", () => {
+    expect(chosen(choices, choices[1].where)).toBe(1);
     // Many requests on cards were not studied.
-    expect(choose(choices, 1, "group", "Cards")).toBe(2);
+    expect(chosen(choices, { ...choices[1].where, group: "Cards" })).toBe(-1);
   });
 });

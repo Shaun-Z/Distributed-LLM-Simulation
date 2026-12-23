@@ -562,7 +562,7 @@ describe("results page", () => {
     expect(within(panel).getByText("slower")).toBeVisible();
     expect(within(panel).queryByText("as simulated")).toBeNull();
   });
-  it("switches a chart between settings and keeps to those that were studied", async () => {
+  it("keeps what the reader chose, also where there is no result", async () => {
     const { study: s, warnings } = study();
     const at = (load: string, place: string) => ({
       ...s.points[0],
@@ -581,6 +581,8 @@ describe("results page", () => {
           { where: { load: "one", place: "home" }, title: "One is fast" },
           { where: { load: "many", place: "home" }, title: "Many are slow" },
           { where: { load: "one", place: "away" } },
+          { where: { load: "many", place: "away" }, missing: "The model does not fit there." }, // prettier-ignore
+          { where: { load: "most", place: "home" }, title: "Most" },
         ],
       },
     ];
@@ -598,14 +600,47 @@ describe("results page", () => {
       );
     pick("Requests", "many");
     expect(screen.getByRole("heading", { name: "Many are slow" })).toBeVisible(); // prettier-ignore
-    expect(screen.queryByText(/was not studied/)).toBeNull();
     pick("Place", "away");
-    // Without a title of its own it has the one that is true for all.
+    // No result, and the choice stays with its reason.
     expect(screen.getByRole("heading", { name: "Token time" })).toBeVisible();
-    expect(screen.getByText(/was not studied/)).toHaveTextContent(
-      "Also changed: Requests to “one”.",
+    expect(screen.getByText("The model does not fit there.")).toBeVisible();
+    for (const name of ["many", "away"])
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true"); // prettier-ignore
+    expect(screen.queryByRole("img")).toBeNull();
+    pick("Requests", "most");
+    expect(screen.getByText("This combination was not studied.")).toBeVisible();
+    pick("Requests", "one");
+    expect(screen.queryByText(/No result for this/)).toBeNull();
+    expect(screen.getByRole("img")).toBeVisible();
+  });
+  it("shows the other values of a point and does not decide between them", async () => {
+    const { study: s, warnings } = study();
+    const [metric] = s.metrics;
+    const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+    const [first] = s.points;
+    s.points = [
+      {
+        ...first,
+        stochastic: false,
+        metrics: { [metric.key]: stat(0.1) },
+        also: [
+          {
+            key: "slower_devices",
+            metrics: { [metric.key]: stat(0.3) },
+            runs: [],
+            basis: "calculated",
+          },
+        ],
+      } as unknown as (typeof s.points)[number],
+    ];
+    s.thresholds = [{ label: "Limit", limits: [{ metric: metric.key, max: 0.2 }] }] as typeof s.thresholds; // prettier-ignore
+    s.charts = [{ ...s.charts[0], kind: "line", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
+    show(catalog(), { study: s, warnings });
+    expect(await screen.findByText(/Thin line: the same/)).toHaveTextContent(
+      "with slower devices",
     );
-    expect(screen.getByRole("button", { name: "one" })).toHaveAttribute("aria-pressed", "true"); // prettier-ignore
+    expect(screen.getAllByText(/Cannot tell/i).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
   });
   it("marks the point that was selected in a chart", async () => {
     const response = study();

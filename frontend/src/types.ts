@@ -1,3 +1,4 @@
+import type { Variant } from "./study";
 export type Draft = {
   label: string;
   hardware: string;
@@ -164,6 +165,8 @@ export type Place = {
   machines?: number | null;
   /** The run repeats a setting with slower devices; the study keeps its figures apart. */
   slow?: boolean;
+  /** The run gives another value of a point, for example the one with slower devices. */
+  variant?: Variant["key"] | null;
   /** Where the device figures come from, if they stand for real products. */
   hardware_note?: string | null;
 };

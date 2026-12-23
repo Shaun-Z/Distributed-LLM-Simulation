@@ -117,6 +117,17 @@ class RunReference(Entry):
     run_id: str | None = None
 
 
+class Variant(Entry):
+    """The same setting with other figures for the devices or for the link."""
+
+    key: Literal["slower_devices", "link_low", "link_high", "link_low_slower"]
+    metrics: dict[str, Summary | None]
+    runs: list[RunReference] = Field(default_factory=list)
+    basis: Literal["calculated"] | None = None
+    composed: str | None = Field(default=None, min_length=1)
+    note: str | None = None
+
+
 class Point(Entry):
     series: str
     x: Coordinate
@@ -137,6 +148,11 @@ class Point(Entry):
     # How the values were put together, if the runs of this point are parts of one result.
     composed: str | None = Field(default=None, min_length=1)
     note: str | None = None
+    also: list[Variant] = Field(default_factory=list)
+
+    @property
+    def all_runs(self):
+        return [*self.runs, *(self.slow_runs or ()), *(r for v in self.also for r in v.runs)]
 
 
 class Gap(Entry):
@@ -231,6 +247,7 @@ class Choice(Entry):
     title: str | None = None
     reading: str | None = None
     series: list[str] | None = None
+    missing: str | None = Field(default=None, min_length=1)  # Why there is nothing to show.
 
 
 class ChartInfo(Entry):
@@ -606,7 +623,7 @@ def check_references(study):
         for key in row.x:
             need("variable", key, variables, where)
     for point in study.points:
-        for key in point.metrics:
+        for key in dict.fromkeys(k for part in (point, *point.also) for k in part.metrics):
             need("metric", key, metrics, f"Point {describe(point)}")
         for key in filter(None, (point.limited_by, point.limited_by_slow)):
             need("limiter", key, limiters, f"Point {describe(point)}")
@@ -645,14 +662,17 @@ def check_choices(study):
             found.append(f"{name}: every choice has to name the same variables")
         if any(s in settings[:i] for i, s in enumerate(settings)):
             found.append(f"{name} offers the same choice twice")
-        for version in versions(chart):
-            if not any(
+        for choice, version in zip(chart.choose, versions(chart), strict=True):
+            shown = any(
                 all(p.x.get(k, v) == v for k, v in version.where.items())
                 and (not version.series or p.series in version.series)
                 for p in study.points
-            ):
-                where = ", ".join(f"{k}={v}" for k, v in version.where.items())
-                found.append(f"{name}: no point for the choice {where}")
+            )
+            where = ", ".join(f"{k}={v}" for k, v in version.where.items())
+            if not shown and not choice.missing:
+                found.append(f"{name}: no point and no reason for the choice {where}")
+            elif shown and choice.missing:
+                found.append(f"{name}: the choice {where} is called missing but has points")
     return found
 
 
@@ -724,6 +744,32 @@ def check_breakdown(study, point):
     if math.isclose(sum(parts), total, rel_tol=0.01):
         return []
     return [f"{describe(point)}: breakdown adds up to {sum(parts):g}, not to TPOT {total:g}"]
+
+
+def check_variants(point, better):
+    """The other values of a point follow the same rules as the point itself."""
+    name, found = describe(point), []
+    keys = [v.key for v in point.also]
+    if len(set(keys)) != len(keys):
+        found.append(f"{name}: the same other value is given twice")
+    for variant in point.also:
+        done = sum(run.status == "SUCCESS" for run in variant.runs)
+        if not variant.runs and not variant.basis:
+            found.append(f"{name}, {variant.key}: neither runs nor a calculation")
+        alone = Point(
+            series=point.series,
+            x=point.x,
+            n_runs=len(variant.runs),
+            n_success=done,
+            n_failed=len(variant.runs) - done,
+            stochastic=point.stochastic,
+            metrics=variant.metrics,
+            runs=variant.runs,
+            basis=variant.basis,
+            composed=variant.composed,
+        )
+        found += [f"{message} ({variant.key})" for message in check_point(alone, better)]
+    return found
 
 
 def check_point(point, better=None):
@@ -941,7 +987,7 @@ class StudyStore:
                     for key, value in point.x.items()
                 ]
                 slower = point.slow_runs or ()
-                for run in (*point.runs, *slower):
+                for run in point.all_runs:
                     if run.run_dir in found and found[run.run_dir]["id"] == sid:
                         # A run that serves several points is not described by where they differ.
                         place = found[run.run_dir]
@@ -964,6 +1010,10 @@ class StudyStore:
                                 else None,
                                 "machines": machines if machines and machines > 1 else None,
                                 "slow": any(run is r for r in slower),
+                                "variant": next(
+                                    (v.key for v in point.also if any(run is r for r in v.runs)),
+                                    None,
+                                ),
                             },
                         )
         return found
@@ -1005,7 +1055,8 @@ class StudyStore:
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)
-            for run in (*point.runs, *(point.slow_runs or ())):
+            warnings += check_variants(point, better)
+            for run in point.all_runs:
                 # A producer cannot supply this link: it depends on what is stored here.
                 run.run_id = self.runs.locate(run.run_dir)
         return StudyResponse(study=study, warnings=warnings)

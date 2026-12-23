@@ -49,8 +49,11 @@ import {
   allCalculated,
   calculated,
   chartGaps,
-  choose,
-  versions,
+  chosen,
+  variantsOf,
+  variantNames,
+  variantWords,
+  version,
   causeIn,
   comparedNames,
   hasTail,
@@ -92,6 +95,7 @@ import {
   typical,
   withOverrides,
   type ChartInfo,
+  type Coordinate,
   type Compared,
   type Layout,
   type Placed,
@@ -966,93 +970,79 @@ function Figure(props: FigureInput) {
   );
 }
 /** The setting last chosen for a chart, for the way back from one of its runs. */
-const lastChosen = new Map<string, number>();
+const lastChosen = new Map<string, Coordinate>();
 /** One chart that can be switched between settings, instead of a chart for each of them. */
 function SwitchedFigure(props: FigureInput) {
   const { response, chart } = props;
   const { variables } = response.study;
   const id = figureId(response.study.id, chart.id);
   const choices = chart.choose!;
-  const charts = useMemo(() => versions(chart), [chart]);
-  const [now, setNow] = useState(lastChosen.get(id) ?? 0);
-  const [changed, setChanged] = useState<string[]>([]);
-  const current = choices[now] ?? choices[0];
-  const at = choices.indexOf(current);
+  const [where, setWhere] = useState(() => {
+    const last = lastChosen.get(id);
+    // The study can have changed since then.
+    const known = Object.entries(last ?? {}).every(([key, value]) =>
+      choices.some((c) => c.where[key] === value),
+    );
+    return last && known ? last : choices[0].where;
+  });
+  const current = choices[chosen(choices, where)];
+  const shown = useMemo(
+    () => version(chart, current ?? { where }),
+    [chart, current, where],
+  );
   const offered = variables.flatMap((v) => {
     const values = [...new Set(choices.flatMap((c) => c.where[v.key] ?? []))];
     return values.length > 1 ? [{ v, values }] : [];
   });
   const go = (key: string, value: string | number) => {
-    const next = choose(choices, at, key, value);
+    const next = { ...where, [key]: value };
     lastChosen.set(id, next);
-    setNow(next);
-    setChanged(
-      offered
-        .map(({ v }) => v)
-        .filter(
-          (v) =>
-            v.key !== key &&
-            choices[next].where[v.key] !== current.where[v.key],
-        )
-        .map(
-          (v) =>
-            `${v.label} to “${coordinate(choices[next].where[v.key], v.unit)}”`,
-        ),
-    );
+    setWhere(next);
   };
   return (
     <PointFigure
       {...props}
-      chart={charts[at]}
-      titled={!!current.title}
+      chart={shown}
+      titled={!!current?.title}
+      missing={current ? current.missing : "This combination was not studied."}
       choices={
         offered.length > 0 && (
-          <>
-            <div className="chart-choices">
-              {offered.map(({ v, values }) => {
-                const names = values.map((x) => coordinate(x, v.unit));
-                return values.length > 3 || names.join("").length > 60 ? (
-                  <label key={v.key}>
-                    <span>{v.label}</span>
-                    <select
-                      value={values.indexOf(current.where[v.key])}
-                      onChange={(e) =>
-                        go(v.key, values[Number(e.target.value)])
-                      }
-                    >
-                      {names.map((name, i) => (
-                        <option key={name} value={i}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <div role="group" aria-label={v.label} key={v.key}>
-                    <span>{v.label}</span>
-                    <div className="segmented">
-                      {values.map((x, i) => (
-                        <button
-                          key={x}
-                          aria-pressed={x === current.where[v.key]}
-                          className={
-                            x === current.where[v.key] ? "selected" : ""
-                          }
-                          onClick={() => go(v.key, x)}
-                        >
-                          {names[i]}
-                        </button>
-                      ))}
-                    </div>
+          <div className="chart-choices">
+            {offered.map(({ v, values }) => {
+              const names = values.map((x) => coordinate(x, v.unit));
+              return values.length > 3 || names.join("").length > 60 ? (
+                <label key={v.key}>
+                  <span>{v.label}</span>
+                  <select
+                    value={values.indexOf(where[v.key])}
+                    onChange={(e) => go(v.key, values[Number(e.target.value)])}
+                  >
+                    {names.map((name, i) => (
+                      <option key={name} value={i}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <div role="group" aria-label={v.label} key={v.key}>
+                  <span>{v.label}</span>
+                  <div className="segmented">
+                    {values.map((x, i) => (
+                      <button
+                        key={x}
+                        aria-pressed={x === where[v.key]}
+                        className={x === where[v.key] ? "selected" : ""}
+                        onClick={() => go(v.key, x)}
+                      >
+                        {names[i]}
+                      </button>
+                    ))}
                   </div>
-                );
-              })}
-            </div>
-            <p className="hint" role="status">
-              {changed.length > 0 &&
-                `That combination was not studied. Also changed: ${listed(changed)}.`}
-            </p>
-          </>
+                </div>
+              );
+            })}
+          </div>
         )
       }
     />
@@ -1133,10 +1123,13 @@ function PointFigure({
   folded = false,
   titled = false,
   choices,
+  missing,
 }: FigureInput & {
   /** Has a title of its own that the summary around it does not show. */
   titled?: boolean;
   choices?: ReactNode;
+  /** Why the setting that was chosen has nothing to show. */
+  missing?: string | null;
 }) {
   const id = figureId(study.id, chart.id);
   const [picked, setPicked] = useState<{ point?: Point; points: Point[] }>();
@@ -1282,6 +1275,28 @@ function PointFigure({
           : `${v.label} ${coordinate(p.x[v.key], v.unit)}`,
       )
       .join(", ");
+  if (missing)
+    return (
+      <Card
+        id={folded ? undefined : id}
+        className={`figure ${study.status}${!folded && target.id === id ? " target" : ""}`}
+      >
+        <div className="figure-head">
+          {(!folded || titled) && <h3>{chart.title}</h3>}
+          {choices}
+        </div>
+        <Empty title="No result for this combination">{missing}</Empty>
+      </Card>
+    );
+  // Which other values the bars of this chart show besides the main one.
+  const others = (
+    Object.keys(variantWords) as (keyof typeof variantWords)[]
+  ).filter(
+    (key) =>
+      chart.kind === "line" &&
+      metric &&
+      points.some((p) => variantsOf(p, metric.key).some((v) => v.key === key)),
+  );
   return (
     <Card
       id={folded ? undefined : id}
@@ -1352,6 +1367,13 @@ function PointFigure({
                 <span>
                   <i className="striped" />
                   Striped: {striped.join(" or ")}
+                </span>
+              )}
+              {others.length > 0 && (
+                <span>
+                  <i className="range" />
+                  Thin line: the same{" "}
+                  {listed(others.map((k) => variantWords[k]))}
                 </span>
               )}
               {predicted && predicted.length > 0 && (
@@ -1897,6 +1919,11 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                     const misses = of("misses"),
                       unknown = of("unknown");
                     const single = own.length === 1 || same;
+                    const unknownAt =
+                      line &&
+                      !single &&
+                      unknown.length <= 3 &&
+                      named(unknown.map((v) => own[found.indexOf(v)]));
                     const answer = {
                       meets: "Yes",
                       misses: "No",
@@ -1905,7 +1932,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                     return (
                       <td key={t.id} data-label={t.label}>
                         <strong>
-                          {single
+                          {single || unknown.length === own.length
                             ? answer[found[0].state]
                             : counted(
                                 `${of("meets").length} of ${own.length} tested points`,
@@ -1923,10 +1950,14 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                         )}
                         {unknown.length > 0 && (
                           <small>
-                            {!single && `${unknown.length} cannot tell: `}
+                            {!single &&
+                              (unknownAt
+                                ? `${unknown.length} cannot tell by `
+                                : `${unknown.length} cannot tell: `)}
                             {single && !own[0].stochastic
                               ? unknown[0].reason
                               : causes(unknown)}
+                            {unknownAt}
                           </small>
                         )}
                         {same && (
@@ -1986,6 +2017,16 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           </tbody>
         </table>
       </TableWrap>
+      {points.some(
+        (p) =>
+          p.also?.length &&
+          checked.some((t) => judge(p, t, study).state === "unknown"),
+      ) && (
+        <p className="hint">
+          “Cannot tell” stands where the bar is on one side of a limit and a
+          part of its thin line on the other.
+        </p>
+      )}
       {secondOf(study, "tpot_s") && (
         <p className="hint">
           “Cannot tell” stands where the simulated time per token and the slower
@@ -2250,6 +2291,15 @@ function ValueTable({
                             )
                           );
                         })}
+                        {/* Those of the other metrics are in the details of a point. */}
+                        {(m.key === metric ? variantsOf(p, m.key) : []).map(
+                          (v) => (
+                            <small key={v.key} className="line">
+                              {quantity(v.value, m.unit)} {variantNames[v.key]}
+                              {madeFrom(v.point) && `, ${madeFrom(v.point)}`}
+                            </small>
+                          ),
+                        )}
                       </td>
                     );
                   })}
@@ -2349,9 +2399,7 @@ function PointPanel({
   onClose: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(10);
   useEffect(() => {
-    setShown(10);
     panel.current?.scrollIntoView?.({ block: "nearest" });
   }, [point]);
   const info = study.series.find((s) => s.key === point.series);
@@ -2422,6 +2470,11 @@ function PointPanel({
                 </small>
               )),
             )}
+            {variantsOf(point, m.key).map((v) => (
+              <small key={v.key}>
+                {quantity(v.value, m.unit)} {variantWords[v.key]}
+              </small>
+            ))}
           </dd>
         </div>
       );
@@ -2498,6 +2551,45 @@ function PointPanel({
             : "Worked out with a formula, so there is no run to open."}
         </p>
       )}
+      <RunTable point={point} metrics={ofRun} figure={figure} />
+      {point.also?.map((v) => {
+        const own = variantsOf(point, ofRun[0]?.key ?? "").find((o) => o.key === v.key)?.point ?? { ...point, runs: v.runs ?? [], basis: v.basis, composed: v.composed }; // prettier-ignore
+        return (
+          <div key={v.key}>
+            <p>
+              <strong>The same {variantWords[v.key]}:</strong>{" "}
+              {[
+                v.basis === "calculated" &&
+                  "Calculated with a formula, not simulated.",
+                v.composed && `Put together ${madeFrom(own)}: ${v.composed}`,
+                !v.basis && !v.composed && "Simulated.",
+                v.note,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
+            <RunTable point={own} metrics={ofRun} figure={figure} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function RunTable({
+  point,
+  metrics,
+  figure,
+}: {
+  point: Point;
+  metrics: Metric[];
+  /** The address of the chart, for the way back from a run. */
+  figure: string;
+}) {
+  const [shown, setShown] = useState(10);
+  useEffect(() => setShown(10), [point.series, point.x]);
+  return (
+    <>
       {point.runs.length > 0 && (
         <TableWrap>
           <table className="values">
@@ -2505,7 +2597,7 @@ function PointPanel({
               <tr>
                 <th scope="col">Seed</th>
                 <th scope="col">Outcome</th>
-                {ofRun.map((m) => (
+                {metrics.map((m) => (
                   <th scope="col" key={m.key}>
                     {m.label}
                   </th>
@@ -2522,7 +2614,7 @@ function PointPanel({
                     {r.status === "SUCCESS" ? "Finished" : r.status}
                     {r.failure_reason && <small>{r.failure_reason}</small>}
                   </td>
-                  {ofRun.map((m) => (
+                  {metrics.map((m) => (
                     <td key={m.key}>
                       {calculated(point, m.key) ? (
                         <span className="muted">Calculated, no run</span>
@@ -2558,6 +2650,6 @@ function PointPanel({
           Show all {point.runs.length} runs
         </button>
       )}
-    </div>
+    </>
   );
 }

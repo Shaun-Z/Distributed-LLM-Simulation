@@ -1,5 +1,5 @@
 import type { Detail, Place, Run } from "./types";
-import { coordinate } from "./study";
+import { coordinate, variantWords } from "./study";
 import { fact, number } from "./format";
 
 export const placeText = (place: Place) =>
@@ -9,6 +9,7 @@ export const placeText = (place: Place) =>
     ),
     place.seed != null && `seed ${place.seed}`,
     place.slow && "with slower devices",
+    place.variant && variantWords[place.variant],
     place.machines && `1 of ${place.machines} equal machines simulated`,
   ]
     .filter(Boolean)
