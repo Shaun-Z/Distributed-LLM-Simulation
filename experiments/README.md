@@ -105,3 +105,9 @@ uv run python experiments/home_full_study.py   # 由记录汇总页面数据 res
 ```
 
 记录在 `runs/studies/r6-home/records/`，同一代码写出的记录会复用。脚本开工时数空闲处理器，最多占一半；磁盘剩余低于 40 GB 时停止。
+
+把整个请求转给别的家（`r6-homes-share`）只有计算、没有仿真运行，数值取自 theorist 的 `docs/theory/whole_requests.json`；一个请求的几个速度取自主研究的 `results/r6-home/study.json`（所以要先生成主研究）；“每天问 30 次、本户请求也集中在同一时段”的人数和等待时间用 `whole_requests.py` 的函数另算：
+
+```bash
+uv run python experiments/homes_share_study.py --no-index   # 写 results/r6-homes-share/study.json；不带 --no-index 时同时重写 results/index.json
+```

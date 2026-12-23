@@ -2250,20 +2250,26 @@ def index(available, status):
     ]
     charts = {
         "R6": [
-            ("r6-home", c)
-            for c in (
-                "speed-one",
-                "speed-many",
-                "cost-3y",
-                "electricity",
-                "cost-5y",
-                "first",
-                "total",
-                "hardware",
-                "links-price",
-                "time",
-                "map",
-            )
+            *(
+                ("r6-home", c)
+                for c in (
+                    "speed-one",
+                    "speed-many",
+                    "cost-3y",
+                    "electricity",
+                    "cost-5y",
+                    "first",
+                    "total",
+                    "hardware",
+                    "links-price",
+                    "time",
+                    "map",
+                )
+            ),
+            # Whole requests passed between homes: a calculation.
+            ("r6-homes-share", "delay"),
+            ("r6-homes-share", "guests"),
+            ("r6-homes-share", "guests-kinds"),
         ],
         "R1": [
             ("r1-one-request", c)

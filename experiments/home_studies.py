@@ -119,7 +119,8 @@ ASSUMPTIONS = [
     "Holding the graphics unit while the software copies a message changed the time per token "
     "by at most 0.1% and the first token by at most 1.1% in two further runs; it is left out.",
     "Every computer starts each of the 9 operators of a layer of its own when it computes a "
-    "part of it, so a tensor split pays the same start-up time as a chain.",
+    "part of it, so with every layer on all computers the start-up time is the same as with "
+    "some layers on each computer.",
 ]
 LIMITATIONS = [
     "One request: nothing is batched or queued, and nothing is random.",

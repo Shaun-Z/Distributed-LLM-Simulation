@@ -55,20 +55,21 @@ SERIES = {
         "Each computer runs some of the layers, MLX",
         "baseline",
         ["mac_m5pro_64"],
-        "A chain: each computer holds its share of the layers and passes the result on. The "
-        "delay of a message is what was measured for MLX. Also called pipeline parallelism.",
+        "Each computer holds its share of the layers and passes the result on. The delay of "
+        "a message is what was measured for MLX. Also called pipeline parallelism.",
     ),
     "layers_llamacpp": (
         "Each computer runs some of the layers, llama.cpp",
         "candidate",
         ["mac_m5pro_64"],
-        "The same chain with llama.cpp's software delay on Macs, 3 ms for each message.",
+        "Each computer holds its share of the layers and passes the result on, with "
+        "llama.cpp's software delay on Macs, 3 ms for each message.",
     ),
     "layers_llamacpp_pc": (
         "Each computer runs some of the layers, llama.cpp",
         "baseline",
         ["strix_128", "rtx4090", "rtx5090"],
-        "A chain: each computer holds its share of the layers and passes the result on, with "
+        "Each computer holds its share of the layers and passes the result on, with "
         "llama.cpp's software delay, 7 ms for each message. Also called pipeline parallelism.",
     ),
     "tensor_mlx": (
@@ -87,8 +88,8 @@ SERIES = {
     ),
 }
 ASSUMED = (
-    "No program does this on these computers today: one is assumed that adds the delays "
-    "measured for MLX on Macs."
+    "No program with a published delay this short was found for these computers: one is "
+    "assumed that adds the delays measured for MLX on Macs."
 )
 PROGRAM_SERIES = {
     ("m5pro", "mlx", "layers"): "layers_mlx",
@@ -233,16 +234,32 @@ def figures(row, records):
     return with_hardware(values | money(row, values["run_tokens_per_s"])), None, None
 
 
-def calculated_power(row, total, slow):
-    """Electricity of many requests that no run stands behind, at the total speed ``total``, by
-    theorist's method (home_links.py --groups), which is that of R5."""
-    tag, count, _ = H.GROUPS[row["group"]]
-    name = {
+def theory_name(tag):
+    return {
         "m5pro": theory.U.PRO,
         "strix": theory.U.STRIX,
         "4090": theory.U.R4090,
         "5090": theory.U.R5090,
     }[tag]
+
+
+def uncounted_sync(group, link, split):
+    """Eight RTX desktops over their cards: a time is missing that nobody measured."""
+    return split == "tensor" and link == "card_rdma" and H.GROUPS[group][0] in ("4090", "5090")
+
+
+UPPER_LIMIT = (
+    "An upper limit for speed, and a lower limit for times and costs: no measurement was "
+    "found of the time an RTX desktop needs to synchronise its graphics card and main memory "
+    "for every sum, and it is not counted."
+)
+
+
+def calculated_power(row, total, slow):
+    """Electricity of many requests that no run stands behind, at the total speed ``total``, by
+    theorist's method (home_links.py --groups), which is that of R5."""
+    tag, count, _ = H.GROUPS[row["group"]]
+    name = theory_name(tag)
     generation, prompts = theory.U.SLOW[name] if slow else (1, 1)
     device, groups, batch = theory.M.device(name), row["groups"], row["batch"]
     shapes = ((theory.ASKED, theory.ASKED), (1, theory.LONG))  # reading, then one token more
@@ -511,6 +528,8 @@ def make_points(rows, records):
                 f"{row['first_token_s']:.2f} s for the first token, not "
                 f"{point['metrics']['ttft_s']['p50']:.2f} s."
             )
+        if uncounted_sync(row["group"], row["link"], row["split"]):
+            notes.append(UPPER_LIMIT)
         if notes:
             point["note"] = " ".join(notes)
         points.append(point)
@@ -793,6 +812,21 @@ def doubts(series, point):
     return f" ({', '.join(words)})" if words else ""
 
 
+def layers_with_quick_program(combination, links):
+    """(tokens/s, link) of one request with some layers on each computer, had it the same
+    assumed quick program as the other way: the best of the links, by formula."""
+    (group,) = [g for g in H.GROUPS if label(g) == combination[0]]
+    tag, count, _ = H.GROUPS[group]
+    device = theory.M.device(theory_name(tag))
+    ids = {name: key for key, name in NAMES.items()}
+
+    def speed(link):
+        model, joined = theory.QWEN, theory.LINKS[ids[link]]
+        return 1 / theory.chain(model, device, count, joined, context=theory.CONTEXT)[0]
+
+    return max((speed(link), link) for link in sorted(links))
+
+
 def speed_title(points, combination, series):
     key = "user_tokens_per_s"
     found = here(points, combination, series, key)
@@ -816,11 +850,27 @@ def speed_title(points, combination, series):
                 parts.append(f"{spans} with {WAY['layers']}")
             details.append(f"Over cables, with {WAY['layers']}: {spans}.")
         if tensor:
-            (_, link), best = max(tensor.items(), key=lambda item: item[1])
+            (one, link), best = max(tensor.items(), key=lambda item: item[1])
             ratio = best / max(chain.values())
-            if ratio >= 1.2:
+            if ratio >= 1.2 and one == "tensor_what_if":
+                (group,) = [g for g in H.GROUPS if label(g) == combination[0]]
+                ids = {name: key for key, name in NAMES.items()}
+                most = "at most " if uncounted_sync(group, ids[link], "tensor") else ""
                 parts.append(
-                    f"{WAY['tensor']} {over(link)} is {ratio:.1f} times as fast as the best chain"
+                    f"with an assumed quick program, {WAY['tensor']} {over(link)} is {most}"
+                    f"{ratio:.1f} times as fast as {WAY['layers']} with llama.cpp as it is today"
+                )
+                quick, its = layers_with_quick_program(combination, {x for _, x in found})
+                details.append(
+                    f"With the same assumed quick program, {WAY['layers']} would make "
+                    f"{number(quick)} tokens/s {over(its)} (calculated), and "
+                    f"{WAY['tensor']} would be {most}{best / quick:.1f} times as fast, not "
+                    f"{ratio:.1f}: the rest of the ratio in the title is the program."
+                )
+            elif ratio >= 1.2:
+                parts.append(
+                    f"{WAY['tensor']} {over(link)} is {ratio:.1f} times as fast as the best "
+                    f"with {WAY['layers']}"
                 )
             elif ratio <= 0.8:
                 parts.append(f"{WAY['tensor']} is slower on every home link")
@@ -829,19 +879,21 @@ def speed_title(points, combination, series):
             slow = sum(v < 0.9 * max(chain.values()) for v in tensor.values())
             if slow and ratio > 0.8:
                 details.append(
-                    f"With {WAY['tensor']}, {slow} of {len(tensor)} home links are slower than "
-                    "the best chain."
+                    f"With {WAY['tensor']}, {slow} of {len(tensor)} home links "
+                    f"{'is' if slow == 1 else 'are'} slower than "
+                    f"the best with {WAY['layers']}."
                 )
         return lead_of(combination) + "; ".join(parts), " ".join(details)
     every = chain | tensor
     (one, link), best = max(every.items(), key=lambda item: item[1])
     passing = {k: v for k, v in every.items() if v >= LIMIT}
     if not passing:
+        said = f"no home link gives {LIMIT} tokens/s per user; the best is {number(best)}"
+        if best >= 0.99 * LIMIT:
+            said = f"about {LIMIT} tokens/s per user at best"
         return (
-            lead_of(combination)
-            + f"no home link gives {LIMIT} tokens/s per user; the best is {number(best)}"
-            + doubts(one, found[one, link]),
-            f"Best: {WAY[family(one)]} {over(link)}.",
+            lead_of(combination) + said + doubts(one, found[one, link]),
+            f"Best: {WAY[family(one)]} {over(link)}, {number(best)} tokens/s.",
         )
     if len(passing) == 1:
         ((one, link),) = passing
@@ -873,10 +925,26 @@ def first_title(points, combination, series):
     best = min(chain, key=chain.get)[1]
     same = all(link in on_link for _, link in tensor)
     against = {link: on_link[link if same else best] for _, link in tensor}
-    than = "" if same else f" than the best chain ({over(best)})"
+    than = "" if same else f" than the best with {WAY['layers']} ({over(best)})"
     sooner = [link for (_, link), v in tensor.items() if v < 0.9 * against[link]]
     later = [link for (_, link), v in tensor.items() if v > 1.1 * against[link]]
-    if len(sooner) == len(tensor):
+    # The same chain in the grouping that the bars do not show, where it is sooner.
+    soonest = {
+        (one, link): min(
+            (o["metrics"][key]["p50"], o["label"])
+            for o in [{**p, "label": None}, *p.get("other_settings", [])]
+        )
+        for (one, link), p in found.items()
+        if family(one) == "layers"
+    }
+    grouped, other_grouping = min(soonest.values(), key=lambda pair: pair[0])
+    turns = sooner and other_grouping and min(tensor.values()) >= grouped
+    if turns:
+        text = (
+            f"whether {WAY['tensor']} gives the first token sooner depends on how the "
+            "requests are grouped"
+        )
+    elif len(sooner) == len(tensor):
         text = f"{WAY['tensor']} gives the first token sooner{than} on every home link"
     elif len(later) == len(tensor):
         longer = "longer for the first token" + (than or "")
@@ -888,14 +956,27 @@ def first_title(points, combination, series):
             else f"over {len(sooner)} of its {len(tensor)} home links"
         )
         text = f"{WAY['tensor']} gives the first token sooner{than} only {where}"
+    elif later and len(later) < len(tensor) and min(tensor.values()) <= 1.1 * min(chain.values()):
+        text = (
+            "the soonest first token comes after about the same time either way; "
+            f"{WAY['tensor']} waits longer over {len(later)} of {len(tensor)} home links"
+        )
     elif later:
-        text = f"{WAY['tensor']} never gives the first token sooner{than or ' than a chain'}"
+        text = f"{WAY['tensor']} never gives the first token sooner{than or ' than with ' + WAY['layers']}"
     else:
         text = "both ways give the first token after about the same time"
     detail = (
         f"Soonest first token: {number(min(tensor.values()))} s with {WAY['tensor']}, "
         f"{number(min(chain.values()))} s with {WAY['layers']}."
     )
+    if turns:
+        detail = (
+            f"With the grouping of the bars, which gives each user more speed, the soonest "
+            f"first token comes after {number(min(tensor.values()))} s with {WAY['tensor']} and "
+            f"{number(min(chain.values()))} s with {WAY['layers']}. With {WAY['layers']} as "
+            f"{other_grouping} instead, it comes after {number(grouped)} s, sooner than with "
+            f"{WAY['tensor']}."
+        )
     if later and len(later) < len(tensor):
         detail += f" Over {len(later)} of {len(tensor)} home links, {WAY['tensor']} waits longer."
     return lead_of(combination) + text, detail
@@ -937,10 +1018,12 @@ def electricity_title(points, combination, series):
         how = "about as much electricity as"
     else:
         how = f"{abs(change):.0%} {'less' if change < 0 else 'more'} electricity than"
-    title = f"{WAY['tensor']} needs at best {how} the fastest chain" + doubts(one, found[one, link])
+    title = f"{WAY['tensor']} needs at best {how} the fastest way with {WAY['layers']}" + doubts(
+        one, found[one, link]
+    )
     detail = (
         f"Compared: {WAY['tensor']} {over(link)} ({least:.3f} USD per million answer tokens) "
-        f"and the fastest chain ({value(fastest, key):.3f} USD)."
+        f"and the fastest way with {WAY['layers']} ({value(fastest, key):.3f} USD)."
     )
     return lead_of(combination) + title, detail
 
@@ -1057,11 +1140,13 @@ def links_title(points, combination, series):
 def time_title(points, combination, series):
     found = here(points, combination, series, "tpot_s")
     verdicts, shown = [], []
+
+    def computing(point):
+        return 100 * point["breakdown"]["compute_s"] / sum(point["breakdown"].values())
+
     for name in WAY:
         shares = [
-            100 * p["breakdown"]["compute_s"] / sum(p["breakdown"].values())
-            for k, p in found.items()
-            if family(k[0]) == name and p.get("breakdown")
+            computing(p) for k, p in found.items() if family(k[0]) == name and p.get("breakdown")
         ]
         if not shares:
             continue
@@ -1073,10 +1158,20 @@ def time_title(points, combination, series):
             verdicts.append(f"with {WAY[name]}, most of a token's time is not computing")
         else:
             verdicts.append(f"with {WAY[name]}, it depends on the link how much is computing")
-    return (
-        lead_of(combination) + "; ".join(verdicts),
-        f"Share of each token's time spent computing: {', '.join(shown)}.",
-    )
+    # The title speaks of the home links; the chart also shows the internet, so its share is told.
+    programs = {"layers_mlx": " (MLX)", "layers_llamacpp": " (llama.cpp)"}
+    away = [
+        f"{computing(p):.0f}% with {WAY[family(p['series'])]}{programs.get(p['series'], '')}"
+        for p in points
+        if (p["x"]["computers"], p["x"]["requests"]) == combination
+        and p["x"]["link"] == NAMES["internet"]
+        and p["series"] in series
+        and p.get("breakdown")
+    ]
+    detail = f"Share of each token's time spent computing over home links: {', '.join(shown)}."
+    if away:
+        detail += f" Over the internet at 30 ms, which is not a home link: {'; '.join(away)}."
+    return lead_of(combination) + "over home links, " + "; ".join(verdicts), detail
 
 
 def combinations(points, loads, groups=tuple(H.GROUPS), first=None):
@@ -1127,9 +1222,47 @@ def reading_of(points, combination, key, reading):
     if key == "usd_per_million_tokens_whole_run" and combination == (label(MAC), MANY):
         reading += (
             " With every layer on all computers, one batch reads the weights once per step for "
-            "all 36 requests; a chain needs several batches to keep all computers busy and reads "
-            "them once for each batch."
+            "all 36 requests; with some layers on each computer, several batches are needed to "
+            "keep all computers busy, and the weights are read once for each batch."
         )
+    split = any(family(p["series"]) == "tensor" for p in found)
+    if split and key == "user_tokens_per_s" and combination[1] == ONE:
+        (count,) = [H.GROUPS[g][1] for g in H.GROUPS if label(g) == combination[0]]
+        reading += (
+            f" With {WAY['tensor']}, the computers add up their results twice in each layer. Over "
+            "Ethernet and over a cable used as a network, parts travel round a ring, one "
+            f"message after another ({2 * (count - 1)} messages with these {count} computers); "
+            "over direct memory "
+            "access each sends to all the others at once (one round for a single token). "
+            "This is a large part of the difference between the links."
+        )
+        if combination[0] == label(MAC):
+            reading += " The delay over Thunderbolt 5 used as a network is assumed."
+    elif key not in ("link_usd", "tpot_s") and any(p["series"] == "tensor_what_if" for p in found):
+        reading += (
+            f" The way with {WAY['tensor']} is given the assumed quick program, the other "
+            "way llama.cpp as it is today, so a part of the difference between them is the "
+            "program."
+        )
+    missing = any(p.get("note", "").endswith(UPPER_LIMIT) for p in found)
+    if missing and key not in ("link_usd", "tpot_s"):
+        reading += (
+            f" With {WAY['tensor']} over the 100 Gbit/s cards, speeds are upper limits and "
+            "times and costs lower limits: the time to synchronise graphics card and main "
+            "memory for every sum was not found and is not counted."
+        )
+    if combination[1] == MOST:
+        counts = {
+            family(p["series"]): requests_of(p)
+            for p in found
+            if p["x"]["link"] != NAMES["internet"]
+        }
+        if len(set(counts.values())) > 1:
+            reading += (
+                " The two ways do not run the same number of requests here: "
+                f"{counts['layers']} with {WAY['layers']}, {counts['tensor']} with "
+                f"{WAY['tensor']}."
+            )
     # The charts of cost name the batches beside their bars and have much else to say.
     if combination[1] != ONE and not key.startswith("usd_per_million_tokens_total"):
         reading += grouping_sentence(points, combination)
@@ -1149,7 +1282,7 @@ def marked(title, points, combination, series):
     for phrase, only in calculated_only.items():
         if only:
             title = title.replace(phrase, f"{phrase} (calculated)")
-    if "tensor_what_if" in series and "assumed program" not in title:
+    if "tensor_what_if" in series and "assumed" not in title:
         title = title.replace(WAY["tensor"], f"{WAY['tensor']} (assumed program)", 1)
     return title
 
@@ -1293,7 +1426,8 @@ def charts(points):
             "Longest wait for a first token by link",
             "ttft_s",
             every,
-            "Lower is better.",
+            "Lower is better. In the titles, one way counts as sooner or later only where the "
+            "difference is more than 10 percent; closer than that is about the same.",
             first_title,
         ),
         line(
@@ -1379,11 +1513,21 @@ ASSUMPTIONS = [
     "under load. Switches, network cards and routers are not counted.",
     "Slower devices: every part of a computer that computes is 1.5 times as slow (graphics "
     "card and, where experts are computed there, processor and main memory), and reading a "
-    "prompt takes as many times longer as published runs took than calculated. The factor for "
-    "the prompt of desktops that keep experts in main memory (3.8) was measured with the model "
-    "on the card only: assumed.",
-    "With 36 requests a chain inside a home runs either as 9 groups of 4 or in fewer, larger "
-    "groups, whichever is faster for each user; the bar names it.",
+    "prompt takes as many times longer as published runs took than calculated: "
+    f"{theory.U.SLOW[theory.U.PRO][1]} times on a Mac mini, "
+    f"{theory.U.SLOW[theory.U.R4090][1]} times on RTX desktops and "
+    f"{theory.U.SLOW[theory.U.STRIX][1]} times on Strix Halo. The factor for RTX desktops was "
+    "measured with the model on the card only; using it where experts stay in main memory is "
+    "assumed.",
+    "With 275 requests a Mac mini holds 90 to 94 percent of the 56 GiB assumed to be usable. "
+    "macOS gives the graphics unit about 48 GiB by default, so this limit has to be raised.",
+    "Assumed prices, not checked on a shop page: Ethernet, USB4 and 100 Gbit/s cables, the "
+    "switches of 1 and 2.5 Gbit/s and the 100 Gbit/s switch with 8 ports.",
+    "The API prices and the data-center figures are for the model in 8 bits; our runs use "
+    "the 4-bit file.",
+    "With 36 requests and some layers on each computer, the computers of a home run them "
+    "either as 9 batches of 4 or in fewer, larger batches, whichever is faster for each user; "
+    "the bar names it.",
 ]
 LIMITATIONS = [
     "No failures, no computers joining or leaving, no heat or power limits, no other traffic "

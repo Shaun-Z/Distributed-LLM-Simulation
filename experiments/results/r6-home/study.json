@@ -193,7 +193,7 @@
    "devices": [
     "mac_m5pro_64"
    ],
-   "definition": "A chain: each computer holds its share of the layers and passes the result on. The delay of a message is what was measured for MLX. Also called pipeline parallelism."
+   "definition": "Each computer holds its share of the layers and passes the result on. The delay of a message is what was measured for MLX. Also called pipeline parallelism."
   },
   {
    "key": "layers_llamacpp",
@@ -203,7 +203,7 @@
    "devices": [
     "mac_m5pro_64"
    ],
-   "definition": "The same chain with llama.cpp's software delay on Macs, 3 ms for each message.",
+   "definition": "Each computer holds its share of the layers and passes the result on, with llama.cpp's software delay on Macs, 3 ms for each message.",
    "like": "layers_mlx"
   },
   {
@@ -216,7 +216,7 @@
     "rtx4090",
     "rtx5090"
    ],
-   "definition": "A chain: each computer holds its share of the layers and passes the result on, with llama.cpp's software delay, 7 ms for each message. Also called pipeline parallelism.",
+   "definition": "Each computer holds its share of the layers and passes the result on, with llama.cpp's software delay, 7 ms for each message. Also called pipeline parallelism.",
    "like": "layers_mlx"
   },
   {
@@ -241,7 +241,7 @@
    ],
    "definition": "Every computer computes its part of every layer at the same time, and they add their results up twice in each layer. Also called tensor parallelism.",
    "like": "tensor_mlx",
-   "assumed": "No program does this on these computers today: one is assumed that adds the delays measured for MLX on Macs."
+   "assumed": "No program with a published delay this short was found for these computers: one is assumed that adds the delays measured for MLX on Macs."
   }
  ],
  "primary_baseline": "layers_mlx",
@@ -348,11 +348,14 @@
   "MLX over a network was measured on 10 Gbit/s Ethernet only (210.9 us a message); on the other network links it is assumed to add the same 61 us to the wire delay.",
   "Messages on one port or cable go one after the other. The link is the computers' own: no other traffic.",
   "Holding the graphics unit while the software copies a message changed the time per token by at most 0.1% and the first token by at most 1.1% in two further runs; it is left out.",
-  "Every computer starts each of the 9 operators of a layer of its own when it computes a part of it, so a tensor split pays the same start-up time as a chain.",
+  "Every computer starts each of the 9 operators of a layer of its own when it computes a part of it, so with every layer on all computers the start-up time is the same as with some layers on each computer.",
   "Many requests all arrive at once, each with 1000 prompt tokens and 500 answer tokens.",
   "Electricity: each computer draws its idle power and, while it computes, up to its power under load. Switches, network cards and routers are not counted.",
-  "Slower devices: every part of a computer that computes is 1.5 times as slow (graphics card and, where experts are computed there, processor and main memory), and reading a prompt takes as many times longer as published runs took than calculated. The factor for the prompt of desktops that keep experts in main memory (3.8) was measured with the model on the card only: assumed.",
-  "With 36 requests a chain inside a home runs either as 9 groups of 4 or in fewer, larger groups, whichever is faster for each user; the bar names it."
+  "Slower devices: every part of a computer that computes is 1.5 times as slow (graphics card and, where experts are computed there, processor and main memory), and reading a prompt takes as many times longer as published runs took than calculated: 1.7 times on a Mac mini, 3.8 times on RTX desktops and 6.9 times on Strix Halo. The factor for RTX desktops was measured with the model on the card only; using it where experts stay in main memory is assumed.",
+  "With 275 requests a Mac mini holds 90 to 94 percent of the 56 GiB assumed to be usable. macOS gives the graphics unit about 48 GiB by default, so this limit has to be raised.",
+  "Assumed prices, not checked on a shop page: Ethernet, USB4 and 100 Gbit/s cables, the switches of 1 and 2.5 Gbit/s and the 100 Gbit/s switch with 8 ports.",
+  "The API prices and the data-center figures are for the model in 8 bits; our runs use the 4-bit file.",
+  "With 36 requests and some layers on each computer, the computers of a home run them either as 9 batches of 4 or in fewer, larger batches, whichever is faster for each user; the bar names it."
  ],
  "limitations": [
   "No failures, no computers joining or leaving, no heat or power limits, no other traffic on the links.",
@@ -417,8 +420,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, one request: a faster cable barely matters with some layers on each computer; every layer on all computers over Thunderbolt 5 with direct memory access is 2.2 times as fast as the best chain",
-     "reading": "Higher is better. Over cables, with some layers on each computer: 19.3 to 19.6 tokens/s with MLX, 15.7 to 15.8 tokens/s with llama.cpp. With every layer on all computers, 5 of 6 home links are slower than the best chain.",
+     "title": "4 \u00d7 Mac mini M5 Pro, one request: a faster cable barely matters with some layers on each computer; every layer on all computers over Thunderbolt 5 with direct memory access is 2.2 times as fast as the best with some layers on each computer",
+     "reading": "Higher is better. With every layer on all computers, the computers add up their results twice in each layer. Over Ethernet and over a cable used as a network, parts travel round a ring, one message after another (6 messages with these 4 computers); over direct memory access each sends to all the others at once (one round for a single token). This is a large part of the difference between the links. The delay over Thunderbolt 5 used as a network is assumed. Over cables, with some layers on each computer: 19.3 to 19.6 tokens/s with MLX, 15.7 to 15.8 tokens/s with llama.cpp. With every layer on all computers, 5 of 6 home links are slower than the best with some layers on each computer.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -430,8 +433,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "2 \u00d7 Strix Halo, one request: a faster cable barely matters with some layers on each computer; every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) is 1.8 times as fast as the best chain",
-     "reading": "Higher is better. Over cables, with some layers on each computer: 11.4 tokens/s. With every layer on all computers (assumed program), 1 of 3 home links are slower than the best chain.",
+     "title": "2 \u00d7 Strix Halo, one request: a faster cable barely matters with some layers on each computer; with an assumed quick program, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) is 1.8 times as fast as some layers on each computer with llama.cpp as it is today",
+     "reading": "Higher is better. With every layer on all computers, the computers add up their results twice in each layer. Over Ethernet and over a cable used as a network, parts travel round a ring, one message after another (2 messages with these 2 computers); over direct memory access each sends to all the others at once (one round for a single token). This is a large part of the difference between the links. Over cables, with some layers on each computer: 11.4 tokens/s. With the same assumed quick program, some layers on each computer would make 13.7 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 1.5 times as fast, not 1.8: the rest of the ratio in the title is the program. With every layer on all computers, 1 of 3 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -442,8 +445,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Strix Halo, one request: a faster cable barely matters with some layers on each computer; every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access is 2.9 times as fast as the best chain",
-     "reading": "Higher is better. Over cables, with some layers on each computer: 9.80 to 9.82 tokens/s. With every layer on all computers (assumed program), 1 of 2 home links are slower than the best chain.",
+     "title": "4 \u00d7 Strix Halo, one request: a faster cable barely matters with some layers on each computer; with an assumed quick program, every layer on all computers over 100 Gbit/s cards with direct memory access is 2.9 times as fast as some layers on each computer with llama.cpp as it is today",
+     "reading": "Higher is better. With every layer on all computers, the computers add up their results twice in each layer. Over Ethernet and over a cable used as a network, parts travel round a ring, one message after another (6 messages with these 4 computers); over direct memory access each sends to all the others at once (one round for a single token). This is a large part of the difference between the links. Over cables, with some layers on each computer: 9.80 to 9.82 tokens/s. With the same assumed quick program, some layers on each computer would make 13.6 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 2.1 times as fast, not 2.9: the rest of the ratio in the title is the program. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -476,8 +479,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 4090, one request: a faster cable barely matters with some layers on each computer; every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) is 7.3 times as fast as the best chain",
-     "reading": "Higher is better. Over cables, with some layers on each computer: 13.2 tokens/s. With every layer on all computers (assumed program), 1 of 2 home links are slower than the best chain.",
+     "title": "8 \u00d7 RTX 4090, one request: a faster cable barely matters with some layers on each computer; with an assumed quick program, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) is at most 7.3 times as fast as some layers on each computer with llama.cpp as it is today",
+     "reading": "Higher is better. With every layer on all computers, the computers add up their results twice in each layer. Over Ethernet and over a cable used as a network, parts travel round a ring, one message after another (14 messages with these 8 computers); over direct memory access each sends to all the others at once (one round for a single token). This is a large part of the difference between the links. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Over cables, with some layers on each computer: 13.2 tokens/s. With the same assumed quick program, some layers on each computer would make 54.2 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.8 times as fast, not 7.3: the rest of the ratio in the title is the program. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -488,8 +491,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 5090, one request: a faster cable barely matters with some layers on each computer; every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) is 7.5 times as fast as the best chain",
-     "reading": "Higher is better. Over cables, with some layers on each computer: 14.5 to 14.6 tokens/s. With every layer on all computers (assumed program), 1 of 2 home links are slower than the best chain.",
+     "title": "8 \u00d7 RTX 5090, one request: a faster cable barely matters with some layers on each computer; with an assumed quick program, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) is at most 7.5 times as fast as some layers on each computer with llama.cpp as it is today",
+     "reading": "Higher is better. With every layer on all computers, the computers add up their results twice in each layer. Over Ethernet and over a cable used as a network, parts travel round a ring, one message after another (14 messages with these 8 computers); over direct memory access each sends to all the others at once (one round for a single token). This is a large part of the difference between the links. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Over cables, with some layers on each computer: 14.5 to 14.6 tokens/s. With the same assumed quick program, some layers on each computer would make 86.8 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.2 times as fast, not 7.5: the rest of the ratio in the title is the program. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -541,7 +544,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Mac mini M5 Pro, highest load: no home link gives 5 tokens/s per user; the best is 3.12",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best: every layer on all computers over Thunderbolt 5 with direct memory access.",
+     "reading": "Higher is better. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best: every layer on all computers over Thunderbolt 5 with direct memory access, 3.12 tokens/s.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -554,7 +557,7 @@
       "requests": "36 requests at once"
      },
      "title": "2 \u00d7 Strix Halo, 36 requests: no home link gives 5 tokens/s per user; the best is 2.85 (assumed program, calculated)",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated).",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated), 2.85 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -566,7 +569,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load: no home link gives 5 tokens/s per user; the best is 1.59 (assumed program, calculated)",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated).",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated), 1.59 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -577,8 +580,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: no home link gives 5 tokens/s per user; the best is 4.99 (assumed program, calculated)",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: about 5 tokens/s per user at best (assumed program, calculated)",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated), 4.99 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -590,7 +593,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load: no home link gives 5 tokens/s per user; the best is 0.79 (assumed program, calculated)",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated).",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Best: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated), 0.79 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -630,7 +633,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 4090, 36 requests: both ways pass 5 tokens/s per user over some home links",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests.",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -642,7 +645,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 4090, highest load: both ways pass 5 tokens/s per user over some home links, but not all of them with slower devices",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests.",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -654,7 +657,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 5090, 36 requests: both ways pass 5 tokens/s per user over some home links",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests.",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -666,7 +669,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load: both ways pass 5 tokens/s per user over some home links, but not all of them with slower devices",
-     "reading": "Higher is better. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests.",
+     "reading": "Higher is better. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -692,8 +695,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: every layer on all computers needs at best 38% less electricity than the fastest chain",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. With every layer on all computers, one batch reads the weights once per step for all 36 requests; a chain needs several batches to keep all computers busy and reads them once for each batch. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers over Thunderbolt 5 with direct memory access (0.095 USD per million answer tokens) and the fastest chain (0.153 USD).",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: every layer on all computers needs at best 38% less electricity than the fastest way with some layers on each computer",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. With every layer on all computers, one batch reads the weights once per step for all 36 requests; with some layers on each computer, several batches are needed to keep all computers busy, and the weights are read once for each batch. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers over Thunderbolt 5 with direct memory access (0.095 USD per million answer tokens) and the fastest way with some layers on each computer (0.153 USD).",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -705,8 +708,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load: every layer on all computers needs at best 42% less electricity than the fastest chain",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Compared: every layer on all computers over Thunderbolt 5 with direct memory access (0.041 USD per million answer tokens) and the fastest chain (0.072 USD).",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load: every layer on all computers needs at best 42% less electricity than the fastest way with some layers on each computer",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Compared: every layer on all computers over Thunderbolt 5 with direct memory access (0.041 USD per million answer tokens) and the fastest way with some layers on each computer (0.072 USD).",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -718,8 +721,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: every layer on all computers needs at best 26% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.207 USD per million answer tokens) and the fastest chain (0.278 USD).",
+     "title": "2 \u00d7 Strix Halo, 36 requests: every layer on all computers needs at best 26% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.207 USD per million answer tokens) and the fastest way with some layers on each computer (0.278 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -730,8 +733,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "2 \u00d7 Strix Halo, highest load: every layer on all computers needs at best 46% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.088 USD per million answer tokens) and the fastest chain (0.161 USD).",
+     "title": "2 \u00d7 Strix Halo, highest load: every layer on all computers needs at best 46% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.088 USD per million answer tokens) and the fastest way with some layers on each computer (0.161 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -742,8 +745,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: every layer on all computers needs at best 38% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.218 USD per million answer tokens) and the fastest chain (0.352 USD).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: every layer on all computers needs at best 38% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.218 USD per million answer tokens) and the fastest way with some layers on each computer (0.352 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -754,8 +757,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Strix Halo, highest load: every layer on all computers needs at best 35% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.088 USD per million answer tokens) and the fastest chain (0.134 USD).",
+     "title": "4 \u00d7 Strix Halo, highest load: every layer on all computers needs at best 35% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.088 USD per million answer tokens) and the fastest way with some layers on each computer (0.134 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -794,8 +797,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: every layer on all computers needs at best 42% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.218 USD per million answer tokens) and the fastest chain (0.379 USD).",
+     "title": "8 \u00d7 RTX 4090, 36 requests: every layer on all computers needs at best 42% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.218 USD per million answer tokens) and the fastest way with some layers on each computer (0.379 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -806,8 +809,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load: every layer on all computers needs at best 44% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.135 USD per million answer tokens) and the fastest chain (0.243 USD).",
+     "title": "8 \u00d7 RTX 4090, highest load: every layer on all computers needs at best 44% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.135 USD per million answer tokens) and the fastest way with some layers on each computer (0.243 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -818,8 +821,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: every layer on all computers needs at best 39% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.192 USD per million answer tokens) and the fastest chain (0.317 USD).",
+     "title": "8 \u00d7 RTX 5090, 36 requests: every layer on all computers needs at best 39% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.192 USD per million answer tokens) and the fastest way with some layers on each computer (0.317 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -830,8 +833,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 5090, highest load: every layer on all computers needs at best 29% less electricity than the fastest chain (assumed program, calculated)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.100 USD per million answer tokens) and the fastest chain (0.140 USD).",
+     "title": "8 \u00d7 RTX 5090, highest load: every layer on all computers needs at best 29% less electricity than the fastest way with some layers on each computer (assumed program, calculated)",
+     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Compared: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated) (0.100 USD per million answer tokens) and the fastest way with some layers on each computer (0.140 USD).",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -903,7 +906,7 @@
       "requests": "36 requests at once"
      },
      "title": "2 \u00d7 Strix Halo, 36 requests, used for 3 years: 1.27 USD per million answer tokens at best (assumed program), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best. With slower devices: 3.44 USD, above both API prices. With 5 years of use: 0.84 USD, above both API prices; with slower devices 2.31 USD, above both API prices. With 275 requests at once, where each user gets 1.59 tokens/s: 0.60 USD, between the two API prices; with slower devices 2.67 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best. With slower devices: 3.44 USD, above both API prices. With 5 years of use: 0.84 USD, above both API prices; with slower devices 2.31 USD, above both API prices. With 275 requests at once, where each user gets 1.59 tokens/s: 0.60 USD, between the two API prices; with slower devices 2.67 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -915,7 +918,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load, used for 3 years: 0.60 USD per million answer tokens at best (assumed program, calculated), between the two API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.6 times as much at best. With slower devices: 2.67 USD, above both API prices. With 5 years of use: 0.40 USD, below both API prices; with slower devices 1.77 USD, above both API prices. With 36 requests at once, where each user gets 2.76 tokens/s: 1.27 USD, above both API prices; with slower devices 3.44 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.6 times as much at best. With slower devices: 2.67 USD, above both API prices. With 5 years of use: 0.40 USD, below both API prices; with slower devices 1.77 USD, above both API prices. With 36 requests at once, where each user gets 2.76 tokens/s: 1.27 USD, above both API prices; with slower devices 3.44 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -927,7 +930,7 @@
       "requests": "36 requests at once"
      },
      "title": "4 \u00d7 Strix Halo, 36 requests, used for 3 years: 1.63 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.4 times as much at best. With slower devices: 4.21 USD, above both API prices. With 5 years of use: 1.06 USD, above both API prices; with slower devices 2.77 USD, above both API prices. With 948 requests at once, where each user gets 0.79 tokens/s: 0.75 USD, above both API prices; with slower devices 2.91 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.4 times as much at best. With slower devices: 4.21 USD, above both API prices. With 5 years of use: 1.06 USD, above both API prices; with slower devices 2.77 USD, above both API prices. With 948 requests at once, where each user gets 0.79 tokens/s: 0.75 USD, above both API prices; with slower devices 2.91 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -939,7 +942,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load, used for 3 years: 0.75 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best. With slower devices: 2.91 USD, above both API prices. With 5 years of use: 0.48 USD, below both API prices; with slower devices 1.91 USD, above both API prices. With 36 requests at once, where each user gets 4.99 tokens/s: 1.63 USD, above both API prices; with slower devices 4.21 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best. With slower devices: 2.91 USD, above both API prices. With 5 years of use: 0.48 USD, below both API prices; with slower devices 1.91 USD, above both API prices. With 36 requests at once, where each user gets 4.99 tokens/s: 1.63 USD, above both API prices; with slower devices 4.21 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -979,7 +982,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 4090, 36 requests, used for 3 years: 1.14 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best. With slower devices: 1.48 USD, above both API prices. With 5 years of use: 0.77 USD, above both API prices; with slower devices 1.02 USD, above both API prices. With 143 requests at once, where each user gets 5.76 tokens/s: 0.68 USD, between the two API prices; with slower devices 1.06 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best. With slower devices: 1.48 USD, above both API prices. With 5 years of use: 0.77 USD, above both API prices; with slower devices 1.02 USD, above both API prices. With 143 requests at once, where each user gets 5.76 tokens/s: 0.68 USD, between the two API prices; with slower devices 1.06 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -991,7 +994,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 4090, highest load, used for 3 years: 0.68 USD per million answer tokens at best, between the two API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.3 times as much at best. With slower devices: 1.06 USD, above both API prices. With 5 years of use: 0.51 USD, below both API prices; with slower devices 0.79 USD, above both API prices. With 36 requests at once, where each user gets 20.1 tokens/s: 1.14 USD, above both API prices; with slower devices 1.48 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.3 times as much at best. With slower devices: 1.06 USD, above both API prices. With 5 years of use: 0.51 USD, below both API prices; with slower devices 0.79 USD, above both API prices. With 36 requests at once, where each user gets 20.1 tokens/s: 1.14 USD, above both API prices; with slower devices 1.48 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1003,7 +1006,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 5090, 36 requests, used for 3 years: 1.59 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.2 times as much at best. With slower devices: 1.95 USD, above both API prices. With 5 years of use: 1.03 USD, above both API prices; with slower devices 1.29 USD, above both API prices. With 312 requests at once, where each user gets 6.09 tokens/s: 0.51 USD, below both API prices; with slower devices 0.89 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.2 times as much at best. With slower devices: 1.95 USD, above both API prices. With 5 years of use: 1.03 USD, above both API prices; with slower devices 1.29 USD, above both API prices. With 312 requests at once, where each user gets 6.09 tokens/s: 0.51 USD, below both API prices; with slower devices 0.89 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1015,7 +1018,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load, used for 3 years: 0.51 USD per million answer tokens at best, below both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.3 times as much at best. With slower devices: 0.89 USD, above both API prices. With 5 years of use: 0.36 USD, below both API prices; with slower devices 0.63 USD, between the two API prices. With 36 requests at once, where each user gets 25.4 tokens/s: 1.59 USD, above both API prices; with slower devices 1.95 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.3 times as much at best. With slower devices: 0.89 USD, above both API prices. With 5 years of use: 0.36 USD, below both API prices; with slower devices 0.63 USD, between the two API prices. With 36 requests at once, where each user gets 25.4 tokens/s: 1.59 USD, above both API prices; with slower devices 1.95 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1087,7 +1090,7 @@
       "requests": "36 requests at once"
      },
      "title": "2 \u00d7 Strix Halo, 36 requests, used for 5 years: 0.84 USD per million answer tokens at best (assumed program), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best. With slower devices: 2.31 USD, above both API prices. With 3 years of use: 1.27 USD, above both API prices; with slower devices 3.44 USD, above both API prices. With 275 requests at once, where each user gets 1.59 tokens/s: 0.40 USD, below both API prices; with slower devices 1.77 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best. With slower devices: 2.31 USD, above both API prices. With 3 years of use: 1.27 USD, above both API prices; with slower devices 3.44 USD, above both API prices. With 275 requests at once, where each user gets 1.59 tokens/s: 0.40 USD, below both API prices; with slower devices 1.77 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1099,7 +1102,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load, used for 5 years: 0.40 USD per million answer tokens at best (assumed program, calculated), below both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.6 times as much at best. With slower devices: 1.77 USD, above both API prices. With 3 years of use: 0.60 USD, between the two API prices; with slower devices 2.67 USD, above both API prices. With 36 requests at once, where each user gets 2.76 tokens/s: 0.84 USD, above both API prices; with slower devices 2.31 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.6 times as much at best. With slower devices: 1.77 USD, above both API prices. With 3 years of use: 0.60 USD, between the two API prices; with slower devices 2.67 USD, above both API prices. With 36 requests at once, where each user gets 2.76 tokens/s: 0.84 USD, above both API prices; with slower devices 2.31 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1111,7 +1114,7 @@
       "requests": "36 requests at once"
      },
      "title": "4 \u00d7 Strix Halo, 36 requests, used for 5 years: 1.06 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.4 times as much at best. With slower devices: 2.77 USD, above both API prices. With 3 years of use: 1.63 USD, above both API prices; with slower devices 4.21 USD, above both API prices. With 948 requests at once, where each user gets 0.79 tokens/s: 0.48 USD, below both API prices; with slower devices 1.91 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.4 times as much at best. With slower devices: 2.77 USD, above both API prices. With 3 years of use: 1.63 USD, above both API prices; with slower devices 4.21 USD, above both API prices. With 948 requests at once, where each user gets 0.79 tokens/s: 0.48 USD, below both API prices; with slower devices 1.91 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1123,7 +1126,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load, used for 5 years: 0.48 USD per million answer tokens at best (assumed program, calculated), below both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best. With slower devices: 1.91 USD, above both API prices. With 3 years of use: 0.75 USD, above both API prices; with slower devices 2.91 USD, above both API prices. With 36 requests at once, where each user gets 4.99 tokens/s: 1.06 USD, above both API prices; with slower devices 2.77 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best. With slower devices: 1.91 USD, above both API prices. With 3 years of use: 0.75 USD, above both API prices; with slower devices 2.91 USD, above both API prices. With 36 requests at once, where each user gets 4.99 tokens/s: 1.06 USD, above both API prices; with slower devices 2.77 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1163,7 +1166,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 4090, 36 requests, used for 5 years: 0.77 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best. With slower devices: 1.02 USD, above both API prices. With 3 years of use: 1.14 USD, above both API prices; with slower devices 1.48 USD, above both API prices. With 143 requests at once, where each user gets 5.76 tokens/s: 0.51 USD, below both API prices; with slower devices 0.79 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best. With slower devices: 1.02 USD, above both API prices. With 3 years of use: 1.14 USD, above both API prices; with slower devices 1.48 USD, above both API prices. With 143 requests at once, where each user gets 5.76 tokens/s: 0.51 USD, below both API prices; with slower devices 0.79 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1175,7 +1178,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 4090, highest load, used for 5 years: 0.51 USD per million answer tokens at best, below both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.1 times as much at best. With slower devices: 0.79 USD, above both API prices. With 3 years of use: 0.68 USD, between the two API prices; with slower devices 1.06 USD, above both API prices. With 36 requests at once, where each user gets 20.1 tokens/s: 0.77 USD, above both API prices; with slower devices 1.02 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.1 times as much at best. With slower devices: 0.79 USD, above both API prices. With 3 years of use: 0.68 USD, between the two API prices; with slower devices 1.06 USD, above both API prices. With 36 requests at once, where each user gets 20.1 tokens/s: 0.77 USD, above both API prices; with slower devices 1.02 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1187,7 +1190,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 5090, 36 requests, used for 5 years: 1.03 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.2 times as much at best. With slower devices: 1.29 USD, above both API prices. With 3 years of use: 1.59 USD, above both API prices; with slower devices 1.95 USD, above both API prices. With 312 requests at once, where each user gets 6.09 tokens/s: 0.36 USD, below both API prices; with slower devices 0.63 USD, between the two API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.2 times as much at best. With slower devices: 1.29 USD, above both API prices. With 3 years of use: 1.59 USD, above both API prices; with slower devices 1.95 USD, above both API prices. With 312 requests at once, where each user gets 6.09 tokens/s: 0.36 USD, below both API prices; with slower devices 0.63 USD, between the two API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1199,7 +1202,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load, used for 5 years: 0.36 USD per million answer tokens at best, below both API prices",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.0 times as much at best. With slower devices: 0.63 USD, between the two API prices. With 3 years of use: 0.51 USD, below both API prices; with slower devices 0.89 USD, above both API prices. With 36 requests at once, where each user gets 25.4 tokens/s: 1.03 USD, above both API prices; with slower devices 1.29 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.0 times as much at best. With slower devices: 0.63 USD, between the two API prices. With 3 years of use: 0.51 USD, below both API prices; with slower devices 0.89 USD, above both API prices. With 36 requests at once, where each user gets 25.4 tokens/s: 1.03 USD, above both API prices; with slower devices 1.29 USD, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1211,7 +1214,7 @@
    "id": "first",
    "kind": "line",
    "title": "Longest wait for a first token by link",
-   "reading": "Lower is better.",
+   "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
    "x": "link",
    "x_scale": "category",
    "y": null,
@@ -1226,7 +1229,7 @@
       "requests": "One request"
      },
      "title": "4 \u00d7 Mac mini M5 Pro, one request: every layer on all computers gives the first token sooner only over Thunderbolt 5 used as a network and over Thunderbolt 5 with direct memory access",
-     "reading": "Lower is better. Soonest first token: 0.28 s with every layer on all computers, 0.61 s with some layers on each computer. Over 4 of 6 home links, every layer on all computers waits longer.",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. Soonest first token: 0.28 s with every layer on all computers, 0.61 s with some layers on each computer. Over 4 of 6 home links, every layer on all computers waits longer.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1238,8 +1241,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: every layer on all computers gives the first token sooner only over Thunderbolt 5 used as a network and over Thunderbolt 5 with direct memory access",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 33.5 s with every layer on all computers, 39.5 s with some layers on each computer. Over 4 of 6 home links, every layer on all computers waits longer.",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: whether every layer on all computers gives the first token sooner depends on how the requests are grouped",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. With the grouping of the bars, which gives each user more speed, the soonest first token comes after 33.5 s with every layer on all computers and 39.5 s with some layers on each computer. With some layers on each computer as 9 batches of 4 requests instead, it comes after 30.3 s, sooner than with every layer on all computers. Over 4 of 6 home links, every layer on all computers waits longer.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1251,8 +1254,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load: every layer on all computers never gives the first token sooner than a chain",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Soonest first token: 256 s with every layer on all computers, 276 s with some layers on each computer. Over 4 of 6 home links, every layer on all computers waits longer.",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load: the soonest first token comes after about the same time either way; every layer on all computers waits longer over 4 of 6 home links",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Soonest first token: 256 s with every layer on all computers, 276 s with some layers on each computer. Over 4 of 6 home links, every layer on all computers waits longer.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1264,8 +1267,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "2 \u00d7 Strix Halo, one request: every layer on all computers (assumed program) gives the first token sooner than the best chain (over USB4 / Thunderbolt 4 used as a network) only over USB4 with direct memory access and over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. Soonest first token: 0.56 s with every layer on all computers (assumed program), 0.84 s with some layers on each computer. Over 1 of 3 home links, every layer on all computers waits longer.",
+     "title": "2 \u00d7 Strix Halo, one request: every layer on all computers (assumed program) gives the first token sooner than the best with some layers on each computer (over USB4 / Thunderbolt 4 used as a network) only over USB4 with direct memory access and over 100 Gbit/s cards with direct memory access",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Soonest first token: 0.56 s with every layer on all computers (assumed program), 0.84 s with some layers on each computer. Over 1 of 3 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1276,8 +1279,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: every layer on all computers (assumed program) gives the first token sooner than the best chain (over USB4 / Thunderbolt 4 used as a network) only over USB4 with direct memory access and over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 68.7 s with every layer on all computers (assumed program), 90.0 s with some layers on each computer. Over 1 of 3 home links, every layer on all computers waits longer.",
+     "title": "2 \u00d7 Strix Halo, 36 requests: whether every layer on all computers (assumed program) gives the first token sooner depends on how the requests are grouped",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. With the grouping of the bars, which gives each user more speed, the soonest first token comes after 68.7 s with every layer on all computers (assumed program) and 90.0 s with some layers on each computer. With some layers on each computer as 9 batches of 4 requests instead, it comes after 66.6 s, sooner than with every layer on all computers. Over 1 of 3 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1288,8 +1291,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "2 \u00d7 Strix Halo, highest load: every layer on all computers (assumed program) never gives the first token sooner than the best chain (over USB4 / Thunderbolt 4 used as a network)",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Soonest first token: 524 s with every layer on all computers (assumed program), 549 s with some layers on each computer. Over 2 of 3 home links, every layer on all computers waits longer.",
+     "title": "2 \u00d7 Strix Halo, highest load: the soonest first token comes after about the same time either way; every layer on all computers (assumed program) waits longer over 2 of 3 home links",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Soonest first token: 524 s with every layer on all computers (assumed program), 549 s with some layers on each computer. Over 2 of 3 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1300,8 +1303,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Strix Halo, one request: every layer on all computers (assumed program) gives the first token sooner than the best chain (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. Soonest first token: 0.40 s with every layer on all computers (assumed program), 0.86 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
+     "title": "4 \u00d7 Strix Halo, one request: every layer on all computers (assumed program) gives the first token sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. Soonest first token: 0.40 s with every layer on all computers (assumed program), 0.86 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1312,8 +1315,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: every layer on all computers (assumed program) gives the first token sooner than the best chain (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 43.1 s with every layer on all computers (assumed program), 53.1 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
+     "title": "4 \u00d7 Strix Halo, 36 requests: whether every layer on all computers (assumed program) gives the first token sooner depends on how the requests are grouped",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. With the grouping of the bars, which gives each user more speed, the soonest first token comes after 43.1 s with every layer on all computers (assumed program) and 53.1 s with some layers on each computer. With some layers on each computer as 9 batches of 4 requests instead, it comes after 40.6 s, sooner than with every layer on all computers. Over 1 of 2 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1324,8 +1327,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Strix Halo, highest load: every layer on all computers (assumed program) waits longer for the first token than the best chain (over Ethernet 10 Gbit/s) on every home link",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Soonest first token: 1135 s with every layer on all computers (assumed program), 1003 s with some layers on each computer.",
+     "title": "4 \u00d7 Strix Halo, highest load: every layer on all computers (assumed program) waits longer for the first token than the best with some layers on each computer (over Ethernet 10 Gbit/s) on every home link",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Soonest first token: 1135 s with every layer on all computers (assumed program), 1003 s with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1337,7 +1340,7 @@
       "requests": "One request"
      },
      "title": "4 \u00d7 RTX 4090, one request: the first token comes after 1.68 to 1.73 s",
-     "reading": "Lower is better.",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc"
      ]
@@ -1362,7 +1365,7 @@
       "requests": "One request"
      },
      "title": "4 \u00d7 RTX 5090, one request: the first token comes after 0.44 to 0.49 s",
-     "reading": "Lower is better.",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc"
      ]
@@ -1386,8 +1389,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 4090, one request: every layer on all computers (assumed program) gives the first token sooner than the best chain (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. Soonest first token: 0.15 s with every layer on all computers (assumed program), 0.26 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
+     "title": "8 \u00d7 RTX 4090, one request: every layer on all computers (assumed program) gives the first token sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.15 s with every layer on all computers (assumed program), 0.26 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1398,8 +1401,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: every layer on all computers (assumed program) waits longer for the first token than the best chain (over Ethernet 10 Gbit/s) on every home link",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 16.5 s with every layer on all computers (assumed program), 2.07 s with some layers on each computer.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: every layer on all computers (assumed program) waits longer for the first token than the best with some layers on each computer (over Ethernet 10 Gbit/s) on every home link",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 16.5 s with every layer on all computers (assumed program), 2.07 s with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1410,8 +1413,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load: every layer on all computers (assumed program) waits longer for the first token than the best chain (over Ethernet 10 Gbit/s) on every home link",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Soonest first token: 42.6 s with every layer on all computers (assumed program), 7.40 s with some layers on each computer.",
+     "title": "8 \u00d7 RTX 4090, highest load: every layer on all computers (assumed program) waits longer for the first token than the best with some layers on each computer (over Ethernet 10 Gbit/s) on every home link",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Soonest first token: 42.6 s with every layer on all computers (assumed program), 7.40 s with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1422,8 +1425,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 5090, one request: every layer on all computers (assumed program) gives the first token sooner than the best chain (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. Soonest first token: 0.14 s with every layer on all computers (assumed program), 0.18 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
+     "title": "8 \u00d7 RTX 5090, one request: every layer on all computers (assumed program) gives the first token sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.14 s with every layer on all computers (assumed program), 0.18 s with some layers on each computer. Over 1 of 2 home links, every layer on all computers waits longer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1434,8 +1437,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: every layer on all computers (assumed program) waits longer for the first token than the best chain (over Ethernet 10 Gbit/s) on every home link",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 16.3 s with every layer on all computers (assumed program), 2.07 s with some layers on each computer.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: every layer on all computers (assumed program) waits longer for the first token than the best with some layers on each computer (over Ethernet 10 Gbit/s) on every home link",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Soonest first token: 16.3 s with every layer on all computers (assumed program), 2.07 s with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1446,8 +1449,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 5090, highest load: every layer on all computers (assumed program) waits longer for the first token than the best chain (over Ethernet 10 Gbit/s) on every home link",
-     "reading": "Lower is better. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Soonest first token: 90.7 s with every layer on all computers (assumed program), 15.3 s with some layers on each computer.",
+     "title": "8 \u00d7 RTX 5090, highest load: every layer on all computers (assumed program) waits longer for the first token than the best with some layers on each computer (over Ethernet 10 Gbit/s) on every home link",
+     "reading": "Lower is better. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Soonest first token: 90.7 s with every layer on all computers (assumed program), 15.3 s with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1500,7 +1503,7 @@
       "requests": "36 requests at once"
      },
      "title": "2 \u00d7 Strix Halo, 36 requests: up to 73.8 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 52.3 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 52.3 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1512,7 +1515,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load: up to 164 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 94.5 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 94.5 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1524,7 +1527,7 @@
       "requests": "36 requests at once"
      },
      "title": "4 \u00d7 Strix Halo, 36 requests: up to 126 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 78.2 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 78.2 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1536,7 +1539,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load: up to 269 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 218 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 218 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1576,7 +1579,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 4090, 36 requests: up to 435 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 329 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 329 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1588,7 +1591,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 4090, highest load: up to 785 tokens/s in total, with some layers on each computer",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Highest: some layers on each computer over Ethernet 10 Gbit/s. The other way reaches 556 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Highest: some layers on each computer over Ethernet 10 Gbit/s. The other way reaches 556 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1600,7 +1603,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 5090, 36 requests: up to 500 tokens/s in total, with every layer on all computers (assumed program, calculated)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 401 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Highest: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way reaches 401 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1612,7 +1615,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load: up to 1735 tokens/s in total, with some layers on each computer",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Highest: some layers on each computer over Ethernet 10 Gbit/s. The other way reaches 661 tokens/s.",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Highest: some layers on each computer over Ethernet 10 Gbit/s. The other way reaches 661 tokens/s.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1684,7 +1687,7 @@
       "requests": "36 requests at once"
      },
      "title": "2 \u00d7 Strix Halo, 36 requests: computers and links alone cost 1.06 USD per million answer tokens at best (assumed program), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 2 batches of 18 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over USB4 with direct memory access. The other way costs 1.3 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1696,7 +1699,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load: computers and links alone cost 0.51 USD per million answer tokens at best (assumed program, calculated), below both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.5 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 5 batches of 55 requests; with every layer on all computers, as 1 batch of 275 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.5 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1708,7 +1711,7 @@
       "requests": "36 requests at once"
      },
      "title": "4 \u00d7 Strix Halo, 36 requests: computers and links alone cost 1.41 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 4 batches of 9 requests (9 batches of 4 requests over the internet); with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.3 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1720,7 +1723,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load: computers and links alone cost 0.66 USD per million answer tokens at best (assumed program, calculated), between the two API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs about as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. How the requests run: with some layers on each computer, as 12 batches of 79 requests; with every layer on all computers, as 1 batch of 948 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs about as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1760,7 +1763,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 4090, 36 requests: computers and links alone cost 0.92 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1772,7 +1775,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 4090, highest load: computers and links alone cost 0.44 USD per million answer tokens at best, below both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.6 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 143 with some layers on each computer, 93 with every layer on all computers. How the requests run: with some layers on each computer, as 11 batches of 13 requests; with every layer on all computers, as 1 batch of 93 requests. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 1.6 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1784,7 +1787,7 @@
       "requests": "36 requests at once"
      },
      "title": "8 \u00d7 RTX 5090, 36 requests: computers and links alone cost 1.39 USD per million answer tokens at best (assumed program, calculated), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer, as 9 batches of 4 requests; with every layer on all computers, as 1 batch of 36 requests. Best way: every layer on all computers (assumed program) over 100 Gbit/s cards with direct memory access (calculated). The other way costs 1.1 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1796,7 +1799,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load: computers and links alone cost 0.37 USD per million answer tokens at best, below both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.9 times as much at best.",
+     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given the assumed quick program, the other way llama.cpp as it is today, so a part of the difference between them is the program. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronise graphics card and main memory for every sum was not found and is not counted. The two ways do not run the same number of requests here: 312 with some layers on each computer, 200 with every layer on all computers. How the requests run: with some layers on each computer, as 12 batches of 26 requests; with every layer on all computers, as 1 batch of 200 requests. Best way: some layers on each computer over Ethernet 10 Gbit/s. The other way costs 2.9 times as much at best.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1919,8 +1922,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, one request: with some layers on each computer, most of a token's time is computing; with every layer on all computers, it depends on the link how much is computing",
-     "reading": "One request. Share of each token's time spent computing: 66 to 100% with some layers on each computer, 1 to 80% with every layer on all computers.",
+     "title": "4 \u00d7 Mac mini M5 Pro, one request: over home links, with some layers on each computer, most of a token's time is computing; with every layer on all computers, it depends on the link how much is computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 66 to 100% with some layers on each computer, 1 to 80% with every layer on all computers. Over the internet at 30 ms, which is not a home link: 28% with some layers on each computer (llama.cpp); 29% with some layers on each computer (MLX); 0% with every layer on all computers.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1932,8 +1935,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "2 \u00d7 Strix Halo, one request: with some layers on each computer, most of a token's time is computing; with every layer on all computers (assumed program), it depends on the link how much is computing",
-     "reading": "One request. Share of each token's time spent computing: 84% with some layers on each computer, 31 to 90% with every layer on all computers (assumed program).",
+     "title": "2 \u00d7 Strix Halo, one request: over home links, with some layers on each computer, most of a token's time is computing; with every layer on all computers (assumed program), it depends on the link how much is computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 84% with some layers on each computer, 31 to 90% with every layer on all computers (assumed program). Over the internet at 30 ms, which is not a home link: 50% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1944,8 +1947,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Strix Halo, one request: with some layers on each computer, most of a token's time is computing; with every layer on all computers (assumed program), it depends on the link how much is computing",
-     "reading": "One request. Share of each token's time spent computing: 63 to 72% with some layers on each computer, 11 to 87% with every layer on all computers (assumed program).",
+     "title": "4 \u00d7 Strix Halo, one request: over home links, with some layers on each computer, most of a token's time is computing; with every layer on all computers (assumed program), it depends on the link how much is computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 63 to 72% with some layers on each computer, 11 to 87% with every layer on all computers (assumed program). Over the internet at 30 ms, which is not a home link: 33% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1956,8 +1959,8 @@
       "computers": "4 x RTX 4090 desktop",
       "requests": "One request"
      },
-     "title": "4 \u00d7 RTX 4090, one request: with some layers on each computer, most of a token's time is computing",
-     "reading": "One request. Share of each token's time spent computing: 67% with some layers on each computer.",
+     "title": "4 \u00d7 RTX 4090, one request: over home links, with some layers on each computer, most of a token's time is computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 67% with some layers on each computer. Over the internet at 30 ms, which is not a home link: 28% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc"
      ]
@@ -1967,8 +1970,8 @@
       "computers": "4 x RTX 5090 desktop",
       "requests": "One request"
      },
-     "title": "4 \u00d7 RTX 5090, one request: with some layers on each computer, most of a token's time is not computing",
-     "reading": "One request. Share of each token's time spent computing: 41% with some layers on each computer.",
+     "title": "4 \u00d7 RTX 5090, one request: over home links, with some layers on each computer, most of a token's time is not computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 41% with some layers on each computer. Over the internet at 30 ms, which is not a home link: 12% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc"
      ]
@@ -1978,8 +1981,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 4090, one request: with some layers on each computer, most of a token's time is not computing",
-     "reading": "One request. Share of each token's time spent computing: 24% with some layers on each computer.",
+     "title": "8 \u00d7 RTX 4090, one request: over home links, with some layers on each computer, most of a token's time is not computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 24% with some layers on each computer. Over the internet at 30 ms, which is not a home link: 6% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1990,8 +1993,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 5090, one request: with some layers on each computer, most of a token's time is not computing",
-     "reading": "One request. Share of each token's time spent computing: 17% with some layers on each computer.",
+     "title": "8 \u00d7 RTX 5090, one request: over home links, with some layers on each computer, most of a token's time is not computing",
+     "reading": "One request. Share of each token's time spent computing over home links: 17% with some layers on each computer. Over the internet at 30 ms, which is not a home link: 4% with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -121916,7 +121919,8 @@
    "load": {
     "batch_size": 1,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   },
   {
    "series": "tensor_what_if",
@@ -122026,7 +122030,8 @@
    "load": {
     "batch_size": 36,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   },
   {
    "series": "tensor_what_if",
@@ -122104,7 +122109,8 @@
    "load": {
     "batch_size": 1,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   },
   {
    "series": "tensor_what_if",
@@ -122214,7 +122220,8 @@
    "load": {
     "batch_size": 36,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   },
   {
    "series": "tensor_what_if",
@@ -122324,7 +122331,8 @@
    "load": {
     "batch_size": 93,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   },
   {
    "series": "tensor_what_if",
@@ -122434,7 +122442,8 @@
    "load": {
     "batch_size": 200,
     "requests_in_flight": 1
-   }
+   },
+   "note": "An upper limit for speed, and a lower limit for times and costs: no measurement was found of the time an RTX desktop needs to synchronise its graphics card and main memory for every sum, and it is not counted."
   }
  ],
  "predictions": [

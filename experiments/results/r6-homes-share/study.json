@@ -1,0 +1,828 @@
+{
+ "schema_version": 1,
+ "id": "r6-homes-share",
+ "status": "final",
+ "status_note": "A calculation; no simulator runs stand behind these values.",
+ "title": "Whole requests passed between homes",
+ "question": "Is it better to send a whole request to another home than to split the model over the homes?",
+ "question_ids": [
+  "R6"
+ ],
+ "synthetic_hardware": false,
+ "hardware_basis": {
+  "kind": "public_benchmarks",
+  "note": "Device speeds are worked out from published llama.cpp benchmarks. The network and the usable memory are assumed. None of it was measured by us.",
+  "devices": [
+   "mac_m5pro_64",
+   "strix_128"
+  ]
+ },
+ "sample_unit": "calculated values",
+ "provenance": {
+  "command": "uv run python docs/theory/whole_requests.py --json docs/theory/whole_requests.json, then uv run python experiments/homes_share_study.py",
+  "source_file": "docs/theory/whole_requests.json",
+  "source_file_sha256": "cb88bbdb7586da7b5237603fe7dcff12b6d3be6d7abbe25c03971db7c728e9e2",
+  "speeds_of_one_request_file": "experiments/results/r6-home/study.json",
+  "also_computed_with": "docs/theory/whole_requests.py",
+  "source_revision": "107527227224aa33a78bf8b050fdbf6a3b8401be"
+ },
+ "variables": [
+  {
+   "key": "shows",
+   "label": "What is shown",
+   "unit": ""
+  },
+  {
+   "key": "delay",
+   "label": "Delay between homes, one way",
+   "unit": "ms"
+  },
+  {
+   "key": "asking",
+   "label": "How outside users ask",
+   "unit": ""
+  }
+ ],
+ "metrics": [
+  {
+   "key": "answer_s",
+   "label": "Time for one answer",
+   "unit": "s",
+   "better": "lower",
+   "definition": "From sending the request to the last answer token, with no other request waiting."
+  },
+  {
+   "key": "outside_users",
+   "label": "Outside users that ten homes can serve",
+   "unit": "users",
+   "better": "higher",
+   "definition": "Users beyond the homes' own people whose requests are answered with a mean wait at most 5 s longer than at a free home."
+  }
+ ],
+ "series": [
+  {
+   "key": "whole_mac",
+   "label": "Each home has 4 Mac mini and answers whole requests",
+   "role": "candidate",
+   "baseline_id": null,
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "definition": "Every home holds the whole model on four Mac mini M5 Pro 64 GB that all work on every layer over Thunderbolt 5 with direct memory access. A request goes to a free home, which answers all of it.",
+   "like": "tensor_mlx"
+  },
+  {
+   "key": "split_mac",
+   "label": "4 Mac mini in 4 homes, the model split between them",
+   "role": "baseline",
+   "baseline_id": null,
+   "devices": [
+    "mac_m5pro_64"
+   ],
+   "definition": "The same four computers, one in each home, each holding its share of the layers, with 100 Mbit/s upload. Every token passes through all four homes. The program is assumed to add no more delay than MLX does; with llama.cpp an answer would take about 6 s longer. Across the homes each runs some of the layers, the better way there; all of them working on every layer would take many times longer.",
+   "like": "layers_mlx",
+   "assumed": "No program with a published delay this short was found that splits a model over homes this way."
+  },
+  {
+   "key": "whole_strix",
+   "label": "Each home has 2 Strix Halo and answers whole requests",
+   "role": "candidate",
+   "baseline_id": null,
+   "devices": [
+    "strix_128"
+   ],
+   "definition": "Every home holds the whole model on two Strix Halo 128 GB, each running half of the layers with llama.cpp over USB4.",
+   "like": "layers_llamacpp_pc"
+  }
+ ],
+ "primary_baseline": "split_mac",
+ "thresholds": [],
+ "threshold_statistic": "p95",
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "Qwen3-235B-A22B, 4-bit (Q4_K_M)",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Prompt",
+   "value": 1000,
+   "unit": "tokens",
+   "basis": "assumed"
+  },
+  {
+   "label": "Answer (mean where requests arrive at random)",
+   "value": 500,
+   "unit": "tokens",
+   "basis": "assumed"
+  },
+  {
+   "label": "Upload of each home",
+   "value": "100",
+   "unit": "Mbit/s",
+   "basis": "assumed"
+  },
+  {
+   "label": "Homes in the chart of outside users",
+   "value": 10,
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Own use of each home",
+   "value": "5% of the time busy",
+   "unit": "",
+   "basis": "assumed"
+  },
+  {
+   "label": "Accepted extra mean wait",
+   "value": 5,
+   "unit": "s",
+   "basis": "assumed"
+  },
+  {
+   "label": "Memory of each home's computers",
+   "value": "256",
+   "unit": "GB",
+   "basis": "assumed"
+  },
+  {
+   "label": "Model in memory",
+   "value": 132.3,
+   "unit": "GiB",
+   "basis": "assumed"
+  },
+  {
+   "label": "Each request in memory",
+   "value": 0.27,
+   "unit": "GiB",
+   "basis": "assumed"
+  }
+ ],
+ "assumptions": [
+  "Requests arrive at random moments and their answers have random lengths; a free home is always found at once (queueing formulas, checked against small simulations).",
+  "A home answers one request at a time unless said otherwise. With several at once, only their number counts, not how far each one is (an approximation, within 2 percent of a token-by-token simulation of one home).",
+  "The connection between homes is already set up, and tokens are sent without waiting for each to be acknowledged.",
+  "The device speeds are those of the home study: worked out from published benchmarks, and for slower devices everything that computes is 1.5 times as slow."
+ ],
+ "limitations": [
+  "The home that answers sees the prompt and writes the answer; no way to keep them private was looked at.",
+  "Homes are switched off or fail: not calculated. Neither is the time to find a free home, or how the owners would be paid.",
+  "Nothing was run, and no program was tried that passes requests between homes in this study's sense."
+ ],
+ "charts": [
+  {
+   "id": "delay",
+   "kind": "line",
+   "title": "A request sent whole to another home takes 13 s for its answer at any of these delays; split over four homes, the same answer takes 51 to 231 s",
+   "reading": "Lower is better. One request with 1000 prompt tokens and 500 answer tokens, no other request waiting. A whole request pays the delay once on the way out and once on the way back; the split model pays it four times for every token. The figures of the Mac mini rest on one published delay of their Thunderbolt cable: with slower devices and at the ends of the link's published figures, one request runs at 19.5 to 46.6 tokens/s. Homes with two Strix Halo take 48 s, mostly because of how they share the model: each of the two runs half of the layers with llama.cpp, while the four Mac mini all work on every layer with MLX. Shared as on the Strix Halo, the model would run at 15.8 tokens/s on the four Mac mini, against 11.4 on two Strix Halo. No split over homes was worked out for the Strix Halo.",
+   "metric": "answer_s",
+   "x": "delay",
+   "x_scale": "category",
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "shows": "one answer"
+   },
+   "series": [
+    "whole_mac",
+    "split_mac",
+    "whole_strix"
+   ]
+  },
+  {
+   "id": "guests",
+   "kind": "line",
+   "title": "Ten homes with 4 Mac mini each could also serve 161 outside users who each ask as much as one home does (339 requests a day), but only 40 if all of them ask within 6 hours",
+   "reading": "Higher is better. Each home's own requests keep its computers busy 5% of the time, and an outside request waits on average at most 5 s longer than at a free home. A user who asks as much as one home sends 339 requests a day. Every home must hold the whole model, on 4 Mac mini M5 Pro 64 GB (11,210 USD with cables): 132 GiB, and 0.27 GiB more for each request. Someone with one small computer cannot take part. The number for requests within 6 hours assumes that the homes' own requests are spread evenly over the day; it is 32 if they all come in those hours too. At these numbers about 5 in 100 requests wait longer than 22 s. Not counted: the home that answers can read the request, computers can be switched off during an answer, and a free home has to be found first.",
+   "metric": "outside_users",
+   "x": "asking",
+   "x_scale": "category",
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "shows": "outside users"
+   },
+   "series": [
+    "whole_mac"
+   ]
+  },
+  {
+   "id": "guests-kinds",
+   "kind": "line",
+   "title": "With users who ask 30 times a day, all within 6 hours, ten homes with 4 Mac mini each serve 457, or 372 if the homes' own requests come in those hours too; ten with 2 Strix Halo serve 103, or 81",
+   "reading": "Higher is better. Both kinds of home serve the same kind of user here. Each home must own 4 Mac mini (11,210 USD) or 2 Strix Halo 128 GB (6,898 USD). The first number for each kind of home assumes that the homes' own requests are spread evenly over the day. At these numbers about 5 in 100 requests wait longer than 22 s with Mac mini homes and 31 s with Strix Halo homes. Own use, accepted wait and what is not counted are as in the chart of the Mac mini.",
+   "metric": "outside_users",
+   "x": "asking",
+   "x_scale": "category",
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "shows": "outside users",
+    "asking": "30 a day, within 6 hours"
+   },
+   "series": [
+    "whole_mac",
+    "whole_strix"
+   ]
+  }
+ ],
+ "gaps": [],
+ "links": [],
+ "points": [
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 10
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 12.749338474901185,
+     "p50": 12.749338474901185,
+     "p95": null,
+     "min": 12.749338474901185,
+     "max": 12.749338474901185,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 17.92910901240046,
+       "p50": 17.92910901240046,
+       "p95": null,
+       "min": 17.92910901240046,
+       "max": 17.92910901240046,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_strix",
+   "x": {
+    "shows": "one answer",
+    "delay": 10
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 47.533097418900994,
+     "p50": 47.533097418900994,
+     "p95": null,
+     "min": 47.533097418900994,
+     "max": 47.533097418900994,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 85.71895634322219,
+       "p50": 85.71895634322219,
+       "p95": null,
+       "min": 85.71895634322219,
+       "max": 85.71895634322219,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "split_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 10
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 51.26126251896585,
+     "p50": 51.26126251896585,
+     "p95": null,
+     "min": 51.26126251896585,
+     "max": 51.26126251896585,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 65.85560518964812,
+       "p50": 65.85560518964812,
+       "p95": null,
+       "min": 65.85560518964812,
+       "max": 65.85560518964812,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 30
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 12.789338474901186,
+     "p50": 12.789338474901186,
+     "p95": null,
+     "min": 12.789338474901186,
+     "max": 12.789338474901186,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 17.96910901240046,
+       "p50": 17.96910901240046,
+       "p95": null,
+       "min": 17.96910901240046,
+       "max": 17.96910901240046,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_strix",
+   "x": {
+    "shows": "one answer",
+    "delay": 30
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 47.57309741890099,
+     "p50": 47.57309741890099,
+     "p95": null,
+     "min": 47.57309741890099,
+     "max": 47.57309741890099,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 85.7589563432222,
+       "p50": 85.7589563432222,
+       "p95": null,
+       "min": 85.7589563432222,
+       "max": 85.7589563432222,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "split_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 30
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 91.26126251896586,
+     "p50": 91.26126251896586,
+     "p95": null,
+     "min": 91.26126251896586,
+     "max": 91.26126251896586,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 105.85560518964812,
+       "p50": 105.85560518964812,
+       "p95": null,
+       "min": 105.85560518964812,
+       "max": 105.85560518964812,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 100
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 12.929338474901185,
+     "p50": 12.929338474901185,
+     "p95": null,
+     "min": 12.929338474901185,
+     "max": 12.929338474901185,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 18.10910901240046,
+       "p50": 18.10910901240046,
+       "p95": null,
+       "min": 18.10910901240046,
+       "max": 18.10910901240046,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_strix",
+   "x": {
+    "shows": "one answer",
+    "delay": 100
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 47.71309741890099,
+     "p50": 47.71309741890099,
+     "p95": null,
+     "min": 47.71309741890099,
+     "max": 47.71309741890099,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 85.8989563432222,
+       "p50": 85.8989563432222,
+       "p95": null,
+       "min": 85.8989563432222,
+       "max": 85.8989563432222,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "split_mac",
+   "x": {
+    "shows": "one answer",
+    "delay": 100
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "answer_s": {
+     "mean": 231.26126251896588,
+     "p50": 231.26126251896588,
+     "p95": null,
+     "min": 231.26126251896588,
+     "max": 231.26126251896588,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "answer_s": {
+       "mean": 245.85560518964812,
+       "p50": 245.85560518964812,
+       "p95": null,
+       "min": 245.85560518964812,
+       "max": 245.85560518964812,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "outside users",
+    "asking": "Spread over the day"
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 161,
+     "p50": 161,
+     "p95": null,
+     "min": 161,
+     "max": 161,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 155,
+       "p50": 155,
+       "p95": null,
+       "min": 155,
+       "max": 155,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ],
+   "setting_name": "each asks 339 a day",
+   "other_settings": [
+    {
+     "label": "homes answer several requests at once",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 261,
+       "p50": 261,
+       "p95": null,
+       "min": 261,
+       "max": 261,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "outside users",
+    "asking": "All within 6 hours"
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 40,
+     "p50": 40,
+     "p95": null,
+     "min": 40,
+     "max": 40,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 38,
+       "p50": 38,
+       "p95": null,
+       "min": 38,
+       "max": 38,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ],
+   "setting_name": "each asks 339 a day",
+   "other_settings": [
+    {
+     "label": "the homes' own requests come in these hours too",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 32,
+       "p50": 32,
+       "p95": null,
+       "min": 32,
+       "max": 32,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_mac",
+   "x": {
+    "shows": "outside users",
+    "asking": "30 a day, within 6 hours"
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 457,
+     "p50": 457,
+     "p95": null,
+     "min": 457,
+     "max": 457,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 313,
+       "p50": 313,
+       "p95": null,
+       "min": 313,
+       "max": 313,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ],
+   "setting_name": "each asks 30 a day",
+   "other_settings": [
+    {
+     "label": "the homes' own requests come in these hours too",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 372,
+       "p50": 372,
+       "p95": null,
+       "min": 372,
+       "max": 372,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  },
+  {
+   "series": "whole_strix",
+   "x": {
+    "shows": "outside users",
+    "asking": "30 a day, within 6 hours"
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "calculated",
+   "metrics": {
+    "outside_users": {
+     "mean": 103,
+     "p50": 103,
+     "p95": null,
+     "min": 103,
+     "max": 103,
+     "n": 0
+    }
+   },
+   "runs": [],
+   "also": [
+    {
+     "key": "slower_devices",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 52,
+       "p50": 52,
+       "p95": null,
+       "min": 52,
+       "max": 52,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ],
+   "setting_name": "each asks 30 a day",
+   "other_settings": [
+    {
+     "label": "the homes' own requests come in these hours too",
+     "basis": "calculated",
+     "metrics": {
+      "outside_users": {
+       "mean": 81,
+       "p50": 81,
+       "p95": null,
+       "min": 81,
+       "max": 81,
+       "n": 0
+      }
+     },
+     "runs": []
+    }
+   ]
+  }
+ ],
+ "predictions": []
+}
