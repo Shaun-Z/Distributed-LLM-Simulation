@@ -6,6 +6,7 @@ import {
   dashes,
   lineMark,
   markers,
+  shortName,
   text,
   useNarrow,
   wrapped,
@@ -333,18 +334,16 @@ export function Tradeoff({
           box.y + 8 * k,
         ]);
       });
+      const curves = shapes.filter((_, j) => j !== i).flat();
       const found = placeLabel(size, places(drawn[i].boundary).reverse(), {
         box: { ...box, width: box.width + right },
         taken: [...state.names, ...texts.map((t) => t(box))],
         points: places(points),
         lines: [...drawn.flatMap(lineOf), ...across, ...upright],
         mine: shapes[i],
+        curves,
         // A price or a limit beside a name would be read as what it names, too.
-        others: [
-          ...shapes.filter((_, j) => j !== i).flat(),
-          ...across,
-          ...upright,
-        ],
+        others: [...curves, ...across, ...upright],
       });
       if (found) state.names.push(found);
       return found;
@@ -470,7 +469,11 @@ export function Tradeoff({
           })),
         );
     });
-    const wide = narrow ? 250 : 900;
+    // Before the first layout only the window tells how wide the chart will be.
+    const whole =
+      plot.current?.clientWidth ||
+      Math.min(window.innerWidth - (narrow ? 60 : 300), 1080);
+    const wide = whole - left - right;
     const above = sx.near
       .filter((l) => !l.across)
       .sort((a, b) => a.value - b.value);
@@ -485,39 +488,59 @@ export function Tradeoff({
       label: { show: true, formatter: () => text, ...label, ...halo, ...more },
     });
     const dashed = { width: 1.5, type: [6, 4] };
+    /** The name above an upright limit, and the room that it takes. */
+    const nameOf = (l: (typeof above)[number]) => {
+      const text = limitText(l, x.metric.unit);
+      const at = left + sx.share(l.value) * (whole - left - right);
+      const size = text.length * 6.6;
+      // Near an edge the text ends or begins at its line instead of being cut off.
+      const align =
+        whole - at < size / 2 ? "right" : at < size / 2 ? "left" : "center";
+      const from = at - { right: size, left: 0, center: size / 2 }[align];
+      return { text, align, from, to: from + size };
+    };
     /** The place on a horizontal line where its text covers the fewest points. */
-    const emptiest = (value: number, letters: number) => {
-      const width = Math.min(0.9, (letters * 7) / wide);
-      const places = (list: Point[]) =>
-        list.flatMap((p) => {
-          const [a, b] = [x.of(p), y.of(p)];
-          return a === null || b === null
-            ? []
-            : [{ a: sx.share(a), b: sy.share(b) - sy.share(value) }];
-        });
+    const emptiest = (value: number, name: string) => {
+      const width = Math.min(0.9, (name.length * 6.6 + 10) / wide);
+      const share = ([a, b]: [number, number]) => ({
+        a: sx.share(a),
+        b: sy.share(b) - sy.share(value),
+      });
       const shown = drawn.flatMap((d) => {
-        const line = places(d.boundary);
+        const spots = (list: Point[]) =>
+          list.flatMap((p): [number, number][] => {
+            const [a, b] = [x.of(p), y.of(p)];
+            return a === null || b === null ? [] : [[a, b]];
+          });
+        const ends = spots(d.boundary);
+        const line = (d.curve.published ? ends : stairs(ends)).map(share);
         return [
-          ...places(d.curve.points),
+          ...spots(d.curve.points).map(share),
           // Also between two points, where a line runs.
           ...line.slice(1).flatMap((end, i) =>
-            [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => ({
-              a: line[i].a + t * (end.a - line[i].a),
-              b: d.curve.published
-                ? line[i].b + t * (end.b - line[i].b)
-                : end.b,
+            Array.from({ length: 21 }, (_, t) => ({
+              a: line[i].a + (t / 20) * (end.a - line[i].a),
+              b: line[i].b + (t / 20) * (end.b - line[i].b),
             })),
           ),
         ];
       });
-      const covered = (place: string) =>
-        shown.filter(
-          ({ a, b }) =>
-            (place.includes("Start") ? a < width : a > 1 - width) &&
-            (place.endsWith("Top")
-              ? b > -0.02 && b < 0.08
-              : b < 0.02 && b > -0.08),
-        ).length;
+      // The price itself, at the end of the text, matters more than its name.
+      const figure = ((name.length - name.lastIndexOf(":")) * 6.6) / wide;
+      const tall = 19 / (height - top - bottom);
+      const covered = (place: string) => {
+        const from =
+          (1 - width) *
+          (place.includes("Start") ? 0 : place.includes("End") ? 1 : 0.5);
+        const up = place.endsWith("Top") ? 1 : -1;
+        return shown
+          .filter(({ b }) => b * up > -0.02 && b * up < tall)
+          .reduce((sum, { a }) => {
+            const at = a - from;
+            if (at < 0 || at > width) return sum;
+            return sum + (at > width - figure ? 20 : 1);
+          }, 0);
+      };
       // Of two lines close to each other, the upper one has its name above, the other below.
       const near = view.references
         .flatMap((l) => (l.y != null ? sy.share(l.y) - sy.share(value) : []))
@@ -527,6 +550,8 @@ export function Tradeoff({
         "insideEndTop",
         "insideStartBottom",
         "insideEndBottom",
+        "insideMiddleTop",
+        "insideMiddleBottom",
       ]
         .filter(
           (place) =>
@@ -543,7 +568,10 @@ export function Tradeoff({
       texts.push((box) => {
         const line = box.y + (1 - sy.share(value)) * box.height;
         return {
-          x: place.includes("Start") ? box.x : box.x + box.width - width,
+          x:
+            box.x +
+            (box.width - width) *
+              (place.includes("Start") ? 0 : place.includes("End") ? 1 : 0.5),
           y: place.endsWith("Top") ? line - tall : line,
           width,
           height: tall,
@@ -575,24 +603,13 @@ export function Tradeoff({
         precision: 20,
         data: [
           ...above.map((l, i) => {
-            const before = above[i - 1];
-            const close =
-              i % 2 === 1 &&
-              (sx.share(l.value) - sx.share(before.value)) * wide < 140;
-            const text = limitText(l, x.metric.unit);
-            // Near an edge the text ends or begins at its line instead of being cut off.
-            const plotWidth = (plot.current?.clientWidth ?? 900) - left - right;
-            const half = (text.length * 6.6) / 2;
-            const room = [
-              sx.share(l.value) * plotWidth + left,
-              (1 - sx.share(l.value)) * plotWidth + right,
-            ];
-            const align =
-              room[1] < half ? "right" : room[0] < half ? "left" : "center";
-            return mark({ xAxis: l.value }, text, dashed, {
+            const [here, before] = [nameOf(l), i ? nameOf(above[i - 1]) : null];
+            // Of two names that would meet, every other one stands a line higher.
+            const close = i % 2 === 1 && before && here.from < before.to + 10;
+            return mark({ xAxis: l.value }, here.text, dashed, {
               position: "end",
               distance: close ? 20 : 5,
-              align,
+              align: here.align,
             });
           }),
           ...sy.near.map((l) =>
@@ -626,13 +643,15 @@ export function Tradeoff({
         z: 8,
         data: [
           ...(named ? [] : view.references).map((l) => {
-            const name = `${l.label}: ${quantity(l.y ?? l.x, (l.y != null ? y : x).metric.unit)}`;
+            // The note below the chart has a remark in brackets, too long to stand here.
+            const said = l.note ? shortName(l) : l.label;
+            const name = `${said}: ${quantity(l.y ?? l.x, (l.y != null ? y : x).metric.unit)}`;
             return l.y != null
               ? mark(
                   { yAxis: l.y },
                   wrapped(name, narrow ? 34 : 99),
                   { width: 0 },
-                  onLine(l.y, name, emptiest(l.y, l.label.length + 10)),
+                  onLine(l.y, name, emptiest(l.y, name)),
                 )
               : mark({ xAxis: l.x! }, name, { width: 0 }, { position: "end" });
           }),

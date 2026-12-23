@@ -169,6 +169,9 @@ function SideBars({
       const [low, high] = [range.low, range.high].map((v) => quantity(v, unit));
       return low === high ? "" : ` (${low} to ${high})`;
     };
+    /** A phone has no room for both; the stripes and the legend still tell the origin. */
+    const remark = (p: Point) =>
+      remarks(p) && !(narrow && spread(p)) ? ` ${remarks(p)}` : "";
     const numbers = [
       ...points.map((p) => ({
         ...place(p),
@@ -178,7 +181,7 @@ function SideBars({
             (q) => q.series === p.series && q.x[chart.x] === p.x[chart.x],
           )?.value ?? null,
         range: rangeOf(p, metric.key),
-        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${narrow && remarks(p) ? "" : spread(p)}${remarks(p) && ` ${remarks(p)}`}${choice(p)}`, // prettier-ignore
+        text: `${value(p) === null ? words(p) : quantity(value(p), unit)}${spread(p)}${remark(p)}${choice(p)}`, // prettier-ignore
         muted: false,
       })),
       // An empty place could be taken for a zero.

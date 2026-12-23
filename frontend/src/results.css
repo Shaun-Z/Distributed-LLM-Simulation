@@ -17,6 +17,9 @@
 .results p {
   margin: 0;
 }
+.results .empty p {
+  margin: 10px auto 0;
+}
 .status-banner {
   display: flex;
   gap: 12px;

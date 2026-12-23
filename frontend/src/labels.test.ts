@@ -72,7 +72,19 @@ describe("names in a chart", () => {
       }),
     ).toBe(null);
   });
+  it("do not end at the point of another curve", () => {
+    const long = { width: 160, height: 14 };
+    const at = (curves: [number, number][]) =>
+      placeLabel(long, [[200, 100]], { ...free, others: curves, curves });
+    expect(at([])).toMatchObject({ x: 120 });
+    // Beside its right end when it stands in the middle, so it moves to the left.
+    const moved = at([[305, 100]])!;
+    expect(moved.x + long.width).toBeLessThan(260);
+  });
   it("are left out where every place is taken", () => {
+    expect(placeLabel({ width: 420, height: 14 }, [[200, 100]], free)).toBe(
+      null,
+    );
     expect(placeLabel(size, [[200, 100]], { ...free, taken: [box] })).toBe(
       null,
     );

@@ -46,6 +46,7 @@ export function placeLabel(
     lines,
     mine,
     others,
+    curves = [],
   }: {
     /** The area of the chart. */
     box: Rect;
@@ -59,9 +60,13 @@ export function placeLabel(
     mine: Spot[];
     /** The same of every other curve and line: each has to be clearly farther from the name. */
     others: Spot[];
+    /** Those of the others that belong to a curve, which a name could be taken for. */
+    curves?: Spot[];
   },
 ): Rect | null {
   const { width, height } = size;
+  // On a phone a long name would be cut off.
+  if (width > box.width - 4) return null;
   let best: { rect: Rect; cost: number } | null = null;
   own.forEach(([px, py], i) => {
     // A point under other text cannot be seen, so a name beside it would name nothing.
@@ -98,6 +103,13 @@ export function placeLabel(
         away([px, py], rect),
       );
       if (others.some((p) => away(p, rect) < gap + clear)) return;
+      // Nor may an end of a long name lead the eye to another curve instead of its own.
+      const astray = [rect.x, rect.x + width].some((x) => {
+        const from = (p: Spot) => Math.hypot(p[0] - x, p[1] - y - height / 2);
+        const home = Math.min(from([px, py]), ...mine.map(from));
+        return curves.some((p) => from(p) < home / 2);
+      });
+      if (astray) return;
       const cost =
         20 * points.filter((p) => within(p, rect, 6)).length +
         2 * lines.filter((p) => within(p, rect, 1)).length +

@@ -1115,6 +1115,21 @@ def cheapest_api():
     return five.price_lines()[0]["y"], five.price_lines()[1]["y"]
 
 
+def today_first(found, key):
+    """The points a title speaks of, those of programs that exist wherever there are any, and
+    (value, link, point) of an assumed program where that would be cheaper."""
+    exists = today(found)
+    (series, link), point = min(found.items(), key=lambda item: value(item[1], key))
+    if series != "tensor_what_if" or not exists:
+        return found, None
+    return exists, (value(point, key), link, point)
+
+
+def beside_assumed(found):
+    """Whether the points of one setting hold an assumed program besides today's."""
+    return len(today(found)) < len(found)
+
+
 def electricity_title(points, combination, series):
     key = "usd_per_million_tokens_whole_run"
     found = here(points, combination, series, key)
@@ -1123,6 +1138,22 @@ def electricity_title(points, combination, series):
     if not chain or not tensor:
         values = [value(p, key) for p in found.values()]
         return lead_of(combination) + f"{span(values)} USD per million answer tokens", ""
+    exists, assumed = today_first(found, key)
+    (best, where), lowest = min(
+        ((k, value(p, key)) for k, p in exists.items()), key=lambda item: item[1]
+    )
+    named = f"electricity {lowest:.3f} USD per million answer tokens"
+    if assumed:
+        least, link, point = assumed
+        saved = 1 - least / lowest
+        less = "about as much" if saved <= 0.1 else f"{saved:.0%} less"
+        detail = (
+            f"Best way of today: {WAY[family(best)]} {over(where)}. With an assumed quick "
+            f"program, {WAY['tensor']} {over(link)} would need {least:.3f} USD, "
+            f"{less} than that."
+        )
+        text = f"{named} with llama.cpp as it is today{doubts(best, exists[best, where])}"
+        return lead_of(combination) + text, detail
     fastest = max(chain, key=lambda p: value(p, "user_tokens_per_s"))
     (one, link), least = min(tensor.items(), key=lambda item: item[1])
     change = least / value(fastest, key) - 1
@@ -1132,13 +1163,7 @@ def electricity_title(points, combination, series):
         how = "about as much electricity as"
     else:
         how = f"{abs(change):.0%} {'less' if change < 0 else 'more'} electricity than"
-    (best, where), lowest = min(
-        ((k, value(p, key)) for k, p in found.items()), key=lambda item: item[1]
-    )
-    title = (
-        f"electricity {lowest:.3f} USD per million answer tokens at best, with "
-        f"{WAY[family(best)]}{doubts(best, found[best, where])}"
-    )
+    title = f"{named} at best, with {WAY[family(best)]}{doubts(best, found[best, where])}"
     detail = (
         f"At best, {WAY['tensor']} needs {how} the fastest way with {WAY['layers']}: "
         f"{least:.3f} USD {over(link)} against "
@@ -1150,12 +1175,6 @@ def electricity_title(points, combination, series):
 def requests_of(point):
     groups, batch = point["_load"]
     return groups * batch
-
-
-def cheapest(points, combination, key, series=None):
-    """The point with the lowest ``key`` of one setting over the home links, or None."""
-    found = here(points, combination, series or list(SERIES), key).values()
-    return min(found, key=lambda p: value(p, key), default=None)
 
 
 def slower(point, key):
@@ -1188,18 +1207,6 @@ def cheapest_way(found, key):
     return (least, name, link, one, point), ways[1][0] / least if len(ways) > 1 else None
 
 
-def lead_with_today(found, key):
-    """The points to lead a title with, and the cheaper one of an assumed program to name in the
-    reading: where a program that exists already gets under an API price."""
-    (least, _, link, one, point), _ = cheapest_way(found, key)
-    exists = today(found)
-    if one != "tensor_what_if" or not exists:
-        return found, None
-    if against_api(min(value(p, key) for p in exists.values())) == "above both API prices":
-        return found, None
-    return exists, (least, link)
-
-
 def slower_beside_api(point, key):
     """What a title adds where slower devices put a figure on another side of the API prices."""
     slow = slower(point, key)
@@ -1208,27 +1215,52 @@ def slower_beside_api(point, key):
     return f", {slow:.2f} with slower devices"
 
 
+def other_load_sentence(points, combination, key):
+    """What the same setting costs with the other number of requests at once."""
+    found = here(points, combination, list(SERIES), key)
+    if not found:
+        return None
+    exists, assumed = today_first(found, key)
+    point = min(exists.values(), key=lambda p: value(p, key))
+    speed = number(value(point, "user_tokens_per_s"))
+    if not assumed:
+        return (
+            f"With {requests_of(point)} requests at once, where each user gets {speed} "
+            f"tokens/s: {cost_case(point, key)}."
+        )
+    quick = assumed[2]
+    as_well = (
+        "" if requests_of(quick) == requests_of(point) else f" and {requests_of(quick)} requests"
+    )
+    return (
+        f"With {requests_of(point)} requests at once, llama.cpp as it is today gives each user "
+        f"{speed} tokens/s: {cost_case(point, key)}. With an assumed quick program{as_well}"
+        f"{doubts('', quick)}, each user would get {number(value(quick, 'user_tokens_per_s'))} "
+        f"tokens/s: {cost_case(quick, key)}."
+    )
+
+
 def cost_title(years):
     key = f"usd_per_million_tokens_total_{years}y"
 
     def title(points, combination, series):
         group, load = combination
-        found, assumed = lead_with_today(here(points, combination, series, key), key)
-        if assumed:
-            series = [s for s in series if s != "tensor_what_if"]
+        every = here(points, combination, series, key)
+        found, assumed = today_first(every, key)
         (least, name, link, one, point), ratio = cheapest_way(found, key)
         named = {ONE: "one request", MANY: "36 requests", MOST: "highest load"}[load]
         lead = f"{short_name(group)}, {named}, used for {years} years: {least:.2f} USD per million "
-        if assumed:
+        if beside_assumed(every):
             text = (
                 f"{lead}answer tokens with llama.cpp as it is today{doubts(one, point)}, "
                 f"{against_api(least)}{slower_beside_api(point, key)}"
             )
-            detail = [
-                f"Best way of today: {WAY[name]} {over(link)}.",
-                f"With an assumed quick program, {WAY['tensor']} {over(assumed[1])} would cost "
-                f"{assumed[0]:.2f} USD, {against_api(assumed[0])}.",
-            ]
+            detail = [f"Best way of today: {WAY[name]} {over(link)}."]
+            if assumed:
+                detail.append(
+                    f"With an assumed quick program, {WAY['tensor']} {over(assumed[1])} would "
+                    f"cost {assumed[0]:.2f} USD, {against_api(assumed[0])}."
+                )
         else:
             text = f"{lead}answer tokens at best{doubts(one, point)}, {against_api(least)}"
             detail = [f"Best way: {WAY[name]} {over(link)}."]
@@ -1243,16 +1275,13 @@ def cost_title(years):
             if other == years:
                 continue
             its = f"usd_per_million_tokens_total_{other}y"
-            best = cheapest(points, combination, its, series if assumed else None)
-            if best:
+            every = here(points, combination, list(SERIES), its)
+            if every:
+                best = min(today_first(every, its)[0].values(), key=lambda p: value(p, its))
                 detail.append(f"With {other} years of use: {cost_case(best, its)}.")
-        other_load = (group, MANY if load == MOST else MOST)
-        busier = cheapest(points, other_load, key, series if assumed else None)
+        busier = other_load_sentence(points, (group, MANY if load == MOST else MOST), key)
         if busier:
-            detail.append(
-                f"With {requests_of(busier)} requests at once, where each user gets "
-                f"{number(value(busier, 'user_tokens_per_s'))} tokens/s: {cost_case(busier, key)}."
-            )
+            detail.append(busier)
         detail.append(
             "All figures assume that the computers are used day and night with that many "
             "requests at once."
@@ -1264,19 +1293,21 @@ def cost_title(years):
 
 def hardware_title(points, combination, series):
     key = "hardware_usd_per_million_tokens_3y"
-    found, assumed = lead_with_today(here(points, combination, series, key), key)
+    every = here(points, combination, series, key)
+    found, assumed = today_first(every, key)
     (least, name, link, one, point), ratio = cheapest_way(found, key)
     start = f"computers and links alone cost {least:.2f} USD per million answer tokens"
-    if assumed:
+    if beside_assumed(every):
         title = (
             f"{start} with llama.cpp as it is today{doubts(one, point)}, {against_api(least)}"
             f"{slower_beside_api(point, key)}"
         )
-        detail = (
-            f"Best way of today: {WAY[name]} {over(link)}. With an assumed quick program, "
-            f"{WAY['tensor']} {over(assumed[1])} would cost {assumed[0]:.2f} USD, "
-            f"{against_api(assumed[0])}."
-        )
+        detail = f"Best way of today: {WAY[name]} {over(link)}."
+        if assumed:
+            detail += (
+                f" With an assumed quick program, {WAY['tensor']} {over(assumed[1])} would cost "
+                f"{assumed[0]:.2f} USD, {against_api(assumed[0])}."
+            )
     else:
         title = f"{start} at best{doubts(one, point)}, {against_api(least)}"
         detail = f"Best way: {WAY[name]} {over(link)}."
