@@ -14,32 +14,43 @@ import {
   type DeviceFigure,
   type DeviceFile,
   type Hardware,
+  type Source,
 } from "./hardware";
+import type { LinkBasis } from "./connections";
 import { memory } from "./format";
 import { lower, quantity } from "./study";
 import { Badge, TableWrap, TermTip } from "./ui";
 
-const bases: Record<Basis, { label: string; definition: string }> = {
-  benchmark: {
-    label: "from a public benchmark",
-    definition:
-      "A measurement that others published, or a value worked out from one. The note says which.",
-  },
-  specification: {
-    label: "from the specification",
-    definition: "Stated by the maker of the device.",
-  },
-  assumed: {
-    label: "assumed",
-    definition:
-      "Chosen for this study, or scaled from another device; not published for this one.",
-  },
-};
+const bases: Record<Basis | LinkBasis, { label: string; definition: string }> =
+  {
+    benchmark: {
+      label: "from a public benchmark",
+      definition:
+        "A measurement that others published, or a value worked out from one. The note says which.",
+    },
+    specification: {
+      label: "from the specification",
+      definition: "Stated by the maker of the device.",
+    },
+    measured: {
+      label: "measured by others",
+      definition: "A published measurement of this link.",
+    },
+    derived: {
+      label: "worked out from measurements",
+      definition: "Calculated from published measurements. The note says how.",
+    },
+    assumed: {
+      label: "assumed",
+      definition:
+        "Chosen for this study, or scaled from another device; not published for this one.",
+    },
+  };
 export function BasisMark({
   basis,
   note,
 }: {
-  basis: Basis;
+  basis: Basis | LinkBasis;
   note?: string | null;
 }) {
   const { label, definition } = bases[basis];
@@ -72,10 +83,12 @@ const metrics: Record<string, string> = {
   "Extra time per step":
     "How much longer each token takes when the delay between the computers grows. Less is better.",
 };
-const numberOf = (id: string, file: DeviceFile) =>
+/** Any file that lists its sources by key. */
+type Sources = { sources: Record<string, Source> };
+const numberOf = (id: string, file: Sources) =>
   Object.keys(file.sources).indexOf(id) + 1;
 /** "[1] [4]" beside a value: each leads to the page the value comes from. */
-export function Refs({ ids, file }: { ids?: string[]; file: DeviceFile }) {
+export function Refs({ ids, file }: { ids?: string[]; file: Sources }) {
   const sorted = [...new Set(ids)].sort(
     (a, b) => numberOf(a, file) - numberOf(b, file),
   );
@@ -99,7 +112,7 @@ export function Refs({ ids, file }: { ids?: string[]; file: DeviceFile }) {
   });
 }
 /** What the numbers beside the values stand for, with how far to trust each. */
-function SourceList({ ids, file }: { ids: string[]; file: DeviceFile }) {
+export function SourceList({ ids, file }: { ids: string[]; file: Sources }) {
   const used = Object.keys(file.sources).filter((id) => ids.includes(id));
   if (!used.length) return null;
   return (

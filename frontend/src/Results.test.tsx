@@ -1053,13 +1053,24 @@ it("explains terms as whole words only", () => {
 it("does not call a line a baseline because its study marks it as dashed", () => {
   const look = (stroke: "solid" | "dashed") => ({ slot: 0, variant: 0, marker: 0, stroke }); // prettier-ignore
   const slots = { narrow: look("solid"), wide: look("dashed"), alone: look("dashed") }; // prettier-ignore
-  const narrow = { key: "narrow", role: "candidate" as const };
-  const wide = { key: "wide", role: "candidate" as const, dashed: true };
-  const alone = { key: "alone", role: "baseline" as const };
+  const narrow = {
+    key: "narrow",
+    label: "Two, 16 bits",
+    role: "candidate" as const,
+  };
+  const wide = {
+    key: "wide",
+    label: "Two, 32 bits",
+    role: "candidate" as const,
+    dashed: true,
+  };
+  const alone = { key: "alone", label: "Alone", role: "baseline" as const };
   const { container, rerender } = render(
     <LineStyles series={[narrow, wide]} slots={slots} />,
   );
-  // The legend shows both lines with their names; there is nothing to add.
+  expect(container).toHaveTextContent("solid: 16 bits; dashed: 32 bits.");
+  // Without a common setting the names in the legend have to do.
+  rerender(<LineStyles series={[narrow, { ...wide, label: "Other" }]} slots={slots} />); // prettier-ignore
   expect(container).toBeEmptyDOMElement();
   rerender(<LineStyles series={[narrow, wide, alone]} slots={slots} />);
   expect(container).toHaveTextContent(

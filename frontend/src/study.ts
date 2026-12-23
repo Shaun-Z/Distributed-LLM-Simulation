@@ -1,4 +1,5 @@
 import type { DeviceFile, Origin } from "./hardware";
+import type { LinkFile, LinkMap } from "./connections";
 /** Types of the study files and the rules that turn points into verdicts. */
 export type Outcome = "favourable" | "unfavourable" | "mixed" | "open";
 export type Scale = "log" | "linear" | "category";
@@ -27,6 +28,8 @@ export type SeriesInfo = {
   dashed?: boolean;
   /** Keys in devices.json of the devices that its runs use. */
   devices?: string[] | null;
+  /** Why its settings are a guess, such as a way of working that no known program has. */
+  assumed?: string | null;
 };
 export type Limit = {
   metric: string;
@@ -96,7 +99,7 @@ export type ChartInfo = {
   id: string;
   title: string;
   reading?: string | null;
-  kind: "line" | "breakdown" | "heatmap" | "ranking" | "tradeoff";
+  kind: "line" | "breakdown" | "heatmap" | "ranking" | "tradeoff" | "map";
   metric?: string | null;
   /** A second time to mark on the bars of a breakdown. */
   mark?: string | null;
@@ -111,6 +114,8 @@ export type ChartInfo = {
   slow?: { x: string; metric: string } | null;
   where: Coordinate;
   series?: string[] | null;
+  /** Of a "map": one for each group of computers and number of users. */
+  maps?: LinkMap[];
   x_scale: Scale;
   y_scale: "log" | "linear";
   reference_lines?: ReferenceLine[];
@@ -126,6 +131,8 @@ export type Study = {
   synthetic_note?: string | null;
   /** Set if the devices stand for real products. */
   hardware_basis?: { kind: string; note: string; devices: string[] } | null;
+  /** Keys in links.json of the links between the computers that its runs use. */
+  links?: string[];
   sample_unit?: string | null;
   provenance: Record<string, unknown>;
   variables: Variable[];
@@ -190,6 +197,7 @@ export type StudyCatalog = {
   directory: string;
   index: StudyIndex | null;
   devices?: DeviceFile | null;
+  links?: LinkFile | null;
   studies: string[];
   problems: { file: string; message: string }[];
 };
@@ -1510,6 +1518,33 @@ export const separateCases = (chart: ChartInfo, points: Point[]) => {
     (chart.x_scale === "log" && xs.some((x) => Number(x) <= 0))
   );
 };
+/**
+ * Bars lie on their side if their names are long or many. On a narrow screen also if there
+ * are limits, whose names would otherwise stand on the bars.
+ */
+export function sideways(
+  study: Study,
+  chart: ChartInfo,
+  points: Point[],
+  thresholds: Threshold[],
+  narrow: boolean,
+) {
+  if (
+    !drawnAsBars(chart, points) ||
+    points.some((p) => p.x[chart.x] === undefined || offAxis(study, chart, p))
+  )
+    return false;
+  const names = [...new Set(points.map((p) => String(p.x[chart.x])))];
+  return (
+    names.length > 5 ||
+    names.some((n) => n.length > 14) ||
+    (narrow &&
+      ((chart.reference_lines ?? []).length > 0 ||
+        thresholds.some((t) =>
+          t.limits.some((l) => l.metric === chart.metric),
+        )))
+  );
+}
 export const drawnAsBars = (chart: ChartInfo, points: Point[]) =>
   separateCases(chart, points) &&
   chart.y_scale !== "log" &&

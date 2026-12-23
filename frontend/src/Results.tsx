@@ -108,7 +108,6 @@ import {
   LineStyles,
   PointMark,
   RankingChart,
-  SweepChart,
   SeriesMark,
   VerdictMap,
 } from "./StudyCharts";
@@ -120,6 +119,10 @@ import {
   checksId,
   hasChecks,
 } from "./Devices";
+import { SettingsChart } from "./SideBars";
+import { LinkMap } from "./LinkMap";
+import { Links } from "./Links";
+import { linksOf, type LinkFile } from "./connections";
 import { devicesOf, hardwareOf, type DeviceFile } from "./hardware";
 import "./results.css";
 
@@ -255,7 +258,7 @@ export function Results() {
 
   if (catalog.error) return <ErrorBox error={catalog.error} />;
   if (!ready) return <Loading what="the study results" />;
-  const { index, directory, problems, devices } = catalog.data!;
+  const { index, directory, problems, devices, links } = catalog.data!;
   const failures = [
     ...problems.map((p) => `${p.file}: ${p.message}`),
     ...found.flatMap((r, i) =>
@@ -302,6 +305,7 @@ export function Results() {
     terms,
     levels,
     devices,
+    links,
     // An address typed by hand has the same key as the one before it.
     target: { id: target, visit: location.key + location.hash },
   };
@@ -674,6 +678,7 @@ type Shared = {
   /** The names of the sets of limits, explained. */
   levels: Term[];
   devices?: DeviceFile | null;
+  links?: LinkFile | null;
   /** The element that the address points to, and which visit to it this is. */
   target: { id: string | null; visit: string };
 };
@@ -699,7 +704,7 @@ function QuestionSection({
   /** Only the conclusion is shown until the reader asks for the rest. */
   folded: boolean;
 } & Shared) {
-  const { target, devices } = shared;
+  const { target, devices, links: linkFile } = shared;
   const aimed =
     target.id === q.id ||
     [...place.main, ...place.more].some(
@@ -836,6 +841,9 @@ function QuestionSection({
               )}
             />
           )}
+          {linkFile && (
+            <Links links={linksOf(q, all, linkFile)} file={linkFile} />
+          )}
           {devices && checks && <Checks file={devices} questions={questions} />}
           {q.explanations.length > 0 && (
             <details className="why">
@@ -935,7 +943,83 @@ function Caveats({
   );
 }
 
-function Figure({
+type FigureInput = {
+  response: StudyResponse;
+  chart: ChartInfo;
+  /** Inside an element that already has the title and the address of this chart. */
+  folded?: boolean;
+} & Shared;
+function Figure(props: FigureInput) {
+  return props.chart.kind === "map" ? (
+    <MapFigure {...props} />
+  ) : (
+    <PointFigure {...props} />
+  );
+}
+/** Areas that were calculated: there are no runs, so nothing of a chart of points applies. */
+function MapFigure({
+  response: { study, warnings },
+  chart,
+  slots,
+  terms,
+  levels,
+  target,
+  links,
+  folded = false,
+}: FigureInput) {
+  const id = figureId(study.id, chart.id);
+  const maps = chart.maps ?? [];
+  return (
+    <Card
+      id={folded ? undefined : id}
+      className={`figure ${study.status}${!folded && target.id === id ? " target" : ""}`}
+    >
+      <div className="figure-head">
+        {!folded && (
+          <h3>
+            <Explained text={chart.title} terms={[...terms, ...levels]} />
+          </h3>
+        )}
+        {chart.reading && (
+          <p>
+            <Explained text={chart.reading} terms={terms} />
+          </p>
+        )}
+      </div>
+      <Problems of={warnings} />
+      {maps.length && chart.series?.length === 2 ? (
+        <LinkMap study={study} chart={chart} file={links} slots={slots} />
+      ) : (
+        <Empty title="No map recorded for this chart" />
+      )}
+      {maps.length > 0 && (
+        <details>
+          <summary>How this was produced</summary>
+          <Command value={maps[0].command} />
+          <p className="hint">Study {study.id}</p>
+        </details>
+      )}
+    </Card>
+  );
+}
+function Problems({ of: warnings }: { of: string[] }) {
+  if (!warnings.length) return null;
+  return (
+    <details className="warning-box">
+      <summary>
+        {warnings.length}{" "}
+        {warnings.length === 1 ? "problem was" : "problems were"} found in the
+        data of this study
+      </summary>
+      <ul>
+        {warnings.map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+function PointFigure({
   response: { study, warnings },
   chart,
   slots,
@@ -945,12 +1029,7 @@ function Figure({
   target,
   devices,
   folded = false,
-}: {
-  response: StudyResponse;
-  chart: ChartInfo;
-  /** Inside an element that already has the title and the address of this chart. */
-  folded?: boolean;
-} & Shared) {
+}: FigureInput) {
   const id = figureId(study.id, chart.id);
   const [selected, setSelected] = useState<Point>();
   const [slow, setSlow] = useState(false);
@@ -1109,20 +1188,7 @@ function Figure({
           </p>
         )}
       </div>
-      {warnings.length > 0 && (
-        <details className="warning-box">
-          <summary>
-            {warnings.length}{" "}
-            {warnings.length === 1 ? "problem was" : "problems were"} found in
-            the data of this study
-          </summary>
-          <ul>
-            {warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <Problems of={warnings} />
       <div className="figure-plot">
         {study.status === "example" && (
           <span className="watermark" aria-hidden>
@@ -1153,6 +1219,13 @@ function Figure({
                   {s.label}
                   {s.role === "baseline" && <em>baseline</em>}
                   {s.role === "control" && <em>control</em>}
+                  {s.assumed && (
+                    <em>
+                      <TermTip
+                        term={{ term: "assumed", definition: s.assumed }}
+                      />
+                    </em>
+                  )}
                 </span>
               ))}
               {predicted && predicted.length > 0 && (
@@ -1188,7 +1261,7 @@ function Figure({
               )}
               slots={slots}
             />
-            <SweepChart {...props} />
+            <SettingsChart {...props} />
           </>
         ) : tradeoff ? (
           <Tradeoff {...props} slow={slow} onSlow={setSlow} devices={devices} />
@@ -1551,6 +1624,13 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
       </div>
     );
   };
+  /** Settings with names, such as links, are more useful by name than as a count. */
+  const named = (own: Point[]) => {
+    const names = own.map((p) => p.x[chart.x]);
+    return names.every((n) => typeof n === "string")
+      ? `: ${listed(names as string[])}`
+      : "";
+  };
   /** "TPOT", or "TPOT (7) and TTFT (3)" when not every point has all of them. */
   const causes = (verdicts: Verdict[]) => {
     const names = verdicts
@@ -1663,6 +1743,10 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                           <small>
                             {!single && `${misses.length} `}limited by{" "}
                             {causes(misses)}
+                            {line &&
+                              !single &&
+                              misses.length <= 3 &&
+                              named(misses.map((v) => own[found.indexOf(v)]))}
                           </small>
                         )}
                         {unknown.length > 0 && (

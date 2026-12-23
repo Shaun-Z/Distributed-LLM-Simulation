@@ -174,6 +174,78 @@ def test_figures_have_to_say_where_they_come_from(studies, change, message):
     assert body["devices"] and message in body["problems"][0]["message"]
 
 
+def a_link():
+    def of(value, **more):
+        return {"value": value, "basis": "measured", "sources": ["thread"], **more}
+
+    return {
+        "key": "eth",
+        "name": "1 Gbit/s Ethernet",
+        "short_name": "1 GbE",
+        "group": "Ethernet",
+        "values": {
+            "wire_delay_s": of(2e-4, unit="s", low=1e-4, high=3e-4),
+            "software_delay_s": [of(3e-3, unit="s", program="llama.cpp", includes_wire=False)],
+            "rate_send_Bps": of(117.5e6, unit="B/s"),
+            "rate_receive_Bps": of(117.5e6, unit="B/s"),
+            "duplex": of("full"),
+            "medium": of("port"),
+            "copies": of("staged"),
+            "delay_spread": {"value": None, "note": "Not found."},
+            "most_computers": {"value": None, "note": "As many as the switch has ports."},
+        },
+    }
+
+
+def links_of(link):
+    return {"schema_version": 1, "sources": DEVICES["sources"], "links": [link]}
+
+
+def test_links_have_the_same_parameters_and_a_study_names_its_own(studies):
+    client, root, write = studies
+    write(STUDY | {"links": ["eth", "usb"]})
+    assert client.get("/api/studies").json()["links"] is None
+    (root / "links.json").write_text(json.dumps(links_of(a_link())))
+    body = client.get("/api/studies").json()
+    assert body["problems"] == []
+    (link,) = body["links"]["links"]
+    assert link["values"]["rate_send_Bps"]["value"] == 117.5e6
+    assert link["values"]["delay_spread"]["value"] is None
+    study = client.get("/api/studies/latency").json()
+    assert study["study"]["links"] == ["eth", "usb"]
+    (warning,) = study["warnings"]
+    assert warning == "links.json does not describe: 'usb'"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda v: v["wire_delay_s"].update(basis="assumed"), "assumed without a reason"),
+        (lambda v: v["duplex"].update(sources=[]), "no source for a measured value"),
+        (lambda v: v["duplex"].update(sources=["lost"]), "unknown source 'lost'"),
+        (lambda v: v["medium"].update(basis=None), "does not say where"),
+        (lambda v: v["delay_spread"].update(note=None), "no value and no reason"),
+        (lambda v: v["software_delay_s"][0].update(high=1e-3), "of llama.cpp: the value lies"),
+    ],
+)
+def test_values_of_a_link_have_to_say_where_they_come_from(studies, change, message):
+    client, root, _ = studies
+    link = a_link()
+    change(link["values"])
+    (root / "links.json").write_text(json.dumps(links_of(link)))
+    body = client.get("/api/studies").json()
+    assert body["links"] and message in body["problems"][0]["message"]
+
+
+def test_a_link_without_one_of_the_parameters_is_refused(studies):
+    client, root, _ = studies
+    link = a_link()
+    del link["values"]["medium"]
+    (root / "links.json").write_text(json.dumps(links_of(link)))
+    body = client.get("/api/studies").json()
+    assert body["links"] is None and "medium" in body["problems"][0]["message"]
+
+
 def test_a_source_is_an_ordinary_link(studies):
     client, root, _ = studies
     file = copy.deepcopy(DEVICES)
@@ -423,3 +495,40 @@ def test_directory_choice(tmp_path, monkeypatch):
     assert studies_directory(tmp_path / "explicit") == tmp_path / "explicit"
     monkeypatch.delenv(ENVIRONMENT_VARIABLE)
     assert studies_directory().parts[-2:] == ("experiments", "results")
+
+
+def a_map():
+    rows = [[1.0, 2.0], [3.0, None]]
+    return {
+        "devices": "Four",
+        "users": 1,
+        "basis": "calculated",
+        "command": "make map",
+        "assumptions": "A switch.",
+        "grid": {"x": [1e-6, 0.1], "y": [1e6, 1e10], "layers": rows, "tensor": rows},
+        "boundaries": [{"key": "split_change", "points": [[[1e-6, 1e8], [1e-4, 1e10]]]}],
+        "points": [{"link": "eth", "x": 2e-4, "y": 1e8, "layers": 2.0, "tensor": 1.0}],
+    }
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda c: None, None),
+        (lambda c: c.update(series=["only"]), "needs two series"),
+        (lambda c: c.update(maps=[]), "has no map"),
+        (lambda c: c["maps"][0]["grid"]["layers"].pop(), "'layers' does not fit the axes"),
+        (lambda c: c["maps"][0]["grid"].update(x=[0.1, 1e-6]), "the axes have to rise"),
+        (lambda c: c["maps"][0]["points"][0].update(link="lost"), "does not describe: 'lost'"),
+    ],
+)
+def test_a_map_is_checked_without_points_of_the_study(studies, change, message):
+    client, root, write = studies
+    (root / "links.json").write_text(json.dumps(links_of(a_link())))
+    study = copy.deepcopy(STUDY)
+    key = study["series"][0]["key"]
+    chart = {"id": "map", "title": "Map", "kind": "map", "series": [key, key], "maps": [a_map()]}
+    change(chart)
+    write(study | {"charts": [*study["charts"], chart]})
+    warnings = client.get("/api/studies/latency").json()["warnings"]
+    assert any(message in w for w in warnings) if message else warnings == []

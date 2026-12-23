@@ -59,6 +59,8 @@ class SeriesInfo(Entry):
     dashed: bool = False
     # Keys in devices.json of the devices that the runs of this series use.
     devices: list[str] | None = None
+    # Why its settings are a guess, for example because no program is known that works this way.
+    assumed: str | None = None
 
 
 class Limit(Entry):
@@ -167,15 +169,61 @@ class SlowMetrics(Entry):
     metric: str
 
 
+class MapGrid(Entry):
+    """Tokens per second for each user, one row for each rate and one column for each delay."""
+
+    x: list[float] = Field(min_length=2)  # Delay of a message in seconds, rising.
+    y: list[float] = Field(min_length=2)  # Byte per second, rising.
+    layers: list[list[float | None]]
+    tensor: list[list[float | None]]
+
+
+class MapBoundary(Entry):
+    key: str
+    threshold: float | None = None
+    # Several lines, or none if it lies outside the map.
+    points: list[list[tuple[float, float]]]
+
+
+class MapPoint(Entry):
+    link: str  # A key in links.json.
+    x: float = Field(gt=0)
+    # Where the delay comes from; without it the page does not say.
+    x_basis: Literal["measured", "derived", "assumed"] | None = None
+    y: float = Field(gt=0)
+    layers: float | None
+    tensor: float | None
+    # The programs of today are slower there than the map assumes, so the other way is faster.
+    wrong_colour: bool = False
+
+
+class LinkMap(Entry):
+    """What two ways to share a model reach over any link, calculated and not simulated."""
+
+    devices: str
+    users: int = Field(gt=0)
+    basis: Literal["calculated"]
+    command: str
+    assumptions: str
+    # What a reader must know about this group, for example that no such program exists.
+    note: str | None = None
+    grid: MapGrid
+    boundaries: list[MapBoundary] = Field(default_factory=list)
+    points: list[MapPoint] = Field(default_factory=list)
+
+
 class ChartInfo(Entry):
     id: str
     title: str
     reading: str | None = None
-    kind: Literal["line", "breakdown", "heatmap", "ranking", "tradeoff"]
+    kind: Literal["line", "breakdown", "heatmap", "ranking", "tradeoff", "map"]
     metric: str | None = None
     mark: str | None = None  # A second time, marked on the bars of a breakdown.
     sort: Literal["series", "value"] | None = None  # The order of the bars of a breakdown.
-    x: str  # A variable, but a metric in a tradeoff.
+    x: str = ""  # A variable, but a metric in a tradeoff; a map has none.
+    # A map has one for each group of computers and number of users. Its two series are those
+    # for "layers" and for "tensor", in this order.
+    maps: list[LinkMap] = Field(default_factory=list)
     y: str | None = None
     curves: str | None = None  # The variable whose values are the curves of a tradeoff.
     slow: SlowMetrics | None = None  # The two metrics of a tradeoff on slower devices.
@@ -205,6 +253,8 @@ class Study(Entry):
     synthetic_hardware: bool
     synthetic_note: str | None = None
     hardware_basis: HardwareBasis | None = None
+    # Keys in links.json of the links between the computers that the runs use.
+    links: list[str] = Field(default_factory=list)
     sample_unit: str | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
     variables: list[Variable]
@@ -341,6 +391,82 @@ class DeviceFile(Entry):
     checks_note: str | None = None
 
 
+class LinkOrigin(Entry):
+    # Published as such, worked out from published measurements, stated by the maker, or none.
+    basis: Literal["measured", "derived", "specification", "assumed"] | None = None
+    sources: list[str] = Field(default_factory=list)
+    note: str | None = None
+    date: str | None = None
+
+
+class LinkFigure(LinkOrigin):
+    # Without a value nothing was found, and the note says so.
+    value: float | None
+    low: float | None = None
+    high: float | None = None
+    unit: str
+
+
+class ProgramDelay(LinkFigure):
+    program: str
+    machines: str | None = None
+    # A measurement with the program holds the delay of the link too, so they are not added.
+    includes_wire: bool
+
+
+class Duplex(LinkOrigin):
+    value: Literal["full", "shared"] | None
+
+
+class Medium(LinkOrigin):
+    value: Literal["port", "cable", "air"] | None
+
+
+class Copies(LinkOrigin):
+    value: Literal["direct", "staged"] | None
+
+
+class DelaySpread(LinkOrigin):
+    """How the delay varies from message to message; without a law it is constant."""
+
+    value: dict[str, float | str | None] | None
+
+
+class MostComputers(LinkOrigin):
+    value: int | None
+
+
+class LinkValues(Entry):
+    """The same parameters for every kind of link."""
+
+    wire_delay_s: LinkFigure
+    software_delay_s: list[ProgramDelay]
+    rate_send_Bps: LinkFigure
+    rate_receive_Bps: LinkFigure
+    duplex: Duplex
+    medium: Medium
+    copies: Copies
+    delay_spread: DelaySpread
+    most_computers: MostComputers
+
+
+class LinkInfo(Entry):
+    key: str
+    name: str
+    short_name: str
+    group: str
+    note: str | None = None
+    values: LinkValues
+
+
+class LinkFile(Entry):
+    schema_version: Literal[1]
+    accessed: str | None = None
+    sources: dict[str, Source]
+    # From slow to fast; the pages keep this order.
+    links: list[LinkInfo]
+
+
 class StudyProblem(BaseModel):
     file: str
     message: str
@@ -350,6 +476,7 @@ class StudyCatalogResponse(BaseModel):
     directory: str
     index: StudyIndex | None
     devices: DeviceFile | None
+    links: LinkFile | None
     studies: list[str]
     problems: list[StudyProblem]
 
@@ -404,6 +531,10 @@ def check_references(study):
 
     for chart in study.charts:
         where = f"Chart '{chart.id}'"
+        if chart.kind == "map":
+            for key in chart.series or ():
+                need("series", key, series, where)
+            continue
         if chart.kind == "tradeoff":
             need("metric", chart.x, metrics, where)
             for key in (chart.slow.x, chart.slow.metric) if chart.slow else ():
@@ -446,10 +577,30 @@ def check_references(study):
     return list(dict.fromkeys(unknown))
 
 
+def check_maps(chart):
+    """A map without its two series, or with rows and columns that do not fit its axes."""
+    where = f"Chart '{chart.id}'"
+    found = [] if chart.maps else [f"{where} has no map"]
+    if len(chart.series or ()) != 2:
+        found.append(f"{where} needs two series, for 'layers' and for 'tensor'")
+    for area in chart.maps:
+        grid, name = area.grid, f"{where}, {area.devices} with {area.users} users"
+        for key in ("layers", "tensor"):
+            rows = getattr(grid, key)
+            if len(rows) != len(grid.y) or any(len(row) != len(grid.x) for row in rows):
+                found.append(f"{name}: '{key}' does not fit the axes")
+        if any(axis != sorted(set(axis)) or axis[0] <= 0 for axis in (grid.x, grid.y)):
+            found.append(f"{name}: the axes have to rise from a value above zero")
+    return found
+
+
 def check_charts(study):
     """A chart position may hold only one point per series, or one would hide the other."""
     found = []
     for chart in study.charts:
+        if chart.kind == "map":
+            found += check_maps(chart)
+            continue
         if chart.reference_lines and chart.kind not in ("line", "tradeoff"):
             found.append(
                 f"Chart '{chart.id}' is no line chart, so its reference lines are not shown"
@@ -589,6 +740,39 @@ def check_devices(file):
     return found
 
 
+def check_links(file):
+    """Values without the origin they claim, and ranges that leave out the value."""
+    found = []
+    for link in file.links:
+        for key in LinkValues.model_fields:
+            entry = getattr(link.values, key)
+            for value in entry if isinstance(entry, list) else [entry]:
+                name = f"{link.key}, {key}"
+                if isinstance(value, ProgramDelay):
+                    name += f" of {value.program}"
+                if value.value is None:
+                    if not value.note:
+                        found.append(f"{name}: no value and no reason")
+                elif value.basis is None:
+                    found.append(f"{name}: does not say where the value comes from")
+                elif value.basis == "assumed" and not value.note:
+                    found.append(f"{name}: assumed without a reason")
+                elif value.basis != "assumed" and not value.sources:
+                    found.append(f"{name}: no source for a {value.basis} value")
+                found += [
+                    f"{name}: unknown source '{s}'" for s in value.sources if s not in file.sources
+                ]
+                if isinstance(value, LinkFigure):
+                    ends = [v for v in (value.low, value.value, value.high) if v is not None]
+                    if ends != sorted(ends):
+                        found.append(f"{name}: the value lies outside its range")
+    keys = [link.key for link in file.links]
+    found += [
+        f"the link '{k}' is listed twice" for k in sorted({k for k in keys if keys.count(k) > 1})
+    ]
+    return found
+
+
 class StudyStore:
     def __init__(self, directory, runs):
         self.root, self.runs = Path(directory).resolve(), runs
@@ -623,10 +807,21 @@ class StudyStore:
             ]
             for check in devices.checks:
                 check.run_id = self.runs.locate(check.run_dir)
+        links, path = None, self.root / "links.json"
+        if path.is_file():
+            try:
+                links = LinkFile.model_validate_json(path.read_text())
+            except (ValueError, OSError) as error:
+                problems.append(StudyProblem(file=path.name, message=explain(error)))
+        if links:
+            problems += [
+                StudyProblem(file=path.name, message=message) for message in check_links(links)
+            ]
         return StudyCatalogResponse(
             directory=str(self.root),
             index=index,
             devices=devices,
+            links=links,
             studies=list(self.paths()),
             problems=problems,
         )
@@ -637,6 +832,13 @@ class StudyStore:
             return DeviceFile.model_validate_json(path.read_text())
         except (ValueError, OSError):
             return None  # The catalog reports what is wrong with the file.
+
+    def link_keys(self):
+        try:
+            file = LinkFile.model_validate_json((self.root / "links.json").read_text())
+        except (ValueError, OSError):
+            return set()  # The catalog reports what is wrong with the file.
+        return {link.key for link in file.links}
 
     def read(self, sid, path):
         stamp = path.stat().st_mtime_ns, path.stat().st_size
@@ -720,6 +922,11 @@ class StudyStore:
         lost = sorted(named - set(basis.devices if basis else ()))
         if lost:
             warnings.append(f"Series name devices outside the hardware basis: {', '.join(lost)}")
+        placed = [p.link for c in study.charts for area in c.maps for p in area.points]
+        known = self.link_keys() if study.links or placed else set()
+        lost = [f"'{k}'" for k in dict.fromkeys([*study.links, *placed]) if k not in known]
+        if lost:
+            warnings.append(f"links.json does not describe: {', '.join(lost)}")
         better = {m.key: m.better for m in study.metrics}
         for point in study.points:
             warnings += check_point(point, better) + check_breakdown(study, point)
