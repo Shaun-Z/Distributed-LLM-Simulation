@@ -76,7 +76,9 @@ function SideBars({
         ? quantity(value(p), metric.unit)
         : p.n_runs
           ? "no finished run"
-          : "none within the limits";
+          : p.basis
+            ? "no value"
+            : "none within the limits";
     const guess = (key: string) => shown.find((s) => s.key === key)?.assumed;
     const predictions = study.predictions.filter(
       (p) =>
@@ -143,7 +145,11 @@ function SideBars({
       slot: shown.findIndex((s) => s.key === p.series),
     });
     const remarks = (p: Point) =>
-      [origin(p), guess(p.series) ? "assumed" : ""].filter(Boolean).join(", ");
+      value(p) === null
+        ? ""
+        : [origin(p), guess(p.series) ? "assumed" : ""]
+            .filter(Boolean)
+            .join(", ");
     /** " (4.7 to 7.1)", unless both ends read like the value itself. */
     const spread = (p: Point) => {
       const range = rangeOf(p, metric.key);

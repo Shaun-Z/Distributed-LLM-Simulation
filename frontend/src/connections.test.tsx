@@ -13,6 +13,7 @@ import { LinkMap } from "./LinkMap";
 import {
   chartGaps,
   chosen,
+  rangeWords,
   gapWords,
   madeFrom,
   sideways,
@@ -268,6 +269,14 @@ describe("a chart for several settings", () => {
     expect(second.where).toEqual({ model: "m", group: "Macs", load: "many" });
     const single = { ...chart, choose: undefined };
     expect(versions(single)).toEqual([single]);
+  });
+  it("names what the thin line on a bar covers", () => {
+    expect(rangeWords(["slower_devices", "link_low", "link_high"])).toBe(
+      "slower devices, and the slowest and fastest published figures of the link",
+    );
+    expect(rangeWords(["link_low"])).toBe(
+      "the slowest published figures of the link",
+    );
   });
   it("finds only the very settings that were chosen", () => {
     expect(chosen(choices, choices[1].where)).toBe(1);

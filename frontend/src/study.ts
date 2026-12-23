@@ -101,6 +101,21 @@ export const variantNames: Record<Variant["key"], string> = {
   link_high: "fast end of the link",
   link_low_slower: "slower devices, slow end",
 };
+/** What the thin line on a bar covers besides the main value. */
+export function rangeWords(keys: Variant["key"][]) {
+  const has = (key: Variant["key"]) => keys.includes(key);
+  const both = has("link_low_slower");
+  const ends = [
+    (has("link_low") || both) && "slowest",
+    has("link_high") && "fastest",
+  ].filter(Boolean);
+  return [
+    (has("slower_devices") || both) && "slower devices",
+    ends.length && `the ${ends.join(" and ")} published figures of the link`,
+  ]
+    .filter(Boolean)
+    .join(", and ");
+}
 /** A setting without a point, and why. */
 export type Gap = {
   series: string;
@@ -829,8 +844,11 @@ export function againstBaselines(
         .filter(
           (p) =>
             p.series === baseline.key &&
-            // Without a run on either side there is no result to compare.
-            (p.n_runs > 0 || point.n_runs > 0) &&
+            // Without a run on either side there is no result to compare, unless both
+            // were calculated the same way.
+            (p.n_runs > 0 ||
+              point.n_runs > 0 ||
+              (p.basis === "calculated" && point.basis === "calculated")) &&
             // One side may leave variables open, not both, or nothing ties them together.
             fits(p.x, point.x) &&
             (covers(p.x, point.x) || covers(point.x, p.x)),
@@ -872,8 +890,13 @@ export const standing = (ratio: number): -1 | 0 | 1 => {
   const apart = Number((ratio >= 1 ? ratio : 1 / ratio).toPrecision(3));
   return apart <= 1 + sameWithin ? 0 : ratio > 1 ? 1 : -1;
 };
+/** The worse one first. Costs and electricity are better where they are lower. */
 const words = (unit: string) =>
-  unit === "s" ? ["slower", "faster"] : ["lower", "higher"];
+  unit === "s"
+    ? ["slower", "faster"]
+    : ["USD", "kWh"].includes(unit)
+      ? ["higher", "lower"]
+      : ["lower", "higher"];
 /** "faster", or "faster than one desktop": the baseline named after the word it belongs to. */
 const beside = (side: number, unit: string, than?: string) =>
   side === 0
@@ -1813,9 +1836,9 @@ export function layout(
         found.findIndex((o) => o.study === f.study && o.chart === f.chart) ===
         i,
     );
-    // The author marks what carries the answer. Two open charts are the most that fit.
+    // The author marks what carries the answer. More open charts would hide the next answer.
     const marked = unique.filter((f) => f.main);
-    const main = (marked.length ? marked : unique).slice(0, 2);
+    const main = marked.length ? marked.slice(0, 3) : unique.slice(0, 2);
     return {
       id: q.id,
       missing,

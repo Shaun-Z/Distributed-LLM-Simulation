@@ -51,6 +51,7 @@ import {
   chartGaps,
   chosen,
   variantsOf,
+  rangeWords,
   variantNames,
   variantWords,
   version,
@@ -1372,8 +1373,7 @@ function PointFigure({
               {others.length > 0 && (
                 <span>
                   <i className="range" />
-                  Thin line: the same{" "}
-                  {listed(others.map((k) => variantWords[k]))}
+                  Thin line: {rangeWords(others)}
                 </span>
               )}
               {predicted && predicted.length > 0 && (
@@ -1536,11 +1536,13 @@ function PointFigure({
           group.points.length > 0 && (
             <p className="figure-note" key={group.why}>
               <TriangleAlert size={14} /> {group.why}:{" "}
-              {group.points
-                .map(
-                  (p) =>
-                    `${study.series.find((s) => s.key === p.series)?.label} (${where(p, true)})`,
-                )
+              {study.series
+                .flatMap((s) => {
+                  const own = group.points.filter((p) => p.series === s.key);
+                  return own.length
+                    ? `${s.label} (${listed(own.map((p) => where(p, true)))})`
+                    : [];
+                })
                 .join("; ")}
               .
             </p>
@@ -1756,6 +1758,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     },
   ) => {
     const own = points.filter((p) => p.series === key);
+    const valued = own.filter((p) => typical(p, metric.key) !== null).length;
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
     /** Random runs have a median and a tail, and one can be ahead where the other is not. */
@@ -1786,6 +1789,12 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
               </strong>
               {crossed && crossed.detail && <small>{crossed.detail}</small>}
               {range && <small>{range}</small>}
+              {links && ratios.length < valued && (
+                <small>
+                  compared on {ratios.length} of its {valued} links; the
+                  baseline has no value on the others
+                </small>
+              )}
             </Fragment>
           );
         })}
@@ -2053,7 +2062,9 @@ const chosenByLimit = (points: Point[], thresholds: Threshold[]) =>
 /** A value without a run behind it is a zero that stands for "found nothing". */
 const found = (p: Point, m: Study["metrics"][number]) => {
   const value = typical(p, m.key);
-  return value === 0 && !p.n_runs ? nothingFound : quantity(value, m.unit);
+  return value === 0 && !p.n_runs && !p.basis
+    ? nothingFound
+    : quantity(value, m.unit);
 };
 const against = (
   ratios: number[],
@@ -2098,8 +2109,13 @@ function chartMetrics(
   chart: ChartInfo,
   thresholds: Threshold[],
 ): Metric[] {
-  if (chart.kind !== "tradeoff") return study.metrics;
+  const many = study.metrics.length > 10;
+  if (chart.kind !== "tradeoff" && !many) return study.metrics;
   const keys = [
+    // What the study draws at all is worth a column; its other figures are in the details.
+    ...(chart.kind !== "tradeoff"
+      ? study.charts.flatMap((c) => [c.metric, c.mark])
+      : []),
     chart.x,
     chart.metric,
     chart.slow?.x,
@@ -2426,6 +2442,18 @@ function PointPanel({
   const ofRun = main.filter(
     (m) => ![chart.slow?.x, chart.slow?.metric].includes(m.key),
   );
+  // The other values of the setting, each read like a point of its own.
+  const others = (point.also ?? []).map((v) => ({
+    v,
+    own: {
+      ...point,
+      metrics: v.metrics,
+      runs: v.runs ?? [],
+      n_runs: v.runs?.length ?? 0,
+      basis: v.basis,
+      composed: v.composed,
+    } as Point,
+  }));
   const figures = (metrics: Metric[]) =>
     metrics.map((m) => {
       const s = point.metrics[m.key];
@@ -2497,7 +2525,8 @@ function PointPanel({
           )}
           {point.composed && (
             <p>
-              <strong>Put together {madeFrom(point)}:</strong> {point.composed}
+              <strong>Put together {madeFrom(point)}:</strong>{" "}
+              {howComposed(point.composed)}
             </p>
           )}
           {point.note && <p>{point.note}</p>}
@@ -2551,53 +2580,75 @@ function PointPanel({
             : "Worked out with a formula, so there is no run to open."}
         </p>
       )}
-      <RunTable point={point} metrics={ofRun} figure={figure} />
-      {point.also?.map((v) => {
-        const own = variantsOf(point, ofRun[0]?.key ?? "").find((o) => o.key === v.key)?.point ?? { ...point, runs: v.runs ?? [], basis: v.basis, composed: v.composed }; // prettier-ignore
-        return (
-          <div key={v.key}>
-            <p>
-              <strong>The same {variantWords[v.key]}:</strong>{" "}
-              {[
-                v.basis === "calculated" &&
-                  "Calculated with a formula, not simulated.",
-                v.composed && `Put together ${madeFrom(own)}: ${v.composed}`,
-                !v.basis && !v.composed && "Simulated.",
-                v.note,
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            </p>
-            <RunTable point={own} metrics={ofRun} figure={figure} />
-          </div>
-        );
+      {others.map(({ v, own }) => {
+        const how = [
+          v.basis === "calculated" &&
+            "Calculated with a formula, not simulated.",
+          // Mostly they were put together like the point itself.
+          v.composed &&
+            v.composed !== point.composed &&
+            `Put together ${madeFrom(own)}: ${howComposed(v.composed)}`,
+          v.note,
+        ].filter(Boolean);
+        return how.length > 0 ? (
+          <p key={v.key}>
+            <strong>The same {variantWords[v.key]}:</strong> {how.join(" ")}
+          </p>
+        ) : null;
       })}
+      <RunTable
+        rows={[
+          ...point.runs.map((run) => ({ run, point, of: "main value" })),
+          ...others.flatMap(({ v, own }) =>
+            own.runs.map((run) => ({
+              run,
+              point: own,
+              of: variantWords[v.key],
+            })),
+          ),
+        ]}
+        metrics={ofRun}
+        figure={figure}
+      />
     </div>
   );
 }
 
+/** A sentence that opens like its heading would say it twice. */
+const howComposed = (text: string) =>
+  capital(text.replace(/^put together from \w+ runs:\s*/i, ""));
+
 function RunTable({
-  point,
+  rows,
   metrics,
   figure,
 }: {
-  point: Point;
+  /** The runs of a point and of its other values, and what each belongs to. */
+  rows: { run: Point["runs"][number]; point: Point; of: string }[];
   metrics: Metric[];
   /** The address of the chart, for the way back from a run. */
   figure: string;
 }) {
   const [shown, setShown] = useState(10);
-  useEffect(() => setShown(10), [point.series, point.x]);
+  const first = rows[0]?.run;
+  useEffect(() => setShown(10), [first]);
+  const several = new Set(rows.map((r) => r.of)).size > 1;
+  // A run that is one part of a value has no such value of its own.
+  const parts = rows.some((r) => r.point.composed);
+  const columns = metrics.filter(
+    (m) => !parts || rows.some((r) => typeof r.run[m.key] === "number"),
+  );
   return (
     <>
-      {point.runs.length > 0 && (
+      {rows.length > 0 && (
         <TableWrap>
           <table className="values">
             <thead>
               <tr>
+                {several && <th scope="col">Run for the</th>}
                 <th scope="col">Seed</th>
                 <th scope="col">Outcome</th>
-                {metrics.map((m) => (
+                {columns.map((m) => (
                   <th scope="col" key={m.key}>
                     {m.label}
                   </th>
@@ -2607,14 +2658,15 @@ function RunTable({
               </tr>
             </thead>
             <tbody>
-              {point.runs.slice(0, shown).map((r, i) => (
+              {rows.slice(0, shown).map(({ run: r, point, of }, i) => (
                 <tr key={i}>
+                  {several && <td>{of}</td>}
                   <td>{r.seed ?? "N/A"}</td>
                   <td>
                     {r.status === "SUCCESS" ? "Finished" : r.status}
                     {r.failure_reason && <small>{r.failure_reason}</small>}
                   </td>
-                  {metrics.map((m) => (
+                  {columns.map((m) => (
                     <td key={m.key}>
                       {calculated(point, m.key) ? (
                         <span className="muted">Calculated, no run</span>
@@ -2645,9 +2697,9 @@ function RunTable({
           </table>
         </TableWrap>
       )}
-      {point.runs.length > shown && (
-        <button onClick={() => setShown(point.runs.length)}>
-          Show all {point.runs.length} runs
+      {rows.length > shown && (
+        <button onClick={() => setShown(rows.length)}>
+          Show all {rows.length} runs
         </button>
       )}
     </>

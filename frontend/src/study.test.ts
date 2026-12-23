@@ -968,6 +968,9 @@ describe("number wording", () => {
     expect(standingText([0.5, 0.25], "token/s").headline).toBe(
       "lower at both tested points",
     );
+    // A ratio above 1 is always the better side, and a better cost is a lower one.
+    expect(standingText([2], "USD").headline).toBe("2× lower");
+    expect(standingText([0.5], "kWh").headline).toBe("2× higher");
   });
   it("names the baseline so that it cannot be taken for the faster one", () => {
     const b = "1 desktop, GPU + CPU";

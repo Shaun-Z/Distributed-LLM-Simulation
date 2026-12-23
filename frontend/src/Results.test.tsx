@@ -636,8 +636,8 @@ describe("results page", () => {
     s.thresholds = [{ label: "Limit", limits: [{ metric: metric.key, max: 0.2 }] }] as typeof s.thresholds; // prettier-ignore
     s.charts = [{ ...s.charts[0], kind: "line", y: metric.key, where: {} }] as typeof s.charts; // prettier-ignore
     show(catalog(), { study: s, warnings });
-    expect(await screen.findByText(/Thin line: the same/)).toHaveTextContent(
-      "with slower devices",
+    expect(await screen.findByText(/Thin line:/)).toHaveTextContent(
+      "Thin line: slower devices",
     );
     expect(screen.getAllByText(/Cannot tell/i).length).toBeGreaterThan(1);
     expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
