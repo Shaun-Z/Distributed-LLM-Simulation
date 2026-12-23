@@ -6,8 +6,7 @@ Four Mac mini M5 Pro 64 GB share Qwen3-235B and answer one request, over 1 Gbit/
 10 Gbit/s Ethernet and Thunderbolt 5. Each link is used three ways: a chain of layer blocks
 with llama.cpp's software delay, the same chain with MLX's delay, and a tensor split (every
 layer divided over the four) with MLX's delay. llama.cpp has no direct memory access on
-macOS, so it uses Thunderbolt 5 as a network. Two more runs hold the graphics unit while the
-software works. The links come from experiments/link_sources.json; the analytical values and
+macOS, so it uses Thunderbolt 5 as a network. The links come from experiments/link_sources.json; the analytical values and
 the maps over any delay and rate from docs/theory/home_links.py.
 """
 
@@ -47,7 +46,6 @@ WAYS = {
     "layers_llamacpp": ("llama.cpp", "layers", False),
     "layers_mlx": ("mlx", "layers", False),
     "tensor_mlx": ("mlx", "tensor", False),
-    "tensor_mlx_waits": ("mlx", "tensor", True),
 }
 # The links of each series. tb5_rdma is direct memory access over the Thunderbolt 5 cable,
 # tb5_tcp the same cable as a network.
@@ -55,7 +53,6 @@ LINKS = {
     "layers_llamacpp": ("eth1", "eth10", "tb5_tcp"),
     "layers_mlx": ("eth1", "eth10", "tb5_rdma"),
     "tensor_mlx": ("eth1", "eth10", "tb5_rdma"),
-    "tensor_mlx_waits": ("eth10", "tb5_rdma"),
 }
 ORDER = ("eth1", "eth10", "tb5_tcp", "tb5_rdma")
 # A ring run of the tensor split writes about 600 MB: only the figures are kept of these.
@@ -64,14 +61,14 @@ KEPT_TENSOR = ("tensor_mlx", "tb5_rdma")
 SERIES = {
     "layers_llamacpp": (
         "Chain of layer blocks, llama.cpp",
-        "baseline",
+        "candidate",
         None,
         "Each of the four computers holds a quarter of the layers and passes the result on; "
         "the software delay is llama.cpp's on Macs, 3 ms for each message.",
     ),
     "layers_mlx": (
         "Chain of layer blocks, MLX",
-        "candidate",
+        "baseline",
         None,
         "The same chain with the delay measured for one MLX message, 0.02 to 0.2 ms with the wire.",
     ),
@@ -82,13 +79,6 @@ SERIES = {
         "All four computers compute a quarter of every layer at the same time and add their "
         "results up twice in each layer: all to all where a cable joins every pair with direct "
         "memory access, around a ring where the link is used as a network.",
-    ),
-    "tensor_mlx_waits": (
-        "Tensor split, MLX, graphics unit waits",
-        "control",
-        None,
-        "As the tensor split, but the graphics unit of the sender and of the receiver is held "
-        "during the program's part of the delay.",
     ),
 }
 COMPONENTS = [
@@ -126,6 +116,8 @@ ASSUMPTIONS = [
     "other network links it is assumed to add the same 61 us to the wire delay.",
     "Messages on one port or cable go one after the other. The link is the computers' own: no "
     "other traffic.",
+    "Holding the graphics unit while the software copies a message changed the time per token "
+    "by at most 0.1% and the first token by at most 1.1% in two further runs; it is left out.",
     "Every computer starts each of the 9 operators of a layer of its own when it computes a "
     "part of it, so a tensor split pays the same start-up time as a chain.",
 ]
@@ -293,13 +285,12 @@ def pilot():
         "One link of experiments/link_sources.json, the same between all four computers.",
     )
     made = points()
-    names = link_names()
     main = ["layers_llamacpp", "layers_mlx", "tensor_mlx"]
     charts = [
         studies.line(
             "speed",
             "Tokens per second by link",
-            "Higher is better. 5 tokens/s is the speed of a conversation, 1 the lowest usable.",
+            "Higher is better.",
             SPEED["key"],
             X,
             main,
@@ -314,24 +305,10 @@ def pilot():
             main,
             x_scale="category",
         ),
-        *(
-            {
-                **studies.bars(
-                    f"time-{link_id}", f"Where a token's time goes: {names[link_id]}", X, main
-                ),
-                "where": {X: names[link_id]},
-            }
-            for link_id in ORDER
-        ),
-        studies.line(
-            "waits",
-            "Does it matter if the graphics unit waits for the software?",
-            "Tensor split with the graphics unit free, and held while the program copies.",
-            SPEED["key"],
-            X,
-            ["tensor_mlx", "tensor_mlx_waits"],
-            x_scale="category",
-        ),
+        {
+            **studies.bars("time", "Where a token's time goes, by link", X, main),
+            "x_scale": "category",
+        },
         {
             **studies.CHART,
             "id": "map",
@@ -371,7 +348,7 @@ def pilot():
             R.fact("Output", STEPS + 1, "tokens"),
             R.fact("Requests at a time", 1),
         ],
-        primary_baseline="layers_llamacpp",
+        primary_baseline="layers_mlx",
     )
     del meta["synthetic_note"]
     return meta, made

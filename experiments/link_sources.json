@@ -1486,7 +1486,7 @@
      "tb-rdma-paper",
      "geerling-tb5"
     ],
-    "note": "One small message, program and wire together: the wire delay is not added to it. Low: half, if the paper gives a round trip. High: what theorist derives for each exchange of a tensor split from published speeds of four Macs."
+    "note": "One small message, program and wire together: the wire delay is not added to it. Low: half, if the paper gives a round trip. High: derived for each exchange of a tensor split from published speeds of four Macs."
    },
    "includes_wire_delay": true,
    "measured_on": "tb5_rdma"
@@ -1503,7 +1503,8 @@
     "usb3_5",
     "usb3_10",
     "usb4_tcp",
-    "tb5_tcp"
+    "tb5_tcp",
+    "internet"
    ],
    "machines": "Macs",
    "software_delay_s": {
@@ -1863,6 +1864,14 @@
    "main": 30,
    "low": 20,
    "high": 50,
+   "basis": "assumed",
+   "sources": [],
+   "note": "Not checked on a shop page."
+  },
+  "cable_ethernet_usd": {
+   "main": 10,
+   "low": 5,
+   "high": 20,
    "basis": "assumed",
    "sources": [],
    "note": "Not checked on a shop page."

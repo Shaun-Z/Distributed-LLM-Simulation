@@ -90,3 +90,13 @@ uv run python experiments/run_study.py r6-pilot   # 试点：4 台 Mac mini，�
 ```
 
 试点里走交换机的张量切分运行每个约 600 MB，只保留指标；要在页面里打开其中一个，用该点记录的 `--only` 命令重跑。
+
+完整实验（定义在 `home_runs.py`，选择和运行在 `run_home.py`）：设置取自理论在运行前锁定的 `docs/theory/home_links_full_predictions.txt` 和 `home_links_extra_predictions.txt`，选哪些设置做仿真的规则写在 `run_home.py` 开头，其余只用公式值并在页面标明。多请求的张量切分不做整段运行，而是由两次运行拼成（读 1000 个提示词 token 一次，另一次从 1246 个 token 起再生成 8 个、只取每个 token 的时间），另有两个 64 个输出 token 的整段运行作核对。八台机器且每层都切分的情况仿真器不支持，只有公式值；完整表里 143 和 312 个请求的两行放不下内存，按 `home_links_extra_predictions.txt` 改用 93 和 200。
+
+```bash
+uv run python experiments/run_home.py --stage 1   # 182 次运行
+uv run python experiments/run_home.py --stage 2   # 156 次运行
+uv run python experiments/run_home.py --only <名字>   # 重跑一个并写出全部文件
+```
+
+记录在 `runs/studies/r6-home/records/`，同一代码写出的记录会复用。脚本开工时数空闲处理器，最多占一半；磁盘剩余低于 40 GB 时停止。

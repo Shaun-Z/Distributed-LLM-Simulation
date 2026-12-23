@@ -825,12 +825,16 @@ def build_study(study_id, meta, points, tasks, records):
     shown = spread(summaries, repeat) + derived + equal + spread(faster, repeat)
     if retitle:  # titles that state a result, with the numbers taken from the points
         retitle(meta["charts"], shown)
+    # A study named as a trial stays one, however clean the code was.
+    trial = study_id.endswith("-pilot")
     return {
         "schema_version": 1,
         "id": study_id,
-        "status": "pilot" if dirty else "final",
+        "status": "pilot" if dirty or trial else "final",
         "status_note": "Trial run on uncommitted code; to be rerun on a committed version."
         if dirty
+        else "A trial with one set of computers and three links."
+        if trial
         else None,
         **meta,
         "provenance": {

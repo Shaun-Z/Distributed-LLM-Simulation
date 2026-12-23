@@ -168,6 +168,21 @@
       "date": "2025-12",
       "note": "Four Strix Halo (experiments/hardware_sources.json, software_hop_ms): 6.7 ms with Vulkan, 5.5 with ROCm. No figure for desktop graphics cards.",
       "includes_wire": false
+     },
+     {
+      "program": "MLX",
+      "machines": "Macs",
+      "value": 6.09e-05,
+      "low": 6.09e-05,
+      "high": 6.09e-05,
+      "unit": "s",
+      "basis": "derived",
+      "sources": [
+       "tb-rdma-paper"
+      ],
+      "date": "2026-09",
+      "note": "MLX over 10 Gbit/s Ethernet measured 210.9 us for one small message, program and wire together; this is that less the 150 us of the wire here. For the other links it is an assumption that MLX adds the same.",
+      "includes_wire": false
      }
     ],
     "duplex": {
@@ -1686,7 +1701,7 @@
        "geerling-tb5"
       ],
       "date": "2025-12, 2026-09",
-      "note": "One small message, program and wire together: the wire delay is not added to it. Low: half, if the paper gives a round trip. High: what theorist derives for each exchange of a tensor split from published speeds of four Macs.",
+      "note": "One small message, program and wire together: the wire delay is not added to it. Low: half, if the paper gives a round trip. High: derived for each exchange of a tensor split from published speeds of four Macs.",
       "includes_wire": true
      }
     ],
