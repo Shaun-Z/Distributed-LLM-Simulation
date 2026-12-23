@@ -1,0 +1,98 @@
+
+== devices 1.0 times slower: answer 12.73 s in one home, 91.3 s split over four homes 30 ms apart
+1. outside users who ask like a household; left without a home; mean wait; slowest 5%
+   3 homes on  50%:    0; 13.2%; 0.3 s; 39 s; no home on 12.50%
+   3 homes on  62%:    0; 6.0%; 0.2 s; 39 s; no home on 5.49%
+   3 homes on  80%:   19; 4.8%; 1.9 s; 41 s; no home on 0.80%
+   3 homes on  95%:   37; 4.9%; 3.7 s; 44 s; no home on 0.01%
+   3 homes on 100%:   43; 4.8%; 4.5 s; 44 s; no home on 0.00%
+  10 homes on  50%:   60; 4.9%; 2.9 s; 43 s; no home on 0.10%
+  10 homes on  62%:   90; 4.9%; 4.1 s; 44 s; no home on 0.01%
+  10 homes on  80%:  130; 3.7%; 5.0 s; 45 s; no home on 0.00%
+  10 homes on  95%:  159; 1.9%; 4.9 s; 45 s; no home on 0.00%
+  10 homes on 100%:  170; 1.3%; 5.0 s; 45 s; no home on 0.00%
+  30 homes on  50%:  247; 3.4%; 5.0 s; 45 s; no home on 0.00%
+  30 homes on  62%:  314; 2.5%; 5.0 s; 45 s; no home on 0.00%
+  30 homes on  80%:  418; 1.5%; 5.0 s; 45 s; no home on 0.00%
+  30 homes on  95%:  510; 0.7%; 5.0 s; 45 s; no home on 0.00%
+  30 homes on 100%:  542; 0.3%; 4.9 s; 44 s; no home on 0.00%
+1b. the same if nobody leaves: homes on for 1 / 4 / 12 h at a time
+   3 homes: on 50% 0 / 0 / 0; on 62% 0 / 0 / 0; on 80% 8 / 1 / 0; on 95% 26 / 26 / 23
+  10 homes: on 50% 27 / 18 / 9; on 62% 53 / 42 / 35; on 80% 99 / 90 / 82; on 95% 144 / 142 / 139
+  30 homes: on 50% 181 / 163 / 149; on 62% 256 / 238 / 223; on 80% 378 / 366 / 354; on 95% 497 / 492 / 486
+2. answers that start again, whole / split; seconds added to the slowest 5%
+  on for  1 h: 0.352% / 9.64%; 0.18 / 43 s
+  on for  4 h: 0.088% / 2.50%; 0.04 / 0 s
+  on for 12 h: 0.029% / 0.84%; 0.01 / 0 s
+  on  50%: the four homes work 6.2%; any four of 10 homes 82.8%, of 40 100.0%
+  on  62%: the four homes work 14.8%; any four of 10 homes 95.9%, of 40 100.0%
+  on  80%: the four homes work 41.0%; any four of 10 homes 99.9%, of 40 100.0%
+  on  95%: the four homes work 81.5%; any four of 10 homes 100.0%, of 40 100.0%
+  on 100%: the four homes work 100.0%; any four of 10 homes 100.0%, of 40 100.0%
+3. outside users with 30 requests a day, all within 6 hours: homes ask then too / spread
+  always on (100%, else 100%),  3 homes: 97 / 123
+  always on (100%, else 100%), 10 homes: 396 / 481
+  always on (100%, else 100%), 30 homes: 1280 / 1535
+  on in the evening, off at night (95%, else 75%),  3 homes: 83 / 105
+  on in the evening, off at night (95%, else 75%), 10 homes: 372 / 451
+  on in the evening, off at night (95%, else 75%), 30 homes: 1204 / 1443
+  no daily pattern (80%, else 80%),  3 homes: 40 / 55
+  no daily pattern (80%, else 80%), 10 homes: 302 / 368
+  no daily pattern (80%, else 80%), 30 homes: 987 / 1183
+  20% fewer in these hours, as published for Europe at night (67%, else 84%),  3 homes: 3 / 13
+  20% fewer in these hours, as published for Europe at night (67%, else 84%), 10 homes: 245 / 291
+  20% fewer in these hours, as published for Europe at night (67%, else 84%), 30 homes: 807 / 968
+  off when outside users ask (35%, else 95%),  3 homes: 0 / 0
+  off when outside users ask (35%, else 95%), 10 homes: 53 / 67
+  off when outside users ask (35%, else 95%), 30 homes: 389 / 466
+4. homes needed to find one in 95%: on 50% 5 (split, any four: 13), on 62% 4 (split, any four: 10), on 80% 2 (split, any four: 7), on 95% 1 (split, any four: 5), on 100% 1 (split, any four: 4)
+  least time on for one user / half the users of always on: 3 homes 64% / 82%, 10 homes 26% / 60%, 30 homes 10% / 54%; a fixed group of four 98.7%
+
+== devices 1.5 times slower: answer 17.91 s in one home, 105.9 s split over four homes 30 ms apart
+1. outside users who ask like a household; left without a home; mean wait; slowest 5%
+   3 homes on  50%:    0; 13.7%; 0.3 s; 54 s; no home on 12.50%
+   3 homes on  62%:    0; 6.3%; 0.2 s; 54 s; no home on 5.49%
+   3 homes on  80%:   15; 4.8%; 1.3 s; 55 s; no home on 0.80%
+   3 homes on  95%:   31; 4.7%; 2.6 s; 57 s; no home on 0.01%
+   3 homes on 100%:   37; 4.7%; 3.2 s; 58 s; no home on 0.00%
+  10 homes on  50%:   55; 4.9%; 2.4 s; 57 s; no home on 0.10%
+  10 homes on  62%:   85; 5.0%; 3.4 s; 58 s; no home on 0.01%
+  10 homes on  80%:  130; 4.7%; 4.9 s; 60 s; no home on 0.00%
+  10 homes on  95%:  159; 2.9%; 5.0 s; 60 s; no home on 0.00%
+  10 homes on 100%:  168; 2.1%; 4.9 s; 60 s; no home on 0.00%
+  30 homes on  50%:  248; 3.9%; 5.0 s; 60 s; no home on 0.00%
+  30 homes on  62%:  314; 2.8%; 5.0 s; 60 s; no home on 0.00%
+  30 homes on  80%:  417; 1.7%; 5.0 s; 60 s; no home on 0.00%
+  30 homes on  95%:  506; 0.9%; 4.9 s; 60 s; no home on 0.00%
+  30 homes on 100%:  538; 0.6%; 5.0 s; 60 s; no home on 0.00%
+1b. the same if nobody leaves: homes on for 1 / 4 / 12 h at a time
+   3 homes: on 50% 0 / 0 / 0; on 62% 0 / 0 / 0; on 80% 7 / 1 / 0; on 95% 23 / 22 / 22
+  10 homes: on 50% 26 / 18 / 9; on 62% 51 / 42 / 34; on 80% 94 / 89 / 81; on 95% 137 / 136 / 135
+  30 homes: on 50% 178 / 162 / 148; on 62% 253 / 236 / 222; on 80% 372 / 363 / 352; on 95% 488 / 484 / 481
+2. answers that start again, whole / split; seconds added to the slowest 5%
+  on for  1 h: 0.495% / 11.10%; 0.35 / 57 s
+  on for  4 h: 0.124% / 2.90%; 0.09 / 0 s
+  on for 12 h: 0.041% / 0.98%; 0.03 / 0 s
+  on  50%: the four homes work 6.2%; any four of 10 homes 82.8%, of 40 100.0%
+  on  62%: the four homes work 14.8%; any four of 10 homes 95.9%, of 40 100.0%
+  on  80%: the four homes work 41.0%; any four of 10 homes 99.9%, of 40 100.0%
+  on  95%: the four homes work 81.5%; any four of 10 homes 100.0%, of 40 100.0%
+  on 100%: the four homes work 100.0%; any four of 10 homes 100.0%, of 40 100.0%
+3. outside users with 30 requests a day, all within 6 hours: homes ask then too / spread
+  always on (100%, else 100%),  3 homes: 57 / 75
+  always on (100%, else 100%), 10 homes: 279 / 339
+  always on (100%, else 100%), 30 homes: 900 / 1081
+  on in the evening, off at night (95%, else 75%),  3 homes: 48 / 64
+  on in the evening, off at night (95%, else 75%), 10 homes: 262 / 319
+  on in the evening, off at night (95%, else 75%), 30 homes: 848 / 1019
+  no daily pattern (80%, else 80%),  3 homes: 20 / 31
+  no daily pattern (80%, else 80%), 10 homes: 215 / 262
+  no daily pattern (80%, else 80%), 30 homes: 698 / 838
+  20% fewer in these hours, as published for Europe at night (67%, else 84%),  3 homes: 0 / 5
+  20% fewer in these hours, as published for Europe at night (67%, else 84%), 10 homes: 164 / 196
+  20% fewer in these hours, as published for Europe at night (67%, else 84%), 30 homes: 572 / 688
+  off when outside users ask (35%, else 95%),  3 homes: 0 / 0
+  off when outside users ask (35%, else 95%), 10 homes: 29 / 40
+  off when outside users ask (35%, else 95%), 30 homes: 274 / 322
+4. homes needed to find one in 95%: on 50% 5 (split, any four: 13), on 62% 4 (split, any four: 10), on 80% 2 (split, any four: 7), on 95% 1 (split, any four: 5), on 100% 1 (split, any four: 4)
+  least time on for one user / half the users of always on: 3 homes 65% / 83%, 10 homes 27% / 62%, 30 homes 10% / 54%; a fixed group of four 98.7%

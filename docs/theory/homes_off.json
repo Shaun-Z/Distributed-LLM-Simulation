@@ -1,0 +1,1181 @@
+{
+ "basis": "calculated",
+ "command": "uv run python docs/theory/homes_off.py --json FILE",
+ "sources": {
+  "on 0.81 of the time (330,000 volunteers' computers)": "https://arxiv.org/pdf/cs/0602061",
+  "available 0.62 of the time, mean stretch 20 h, median 8 h (112,268 volunteers' computers)": "https://mescal.imag.fr/membres/derrick.kondo/pubs/kondo_grid08.pdf"
+ },
+ "give_up_s": 22.0,
+ "most_missed": 0.05,
+ "delay_ms": 30,
+ "speeds": [
+  {
+   "slow": 1.0,
+   "answer_s": 12.729338474901185,
+   "split_s": 91.26126251896586,
+   "whole": [
+    {
+     "homes": 3,
+     "on": 0.5,
+     "users": 0,
+     "no_home_on": 0.125,
+     "missed": 0.13228887076305001,
+     "wait_s": 0.3086273753122836,
+     "p95_s": 38.66587055021535
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "users": 0,
+     "no_home_on": 0.054872000000000004,
+     "missed": 0.06016086479199951,
+     "wait_s": 0.2156525252190128,
+     "p95_s": 38.505952644022415
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "users": 19,
+     "no_home_on": 0.007999999999999995,
+     "missed": 0.048397527179496705,
+     "wait_s": 1.8530258030569255,
+     "p95_s": 41.07104448133336
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "users": 37,
+     "no_home_on": 0.00012500000000000033,
+     "missed": 0.049000693849752266,
+     "wait_s": 3.7048381483063917,
+     "p95_s": 43.505111143815
+    },
+    {
+     "homes": 3,
+     "on": 1.0,
+     "users": 43,
+     "no_home_on": 0.0,
+     "missed": 0.0478170940413326,
+     "wait_s": 4.473512128512919,
+     "p95_s": 44.412934338593985
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "users": 60,
+     "no_home_on": 0.0009765625,
+     "missed": 0.04931961643448644,
+     "wait_s": 2.935648162698239,
+     "p95_s": 42.66157944604335
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "users": 90,
+     "no_home_on": 6.278211847988225e-05,
+     "missed": 0.04921475467667596,
+     "wait_s": 4.063413336478412,
+     "p95_s": 44.11537796752796
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "users": 130,
+     "no_home_on": 1.0239999999999978e-07,
+     "missed": 0.03739970548500253,
+     "wait_s": 4.966275120823062,
+     "p95_s": 45.11164396804558
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "users": 159,
+     "no_home_on": 9.765625000000086e-14,
+     "missed": 0.019043385024385368,
+     "wait_s": 4.8725800238850425,
+     "p95_s": 44.79003803624664
+    },
+    {
+     "homes": 10,
+     "on": 1.0,
+     "users": 170,
+     "no_home_on": 0.0,
+     "missed": 0.013297072923098141,
+     "wait_s": 4.979459884070553,
+     "p95_s": 44.79374504330283
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "users": 247,
+     "no_home_on": 9.313225746154785e-10,
+     "missed": 0.033850805844352065,
+     "wait_s": 4.981998231796848,
+     "p95_s": 45.39846802991508
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "users": 314,
+     "no_home_on": 2.4746164667204553e-13,
+     "missed": 0.02484055563457569,
+     "wait_s": 4.9884293315011945,
+     "p95_s": 45.35422467276731
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "users": 418,
+     "no_home_on": 1.0737418239999928e-21,
+     "missed": 0.014532808308164225,
+     "wait_s": 4.955456757645196,
+     "p95_s": 45.14869234674529
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "users": 510,
+     "no_home_on": 9.313225746155034e-40,
+     "missed": 0.006713571731263609,
+     "wait_s": 4.9689288838139865,
+     "p95_s": 44.83110181365113
+    },
+    {
+     "homes": 30,
+     "on": 1.0,
+     "users": 542,
+     "no_home_on": 0.0,
+     "missed": 0.003193934395207943,
+     "wait_s": 4.883093779283861,
+     "p95_s": 44.47013760955599
+    }
+   ],
+   "again": [
+    {
+     "hours": 1,
+     "whole": 0.0035234686250464648,
+     "split": 0.09642973555050639,
+     "whole_p95_added_s": 0.17763200919939784,
+     "split_p95_added_s": 42.78794901459694
+    },
+    {
+     "hours": 4,
+     "whole": 0.0008832011047983888,
+     "split": 0.025031728631266584,
+     "whole_p95_added_s": 0.04440800229984946,
+     "split_p95_added_s": 0.0
+    },
+    {
+     "hours": 12,
+     "whole": 0.00029457381354450776,
+     "split": 0.008414515012704482,
+     "whole_p95_added_s": 0.014802667433283153,
+     "split_p95_added_s": 0.0
+    }
+   ],
+   "patient": [
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 1,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 4,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 1,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 4,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 1,
+     "users": 8
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 4,
+     "users": 1
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 1,
+     "users": 26
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 4,
+     "users": 26
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 12,
+     "users": 23
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 1,
+     "users": 27
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 4,
+     "users": 18
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 12,
+     "users": 9
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 1,
+     "users": 53
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 4,
+     "users": 42
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 12,
+     "users": 35
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 1,
+     "users": 99
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 4,
+     "users": 90
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 12,
+     "users": 82
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 1,
+     "users": 144
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 4,
+     "users": 142
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 12,
+     "users": 139
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 1,
+     "users": 181
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 4,
+     "users": 163
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 12,
+     "users": 149
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 1,
+     "users": 256
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 4,
+     "users": 238
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 12,
+     "users": 223
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 1,
+     "users": 378
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 4,
+     "users": 366
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 12,
+     "users": 354
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 1,
+     "users": 497
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 4,
+     "users": 492
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 12,
+     "users": 486
+    }
+   ],
+   "split": [
+    {
+     "on": 0.5,
+     "works": 0.0625,
+     "some_group_of_10": 0.828125,
+     "some_group_of_40": 0.9999999902674972
+    },
+    {
+     "on": 0.62,
+     "works": 0.14776335999999998,
+     "some_group_of_10": 0.9586699428509367,
+     "some_group_of_40": 0.9999999999993
+    },
+    {
+     "on": 0.8,
+     "works": 0.4096000000000001,
+     "some_group_of_10": 0.9991356416,
+     "some_group_of_40": 1.0
+    },
+    {
+     "on": 0.95,
+     "works": 0.8145062499999999,
+     "some_group_of_10": 0.9999999180160156,
+     "some_group_of_40": 1.0
+    },
+    {
+     "on": 1.0,
+     "works": 1.0,
+     "some_group_of_10": 1.0,
+     "some_group_of_40": 1.0
+    }
+   ],
+   "evening": [
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 3,
+     "users": 97,
+     "users_homes_spread": 123
+    },
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 10,
+     "users": 396,
+     "users_homes_spread": 481
+    },
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 30,
+     "users": 1280,
+     "users_homes_spread": 1535
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 3,
+     "users": 83,
+     "users_homes_spread": 105
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 10,
+     "users": 372,
+     "users_homes_spread": 451
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 30,
+     "users": 1204,
+     "users_homes_spread": 1443
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 3,
+     "users": 40,
+     "users_homes_spread": 55
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 10,
+     "users": 302,
+     "users_homes_spread": 368
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 30,
+     "users": 987,
+     "users_homes_spread": 1183
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 3,
+     "users": 3,
+     "users_homes_spread": 13
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 10,
+     "users": 245,
+     "users_homes_spread": 291
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 30,
+     "users": 807,
+     "users_homes_spread": 968
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 3,
+     "users": 0,
+     "users_homes_spread": 0
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 10,
+     "users": 53,
+     "users_homes_spread": 67
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 30,
+     "users": 389,
+     "users_homes_spread": 466
+    }
+   ],
+   "limits": {
+    "least_homes": [
+     {
+      "on": 0.5,
+      "whole": 5,
+      "split_any_four": 13
+     },
+     {
+      "on": 0.62,
+      "whole": 4,
+      "split_any_four": 10
+     },
+     {
+      "on": 0.8,
+      "whole": 2,
+      "split_any_four": 7
+     },
+     {
+      "on": 0.95,
+      "whole": 1,
+      "split_any_four": 5
+     },
+     {
+      "on": 1.0,
+      "whole": 1,
+      "split_any_four": 4
+     }
+    ],
+    "least_on": [
+     {
+      "homes": 3,
+      "one_user": 0.6438932418823242,
+      "half_of_always_on": 0.8221092224121094
+     },
+     {
+      "homes": 10,
+      "one_user": 0.2639045715332031,
+      "half_of_always_on": 0.5986433029174805
+     },
+     {
+      "homes": 30,
+      "one_user": 0.09688377380371094,
+      "half_of_always_on": 0.5431003570556641
+     }
+    ],
+    "least_on_split": 0.9872585449014338
+   }
+  },
+  {
+   "slow": 1.5,
+   "answer_s": 17.90910901240046,
+   "split_s": 105.85560518964812,
+   "whole": [
+    {
+     "homes": 3,
+     "on": 0.5,
+     "users": 0,
+     "no_home_on": 0.125,
+     "missed": 0.13658743069358004,
+     "wait_s": 0.2928466047066696,
+     "p95_s": 54.08462731590592
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "users": 0,
+     "no_home_on": 0.054872000000000004,
+     "missed": 0.06334562849563177,
+     "wait_s": 0.20652320535685645,
+     "p95_s": 53.956936140479556
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "users": 15,
+     "no_home_on": 0.007999999999999995,
+     "missed": 0.04795825513874297,
+     "wait_s": 1.2802306326101882,
+     "p95_s": 55.469269001209334
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "users": 31,
+     "no_home_on": 0.00012500000000000033,
+     "missed": 0.04701820655951991,
+     "wait_s": 2.5761422350405443,
+     "p95_s": 57.14079499291667
+    },
+    {
+     "homes": 3,
+     "on": 1.0,
+     "users": 37,
+     "no_home_on": 0.0,
+     "missed": 0.04749023689489412,
+     "wait_s": 3.180788227795207,
+     "p95_s": 57.8789602809003
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "users": 55,
+     "no_home_on": 0.0009765625,
+     "missed": 0.049414971372085024,
+     "wait_s": 2.3683597297441232,
+     "p95_s": 56.925757703456966
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "users": 85,
+     "no_home_on": 6.278211847988225e-05,
+     "missed": 0.049869961645728614,
+     "wait_s": 3.4111759230276113,
+     "p95_s": 58.22450876207033
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "users": 130,
+     "no_home_on": 1.0239999999999978e-07,
+     "missed": 0.047127651263991835,
+     "wait_s": 4.898924054349304,
+     "p95_s": 59.93482378914598
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "users": 159,
+     "no_home_on": 9.765625000000086e-14,
+     "missed": 0.028724737156986462,
+     "wait_s": 4.989671804266387,
+     "p95_s": 59.937171099995474
+    },
+    {
+     "homes": 10,
+     "on": 1.0,
+     "users": 168,
+     "no_home_on": 0.0,
+     "missed": 0.021361258581537767,
+     "wait_s": 4.881711810328438,
+     "p95_s": 59.760580972049254
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "users": 248,
+     "no_home_on": 9.313225746154785e-10,
+     "missed": 0.038976437466210025,
+     "wait_s": 4.98534549077755,
+     "p95_s": 60.15524839757424
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "users": 314,
+     "no_home_on": 2.4746164667204553e-13,
+     "missed": 0.028376667038879092,
+     "wait_s": 4.97157771649393,
+     "p95_s": 60.10191348329667
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "users": 417,
+     "no_home_on": 1.0737418239999928e-21,
+     "missed": 0.017101406401666623,
+     "wait_s": 4.97987583798827,
+     "p95_s": 60.010497565844474
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "users": 506,
+     "no_home_on": 9.313225746155034e-40,
+     "missed": 0.008540850752038028,
+     "wait_s": 4.898869737454637,
+     "p95_s": 59.74177934622939
+    },
+    {
+     "homes": 30,
+     "on": 1.0,
+     "users": 538,
+     "no_home_on": 0.0,
+     "missed": 0.005648119809211073,
+     "wait_s": 4.97453913849118,
+     "p95_s": 59.72114126165117
+    }
+   ],
+   "again": [
+    {
+     "hours": 1,
+     "whole": 0.004950126847517517,
+     "split": 0.11096381307981587,
+     "whole_p95_added_s": 0.3516070050979663,
+     "split_p95_added_s": 56.611136515731395
+    },
+    {
+     "hours": 4,
+     "whole": 0.0012421432870044775,
+     "split": 0.028976233594800418,
+     "whole_p95_added_s": 0.08790175127449157,
+     "split_p95_added_s": 0.0
+    },
+    {
+     "hours": 12,
+     "whole": 0.00041439091759915345,
+     "split": 0.009753567314593512,
+     "whole_p95_added_s": 0.029300583758163856,
+     "split_p95_added_s": 0.0
+    }
+   ],
+   "patient": [
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 1,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 4,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.5,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 1,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 4,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.62,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 1,
+     "users": 7
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 4,
+     "users": 1
+    },
+    {
+     "homes": 3,
+     "on": 0.8,
+     "hours": 12,
+     "users": 0
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 1,
+     "users": 23
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 4,
+     "users": 22
+    },
+    {
+     "homes": 3,
+     "on": 0.95,
+     "hours": 12,
+     "users": 22
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 1,
+     "users": 26
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 4,
+     "users": 18
+    },
+    {
+     "homes": 10,
+     "on": 0.5,
+     "hours": 12,
+     "users": 9
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 1,
+     "users": 51
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 4,
+     "users": 42
+    },
+    {
+     "homes": 10,
+     "on": 0.62,
+     "hours": 12,
+     "users": 34
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 1,
+     "users": 94
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 4,
+     "users": 89
+    },
+    {
+     "homes": 10,
+     "on": 0.8,
+     "hours": 12,
+     "users": 81
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 1,
+     "users": 137
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 4,
+     "users": 136
+    },
+    {
+     "homes": 10,
+     "on": 0.95,
+     "hours": 12,
+     "users": 135
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 1,
+     "users": 178
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 4,
+     "users": 162
+    },
+    {
+     "homes": 30,
+     "on": 0.5,
+     "hours": 12,
+     "users": 148
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 1,
+     "users": 253
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 4,
+     "users": 236
+    },
+    {
+     "homes": 30,
+     "on": 0.62,
+     "hours": 12,
+     "users": 222
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 1,
+     "users": 372
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 4,
+     "users": 363
+    },
+    {
+     "homes": 30,
+     "on": 0.8,
+     "hours": 12,
+     "users": 352
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 1,
+     "users": 488
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 4,
+     "users": 484
+    },
+    {
+     "homes": 30,
+     "on": 0.95,
+     "hours": 12,
+     "users": 481
+    }
+   ],
+   "split": [
+    {
+     "on": 0.5,
+     "works": 0.0625,
+     "some_group_of_10": 0.828125,
+     "some_group_of_40": 0.9999999902674972
+    },
+    {
+     "on": 0.62,
+     "works": 0.14776335999999998,
+     "some_group_of_10": 0.9586699428509367,
+     "some_group_of_40": 0.9999999999993
+    },
+    {
+     "on": 0.8,
+     "works": 0.4096000000000001,
+     "some_group_of_10": 0.9991356416,
+     "some_group_of_40": 1.0
+    },
+    {
+     "on": 0.95,
+     "works": 0.8145062499999999,
+     "some_group_of_10": 0.9999999180160156,
+     "some_group_of_40": 1.0
+    },
+    {
+     "on": 1.0,
+     "works": 1.0,
+     "some_group_of_10": 1.0,
+     "some_group_of_40": 1.0
+    }
+   ],
+   "evening": [
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 3,
+     "users": 57,
+     "users_homes_spread": 75
+    },
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 10,
+     "users": 279,
+     "users_homes_spread": 339
+    },
+    {
+     "pattern": "always on",
+     "on_then": 1.0,
+     "on_else": 1.0,
+     "homes": 30,
+     "users": 900,
+     "users_homes_spread": 1081
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 3,
+     "users": 48,
+     "users_homes_spread": 64
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 10,
+     "users": 262,
+     "users_homes_spread": 319
+    },
+    {
+     "pattern": "on in the evening, off at night",
+     "on_then": 0.95,
+     "on_else": 0.75,
+     "homes": 30,
+     "users": 848,
+     "users_homes_spread": 1019
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 3,
+     "users": 20,
+     "users_homes_spread": 31
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 10,
+     "users": 215,
+     "users_homes_spread": 262
+    },
+    {
+     "pattern": "no daily pattern",
+     "on_then": 0.8,
+     "on_else": 0.8,
+     "homes": 30,
+     "users": 698,
+     "users_homes_spread": 838
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 3,
+     "users": 0,
+     "users_homes_spread": 5
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 10,
+     "users": 164,
+     "users_homes_spread": 196
+    },
+    {
+     "pattern": "20% fewer in these hours, as published for Europe at night",
+     "on_then": 0.67,
+     "on_else": 0.84,
+     "homes": 30,
+     "users": 572,
+     "users_homes_spread": 688
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 3,
+     "users": 0,
+     "users_homes_spread": 0
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 10,
+     "users": 29,
+     "users_homes_spread": 40
+    },
+    {
+     "pattern": "off when outside users ask",
+     "on_then": 0.35,
+     "on_else": 0.95,
+     "homes": 30,
+     "users": 274,
+     "users_homes_spread": 322
+    }
+   ],
+   "limits": {
+    "least_homes": [
+     {
+      "on": 0.5,
+      "whole": 5,
+      "split_any_four": 13
+     },
+     {
+      "on": 0.62,
+      "whole": 4,
+      "split_any_four": 10
+     },
+     {
+      "on": 0.8,
+      "whole": 2,
+      "split_any_four": 7
+     },
+     {
+      "on": 0.95,
+      "whole": 1,
+      "split_any_four": 5
+     },
+     {
+      "on": 1.0,
+      "whole": 1,
+      "split_any_four": 4
+     }
+    ],
+    "least_on": [
+     {
+      "homes": 3,
+      "one_user": 0.6511802673339844,
+      "half_of_always_on": 0.8332071304321289
+     },
+     {
+      "homes": 10,
+      "one_user": 0.2668876647949219,
+      "half_of_always_on": 0.6157522201538086
+     },
+     {
+      "homes": 30,
+      "one_user": 0.09797859191894531,
+      "half_of_always_on": 0.5381593704223633
+     }
+    ],
+    "least_on_split": 0.9872585449014338
+   }
+  }
+ ]
+}
