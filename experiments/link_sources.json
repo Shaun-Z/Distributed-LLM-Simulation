@@ -50,7 +50,7 @@
    "date": "2024"
   },
   "tb-rdma-paper": {
-   "title": "Paper: remote memory access over Thunderbolt on Macs",
+   "title": "Paper: direct memory access over Thunderbolt on Macs",
    "url": "https://arxiv.org/html/2609.18066v1",
    "date": "2026-09"
   },
@@ -138,6 +138,21 @@
    "title": "News of Apple's Thunderbolt 5 cable and its price",
    "url": "https://www.macrumors.com/2024/10/29/apple-thunderbolt-5-cable/",
    "date": "2024-10"
+  },
+  "fireowls-e810": {
+   "title": "Shop page of the Intel E810-CQDA1 network card",
+   "url": "https://fireowls.com/products/e810cqda1-intelreg-ethernet-network-adapter-e810-cqda1",
+   "date": null
+  },
+  "mikrotik-crs504": {
+   "title": "MikroTik: CRS504-4XQ-IN switch",
+   "url": "https://mikrotik.com/product/crs504_4xq_in",
+   "date": null
+  },
+  "sth-powerline": {
+   "title": "Test of power line network adapters (ServeTheHome)",
+   "url": "https://www.servethehome.com/powerline-av-take-2-nexuslink-g-hn-wave-2-2000-powerline-attempt/2/",
+   "date": null
   }
  },
  "links": [
@@ -148,15 +163,15 @@
    "usable": true,
    "needs": "A home router; nothing to buy.",
    "wire_delay_s": {
-    "main": 0.002,
-    "low": 0.001,
+    "main": 0.0035,
+    "low": 0.002,
     "high": 0.0045,
-    "basis": "derived",
+    "basis": "assumed",
     "sources": [
      "l1t-usb4",
      "l1t-wifi7"
     ],
-    "note": "Half of 4.1 ms average ping between two computers over home Wi-Fi (generation not stated). One wired and one wireless computer pay about half."
+    "note": "No Wi-Fi 6 delay between two computers that were certainly both wireless was found, so the figure of Wi-Fi 7 is used. Two computers on home Wi-Fi pinged 4.1 ms round trip on average (the low value is half of it); the source does not say whether both were wireless. If one of them was wired, two wireless computers pay about twice, about 4 ms."
    },
    "rate_send_Bps": {
     "main": 65000000,
@@ -184,17 +199,17 @@
    "medium": "air",
    "copies": "staged",
    "delay_spread": {
-    "median_s": 0.002,
-    "p99_s": 0.006,
+    "median_s": 0.0035,
+    "p99_s": 0.007,
     "basis": "assumed",
     "sources": [
      "l1t-wifi7",
      "l1t-usb4"
     ],
-    "note": "Idle p99 is about 2.5 times the median; under load it reached 10 to 35 ms one way, and one ping of 1000 took 41 ms one way."
+    "note": "Taken from Wi-Fi 7 below. The two-computer ping of this generation had a largest value of 83 ms round trip in 1000."
    },
    "most_computers": 16,
-   "note": "The rate is one for the whole home: all transfers share it.",
+   "note": "The rate is one for the whole home: all transfers share it. A mesh system adds another wireless hop, which about halves the rate again and adds delay; not studied.",
    "short_name": "Wi-Fi 6",
    "origins": {
     "duplex": {
@@ -218,7 +233,7 @@
       "l1t-wifi7",
       "l1t-usb4"
      ],
-     "note": "Idle p99 is about 2.5 times the median; under load it reached 10 to 35 ms one way, and one ping of 1000 took 41 ms one way."
+     "note": "Taken from Wi-Fi 7 below. The two-computer ping of this generation had a largest value of 83 ms round trip in 1000."
     },
     "most_computers": {
      "basis": "assumed",
@@ -234,14 +249,14 @@
    "usable": true,
    "needs": "A Wi-Fi 7 router and Wi-Fi 7 in every computer.",
    "wire_delay_s": {
-    "main": 0.002,
-    "low": 0.0014,
+    "main": 0.0035,
+    "low": 0.0027,
     "high": 0.0045,
     "basis": "derived",
     "sources": [
      "l1t-wifi7"
     ],
-    "note": "One hop to the router is 1.35 to 2.25 ms (half of 2.7 to 4.5 ms median ping); two wireless hops roughly double it."
+    "note": "One hop to the router measured 2.7 to 4.5 ms round trip (median of idle pings). Two wireless computers cross the air twice each way, so one way between them is about as long as that round trip."
    },
    "rate_send_Bps": {
     "main": 187500000,
@@ -267,15 +282,16 @@
    "medium": "air",
    "copies": "staged",
    "delay_spread": {
-    "median_s": 0.002,
-    "p99_s": 0.006,
+    "median_s": 0.0035,
+    "p99_s": 0.007,
     "basis": "assumed",
     "sources": [
      "l1t-wifi7"
     ],
-    "note": "Measured for one hop idle: median 2.7 to 4.5 ms and p99 6.7 to 12.6 ms, round trip."
+    "note": "Idle 99th percentile of one hop: 6.7 to 12.6 ms round trip, so about 7 ms one way between two wireless computers. With the air busy it was 19 to 29 ms round trip, which is the one-way figure to expect on a busy home network."
    },
    "most_computers": 16,
+   "note": "The rate is one for the whole home: all transfers share it. A mesh system adds another wireless hop, which about halves the rate again and adds delay; not studied.",
    "short_name": "Wi-Fi 7",
    "origins": {
     "duplex": {
@@ -298,7 +314,7 @@
      "sources": [
       "l1t-wifi7"
      ],
-     "note": "Measured for one hop idle: median 2.7 to 4.5 ms and p99 6.7 to 12.6 ms, round trip."
+     "note": "Idle 99th percentile of one hop: 6.7 to 12.6 ms round trip, so about 7 ms one way between two wireless computers. With the air busy it was 19 to 29 ms round trip, which is the one-way figure to expect on a busy home network."
     },
     "most_computers": {
      "basis": "assumed",
@@ -323,7 +339,7 @@
      "strix-compare-script",
      "l1t-usb4"
     ],
-    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does."
+    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does. Half of a ping of an idle link includes waking a sleeping processor and network card (the main value, 0.15 ms). Under steady traffic, as while a model answers, it is probably lower: about 0.04 ms, half of the tuned pings (the low value). No one-way figure under steady traffic was found."
    },
    "rate_send_Bps": {
     "main": 117500000,
@@ -350,7 +366,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "short_name": "1 GbE",
+   "short_name": "Ethernet 1 Gbit/s",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -395,7 +411,7 @@
      "strix-compare-script",
      "l1t-usb4"
     ],
-    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does."
+    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does. Half of a ping of an idle link includes waking a sleeping processor and network card (the main value, 0.15 ms). Under steady traffic, as while a model answers, it is probably lower: about 0.04 ms, half of the tuned pings (the low value). No one-way figure under steady traffic was found."
    },
    "rate_send_Bps": {
     "main": 293750000,
@@ -422,7 +438,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "short_name": "2.5 GbE",
+   "short_name": "Ethernet 2.5 Gbit/s",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -467,11 +483,11 @@
      "strix-compare-script",
      "l1t-usb4"
     ],
-    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does."
+    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does. Half of a ping of an idle link includes waking a sleeping processor and network card (the main value, 0.15 ms). Under steady traffic, as while a model answers, it is probably lower: about 0.04 ms, half of the tuned pings (the low value). No one-way figure under steady traffic was found."
    },
    "rate_send_Bps": {
     "main": 1177500000,
-    "low": 1024999999,
+    "low": 1025000000,
     "high": 1177500000,
     "basis": "measured",
     "sources": [
@@ -482,7 +498,7 @@
    },
    "rate_receive_Bps": {
     "main": 1177500000,
-    "low": 1024999999,
+    "low": 1025000000,
     "high": 1177500000,
     "basis": "measured",
     "sources": [
@@ -496,8 +512,8 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "note": "The delay is taken equal to the other Ethernet speeds; no home measurement of 10 Gbit/s ping was found.",
-   "short_name": "10 GbE",
+   "note": "The delay is taken equal to the other Ethernet speeds. Two mini PCs with 10 and 2.5 Gbit/s ports pinged 0.28 and 0.55 ms round trip, which includes power saving.",
+   "short_name": "Ethernet 10 Gbit/s",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -542,7 +558,7 @@
      "strix-compare-script",
      "l1t-usb4"
     ],
-    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does."
+    "note": "Half of ping round trips. Measured averages: 0.07 ms (on-board 1 Gbit/s ports, 10 pings), 0.28 and 0.55 ms (two mini PCs), 0.15 ms tuned and 0.58 ms untuned (1 Gbit/s USB adapters through a switch), 0.08 ms tuned and 2.3 ms untuned (on-board 2.5 Gbit/s). Power saving settings of the network card move it by more than the line speed does. Half of a ping of an idle link includes waking a sleeping processor and network card (the main value, 0.15 ms). Under steady traffic, as while a model answers, it is probably lower: about 0.04 ms, half of the tuned pings (the low value). No one-way figure under steady traffic was found."
    },
    "rate_send_Bps": {
     "main": 2937500000,
@@ -566,7 +582,7 @@
    "delay_spread": null,
    "most_computers": 8,
    "note": "Not studied: no published home measurement was opened.",
-   "short_name": "25 GbE",
+   "short_name": "Ethernet 25 Gbit/s",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -636,7 +652,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "short_name": "USB 2.0",
+   "short_name": "USB 2.0 network adapter",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -710,7 +726,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "short_name": "USB 5 Gbit/s",
+   "short_name": "USB 5 Gbit/s network adapter",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -784,7 +800,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 8,
-   "short_name": "USB 10 Gbit/s",
+   "short_name": "USB 10 Gbit/s network adapter",
    "origins": {
     "duplex": {
      "basis": "assumed",
@@ -880,7 +896,7 @@
   },
   {
    "id": "usb4_tcp",
-   "name": "USB4 or Thunderbolt 3 and 4 cable, TCP",
+   "name": "USB4 or Thunderbolt 3 and 4 cable, as a network",
    "family": "thunderbolt",
    "usable": true,
    "needs": "Two computers with USB4 or Thunderbolt ports and a cable.",
@@ -923,7 +939,7 @@
    "delay_spread": null,
    "most_computers": 3,
    "note": "Strix Halo has two such ports, so three computers connect each to each.",
-   "short_name": "USB4 / TB4",
+   "short_name": "USB4 / Thunderbolt 4, as a network",
    "origins": {
     "duplex": {
      "basis": "measured",
@@ -958,7 +974,7 @@
   },
   {
    "id": "usb4_rdma",
-   "name": "USB4 cable with remote memory access (Linux, community driver)",
+   "name": "USB4 cable with direct memory access (Linux, community driver)",
    "family": "thunderbolt",
    "usable": true,
    "needs": "Two Linux computers with USB4 and a kernel module that is not part of Linux.",
@@ -1000,7 +1016,7 @@
    "copies": "staged",
    "delay_spread": null,
    "most_computers": 3,
-   "short_name": "USB4 RDMA",
+   "short_name": "USB4, direct memory access",
    "origins": {
     "duplex": {
      "basis": "measured",
@@ -1016,8 +1032,10 @@
     },
     "copies": {
      "basis": "assumed",
-     "sources": [],
-     "note": "From how the link is built, not from a measurement."
+     "sources": [
+      "strix-homelab"
+     ],
+     "note": "Direct memory access here moves data between the main memory of the two computers. Whether it can write straight into what the graphics unit computes from is not stated, so one more copy through main memory is counted."
     },
     "delay_spread": {
      "basis": "assumed",
@@ -1035,7 +1053,7 @@
   },
   {
    "id": "tb5_tcp",
-   "name": "Thunderbolt 5 cable, TCP",
+   "name": "Thunderbolt 5 cable, as a network",
    "family": "thunderbolt",
    "usable": true,
    "needs": "Two computers with Thunderbolt 5 (Mac mini M5 Pro, Mac Studio) and a cable (69 USD).",
@@ -1078,14 +1096,14 @@
    "delay_spread": null,
    "most_computers": 4,
    "note": "Mac mini M5 Pro has three such ports; Mac Studio has more.",
-   "short_name": "TB5",
+   "short_name": "Thunderbolt 5, as a network",
    "origins": {
     "duplex": {
-     "basis": "measured",
+     "basis": "assumed",
      "sources": [
       "l1t-usb4"
      ],
-     "note": "10.1 and 10.2 Gbit/s at once over one USB4 cable."
+     "note": "Thunderbolt 5 carries 80 Gbit/s each way by its specification; both directions at once were measured over USB4 only."
     },
     "medium": {
      "basis": "assumed",
@@ -1113,13 +1131,13 @@
   },
   {
    "id": "tb5_rdma",
-   "name": "Thunderbolt 5 cable with remote memory access",
+   "name": "Thunderbolt 5 cable with direct memory access",
    "family": "thunderbolt",
    "usable": true,
    "needs": "Macs with Thunderbolt 5 and macOS 26.2 or later, a cable for every pair.",
    "wire_delay_s": {
     "main": 2.13e-05,
-    "low": 2.13e-05,
+    "low": 1.065e-05,
     "high": 5e-05,
     "basis": "measured",
     "sources": [
@@ -1127,29 +1145,29 @@
      "geerling-tb5",
      "apple-tn3205"
     ],
-    "note": "Send and receive of one small message with MLX on two Mac Studio; one way or round trip is not stated. The figure includes the program's part."
+    "note": "Send and receive of one small message with MLX on two Mac Studio. The figure includes the program's part. The paper does not say whether it is one way or a round trip, so half of it is possible: that is the low value."
    },
    "rate_send_Bps": {
     "main": 2500000000,
-    "low": 1337500000,
-    "high": 7500000000,
+    "low": 350000000,
+    "high": 2500000000,
     "basis": "measured",
     "sources": [
      "tb-rdma-paper",
      "geerling-tb5"
     ],
-    "note": "About 20 for each cable with the backend that ships, 10.7 in an all-reduce of two; 50 to 60 in an article."
+    "note": "One cable for every pair, as four Mac mini can only have. Main: about 20 Gbit/s for each cable with the backend that ships, measured for messages of 128 MiB (small messages are limited by the delay, not the rate). 53.6 and about 100 Gbit/s between two Mac Studio used six cables; 50 to 60 Gbit/s in an article has no stated tool or wiring. Low: four computers summed 64 MiB at 5.6 to 5.8 Gbit/s; our direct exchange sends two quarters of the data over each cable, which 2.8 Gbit/s for each cable reproduces. Nothing was measured for the 2 to 8 MiB of our prompts."
    },
    "rate_receive_Bps": {
     "main": 2500000000,
-    "low": 1337500000,
-    "high": 7500000000,
+    "low": 350000000,
+    "high": 2500000000,
     "basis": "measured",
     "sources": [
      "tb-rdma-paper",
      "geerling-tb5"
     ],
-    "note": "About 20 for each cable with the backend that ships, 10.7 in an all-reduce of two; 50 to 60 in an article."
+    "note": "One cable for every pair, as four Mac mini can only have. Main: about 20 Gbit/s for each cable with the backend that ships, measured for messages of 128 MiB (small messages are limited by the delay, not the rate). 53.6 and about 100 Gbit/s between two Mac Studio used six cables; 50 to 60 Gbit/s in an article has no stated tool or wiring. Low: four computers summed 64 MiB at 5.6 to 5.8 Gbit/s; our direct exchange sends two quarters of the data over each cable, which 2.8 Gbit/s for each cable reproduces. Nothing was measured for the 2 to 8 MiB of our prompts."
    },
    "duplex": "full",
    "medium": "cable",
@@ -1157,14 +1175,14 @@
    "delay_spread": null,
    "most_computers": 4,
    "note": "Links are point to point: N computers need N(N-1)/2 cables (6 for 4).",
-   "short_name": "TB5 RDMA",
+   "short_name": "Thunderbolt 5, direct memory access",
    "origins": {
     "duplex": {
-     "basis": "measured",
+     "basis": "assumed",
      "sources": [
       "l1t-usb4"
      ],
-     "note": "10.1 and 10.2 Gbit/s at once over one USB4 cable."
+     "note": "Thunderbolt 5 carries 80 Gbit/s each way by its specification; both directions at once were measured over USB4 only."
     },
     "medium": {
      "basis": "assumed",
@@ -1176,7 +1194,7 @@
      "sources": [
       "apple-tn3205"
      ],
-     "note": "Remote memory access writes straight into the other computer's memory."
+     "note": "Direct memory access writes straight into the other computer's memory."
     },
     "delay_spread": {
      "basis": "assumed",
@@ -1189,6 +1207,77 @@
       "apple-tn3205"
      ],
      "note": "One cable for every pair of computers and no forwarding."
+    }
+   }
+  },
+  {
+   "id": "card_rdma",
+   "name": "100 Gbit/s network cards with direct memory access (Linux)",
+   "family": "card",
+   "usable": true,
+   "needs": "A 100 Gbit/s card (about 400 to 520 USD) in a PCIe slot of each computer and a cable; for more than two computers also a switch (about 800 USD). Linux.",
+   "wire_delay_s": {
+    "main": 5.23e-06,
+    "low": 5.23e-06,
+    "high": 7e-06,
+    "basis": "measured",
+    "sources": [
+     "strix-guide"
+    ],
+    "note": "RoCE between two Strix Halo computers with 100 Gbit/s cards and a direct cable. High: with a switch between, assumed."
+   },
+   "rate_send_Bps": {
+    "main": 6330000000,
+    "low": 6330000000,
+    "high": 6962500000,
+    "basis": "measured",
+    "sources": [
+     "strix-guide"
+    ],
+    "note": "50.64 measured with direct memory access, 55.7 as a network over the same card. The slot of that board is 4 lanes wide; a full slot would allow more, not measured."
+   },
+   "rate_receive_Bps": {
+    "main": 6330000000,
+    "low": 6330000000,
+    "high": 6962500000,
+    "basis": "measured",
+    "sources": [
+     "strix-guide"
+    ],
+    "note": "50.64 measured with direct memory access, 55.7 as a network over the same card. The slot of that board is 4 lanes wide; a full slot would allow more, not measured."
+   },
+   "duplex": "full",
+   "medium": "port",
+   "copies": "staged",
+   "delay_spread": null,
+   "most_computers": 8,
+   "note": "Used InfiniBand or RoCE cards such as ConnectX-3 cost less and are said to give about 1 to 5 us; no measurement between two home computers was opened.",
+   "short_name": "100 Gbit/s cards, direct memory access",
+   "origins": {
+    "duplex": {
+     "basis": "assumed",
+     "sources": [],
+     "note": "From how the link is built, not from a measurement."
+    },
+    "medium": {
+     "basis": "assumed",
+     "sources": [],
+     "note": "From how the link is built, not from a measurement."
+    },
+    "copies": {
+     "basis": "assumed",
+     "sources": [],
+     "note": "Graphics cards for homes cannot be written to directly by a network card; on Strix Halo it depends on the program."
+    },
+    "delay_spread": {
+     "basis": "assumed",
+     "sources": [],
+     "note": "A constant delay; only wireless links are given a random one."
+    },
+    "most_computers": {
+     "basis": "assumed",
+     "sources": [],
+     "note": "Two with one cable; more need a switch."
     }
    }
   },
@@ -1390,14 +1479,14 @@
    "machines": "Macs",
    "software_delay_s": {
     "main": 2.13e-05,
-    "low": 2.13e-05,
+    "low": 1.065e-05,
     "high": 9.9e-05,
     "basis": "measured",
     "sources": [
      "tb-rdma-paper",
      "geerling-tb5"
     ],
-    "note": "One small message, program and wire together: do not add the wire delay. The high value is what theorist derives per exchange of a tensor split from published speeds of four Macs."
+    "note": "One small message, program and wire together: the wire delay is not added to it. Low: half, if the paper gives a round trip. High: what theorist derives for each exchange of a tensor split from published speeds of four Macs."
    },
    "includes_wire_delay": true,
    "measured_on": "tb5_rdma"
@@ -1418,17 +1507,57 @@
    ],
    "machines": "Macs",
    "software_delay_s": {
-    "main": 0.0002109,
-    "low": 0.0002109,
-    "high": 0.0002109,
-    "basis": "measured",
+    "main": 6.09e-05,
+    "low": 6.09e-05,
+    "high": 6.09e-05,
+    "basis": "derived",
     "sources": [
      "tb-rdma-paper"
     ],
-    "note": "Measured over 10 Gbit/s Ethernet: one small message, program and wire together. For the other TCP links it is an assumption; for Wi-Fi add the difference between the Wi-Fi and Ethernet wire delays."
+    "note": "MLX over 10 Gbit/s Ethernet measured 210.9 us for one small message, program and wire together; this is that less the 150 us of the wire here. For the other links it is an assumption that MLX adds the same."
    },
-   "includes_wire_delay": true,
-   "measured_on": "eth10"
+   "includes_wire_delay": false
+  },
+  {
+   "program": "what_if",
+   "links": [
+    "wifi6",
+    "wifi7",
+    "eth1",
+    "eth2_5",
+    "eth10",
+    "usb2",
+    "usb3_5",
+    "usb3_10",
+    "usb4_tcp"
+   ],
+   "machines": "other",
+   "software_delay_s": {
+    "main": 6.09e-05,
+    "low": 0.0,
+    "high": 0.001,
+    "basis": "assumed",
+    "sources": [],
+    "note": "What if a program like MLX existed for these computers: the main value is what MLX adds on a Mac. No such delay is published. Low: the bare link. High: 1 ms. A program as slow as llama.cpp (7 ms) would make a tensor split useless."
+   },
+   "includes_wire_delay": false
+  },
+  {
+   "program": "what_if",
+   "links": [
+    "usb4_rdma",
+    "card_rdma"
+   ],
+   "machines": "other",
+   "software_delay_s": {
+    "main": 1.607e-05,
+    "low": 0.0,
+    "high": 9.4e-05,
+    "basis": "assumed",
+    "sources": [],
+    "note": "What if a program like MLX existed for these computers: the main value makes card_rdma as slow as MLX over Thunderbolt 5 (21.3 us in all). No program delay is published. Low: the bare message as measured (5.23 us on cards, 8.3 us for a small write over USB4). High: about 0.1 ms."
+   },
+   "includes_wire_delay": false
   }
  ],
  "machines": [
@@ -1535,7 +1664,7 @@
     },
     {
      "link": "usb4_tcp",
-     "how": "Thunderbolt 4, no remote memory access",
+     "how": "Thunderbolt 4, no direct memory access",
      "extra_usd_per_computer": 0,
      "basis": "listed"
     },
@@ -1584,6 +1713,12 @@
      "how": "built in",
      "extra_usd_per_computer": 0,
      "basis": "listed"
+    },
+    {
+     "link": "card_rdma",
+     "how": "100 Gbit/s card in the PCIe slot, on some models",
+     "extra_usd_per_computer": 518,
+     "basis": "listed"
     }
    ],
    "note": "Ports differ between models.",
@@ -1626,6 +1761,12 @@
      "how": "on many boards",
      "extra_usd_per_computer": 0,
      "basis": "assumed"
+    },
+    {
+     "link": "card_rdma",
+     "how": "100 Gbit/s card",
+     "extra_usd_per_computer": 518,
+     "basis": "listed"
     }
    ],
    "note": "USB4 or Thunderbolt only on a few boards: not assumed. A card's transfers cross PCIe to main memory and back.",
@@ -1681,13 +1822,68 @@
     "cnx-rtl8159",
     "geerling-usb10g"
    ]
+  },
+  "card_100g_pcie_usd": {
+   "main": 518,
+   "low": 396,
+   "high": 518,
+   "basis": "listed",
+   "sources": [
+    "fireowls-e810"
+   ],
+   "note": "A shop's price of the Intel E810-CQDA1. Other shops in search results, not opened: 396 to 500 USD."
+  },
+  "switch_100g_4port_usd": {
+   "main": 799,
+   "low": 644,
+   "high": 1200,
+   "basis": "listed",
+   "sources": [
+    "mikrotik-crs504"
+   ],
+   "note": "MikroTik CRS504-4XQ-IN, 4 ports of 100 Gbit/s; suggested price."
+  },
+  "switch_100g_8port_usd": {
+   "main": 1600,
+   "low": 1200,
+   "high": 2500,
+   "basis": "assumed",
+   "sources": [],
+   "note": "Not checked on a shop page."
+  },
+  "cable_100g_direct_usd": {
+   "main": 30,
+   "low": 20,
+   "high": 60,
+   "basis": "assumed",
+   "sources": [],
+   "note": "Copper cable of 1 m; not checked on a shop page."
+  },
+  "cable_usb4_usd": {
+   "main": 30,
+   "low": 20,
+   "high": 50,
+   "basis": "assumed",
+   "sources": [],
+   "note": "Not checked on a shop page."
+  },
+  "switch_1g_8port_usd": {
+   "main": 30,
+   "low": 20,
+   "high": 40,
+   "basis": "assumed",
+   "sources": [],
+   "note": "Not checked on a shop page."
   }
  },
  "gaps": [
-  "No software delay measured for vLLM on home links, nor for llama.cpp on desktop graphics cards, nor for any program with remote memory access over USB4 on Linux (so usb4_rdma cannot be simulated yet).",
+  "Network over the power line: ServeTheHome measured 40 and 61 Mbit/s with one pair of adapters (sth-powerline) and readers report 60 to 300 Mbit/s; no delay as a number was found. Not studied.",
+  "Network over the TV cable (MoCA 2.5): only shop review pages without a stated method (about 2 to 5 ms added to a ping, 0.9 to 2.3 Gbit/s). Not studied.",
+  "USB4 version 2 (80 Gbit/s): no measurement of it as a network between two computers was found. Not studied; Thunderbolt 5 is the nearest.",
+  "No software delay measured for vLLM on home links, nor for llama.cpp on desktop graphics cards, nor for any program with direct memory access over USB4 or network cards on Linux (so usb4_rdma cannot be simulated yet).",
   "No ping measurement over Thunderbolt 5, and none of 10 Gbit/s Ethernet between home computers.",
-  "Wi-Fi figures are for good conditions at short range; walls and neighbours lower them.",
-  "Whether the measured delay of Thunderbolt 5 with remote memory access is one way or a round trip is not stated.",
+  "Wi-Fi figures are for good conditions at short range; walls and neighbors lower them.",
+  "Whether the measured delay of Thunderbolt 5 with direct memory access is one way or a round trip is not stated.",
   "Prices are shop or review prices of 2026 in US dollars; no tax or shipping."
  ]
 }

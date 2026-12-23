@@ -1,17 +1,20 @@
 # Locked predictions of the pilot: Qwen3-235B-A22B on 4 x Mac mini M5 Pro 64 GB, one
-# request, 256 prompt and 64 further tokens. as_run: the simulator with the
+# request, 256 prompt and 8 further tokens. as_run: the simulator with the
 # listed delay (s) and rate (byte/s). low and high: the ends of the link's published range,
 # devices as billed or 1.5 times slower, 0.4 to 1.2 times the
-# operator starts repeated; for llama.cpp 4.6 to 2 ms per message.
+# operator starts repeated; for llama.cpp 4.6 to 2 ms per message, and no direct memory access.
 link,delay_s,rate_Bps,exchange,way,first_token_s,time_per_token_s,token_s,low,high,device_s,delay_part_s,transfer_part_s
-eth1,0.0002109,1.175e+08,,chain,0.6643,0.05192,19.26,12.83,19.42,0.05087,0.0008436,0.0002092
-eth1,0.0002109,1.175e+08,,chain llama.cpp,0.6763,0.06392,15.64,10.38,16.81,0.05087,0.01284,0.0002092
+eth1,0.0002109,1.175e+08,,chain,0.6643,0.0519,19.27,12.83,19.43,0.05085,0.0008436,0.0002092
+eth1,0.0002109,1.175e+08,,chain llama.cpp,0.6761,0.06366,15.71,10.41,16.89,0.05085,0.0126,0.0002092
 eth1,0.0002109,1.175e+08,ring,tensor split,5.463,0.2764,3.618,2.187,6.699,0.01882,0.2379,0.01966
-eth1,0.0002109,1.175e+08,direct,tensor split in one round (no known program),5.305,0.09781,10.22,10.22,10.22,0.01884,0.03965,0.03932
-eth10,0.0002109,1.178e+09,,chain,0.6161,0.05173,19.33,12.86,19.5,0.05087,0.0008436,2.087e-05
-eth10,0.0002109,1.178e+09,,chain llama.cpp,0.6281,0.06373,15.69,10.4,16.86,0.05087,0.01284,2.087e-05
-eth10,0.0002109,1.178e+09,ring,tensor split,0.9322,0.2587,3.866,2.278,7.589,0.01882,0.2379,0.001962
-eth10,0.0002109,1.178e+09,direct,tensor split in one round (no known program),0.7736,0.06241,16.02,16.02,16.02,0.01884,0.03965,0.003924
-tb5_rdma,2.13e-05,2.5e+09,,chain,0.6125,0.05097,19.62,13.03,19.62,0.05087,8.52e-05,9.83e-06
-tb5_rdma,2.13e-05,2.5e+09,,chain llama.cpp,0.6245,0.06297,15.88,10.51,16.96,0.05087,0.01209,9.83e-06
-tb5_rdma,2.13e-05,2.5e+09,direct,tensor split,0.2789,0.02346,42.63,20.1,49.49,0.01884,0.004004,0.000616
+eth1,0.0002109,1.175e+08,direct,tensor split in one round (no known program),5.305,0.0978,10.22,10.22,10.22,0.01883,0.03965,0.03932
+eth10,0.0002109,1.178e+09,,chain,0.6161,0.05172,19.34,12.86,19.5,0.05085,0.0008436,2.087e-05
+eth10,0.0002109,1.178e+09,,chain llama.cpp,0.6279,0.06347,15.75,10.43,16.94,0.05085,0.0126,2.087e-05
+eth10,0.0002109,1.178e+09,ring,tensor split,0.9322,0.2587,3.866,2.278,7.59,0.01882,0.2379,0.001962
+eth10,0.0002109,1.178e+09,direct,tensor split in one round (no known program),0.7736,0.0624,16.02,16.02,16.02,0.01883,0.03965,0.003924
+tb5_tcp,0.0002109,6.875e+09,,chain,0.6117,0.0517,19.34,12.86,19.56,0.05085,0.0008436,3.575e-06
+tb5_tcp,0.0002109,6.875e+09,,chain llama.cpp,0.6235,0.06346,15.76,10.43,16.98,0.05085,0.0126,3.575e-06
+tb5_tcp,0.0002109,6.875e+09,ring,tensor split,0.516,0.2571,3.89,2.285,10.64,0.01882,0.2379,0.000336
+tb5_tcp,0.0002109,6.875e+09,direct,tensor split in one round (no known program),0.3,0.0587,17.03,17.03,17.03,0.01883,0.03965,0.000224
+tb5_rdma,2.13e-05,2.5e+09,,chain,0.6125,0.05095,19.63,13.03,19.64,0.05085,8.52e-05,9.83e-06
+tb5_rdma,2.13e-05,2.5e+09,direct,tensor split,0.2789,0.02345,42.64,18.98,53.73,0.01883,0.004004,0.000616

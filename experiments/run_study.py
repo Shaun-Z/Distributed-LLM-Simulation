@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 from distributed_llm_simulation import SimulationConfig  # noqa: E402
 from distributed_llm_simulation.analysis.metrics import nearest_rank  # noqa: E402
 from distributed_llm_simulation.application import run_experiment  # noqa: E402
-from experiments import moe_studies, real_studies, studies  # noqa: E402, F401
+from experiments import home_studies, moe_studies, real_studies, studies  # noqa: E402, F401
 from experiments.predict import predict  # noqa: E402
 from experiments.scenarios import build_hardware, network_processes, pool_ids  # noqa: E402
 from experiments.workloads import (  # noqa: E402
@@ -217,6 +217,8 @@ def execute(task):
             devices, **spec, layers=point["layers"], offload=point["offload"]
         )
         hardware = moe_studies.processor_launch(hardware)
+    elif point["mode"] == "moe_tensor":
+        workload, plan = home_studies.tensor_workload(devices, **spec)
     else:
         workload, plan = pipeline(devices, **spec, layers=point.get("layers"))
     network = point.get("network")
@@ -714,7 +716,9 @@ def predictions(points, summaries):
                     "label": "Ideal: both link directions at once"
                     if point["mode"] == "tp"
                     else "Analytical prediction",
-                    "formula_ref": "docs/theory/moe.py"
+                    "formula_ref": "docs/theory/home_links.py"
+                    if "home" in point
+                    else "docs/theory/moe.py"
                     if point["mode"] == "moe"
                     else "docs/theory/predictions.py",
                 }
@@ -779,6 +783,9 @@ def build_study(study_id, meta, points, tasks, records):
         split_software(point, summary)
         add_calculated_time(point, summary)
     meta = dict(meta)
+    if regroup := meta.pop("regroup", None):
+        for point, summary in zip(points, summaries, strict=True):
+            regroup(point, summary)
     random_runs = [s for s in summaries if s["stochastic"]]
     if random_runs:
         unfinished = sum(s["n_failed"] for s in random_runs)
@@ -964,7 +971,12 @@ def drop_runs(names, results, why):
 
 def write_index(results):
     available = {p.parent.name: json.loads(p.read_text()) for p in results.glob("*/study.json")}
-    status = "final" if all(s["status"] == "final" for s in available.values()) else "pilot"
+    # A trial study beside the others does not make their answers trials.
+    status = (
+        "final"
+        if all(s["status"] == "final" for n, s in available.items() if not n.endswith("-pilot"))
+        else "pilot"
+    )
     index = studies.index(set(available), status)
     charts = {name: {c["id"] for c in s["charts"]} for name, s in available.items()}
     missing = [

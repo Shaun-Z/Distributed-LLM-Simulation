@@ -1,0 +1,145 @@
+# Predictions for the full set, Qwen3-235B-A22B, all links main values. one: one
+# request, 256 prompt tokens, 64 steps. many: 1000 prompt and 500
+# output tokens each, all there at the start; groups x batch. Devices as billed, then
+# with the slower factors of R5 for generation and prompt. chain: delay as MLX;
+# chain llama.cpp: 3 ms on Macs and 7 elsewhere on top of the wire. what if: a program
+# with MLX's delay, which does not exist for these computers; for RTX without the time
+# to bring each sum from the card to main memory and back, so an upper limit.
+computers,link,way,load,token_s,first_token_s,run_total,token_s_slow,first_token_s_slow,run_total_slow
+4 x Mac mini M5 Pro 64 GB,internet,chain llama.cpp,1 x 1,5.41,1.245,,4.756,1.672,
+4 x Mac mini M5 Pro 64 GB,internet,chain llama.cpp,9 x 4,2.903,38.91,94.7,1.913,59.43,62.9
+4 x Mac mini M5 Pro 64 GB,internet,chain llama.cpp,5 x 55,0.9445,389.1,177.7,0.6621,577.9,125.6
+4 x Mac mini M5 Pro 64 GB,internet,chain,1 x 1,5.778,1.234,,5.037,1.66,
+4 x Mac mini M5 Pro 64 GB,internet,chain,9 x 4,2.903,38.9,94.7,1.913,59.42,62.9
+4 x Mac mini M5 Pro 64 GB,internet,chain,5 x 55,0.9551,389.1,179,0.6673,577.8,126.2
+4 x Mac mini M5 Pro 64 GB,wifi7,chain llama.cpp,1 x 1,12.99,0.6695,,9.762,1.096,
+4 x Mac mini M5 Pro 64 GB,wifi7,chain llama.cpp,9 x 4,2.915,30.81,98.91,1.913,51.99,64.58
+4 x Mac mini M5 Pro 64 GB,wifi7,chain llama.cpp,5 x 55,1.048,283.5,221.6,0.6726,476.8,140
+4 x Mac mini M5 Pro 64 GB,wifi7,chain,1 x 1,15.33,0.6577,,11.03,1.085,
+4 x Mac mini M5 Pro 64 GB,wifi7,chain,9 x 4,2.915,30.8,98.92,1.913,51.98,64.58
+4 x Mac mini M5 Pro 64 GB,wifi7,chain,5 x 55,1.048,283.4,221.6,0.6726,476.8,140
+4 x Mac mini M5 Pro 64 GB,eth1,chain llama.cpp,1 x 1,15.7,0.6761,,11.22,1.103,
+4 x Mac mini M5 Pro 64 GB,eth1,chain llama.cpp,9 x 4,2.915,31.11,98.75,1.913,52.29,64.51
+4 x Mac mini M5 Pro 64 GB,eth1,chain llama.cpp,5 x 55,1.048,287.7,220.1,0.6726,481.1,139.4
+4 x Mac mini M5 Pro 64 GB,eth1,chain,1 x 1,19.26,0.6643,,12.93,1.091,
+4 x Mac mini M5 Pro 64 GB,eth1,chain,9 x 4,2.915,31.09,98.76,1.913,52.27,64.51
+4 x Mac mini M5 Pro 64 GB,eth1,chain,5 x 55,1.048,287.7,220.1,0.6726,481.1,139.4
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain llama.cpp,1 x 1,15.73,0.644,,11.24,1.071,
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain llama.cpp,9 x 4,2.915,30.6,99.02,1.913,51.78,64.62
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain llama.cpp,5 x 55,1.048,280.8,222.5,0.6726,474.2,140.3
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain,1 x 1,19.31,0.6322,,12.95,1.059,
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain,9 x 4,2.915,30.59,99.03,1.913,51.77,64.63
+4 x Mac mini M5 Pro 64 GB,eth2_5,chain,5 x 55,1.048,280.8,222.6,0.6726,474.2,140.4
+4 x Mac mini M5 Pro 64 GB,eth10,chain llama.cpp,1 x 1,15.75,0.6279,,11.25,1.055,
+4 x Mac mini M5 Pro 64 GB,eth10,chain llama.cpp,9 x 4,2.915,30.35,99.16,1.913,51.53,64.68
+4 x Mac mini M5 Pro 64 GB,eth10,chain llama.cpp,5 x 55,1.048,277.4,223.8,0.6726,470.7,140.8
+4 x Mac mini M5 Pro 64 GB,eth10,chain,1 x 1,19.33,0.6161,,12.96,1.043,
+4 x Mac mini M5 Pro 64 GB,eth10,chain,9 x 4,2.915,30.34,99.17,1.913,51.52,64.68
+4 x Mac mini M5 Pro 64 GB,eth10,chain,5 x 55,1.048,277.4,223.8,0.6726,470.7,140.9
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain llama.cpp,1 x 1,15.75,0.6235,,11.25,1.05,
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain llama.cpp,9 x 4,2.915,30.28,99.2,1.913,51.46,64.7
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain llama.cpp,5 x 55,1.048,276.4,224.1,0.6726,469.8,141
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain,1 x 1,19.34,0.6117,,12.96,1.039,
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain,9 x 4,2.915,30.27,99.21,1.913,51.45,64.7
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,chain,5 x 55,1.048,276.4,224.2,0.6726,469.8,141
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,chain,1 x 1,19.62,0.6125,,13.09,1.04,
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,chain,9 x 4,2.915,30.3,99.19,1.913,51.48,64.69
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,chain,5 x 55,1.048,276.8,224,0.6726,470.1,140.9
+4 x Mac mini M5 Pro 64 GB,internet,tensor split,1 x 1,0.02931,81.41,,0.02931,81.55,
+4 x Mac mini M5 Pro 64 GB,internet,tensor split,1 x 36,0.02458,6710,0.6663,0.02454,6725,0.6651
+4 x Mac mini M5 Pro 64 GB,internet,tensor split,1 x 275,0.01177,5.103e+04,1.472,0.01175,5.115e+04,1.469
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 1,0.2448,16.83,,0.2442,16.96,
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 36,0.1689,1801,3.786,0.1671,1816,3.748
+4 x Mac mini M5 Pro 64 GB,wifi7,tensor split,1 x 275,0.05619,1.373e+04,6.082,0.05583,1.385e+04,6.035
+4 x Mac mini M5 Pro 64 GB,eth1,tensor split,1 x 1,3.618,5.463,,3.499,5.598,
+4 x Mac mini M5 Pro 64 GB,eth1,tensor split,1 x 36,0.9304,730.4,14.21,0.8777,746.1,13.69
+4 x Mac mini M5 Pro 64 GB,eth1,tensor split,1 x 275,0.1703,5578,16.16,0.167,5698,15.83
+4 x Mac mini M5 Pro 64 GB,eth2_5,tensor split,1 x 1,3.78,2.443,,3.65,2.578,
+4 x Mac mini M5 Pro 64 GB,eth2_5,tensor split,1 x 36,1.538,305.7,28.57,1.399,321.4,26.55
+4 x Mac mini M5 Pro 64 GB,eth2_5,tensor split,1 x 275,0.3804,2334,37.72,0.3646,2453,35.98
+4 x Mac mini M5 Pro 64 GB,eth10,tensor split,1 x 1,3.866,0.9322,,3.73,1.067,
+4 x Mac mini M5 Pro 64 GB,eth10,tensor split,1 x 36,2.285,93.25,57.76,1.991,108.9,50.07
+4 x Mac mini M5 Pro 64 GB,eth10,tensor split,1 x 275,0.9946,710.7,113.4,0.8933,830.3,99
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,tensor split,1 x 1,3.89,0.516,,3.753,0.6504,
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,tensor split,1 x 36,2.638,34.72,80.4,2.254,50.39,66.24
+4 x Mac mini M5 Pro 64 GB,tb5_tcp,tensor split,1 x 275,1.791,263.6,253.6,1.487,383.2,191.3
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,tensor split,1 x 1,42.63,0.2789,,30.42,0.4134,
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,tensor split,1 x 36,6.748,33.48,167.6,4.701,49.15,115.9
+4 x Mac mini M5 Pro 64 GB,tb5_rdma,tensor split,1 x 275,3.118,255.6,330.8,2.3,375.3,232.2
+2 x Strix Halo 128 GB,usb4_tcp,chain llama.cpp,1 x 1,11.41,0.8374,,8.05,5.682,
+2 x Strix Halo 128 GB,usb4_tcp,chain llama.cpp,9 x 4,1.063,66.65,37.21,0.503,459.6,16.59
+2 x Strix Halo 128 GB,usb4_tcp,chain llama.cpp,5 x 55,0.3928,549.4,94.49,0.1285,3788,26.71
+2 x Strix Halo 128 GB,usb4_tcp,what if tensor split,1 x 1,6.957,0.9405,,6.029,3.843,
+2 x Strix Halo 128 GB,usb4_tcp,what if tensor split,1 x 36,2.06,109.3,51.2,1.528,462.8,22.8
+2 x Strix Halo 128 GB,usb4_tcp,what if tensor split,1 x 275,0.9686,834.1,101.9,0.7626,3534,32.83
+2 x Strix Halo 128 GB,usb4_rdma,what if tensor split,1 x 1,20.39,0.64,,14.05,3.545,
+2 x Strix Halo 128 GB,usb4_rdma,what if tensor split,1 x 36,2.757,80.08,68.95,1.88,433.6,25.75
+2 x Strix Halo 128 GB,usb4_rdma,what if tensor split,1 x 275,1.396,611.6,141.9,1.004,3311,36.11
+2 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 1,20.61,0.5587,,14.15,3.464,
+2 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 36,2.849,68.68,73.81,1.922,422.2,26.4
+2 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 275,1.589,524.5,164,1.101,3224,37.39
+4 x Strix Halo 128 GB,internet,chain llama.cpp,1 x 1,4.481,1.472,,3.849,6.317,
+4 x Strix Halo 128 GB,internet,chain llama.cpp,9 x 4,2.111,48.54,69.75,0.9951,287.7,29.9
+4 x Strix Halo 128 GB,internet,chain llama.cpp,12 x 79,0.2617,1156,203.7,0.07289,7062,53.75
+4 x Strix Halo 128 GB,wifi6,chain llama.cpp,1 x 1,8.651,0.9599,,6.57,5.804,
+4 x Strix Halo 128 GB,wifi6,chain llama.cpp,9 x 4,2.111,42.08,71.54,0.9951,281.2,30.23
+4 x Strix Halo 128 GB,wifi6,chain llama.cpp,12 x 79,0.2618,1031,215.3,0.07289,6937,54.53
+4 x Strix Halo 128 GB,eth1,chain llama.cpp,1 x 1,9.802,0.9033,,7.214,5.748,
+4 x Strix Halo 128 GB,eth1,chain llama.cpp,9 x 4,2.111,41.39,71.73,0.9951,280.5,30.26
+4 x Strix Halo 128 GB,eth1,chain llama.cpp,12 x 79,0.2618,1018,216.7,0.07289,6924,54.62
+4 x Strix Halo 128 GB,eth2_5,chain llama.cpp,1 x 1,9.814,0.8711,,7.22,5.716,
+4 x Strix Halo 128 GB,eth2_5,chain llama.cpp,9 x 4,2.111,40.89,71.88,0.9951,280,30.29
+4 x Strix Halo 128 GB,eth2_5,chain llama.cpp,12 x 79,0.2618,1008,217.6,0.0729,6914,54.68
+4 x Strix Halo 128 GB,eth10,chain llama.cpp,1 x 1,9.82,0.855,,7.223,5.7,
+4 x Strix Halo 128 GB,eth10,chain llama.cpp,9 x 4,2.111,40.64,71.95,0.9951,279.8,30.3
+4 x Strix Halo 128 GB,eth10,chain llama.cpp,12 x 79,0.2618,1003,218.1,0.0729,6909,54.71
+4 x Strix Halo 128 GB,eth10,what if tensor split,1 x 1,3.709,1.004,,3.514,2.56,
+4 x Strix Halo 128 GB,eth10,what if tensor split,1 x 36,2.051,100.8,52.3,1.732,277.7,31.82
+4 x Strix Halo 128 GB,eth10,what if tensor split,1 x 948,0.3329,2649,114.3,0.2893,7304,52.5
+4 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 1,28.95,0.3652,,20.23,1.921,
+4 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 36,4.993,43.12,125.8,3.45,220,49.37
+4 x Strix Halo 128 GB,card_rdma,what if tensor split,1 x 948,0.7937,1135,268.8,0.5838,5790,71.34
+8 x RTX 4090 desktop,internet,chain llama.cpp,1 x 1,3.136,1.661,,3.049,2.195,
+8 x RTX 4090 desktop,internet,chain llama.cpp,9 x 4,2.477,40.48,81.34,2.339,42.85,76.39
+8 x RTX 4090 desktop,internet,chain llama.cpp,11 x 13,1.574,147.9,188.1,1.449,155.6,172.2
+8 x RTX 4090 desktop,eth1,chain llama.cpp,1 x 1,13.17,0.3728,,11.76,0.9065,
+8 x RTX 4090 desktop,eth1,chain llama.cpp,9 x 4,9.015,5.188,306.9,7.3,8.633,243
+8 x RTX 4090 desktop,eth1,chain llama.cpp,11 x 13,5.249,18.53,680.8,3.913,30.5,492.6
+8 x RTX 4090 desktop,eth2_5,chain llama.cpp,1 x 1,13.22,0.2978,,11.8,0.8316,
+8 x RTX 4090 desktop,eth2_5,chain llama.cpp,9 x 4,9.332,2.668,324.1,7.38,7.553,248.6
+8 x RTX 4090 desktop,eth2_5,chain llama.cpp,11 x 13,5.678,9.26,761.8,3.921,27.1,504.5
+8 x RTX 4090 desktop,eth10,chain llama.cpp,1 x 1,13.24,0.2603,,11.82,0.7941,
+8 x RTX 4090 desktop,eth10,chain llama.cpp,9 x 4,9.393,2.068,329.4,7.397,6.894,251.9
+8 x RTX 4090 desktop,eth10,chain llama.cpp,11 x 13,5.758,7.399,785.3,3.915,24.91,512.4
+8 x RTX 4090 desktop,eth10,what if tensor split,1 x 1,1.779,1.174,,1.772,1.266,
+8 x RTX 4090 desktop,eth10,what if tensor split,1 x 36,1.506,84.13,43.32,1.476,87.43,42.31
+8 x RTX 4090 desktop,eth10,what if tensor split,1 x 143,1.084,332.5,90.18,1.061,345.4,87.64
+8 x RTX 4090 desktop,card_rdma,what if tensor split,1 x 1,96.6,0.1499,,78.9,0.242,
+8 x RTX 4090 desktop,card_rdma,what if tensor split,1 x 36,20.05,16.51,434.8,15.84,19.81,350.8
+8 x RTX 4090 desktop,card_rdma,what if tensor split,1 x 143,9.16,65.5,595.9,7.733,78.41,500.2
+8 x RTX 5090 desktop,internet,chain llama.cpp,1 x 1,3.206,1.581,,3.149,1.89,
+8 x RTX 5090 desktop,internet,chain llama.cpp,9 x 4,2.603,40.49,85.09,2.51,42.91,81.43
+8 x RTX 5090 desktop,internet,chain llama.cpp,12 x 26,1.135,312.7,276,1.08,328.3,258.4
+8 x RTX 5090 desktop,eth1,chain llama.cpp,1 x 1,14.49,0.2926,,13.39,0.6021,
+8 x RTX 5090 desktop,eth1,chain llama.cpp,9 x 4,10.93,5.145,368.5,9.256,8.689,302.6
+8 x RTX 5090 desktop,eth1,chain llama.cpp,12 x 26,5,38.48,1314,3.744,64.15,929
+8 x RTX 5090 desktop,eth2_5,chain llama.cpp,1 x 1,14.55,0.2177,,13.44,0.5271,
+8 x RTX 5090 desktop,eth2_5,chain llama.cpp,9 x 4,11.39,2.639,393.3,9.383,7.587,311.4
+8 x RTX 5090 desktop,eth2_5,chain llama.cpp,12 x 26,5.933,18.93,1636,3.748,56.83,971.6
+8 x RTX 5090 desktop,eth10,chain llama.cpp,1 x 1,14.58,0.1802,,13.47,0.4896,
+8 x RTX 5090 desktop,eth10,chain llama.cpp,9 x 4,11.51,2.072,400.9,9.434,7.001,316.2
+8 x RTX 5090 desktop,eth10,chain llama.cpp,12 x 26,6.09,15.32,1736,3.747,53.18,994.3
+8 x RTX 5090 desktop,eth10,what if tensor split,1 x 1,1.783,1.161,,1.777,1.218,
+8 x RTX 5090 desktop,eth10,what if tensor split,1 x 36,1.53,83.95,43.89,1.511,86.72,43.18
+8 x RTX 5090 desktop,eth10,what if tensor split,1 x 312,0.7663,723.2,113.5,0.7559,747.2,110.8
+8 x RTX 5090 desktop,card_rdma,what if tensor split,1 x 1,108.5,0.1373,,91.17,0.194,
+8 x RTX 5090 desktop,card_rdma,what if tensor split,1 x 36,25.36,16.33,500,21.06,19.1,420.6
+8 x RTX 5090 desktop,card_rdma,what if tensor split,1 x 312,5.661,141.4,679.6,5.14,165.4,594.4
+4 x RTX 4090 desktop,internet,chain llama.cpp; experts in main memory,1 x 1,4.804,2.3,,4.215,6.913,
+4 x RTX 4090 desktop,eth1,chain llama.cpp; experts in main memory,1 x 1,11.49,1.73,,8.613,6.344,
+4 x RTX 4090 desktop,eth2_5,chain llama.cpp; experts in main memory,1 x 1,11.51,1.698,,8.622,6.312,
+4 x RTX 4090 desktop,eth10,chain llama.cpp; experts in main memory,1 x 1,11.52,1.682,,8.627,6.296,
+4 x RTX 5090 desktop,internet,chain llama.cpp; experts in main memory,1 x 1,5.897,1.058,,5.574,2.196,
+4 x RTX 5090 desktop,eth1,chain llama.cpp; experts in main memory,1 x 1,20.65,0.4888,,17.17,1.627,
+4 x RTX 5090 desktop,eth2_5,chain llama.cpp; experts in main memory,1 x 1,20.7,0.4567,,17.21,1.595,
+4 x RTX 5090 desktop,eth10,chain llama.cpp; experts in main memory,1 x 1,20.73,0.4406,,17.23,1.579,

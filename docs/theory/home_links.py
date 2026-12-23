@@ -6,7 +6,7 @@ predictions.md, section 19. Standard library only, billing as in moe.py.
     uv run python docs/theory/home_links.py --published  # the formulas against published speeds
     uv run python docs/theory/home_links.py --pilot      # locked table for the first runs
     uv run python docs/theory/home_links.py --map FILE   # delay x rate maps, as JSON
-    uv run python docs/theory/home_links.py --homes      # whole requests shared between homes
+    uv run python docs/theory/home_links.py --full       # the full set, many requests too
     uv run python docs/theory/home_links.py --check      # self-checks only
 """
 
@@ -155,33 +155,56 @@ GBIT, US = 125e6, 1e-6
 CATALOGUE = json.loads(
     (Path(__file__).resolve().parents[2] / "experiments/link_sources.json").read_text()
 )
-# What the program that runs both splits adds to the wire delay of a network connection: MLX
-# measured 210.9 us with it (arXiv 2609.18066, table 4), and the catalogue has 150 us without.
-PROGRAM = 210.9 * US - 150 * US
-LLAMA_CPP = {U.PRO: 3e-3}  # per message; other machines 7 ms (C.SOFTWARE_S)
+LINK_ROWS = {x["id"]: x for x in CATALOGUE["links"]}
+
+
+def software(program, title, machines=None):
+    """The catalogue's delay of a program on a link: (values, wire included), or None."""
+    for x in CATALOGUE["software_delay"]:
+        if x["program"] == program and title in x["links"] and machines in (None, x["machines"]):
+            return x["software_delay_s"], x["includes_wire_delay"]
+    return None
+
+
+# What MLX adds to the wire delay of a network connection: 210.9 us measured with it
+# (arXiv 2609.18066, table 4) less the 150 us of the wire.
+PROGRAM = software("mlx", "eth10")[0]["main"]
+LLAMA_ROWS = {k: software("llama.cpp", "eth1", k)[0] for k in ("Macs", "other")}
+LLAMA_CPP = {U.PRO: LLAMA_ROWS["Macs"]["main"]}  # per message; other machines C.SOFTWARE_S
+
+
+def llama_extra(name, case="main"):
+    """Seconds that a message of llama.cpp takes longer than one of MLX over the same network:
+    its own delay replaces MLX's part, which the links here contain."""
+    row = LLAMA_ROWS["Macs" if name in LLAMA_CPP else "other"]
+    return row[{"main": "main", "worst": "high", "best": "low"}[case]] - PROGRAM
 
 
 def link_of(entry, case="main"):
-    """Link of a catalogue entry; ``case`` "worst" or "best" takes the ends of its ranges."""
-    delay = entry["wire_delay_s"][{"main": "main", "worst": "high", "best": "low"}[case]]
-    rate = entry["rate_send_Bps"][{"main": "main", "worst": "low", "best": "high"}[case]]
-    direct = entry["id"].endswith("_rdma")
-    return Link(
-        delay + (0 if direct else PROGRAM), rate, entry["medium"], entry["duplex"] == "full",
-        "direct" if direct else "ring",
-    )  # fmt: skip
+    """Link of a catalogue entry with the delay of a program that can do both splits; ``case``
+    "worst" or "best" takes the ends of the ranges. Direct memory access: MLX's measured
+    figure, wire included, or the wire and an assumed program ("what_if") where MLX does not
+    run. TCP: the wire, with its range, and MLX's part. MLX's part has no range there: the wire
+    alone, 40 us, would be far below what was measured even if that was a round trip."""
+    delay_key, rate_key = {
+        "main": ("main", "main"),
+        "worst": ("high", "low"),
+        "best": ("low", "high"),
+    }[case]
+    wire, direct = entry["wire_delay_s"][delay_key], entry["id"].endswith("_rdma")
+    if direct:
+        values, included = software("mlx", entry["id"]) or software("what_if", entry["id"])
+        delay = values[delay_key] + (0 if included else wire)
+    else:
+        delay = wire + PROGRAM
+    return Link(delay, entry["rate_send_Bps"][rate_key], entry["medium"], entry["duplex"] == "full",
+                "direct" if direct else "ring")  # fmt: skip
 
 
-NAMES = {x["id"]: x["short_name"] for x in CATALOGUE["links"]}
-CASES = {x["id"]: {c: link_of(x, c) for c in ("main", "worst", "best")} for x in CATALOGUE["links"]}
-# The program's own part and a slow sum of large vectors (5.6 Gbit/s for 64 MiB on four
-# computers, 8.4 as a ring) were seen in published speeds, not on the cable alone.
-CASES["tb5_rdma"]["worst"] = Link(99 * US, 8.4 * GBIT, "cable")
-# Not in the catalogue: 100 Gbit/s cards in two Strix Halo (kyuz0's setup guide, 5.3).
-CASES["card_rdma"] = {"main": Link(5.23 * US, 50.64 * GBIT, exchange="direct")}
-NAMES["card_rdma"] = "100 Gbit/s cards, RDMA"
+NAMES = {k: x["short_name"] for k, x in LINK_ROWS.items()}
+CASES = {k: {c: link_of(x, c) for c in ("main", "worst", "best")} for k, x in LINK_ROWS.items()}
 LINKS = {k: v["main"] for k, v in CASES.items()}
-MOST = {x["id"]: x["most_computers"] or 16 for x in CATALOGUE["links"]}
+MOST = {k: x["most_computers"] or 16 for k, x in LINK_ROWS.items()}
 ETHERNET = ("internet", "eth1", "eth2_5", "eth10")
 HAS = {
     U.PRO: ("internet", "wifi7", "eth1", "eth2_5", "usb3_10", "eth10", "tb5_tcp", "tb5_rdma"),
@@ -193,11 +216,15 @@ HAS = {
 
 
 def usable(name, p):
-    studied = {x["id"]: x["usable"] for x in CATALOGUE["links"]}
-    return [k for k in HAS[name] if p <= MOST.get(k, 16) and studied.get(k, True)]
+    return [k for k in HAS[name] if p <= MOST[k] and LINK_ROWS[k]["usable"]]
 
 
-PILOT = ("eth1", "eth10", "tb5_rdma")
+# Where the delay of MLX comes from: measured on Macs for two links; on the other Ethernet
+# speeds the same wire; everything else, and every other machine, is assumed.
+BASIS = {"tb5_rdma": "measured", "eth10": "measured", "eth1": "derived", "eth2_5": "derived"}
+
+
+PILOT, PILOT_STEPS = ("eth1", "eth10", "tb5_tcp", "tb5_rdma"), 8
 GROUPS = ((U.PRO, 4), (U.STRIX, 2), (U.STRIX, 4), (U.R4090, 8), (U.R5090, 8))
 PROMPT, STEPS = M.PROMPT, M.STEPS
 CONTEXT = PROMPT + STEPS // 2
@@ -220,7 +247,10 @@ def results(m, name, p, link, *, slow=1.0, repeated=1.0):
     the first token of PROMPT tokens."""
     dev, key = M.device(name), dict(slow=slow, context=CONTEXT)
     out = {}
-    for way, added in (("chain", 0.0), ("chain, llama.cpp", LLAMA_CPP.get(name, C.SOFTWARE_S))):
+    ways = {"chain": 0.0}
+    if link.exchange == "ring":  # llama.cpp has no direct memory access here
+        ways["chain, llama.cpp"] = llama_extra(name)
+    for way, added in ways.items():
         out[way] = (
             1 / chain(m, dev, p, link, added=added, **key)[0],
             1 / many_chain(m, dev, p, link, slow=slow, added=added)[0],
@@ -248,37 +278,44 @@ def table():
             for title in usable(name, p):
                 a = results(m, name, p, LINKS[title])
                 b = results(m, name, p, LINKS[title], slow=SLOW)
-                print(f"  {NAMES[title]:23s}" + " | ".join(
+                print(f"  {NAMES[title]:39s}" + " | ".join(
                     f"{way} {x[0]:5.1f} ({y[0]:5.1f}) {x[1]:5.2f} ({y[1]:5.2f}) {x[2]:6.2f}"
                     for (way, x), y in zip(a.items(), b.values(), strict=True)))  # fmt: skip
 
 
 def pilot():
-    m, name, p = QWEN, U.PRO, 4
+    m, name, p, context = QWEN, U.PRO, 4, PROMPT + PILOT_STEPS // 2
     print("# Locked predictions of the pilot: Qwen3-235B-A22B on 4 x Mac mini M5 Pro 64 GB, one")
-    print(f"# request, {PROMPT} prompt and {STEPS} further tokens. as_run: the simulator with the")
+    print(
+        f"# request, {PROMPT} prompt and {PILOT_STEPS} further tokens. as_run: the simulator with the"
+    )
     print(
         "# listed delay (s) and rate (byte/s). low and high: the ends of the link's published range,"
     )
     print(f"# devices as billed or {SLOW} times slower, {REPEATED[0]} to {REPEATED[2]} times the")
-    print("# operator starts repeated; for llama.cpp 4.6 to 2 ms per message.")
+    print(
+        "# operator starts repeated; for llama.cpp 4.6 to 2 ms per message, and no direct memory access."
+    )
     print("link,delay_s,rate_Bps,exchange,way,first_token_s,time_per_token_s,token_s,low,high,"
           "device_s,delay_part_s,transfer_part_s")  # fmt: skip
     dev = M.device(name)
     for title in PILOT:
         link, worst, best = CASES[title].values()
-        for way, added in (("chain", (0, 0, 0)), ("chain llama.cpp", (3e-3, 4.6e-3, 2e-3))):
-            t = [chain(m, dev, p, x, context=CONTEXT, slow=s, added=a)
+        ways = {"chain": (0, 0, 0)}
+        if link.exchange == "ring":
+            ways["chain llama.cpp"] = [llama_extra(name, c) for c in CASES[title]]
+        for way, added in ways.items():
+            t = [chain(m, dev, p, x, context=context, slow=s, added=a)
                  for x, s, a in zip((link, worst, best), (1, SLOW, 1), added, strict=True)]  # fmt: skip
             first = chain(m, dev, p, link, seq=PROMPT, context=PROMPT, added=added[0])[0]
             row(title, link, way, first, t)
-        t = [tensor(m, dev, p, x, context=CONTEXT, slow=s, repeated=r) for x, s, r in
+        t = [tensor(m, dev, p, x, context=context, slow=s, repeated=r) for x, s, r in
              ((link, 1, 1), (worst, SLOW, REPEATED[2]), (best, 1, REPEATED[0]))]  # fmt: skip
         first = tensor(m, dev, p, link, seq=PROMPT, context=PROMPT)[0]
         row(title, link, "tensor split", first, t)
         if link.exchange == "ring":  # what a program with one round for each sum would reach
             one = replace(link, exchange="direct")
-            t = [tensor(m, dev, p, one, context=CONTEXT)] * 3
+            t = [tensor(m, dev, p, one, context=context)] * 3
             first = tensor(m, dev, p, one, seq=PROMPT, context=PROMPT)[0]
             row(title, one, "tensor split in one round (no known program)", first, t)
 
@@ -369,6 +406,14 @@ def polylines(xs, rates, top):
     return lines + ([run] if len(run) > 1 else [])
 
 
+NOTES = {
+    True: "The two measured delays come from two Mac Studio M3 Ultra, not from Mac minis. The"
+    " source does not say whether they are one way or a round trip.",
+    False: "No message delay with software included has been measured this short for these"
+    " computers. The left part of the map shows what such a program would make possible.",
+}
+
+
 def map_data(m, name, p, users):
     """One map in the format agreed with the page. ``layers`` is the chain, ``tensor`` the
     tensor split, on a switch and with the faster of ring and direct exchange."""
@@ -396,7 +441,9 @@ def map_data(m, name, p, users):
         "basis": "calculated",
         "command": "uv run python docs/theory/home_links.py --map FILE",
         "assumptions": "Both ways to share are run by the same program, whose delay is part of the"
-        " horizontal axis. Computers on a switch. Device speeds as billed by the simulator."
+        " horizontal axis. Areas and lines: every computer has one port on"
+        " a switch. The marked USB4 and Thunderbolt links use a cable for each pair, Wi-Fi one"
+        " shared channel; their own figures take that into account. Device speeds as billed by the simulator."
         + (f" {users} people at once, {LONG} tokens of context each, no prompts." if users > 1
            else f" One request, {CONTEXT} tokens of context."),
     }  # fmt: skip
@@ -404,7 +451,7 @@ def map_data(m, name, p, users):
         out["grid"][key_] = [[float(f"{1 / f(Link(x, y)):.3g}") for x in xs] for y in ys]
     fine = log_grid(1e-6, 0.1, 121)
 
-    def boundary(ok):
+    def boundary(ok, envelope=False):
         low, high = 1e-6, 0.1
         near = []
         if ok(Link(low, top)) and not ok(Link(high, top)):
@@ -413,9 +460,14 @@ def map_data(m, name, p, users):
                 low, high = (mid, high) if ok(Link(mid, top)) else (low, mid)
             near = [low * (1 - 2**-k) for k in range(4, 24)] + [low]
         at = sorted({*fine, *near})
-        return polylines(
-            at, [bisect_rate(lambda r, x=x: ok(Link(x, r)), 1e5, top) for x in at], top
-        )
+        rates = [bisect_rate(lambda r, x=x: ok(Link(x, r)), 1e5, top) for x in at]
+        if envelope:
+            # Requests come in whole groups, so the best grouping jumps with the delay and the
+            # line with it. Draw the rate that is enough here and at every longer delay.
+            for i in range(len(at) - 2, -1, -1):
+                if rates[i] is not None:
+                    rates[i] = None if rates[i + 1] is None else max(rates[i], rates[i + 1])
+        return polylines(at, rates, top)
 
     lines = {}
     for title, speed in (("conversation", 5), ("lowest_usable", 1)):
@@ -423,17 +475,18 @@ def map_data(m, name, p, users):
     lines["split_change"] = boundary(lambda k: divided(k) <= layers(k))
     for key_, f in ways.items():
         lines[f"{key_}_faster_below_5_percent"] = boundary(
-            lambda k, f=f: f(k) <= 1.05 * f(replace(k, rate=math.inf))
+            lambda k, f=f: f(k) <= 1.05 * f(replace(k, rate=math.inf)), envelope=True
         )
     out["boundaries"] = [{"key": k, "points": v} for k, v in lines.items()]
     out["boundaries"][0]["threshold"], out["boundaries"][1]["threshold"] = 5, 1
+    out["note"] = NOTES[name == U.PRO]
     points = []
     for title in usable(name, p):
         link = LINKS[title]
         a, b = 1 / layers(link), 1 / divided(link)
         drawn = replace(link, medium="port", full=True, exchange="best")
         points.append({
-            "link": title, "x": link.delay, "y": link.rate,
+            "link": title, "x": link.delay, "x_basis": BASIS.get(title, "assumed") if name == U.PRO else "assumed", "y": link.rate,
             "layers": round(a, 2), "tensor": round(b, 2),
             # the colour under the point says something else than its own speeds
             "wrong_colour": (b > a) != (divided(drawn) < layers(drawn))
@@ -458,62 +511,137 @@ def maps(path):
 
 
 # --------------------------------------------------------------------------------------
-# Whole requests shared between homes that each hold the whole model
+# The full set: whole runs of many requests with prompts, as in R5
 # --------------------------------------------------------------------------------------
 
+ASKED, ANSWER = 1000, 500  # prompt and output tokens of each of many requests
+# (computers, group, links of the main case, links of the "what if" tensor split, largest load
+# of R5 as groups x batch)
+FULL = (
+    (
+        U.PRO,
+        4,
+        ("internet", "wifi7", "eth1", "eth2_5", "eth10", "tb5_tcp", "tb5_rdma"),
+        (),
+        (5, 55),
+    ),
+    (U.STRIX, 2, ("usb4_tcp",), ("usb4_tcp", "usb4_rdma", "card_rdma"), (5, 55)),
+    (
+        U.STRIX,
+        4,
+        ("internet", "wifi6", "eth1", "eth2_5", "eth10"),
+        ("eth10", "card_rdma"),
+        (12, 79),
+    ),
+    (U.R4090, 8, ("internet", "eth1", "eth2_5", "eth10"), ("eth10", "card_rdma"), (11, 13)),
+    (U.R5090, 8, ("internet", "eth1", "eth2_5", "eth10"), ("eth10", "card_rdma"), (12, 26)),
+)
 
-def erlang_wait(servers, load):
-    """Chance that a request waits, M/M/c."""
-    if load >= servers:
-        return 1.0
-    b = 1.0
-    for k in range(1, servers + 1):
-        b = load * b / (k + load * b)
-    return b / (1 - load / servers * (1 - b))
+
+def chain_run(name, p, link, added, groups, batch, slow):
+    """(output token/s of the run, last first token, slowest user) of requests that are all
+    there at the start, one message after the other on every port."""
+    s = U.Split(name, p, slow=slow)
+    if groups * batch > s.contexts(ASKED + ANSWER, ASKED):
+        return None
+    way = U.Net(link.delay, link.rate, added)
+    t = s.burst(way, batch, groups, ASKED, ANSWER, in_turn=True, bus=U.BUS.get(name))
+    user = min((len(x) - 1) / (x[-1] - x[0]) for x in t)
+    return groups * batch * ANSWER / max(x[-1] for x in t), max(x[0] for x in t), user
 
 
-def homes():
-    m, name, p, prompt, answer, trip = QWEN, U.PRO, 4, 1000, 500, 0.06
-    price, usd = 0.584, 2699
-    dev, context = M.device(name), prompt + answer // 2
-    print(f"{p} x {name} in each home hold all of Qwen3-235B; {prompt} tokens in, {answer} out;"
-          f" internet {trip / 2 * 1e3:.0f} ms one way")  # fmt: skip
-    link = LINKS["tb5_rdma"]
-    wired, far = LINKS["eth10"], LINKS["internet"]
-    for title, f, k in (("at home, tensor split", tensor, link), ("at home, chain", chain, wired),
-                        ("chain across four homes", chain, far)):  # fmt: skip
-        first = f(m, dev, p, k, seq=prompt, context=prompt)[0]
-        step = f(m, dev, p, k, context=context)[0]
-        whole = first + (answer - 1) * step
-        slow = [
-            f(m, dev, p, k, context=c, seq=q, slow=SLOW)[0]
-            for c, q in ((prompt, prompt), (context, 1))
-        ]
-        slow = f"; devices 1.5 times slower {1 / slow[1]:.1f} token/s, {slow[0] + (answer - 1) * slow[1]:.1f} s"
-        more = f"; asked from another home {whole + trip:.2f} s" if k is not far else ""
-        print(f"  {title}: first token {first:.2f} s, {1 / step:.1f} token/s, answer {whole:.1f} s"
-              f"{more}{slow}")  # fmt: skip
-        if f is tensor:
-            busy = whole
-    print(" one home, tensor split: people served at once, token/s of each and in total, kWh per"
-          " million tokens, electricity USD, years until the computers have saved their price")  # fmt: skip
-    for n, slow in [(n, x) for x in (1.0, SLOW) for n in (1, 2, 4, 8, 16, 36, 64)]:
-        step = tensor(m, dev, p, link, context=context, batch=n, slow=slow)[0]
-        first = tensor(m, dev, p, link, seq=prompt, context=prompt, batch=n, slow=slow)[0]
-        rate = n * answer / (first + (answer - 1) * step)
-        kwh = U.electricity(rate, p * U.WATTS[name])
-        cost = kwh * U.KWH_USD
-        years = p * usd / ((price - cost) * rate * 3.156e7 / 1e6) if cost < price else math.inf
-        print(
-            f"  {n:3d}, devices x {slow}: {1 / step:5.1f} {rate:6.1f} {kwh:5.2f} {cost:5.3f} {years:6.1f}"
-        )
-    print(f" waiting for a free home, one request at a time ({busy:.1f} s each), random arrivals:")
-    for c in (1, 2, 5, 10, 20):
-        cells = []
-        for u in (0.05, 0.3, 0.6, 0.8):
-            pw = erlang_wait(c, c * u)
-            cells.append(f"busy {u:.0%}: {pw:7.2%} wait, mean {pw * busy / (c * (1 - u)):6.2f} s")
-        print(f"  {c:2d} homes: " + "; ".join(cells))
+def tensor_run(name, p, link, people, slow):
+    """The same for a tensor split with all requests in one batch."""
+    m, dev = QWEN, M.device(name)
+    first = tensor(m, dev, p, link, seq=ASKED, context=ASKED, batch=people, slow=slow[1])[0]
+    rest = (ANSWER - 1) * tensor(m, dev, p, link, context=LONG, batch=people, slow=slow[0])[0]
+    return people * ANSWER / (first + rest), first, (ANSWER - 1) / rest
+
+
+def small_group(name, p, link, added, slow, *, seq, context):
+    """Seconds of one step of a chain of desktops whose cards are too small: some layers keep
+    their experts in main memory, where the processor computes them (moe.machine_s)."""
+    m, total = QWEN, p * (link.delay + added)
+    for i, layers in enumerate(M.split(m, p)):
+        moved, _ = M.place(m, name, layers)
+        total += slow * sum(M.machine_s(m, name, layers, moved, seq=seq, context=context).values())
+        if i < p - 1:  # from card to main memory, link, and onto the next card
+            size = seq * m.hidden * M.ACT
+            total += size / link.rate + 2 * size / U.BUS[name]
+    return total
+
+
+def full():
+    print("# Predictions for the full set, Qwen3-235B-A22B, all links main values. one: one")
+    print(f"# request, {PROMPT} prompt tokens, {STEPS} steps. many: {ASKED} prompt and {ANSWER}")
+    print("# output tokens each, all there at the start; groups x batch. Devices as billed, then")
+    print("# with the slower factors of R5 for generation and prompt. chain: delay as MLX;")
+    print("# chain llama.cpp: 3 ms on Macs and 7 elsewhere on top of the wire. what if: a program")
+    print("# with MLX's delay, which does not exist for these computers; for RTX without the time")
+    print("# to bring each sum from the card to main memory and back, so an upper limit.")
+    print("computers,link,way,load,token_s,first_token_s,run_total,"
+          "token_s_slow,first_token_s_slow,run_total_slow")  # fmt: skip
+    with ProcessPoolExecutor(len(FULL) + 1) as pool:
+        rows = [*pool.map(group_rows, range(len(FULL))), pool.submit(small_rows).result()]
+    print("\n".join(x for part in rows for x in part))
+
+
+def small_rows():
+    out = []
+    for name in (U.R4090, U.R5090):
+        for k in ETHERNET:
+            cells = []
+            for a, b in ((1, 1), U.SLOW[name]):
+                key = dict(p=4, link=LINKS[k], added=llama_extra(name))
+                x = small_group(name, slow=a, seq=1, context=CONTEXT, **key)
+                y = small_group(name, slow=b, seq=PROMPT, context=PROMPT, **key)
+                cells.append((1 / x, y, math.nan))
+            out.append(line(name, 4, k, "chain llama.cpp, experts in main memory", "1 x 1", cells))
+    return out
+
+
+def group_rows(index):
+    out = []
+    for name, p, links, what_if, largest in FULL[index : index + 1]:
+        slow = U.SLOW[name]
+        dev = M.device(name)
+        for k in links:
+            ways = [("chain llama.cpp", llama_extra(name))] if LINKS[k].exchange == "ring" else []
+            ways += [("chain", 0.0)] if name == U.PRO else []
+            for way, added in ways:
+                cells = []
+                for a, b in ((1, 1), slow):
+                    x = chain(QWEN, dev, p, LINKS[k], context=CONTEXT, added=added, slow=a)[0]
+                    y = chain(
+                        QWEN, dev, p, LINKS[k], seq=PROMPT, context=PROMPT, added=added, slow=b
+                    )
+                    cells.append((1 / x, y[0], math.nan))
+                out.append(line(name, p, k, way, "1 x 1", cells))
+                for g, b in ((9, 4), largest):
+                    runs = [chain_run(name, p, LINKS[k], added, g, b, f) for f in ((1, 1), slow)]
+                    if None in runs:
+                        out.append(line(name, p, k, way, f"{g} x {b} does not fit", []))
+                        continue
+                    out.append(
+                        line(name, p, k, way, f"{g} x {b}", [(x[2], x[1], x[0]) for x in runs])
+                    )
+        for k in links if name == U.PRO else what_if:
+            way = "tensor split" if name == U.PRO else "what if tensor split"
+            cells = []
+            for a, b in ((1, 1), slow):
+                x = tensor(QWEN, dev, p, LINKS[k], context=CONTEXT, slow=a)[0]
+                y = tensor(QWEN, dev, p, LINKS[k], seq=PROMPT, context=PROMPT, slow=b)[0]
+                cells.append((1 / x, y, math.nan))
+            out.append(line(name, p, k, way, "1 x 1", cells))
+            for n in (36, largest[0] * largest[1]):
+                runs = [tensor_run(name, p, LINKS[k], n, f) for f in ((1, 1), slow)]
+                out.append(line(name, p, k, way, f"1 x {n}", [(x[2], x[1], x[0]) for x in runs]))
+    return out
+
+
+def line(name, p, link, way, load, cells):
+    values = ["" if math.isnan(x) else f"{x:.4g}" for c in cells for x in c]
+    return ",".join([f"{p} x {name}", link, way.replace(",", ";"), load, *values])
 
 
 # --------------------------------------------------------------------------------------
@@ -554,7 +682,7 @@ def check():
 
 
 if __name__ == "__main__":
-    if "--pilot" not in sys.argv:
+    if "--pilot" not in sys.argv and "--full" not in sys.argv:
         check()
     if "--check" in sys.argv:
         pass
@@ -562,8 +690,8 @@ if __name__ == "__main__":
         published()
     elif "--map" in sys.argv:
         maps(sys.argv[sys.argv.index("--map") + 1])
-    elif "--homes" in sys.argv:
-        homes()
+    elif "--full" in sys.argv:
+        full()
     elif "--pilot" in sys.argv:
         pilot()
     else:

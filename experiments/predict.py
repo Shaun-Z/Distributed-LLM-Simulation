@@ -26,6 +26,10 @@ MOE_NAMES = {
 
 def predict(point):
     """{"ttft_s", "tpot_s"} for one point with a fixed network and a single request."""
+    if "home" in point:
+        from experiments import home_studies
+
+        return home_studies.predict(point)
     if point["mode"] == "moe":
         arguments = dict(point["theory"])
         # The theory has one speed of a desktop's main memory; a point may state another.

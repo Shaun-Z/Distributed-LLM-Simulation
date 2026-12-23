@@ -1,0 +1,936 @@
+{
+ "basis": "calculated",
+ "command": "uv run python docs/theory/whole_requests.py --json FILE",
+ "prompt_tokens": 1000,
+ "answer_tokens": 500,
+ "setups": {
+  "mac": {
+   "computers": 4,
+   "machine": "Mac mini M5 Pro 64 GB",
+   "way": "tensor",
+   "link": "tb5_rdma",
+   "model_gib": 132.3,
+   "context_gib_per_request": 0.27,
+   "price_usd": 11210,
+   "cables_usd": 414,
+   "answer_s": [
+    12.729338474901185,
+    17.783194331551773
+   ],
+   "answer_from_another_home_s": {
+    "10": [
+     12.749338474901185,
+     17.803194331551772
+    ],
+    "30": [
+     12.789338474901186,
+     17.84319433155177
+    ],
+    "100": [
+     12.929338474901185,
+     17.983194331551772
+    ]
+   },
+   "tokens_per_s": [
+    42.34649814467961,
+    30.20068099808298
+   ],
+   "most_people": [
+    96,
+    30
+   ],
+   "guests": [
+    {
+     "homes": 1,
+     "slow": 1.0,
+     "together": false,
+     "users": 4,
+     "busy": 0.2820184186266488
+    },
+    {
+     "homes": 1,
+     "slow": 1.0,
+     "together": true,
+     "users": 14,
+     "busy": 0.7628170210495835
+    },
+    {
+     "homes": 1,
+     "slow": 1.5,
+     "together": false,
+     "users": 3,
+     "busy": 0.2194600075490598
+    },
+    {
+     "homes": 1,
+     "slow": 1.5,
+     "together": true,
+     "users": 10,
+     "busy": 0.5729419164864678
+    },
+    {
+     "homes": 3,
+     "slow": 1.0,
+     "together": false,
+     "users": 35,
+     "busy": 0.646549350794885
+    },
+    {
+     "homes": 3,
+     "slow": 1.0,
+     "together": true,
+     "users": 68,
+     "busy": 1.1850542935324002
+    },
+    {
+     "homes": 3,
+     "slow": 1.5,
+     "together": false,
+     "users": 32,
+     "busy": 0.5918062448527053
+    },
+    {
+     "homes": 3,
+     "slow": 1.5,
+     "together": true,
+     "users": 57,
+     "busy": 1.0143856509079399
+    },
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "together": false,
+     "users": 161,
+     "busy": 0.8590486352868538
+    },
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "together": true,
+     "users": 261,
+     "busy": 1.3596505969397947
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "together": false,
+     "users": 155,
+     "busy": 0.8297292987881519
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "together": true,
+     "users": 233,
+     "busy": 1.2167292465418553
+    },
+    {
+     "homes": 30,
+     "slow": 1.0,
+     "together": false,
+     "users": 535,
+     "busy": 0.943205193243557
+    },
+    {
+     "homes": 30,
+     "slow": 1.0,
+     "together": true,
+     "users": 814,
+     "busy": 1.4079986953893306
+    },
+    {
+     "homes": 30,
+     "slow": 1.5,
+     "together": false,
+     "users": 527,
+     "busy": 0.9289746188751451
+    },
+    {
+     "homes": 30,
+     "slow": 1.5,
+     "together": true,
+     "users": 731,
+     "busy": 1.268374150054731
+    }
+   ],
+   "guests_in_peak_hours": [
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "hours": 6,
+     "users": 40,
+     "users_if_homes_peak_too": 32,
+     "requests_per_day": 339.37348814456243,
+     "light_user_requests_per_day": 30,
+     "light_users": 457
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "hours": 6,
+     "users": 38,
+     "users_if_homes_peak_too": 31,
+     "requests_per_day": 242.9259850315674,
+     "light_user_requests_per_day": 30,
+     "light_users": 315
+    }
+   ],
+   "requests_per_hour_of_one_user": 14.140562006023435,
+   "money": [
+    {
+     "people": 1,
+     "tokens_per_s": 39.279338905620655,
+     "electricity_usd": 0.49389833282616596,
+     "years": 96.6560147563806,
+     "slow": 1.0
+    },
+    {
+     "people": 4,
+     "tokens_per_s": 75.01916505496317,
+     "electricity_usd": 0.2586005854075621,
+     "years": 14.0131860413483,
+     "slow": 1.0
+    },
+    {
+     "people": 16,
+     "tokens_per_s": 118.53942401935511,
+     "electricity_usd": 0.16365863222713456,
+     "years": 6.865322380889228,
+     "slow": 1.0
+    },
+    {
+     "people": 36,
+     "tokens_per_s": 166.68862834038868,
+     "electricity_usd": 0.11638466398789953,
+     "years": 4.388652181021532,
+     "slow": 1.0
+    },
+    {
+     "people": 64,
+     "tokens_per_s": 215.210235708358,
+     "electricity_usd": 0.090144411282974,
+     "years": 3.218570195787262,
+     "slow": 1.0
+    },
+    {
+     "people": 1,
+     "tokens_per_s": 28.11643345272771,
+     "electricity_usd": 0.6899879400642088,
+     "years": null,
+     "slow": 1.5
+    },
+    {
+     "people": 4,
+     "tokens_per_s": 52.988805594314975,
+     "electricity_usd": 0.36611506491630325,
+     "years": 29.62883309845796,
+     "slow": 1.5
+    },
+    {
+     "people": 16,
+     "tokens_per_s": 83.7905930892659,
+     "electricity_usd": 0.2315295701431819,
+     "years": 11.582649880242498,
+     "slow": 1.5
+    },
+    {
+     "people": 36,
+     "tokens_per_s": 118.79202134883727,
+     "electricity_usd": 0.1633106313009959,
+     "years": 6.845057048650085,
+     "slow": 1.5
+    },
+    {
+     "people": 64,
+     "tokens_per_s": 155.33364039727536,
+     "electricity_usd": 0.12489245697444097,
+     "years": 4.796737281322236,
+     "slow": 1.5
+    }
+   ],
+   "wait_s": [
+    {
+     "homes": 1,
+     "busy": 0.05,
+     "chance": 0.05,
+     "mean": 0.6699651828895361,
+     "p95": 0.0
+    },
+    {
+     "homes": 1,
+     "busy": 0.2,
+     "chance": 0.2,
+     "mean": 3.1823346187252963,
+     "p95": 22.058262685677477
+    },
+    {
+     "homes": 1,
+     "busy": 0.4,
+     "chance": 0.4,
+     "mean": 8.486225649934125,
+     "p95": 44.11652537135495
+    },
+    {
+     "homes": 1,
+     "busy": 0.6,
+     "chance": 0.5999999999999999,
+     "mean": 19.09400771235177,
+     "p95": 79.07804455921048
+    },
+    {
+     "homes": 3,
+     "busy": 0.05,
+     "chance": 0.0005096262740656854,
+     "mean": 0.0022762123993981987,
+     "p95": 0.0
+    },
+    {
+     "homes": 3,
+     "busy": 0.2,
+     "chance": 0.02465753424657535,
+     "mean": 0.13078087474213548,
+     "p95": 0.0
+    },
+    {
+     "homes": 3,
+     "busy": 0.4,
+     "chance": 0.14117647058823532,
+     "mean": 0.9983794882275442,
+     "p95": 7.340497968959967
+    },
+    {
+     "homes": 3,
+     "busy": 0.6,
+     "chance": 0.3547445255474452,
+     "mean": 3.76305261484305,
+     "p95": 20.784621691107628
+    },
+    {
+     "homes": 10,
+     "busy": 0.05,
+     "chance": 1.7181701283739302e-10,
+     "mean": 2.3022283285827559e-10,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.2,
+     "chance": 4.7737254153141106e-05,
+     "mean": 7.595795824721444e-05,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.4,
+     "chance": 0.008814725067089612,
+     "mean": 0.01870093649036329,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.6,
+     "chance": 0.1012992426874175,
+     "mean": 0.32236808685482404,
+     "p95": 2.2469062283495145
+    },
+    {
+     "homes": 30,
+     "busy": 0.05,
+     "chance": 1.6979010175445884e-28,
+     "mean": 7.583563771650598e-29,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.2,
+     "chance": 2.5823824298252316e-12,
+     "mean": 1.3696675008701305e-12,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.4,
+     "chance": 9.164149080577462e-06,
+     "mean": 6.480753082284723e-06,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.6,
+     "chance": 0.0065297798051806326,
+     "mean": 0.006926648108893216,
+     "p95": 0.0
+    }
+   ],
+   "batched_answer_s": [
+    {
+     "homes": 1,
+     "busy": 0.05,
+     "one_at_a_time": 13.399303657790721,
+     "together": 12.976387587720723
+    },
+    {
+     "homes": 1,
+     "busy": 0.2,
+     "one_at_a_time": 15.911673093626481,
+     "together": 13.772943830829169
+    },
+    {
+     "homes": 1,
+     "busy": 0.4,
+     "one_at_a_time": 21.21556412483531,
+     "together": 14.982719922185225
+    },
+    {
+     "homes": 1,
+     "busy": 0.6,
+     "one_at_a_time": 31.82334618725296,
+     "together": 16.395963353239278
+    },
+    {
+     "homes": 3,
+     "busy": 0.05,
+     "one_at_a_time": 12.731614687300583,
+     "together": 12.730405554879132
+    },
+    {
+     "homes": 3,
+     "busy": 0.2,
+     "one_at_a_time": 12.860119349643321,
+     "together": 12.785123832830978
+    },
+    {
+     "homes": 3,
+     "busy": 0.4,
+     "one_at_a_time": 13.727717963128729,
+     "together": 13.081481620281915
+    },
+    {
+     "homes": 3,
+     "busy": 0.6,
+     "one_at_a_time": 16.492391089744235,
+     "together": 13.701721235380717
+    },
+    {
+     "homes": 10,
+     "busy": 0.05,
+     "one_at_a_time": 12.729338475131408,
+     "together": 12.729338475021772
+    },
+    {
+     "homes": 10,
+     "busy": 0.2,
+     "one_at_a_time": 12.729414432859432,
+     "together": 12.729376798097578
+    },
+    {
+     "homes": 10,
+     "busy": 0.4,
+     "one_at_a_time": 12.748039411391549,
+     "together": 12.737921787119733
+    },
+    {
+     "homes": 10,
+     "busy": 0.6,
+     "one_at_a_time": 13.05170656175601,
+     "together": 12.849324122907568
+    },
+    {
+     "homes": 30,
+     "busy": 0.05,
+     "one_at_a_time": 12.729338474901185,
+     "together": 12.729338474901178
+    },
+    {
+     "homes": 30,
+     "busy": 0.2,
+     "one_at_a_time": 12.729338474902555,
+     "together": 12.72933847490192
+    },
+    {
+     "homes": 30,
+     "busy": 0.4,
+     "one_at_a_time": 12.729344955654268,
+     "together": 12.729341813560124
+    },
+    {
+     "homes": 30,
+     "busy": 0.6,
+     "one_at_a_time": 12.736265123010078,
+     "together": 12.73256386241253
+    }
+   ]
+  },
+  "strix": {
+   "computers": 2,
+   "machine": "Strix Halo 128 GB",
+   "way": "chain, llama.cpp",
+   "link": "usb4_tcp",
+   "model_gib": 132.3,
+   "context_gib_per_request": 0.27,
+   "price_usd": 6898,
+   "cables_usd": 0,
+   "answer_s": [
+    47.51309741890099,
+    67.66418843590704
+   ],
+   "answer_from_another_home_s": {
+    "10": [
+     47.533097418900994,
+     67.68418843590703
+    ],
+    "30": [
+     47.57309741890099,
+     67.72418843590704
+    ],
+    "100": [
+     47.71309741890099,
+     67.86418843590704
+    ]
+   },
+   "tokens_per_s": [
+    11.301957457975085,
+    7.9670653453450475
+   ],
+   "most_people": [
+    4,
+    2
+   ],
+   "guests": [
+    {
+     "homes": 1,
+     "slow": 1.0,
+     "together": false,
+     "users": 0,
+     "busy": 0.09521434167345433
+    },
+    {
+     "homes": 1,
+     "slow": 1.0,
+     "together": true,
+     "users": 3,
+     "busy": 0.20092082686546586
+    },
+    {
+     "homes": 1,
+     "slow": 1.5,
+     "together": false,
+     "users": 0,
+     "busy": 0.06880968614132144
+    },
+    {
+     "homes": 1,
+     "slow": 1.5,
+     "together": true,
+     "users": 1,
+     "busy": 0.1305404108487489
+    },
+    {
+     "homes": 3,
+     "slow": 1.0,
+     "together": false,
+     "users": 23,
+     "busy": 0.4401416626469654
+    },
+    {
+     "homes": 3,
+     "slow": 1.0,
+     "together": true,
+     "users": 33,
+     "busy": 0.6137275046413735
+    },
+    {
+     "homes": 3,
+     "slow": 1.5,
+     "together": false,
+     "users": 20,
+     "busy": 0.3922182394499032
+    },
+    {
+     "homes": 3,
+     "slow": 1.5,
+     "together": true,
+     "users": 27,
+     "busy": 0.5149601128868644
+    },
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "together": false,
+     "users": 136,
+     "busy": 0.734840782946776
+    },
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "together": true,
+     "users": 169,
+     "busy": 0.8965095132836076
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "together": false,
+     "users": 129,
+     "busy": 0.6999787048471262
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "together": true,
+     "users": 154,
+     "busy": 0.8228046107791738
+    },
+    {
+     "homes": 30,
+     "slow": 1.0,
+     "together": false,
+     "users": 496,
+     "busy": 0.8776388166888864
+    },
+    {
+     "homes": 30,
+     "slow": 1.0,
+     "together": true,
+     "users": 574,
+     "busy": 1.0075750808699502
+    },
+    {
+     "homes": 30,
+     "slow": 1.5,
+     "together": false,
+     "users": 484,
+     "busy": 0.8568841429278109
+    },
+    {
+     "homes": 30,
+     "slow": 1.5,
+     "together": true,
+     "users": 543,
+     "busy": 0.95643075275697
+    }
+   ],
+   "guests_in_peak_hours": [
+    {
+     "homes": 10,
+     "slow": 1.0,
+     "hours": 6,
+     "users": 34,
+     "users_if_homes_peak_too": 26,
+     "requests_per_day": 90.92229794897519,
+     "light_user_requests_per_day": 30,
+     "light_users": 103
+    },
+    {
+     "homes": 10,
+     "slow": 1.5,
+     "hours": 6,
+     "users": 32,
+     "users_if_homes_peak_too": 24,
+     "requests_per_day": 63.844702786792396,
+     "light_user_requests_per_day": 30,
+     "light_users": 69
+    }
+   ],
+   "requests_per_hour_of_one_user": 3.7884290812073,
+   "money": [
+    {
+     "people": 1,
+     "tokens_per_s": 10.523414114464721,
+     "electricity_usd": 1.5362568165444654,
+     "years": null,
+     "slow": 1.0
+    },
+    {
+     "people": 4,
+     "tokens_per_s": 17.834642519337567,
+     "electricity_usd": 0.9064755096233431,
+     "years": null,
+     "slow": 1.0
+    },
+    {
+     "people": 16,
+     "tokens_per_s": 27.30886517136029,
+     "electricity_usd": 0.5919933532654146,
+     "years": null,
+     "slow": 1.0
+    },
+    {
+     "people": 36,
+     "tokens_per_s": 39.534861231387694,
+     "electricity_usd": 0.40892180124389954,
+     "years": 31.577221019930533,
+     "slow": 1.0
+    },
+    {
+     "people": 64,
+     "tokens_per_s": 53.92199564622458,
+     "electricity_usd": 0.29981580749967285,
+     "years": 14.263310005709545,
+     "slow": 1.0
+    },
+    {
+     "people": 1,
+     "tokens_per_s": 7.389433192915787,
+     "electricity_usd": 2.1878087594276607,
+     "years": null,
+     "slow": 1.5
+    },
+    {
+     "people": 4,
+     "tokens_per_s": 12.152992604210576,
+     "electricity_usd": 1.330262199045978,
+     "years": null,
+     "slow": 1.5
+    },
+    {
+     "people": 16,
+     "tokens_per_s": 18.36452754777344,
+     "electricity_usd": 0.8803203145090848,
+     "years": null,
+     "slow": 1.5
+    },
+    {
+     "people": 36,
+     "tokens_per_s": 26.513747624198064,
+     "electricity_usd": 0.6097465698101455,
+     "years": null,
+     "slow": 1.5
+    },
+    {
+     "people": 64,
+     "tokens_per_s": 36.12668324054016,
+     "electricity_usd": 0.44749933336047215,
+     "years": 44.32240643755129,
+     "slow": 1.5
+    }
+   ],
+   "wait_s": [
+    {
+     "homes": 1,
+     "busy": 0.05,
+     "chance": 0.05,
+     "mean": 2.5006893378368944,
+     "p95": 0.0
+    },
+    {
+     "homes": 1,
+     "busy": 0.2,
+     "chance": 0.2,
+     "mean": 11.878274354725248,
+     "p95": 82.33392378895309
+    },
+    {
+     "homes": 1,
+     "busy": 0.4,
+     "chance": 0.4,
+     "mean": 31.67539827926733,
+     "p95": 164.66784757790617
+    },
+    {
+     "homes": 1,
+     "busy": 0.6,
+     "chance": 0.5999999999999999,
+     "mean": 71.26964612835147,
+     "p95": 295.1640293206303
+    },
+    {
+     "homes": 3,
+     "busy": 0.05,
+     "chance": 0.0005096262740656854,
+     "mean": 0.008496113265584016,
+     "p95": 0.0
+    },
+    {
+     "homes": 3,
+     "busy": 0.2,
+     "chance": 0.02465753424657535,
+     "mean": 0.48814826115309246,
+     "p95": 0.0
+    },
+    {
+     "homes": 3,
+     "busy": 0.4,
+     "chance": 0.14117647058823532,
+     "mean": 3.7265174446196867,
+     "p95": 27.398893963745216
+    },
+    {
+     "homes": 3,
+     "busy": 0.6,
+     "chance": 0.3547445255474452,
+     "mean": 14.04584266763131,
+     "p95": 77.57997457383702
+    },
+    {
+     "homes": 10,
+     "busy": 0.05,
+     "chance": 1.7181701283739302e-10,
+     "mean": 8.593219441229071e-10,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.2,
+     "chance": 4.7737254153141106e-05,
+     "mean": 0.0002835181008861287,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.4,
+     "chance": 0.008814725067089612,
+     "mean": 0.06980248180557622,
+     "p95": 0.0
+    },
+    {
+     "homes": 10,
+     "busy": 0.6,
+     "chance": 0.1012992426874175,
+     "mean": 1.2032601965670404,
+     "p95": 8.386726044656818
+    },
+    {
+     "homes": 30,
+     "busy": 0.05,
+     "chance": 1.6979010175445884e-28,
+     "mean": 2.830615314184111e-28,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.2,
+     "chance": 2.5823824298252316e-12,
+     "mean": 5.11237449838102e-12,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.4,
+     "chance": 9.164149080577462e-06,
+     "mean": 2.4189839334822715e-05,
+     "p95": 0.0
+    },
+    {
+     "homes": 30,
+     "busy": 0.6,
+     "chance": 0.0065297798051806326,
+     "mean": 0.025854172000626643,
+     "p95": 0.0
+    }
+   ],
+   "batched_answer_s": [
+    {
+     "homes": 1,
+     "busy": 0.05,
+     "one_at_a_time": 50.013786756737886,
+     "together": 48.67285353012784
+    },
+    {
+     "homes": 1,
+     "busy": 0.2,
+     "one_at_a_time": 59.39137177362624,
+     "together": 52.48795169570079
+    },
+    {
+     "homes": 1,
+     "busy": 0.4,
+     "one_at_a_time": 79.18849569816832,
+     "together": 58.56417193114768
+    },
+    {
+     "homes": 1,
+     "busy": 0.6,
+     "one_at_a_time": 118.78274354725247,
+     "together": 66.32021484727592
+    },
+    {
+     "homes": 3,
+     "busy": 0.05,
+     "one_at_a_time": 47.52159353216658,
+     "together": 47.51791039841288
+    },
+    {
+     "homes": 3,
+     "busy": 0.2,
+     "one_at_a_time": 48.00124568005408,
+     "together": 47.76844765349388
+    },
+    {
+     "homes": 3,
+     "busy": 0.4,
+     "one_at_a_time": 51.23961486352068,
+     "together": 49.16686049103604
+    },
+    {
+     "homes": 3,
+     "busy": 0.6,
+     "one_at_a_time": 61.5589400865323,
+     "together": 52.23191105426958
+    },
+    {
+     "homes": 10,
+     "busy": 0.05,
+     "one_at_a_time": 47.513097419760314,
+     "together": 47.5130974194336
+    },
+    {
+     "homes": 10,
+     "busy": 0.2,
+     "one_at_a_time": 47.51338093700188,
+     "together": 47.51326787397905
+    },
+    {
+     "homes": 10,
+     "busy": 0.4,
+     "one_at_a_time": 47.582899900706565,
+     "together": 47.55189395582006
+    },
+    {
+     "homes": 10,
+     "busy": 0.6,
+     "one_at_a_time": 48.716357615468034,
+     "together": 48.07146798337973
+    },
+    {
+     "homes": 30,
+     "busy": 0.05,
+     "one_at_a_time": 47.51309741890099,
+     "together": 47.51309741890097
+    },
+    {
+     "homes": 30,
+     "busy": 0.2,
+     "one_at_a_time": 47.513097418906106,
+     "together": 47.51309741890421
+    },
+    {
+     "homes": 30,
+     "busy": 0.4,
+     "one_at_a_time": 47.51312160874033,
+     "together": 47.513112208884245
+    },
+    {
+     "homes": 30,
+     "busy": 0.6,
+     "one_at_a_time": 47.53895159090162,
+     "together": 47.52763905739002
+    }
+   ]
+  }
+ },
+ "split_over_4_homes_s": {
+  "10": [
+   51.26126251896585,
+   65.35741681844878
+  ],
+  "30": [
+   91.26126251896586,
+   105.3574168184488
+  ],
+  "100": [
+   231.26126251896588,
+   245.3574168184488
+  ]
+ }
+}

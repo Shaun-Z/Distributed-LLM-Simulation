@@ -79,3 +79,14 @@ uv run python experiments/run_many_users.py --stage rtx --reuse --jobs 6        
 批次数超过 12 的 RTX 带提示词运行（500 个输出 token 时每个要数小时）不仿真，页面用 `docs/theory/many_users_rtx_calculated.txt` 的计算值并标为计算结果；同样批次、25 或 50 个输出 token 的短运行照常仿真，用来核对计算。页面上任一点的运行可用 `uv run python experiments/run_many_users.py --only NAME` 写出完整产物。
 
 一次运行只保存指标和输入哈希（`runs/studies/r5-many-users/records/`），不保存 trace；页面先展示的设置和部分提示词运行另写完整产物（`full/`），其中三个做 replay。`--reuse` 复用同一源码写出的记录。8 个生成 token 的运行另用 64 个 token 复核。含提示词的电费有两种来源：整段运行直接得到的，和“生成运行加一次提示词计算”合成的；后者漏掉发送提示词时的等待，只在整段运行与它相差不超过 3% 的机器和时延上给出（不同地点的 RTX 台式机一律不给），实际差值写在页面的固定条件里。硬件价格按昼夜使用 3 年和 5 年摊到每百万答案 token，单独成图，不并入电费。
+
+## 同一个家里的链路（r6）
+
+链路目录是 `link_sources.json`：每种链路用同一组参数（单向时延、程序另加的时延、收发速率、是否全双工、谁和谁共用、数据是否经主存、时延的抖动、最多几台机器），每个值带来源和依据。`links_export.py` 由它生成页面读取的 `results/links.json`。仿真里用 `scenarios.named_link` 取链路。理论预测和地图公式在 `docs/theory/home_links.py`。
+
+```bash
+uv run python experiments/links_export.py
+uv run python experiments/run_study.py r6-pilot   # 试点：4 台 Mac mini，三种链路，11 次运行，约 6 分钟
+```
+
+试点里走交换机的张量切分运行每个约 600 MB，只保留指标；要在页面里打开其中一个，用该点记录的 `--only` 命令重跑。

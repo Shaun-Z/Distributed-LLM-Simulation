@@ -64,11 +64,23 @@ def test_every_listed_link_builds_hardware(link_id, program, machines):
 
 
 def test_a_measured_figure_that_includes_the_wire_is_not_added_twice():
-    entry = USABLE["tb5_rdma"]
-    link = named_link("tb5_rdma", "mlx")
-    assert link.one_way_latency_s == entry["wire_delay_s"]["main"]
-    ethernet = named_link("eth10", "mlx")
-    assert ethernet.one_way_latency_s == pytest.approx(210.9e-6)
+    assert named_link("tb5_rdma", "mlx").one_way_latency_s == pytest.approx(21.3e-6)
+    assert named_link("eth10", "mlx").one_way_latency_s == pytest.approx(210.9e-6)
+
+
+@pytest.mark.parametrize(("link_id", "program", "machines"), PAIRS)
+def test_the_total_delay_counts_the_wire_once(link_id, program, machines):
+    (row,) = [
+        row
+        for row in CATALOGUE["software_delay"]
+        if (row["program"], row["machines"]) == (program, machines) and link_id in row["links"]
+    ]
+    for case, key in (("best", "low"), ("main", "main"), ("worst", "high")):
+        figure = row["software_delay_s"][key]
+        wire = USABLE[link_id]["wire_delay_s"][key]
+        expected = figure if row["includes_wire_delay"] else wire + figure
+        total = named_link(link_id, program, machines, case).one_way_latency_s
+        assert total == pytest.approx(expected)
 
 
 def test_what_transfers_compete_for():

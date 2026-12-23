@@ -113,10 +113,9 @@ LINK_SOURCES = Path(__file__).with_name("link_sources.json")
 def named_link(link_id, program="llama.cpp", machines="Macs", case="main", graphics_waits=False):
     """The link of the catalogue (link_sources.json) as one program uses it.
 
-    ``case`` "best" takes the low delays and high rates, "worst" the opposite. A program whose
-    delay was measured with the wire included keeps the measured figure on the link it was
-    measured on, and on another link only the wire delay is exchanged. Every such link sends
-    one message after the other.
+    ``case`` "best" takes the low delays and high rates, "worst" the opposite. A figure that was
+    measured with the wire in it is the whole delay of a message: the wire delay is not added to
+    it. Every such link sends one message after the other.
     """
     catalogue = json.loads(LINK_SOURCES.read_text())
     links = {entry["id"]: entry for entry in catalogue["links"]}
@@ -136,10 +135,10 @@ def named_link(link_id, program="llama.cpp", machines="Macs", case="main", graph
     if len(matches) != 1:
         raise ValueError(f"no software delay for {program} over {link_id} on {machines}")
     software = matches[0]["software_delay_s"][delay_key]
-    if matches[0]["includes_wire_delay"]:
-        measured_on = links[matches[0]["measured_on"]]
-        software = max(0.0, software - measured_on["wire_delay_s"]["main"])
     wire = entry["wire_delay_s"][delay_key]
+    if matches[0]["includes_wire_delay"]:
+        wire = min(wire, software)
+        software -= wire
     spread = entry["delay_spread"]
     return Link(
         link_id,
