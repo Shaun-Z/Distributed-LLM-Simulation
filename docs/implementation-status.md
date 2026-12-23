@@ -38,7 +38,11 @@ ready 候选由 predecessor 计数与 successor 索引驱动。分配释放、�
 5. Transformer 是普通/GQA、合成成本、未融合 decoder 模型。KV 是初次 prefill 后逐 token 增量 block，保留至 run 结束。默认不含 embedding 与输出层（见下文 `vocab`），没有采样计算、动态 batch fusion、分页/共享前缀/COW 或真实模型权重加载。
    - Token 交付以到达入口内存池（第一个 stage 的 rank 0）为准。4 字节的 token 经声明的硬件路由回传，下一步 decode 等它到达后才开始，所以 TTFT/ITL/TPOT 都含回传。张量并行时，每个 rank 收到 token 后各自在本地做 embedding，代价为零。
    - `layers_per_stage` 指定每个 stage 的连续层数，省略时近似均分。`weight_bits` 只改变权重的存储与读取字节；激活、KV 与算力仍按 `dtype`，反量化开销未建模。
-   - 算子粒度有两种。默认每层 9 个算子逐个排队：多个请求在同一设备上会逐算子交错，流水并行的并发吞吐被明显低估，因此只适合单个请求在途的场景。`fuse_stages=True` 把每个请求、每一步在一个 stage 上的全部层合成一个不可中断的算子，计算量与读写字节之和不变；只计一次启动开销，耗时取总计算与总内存时间的较大者，不含层内临时激活的峰值内存。它要求每个 stage 一台设备，且不支持 `offload_pool`。
+   - 算子粒度有两种。默认每层 9 个算子逐个排队：多个请求在同一设备上会逐算子交错，流水并行的并发吞吐被明显低估，因此只适合单个请求在途的场景。`fuse_stages=True` 把每个请求、每一步在一个 stage 上的全部层合成一个不可中断的算子，计算量与读写字节之和不变；只计一次启动开销，耗时取总计算与总内存时间的较大者，不含层内临时激活的峰值内存。它不支持 `offload_pool`。
+   - `fuse_stages=True` 且一个 stage 有 p 台设备时，每层拆开给全部设备（张量并行，稠密与 MoE 都支持）：每台每层两个算子（注意力、MLP/专家），各接一次求和，每步末尾再有一个算子（最后的残差与输出层）。注意力头、KV cache 和每个专家的矩阵都除以 p（按 exo 的做法，不是把整个专家放到某一台）；归一化、残差、embedding 和输出层每台完整做一份，每台自己选出 token，所以不传 token id，prompt 一开始就在每台上。p 必须整除 heads、kv_heads、intermediate 和 expert_intermediate，例如 Qwen3-235B（4 个 KV 头）不能用 3 台，会报错。不支持与 `expert_offload` 同用。
+     - `build(exchange=…)` 选求和方式：`ring`（2(p−1) 轮，每轮 1/p）或 `direct`（每两台之间有直连：2 台或不足 64 KiB 时一轮互发整个向量，否则两轮、每轮 1/p，按 MLX 的规则）。求和的加法和读取计入下一个算子，不另计启动开销；求和期间的软件时间须写进链路时延。
+     - 近似：每步的启动开销由 2L+1 个算子承担，硬件的 `launch_s` 要相应放大；同一设备有多个请求时，ring 与分段 direct 的中间步骤要等正在运行的算子结束。
+     - 张量并行应当用 `policy="fifo"` 的链路。用平分带宽的链路时，各 rank 一旦错开，同方向的两条消息会一直重叠，prompt 阶段最多慢约一倍；这是模型假象，按顺序发送后与公式相差约 1%。
    - 混合专家（MoE）模型用 `experts`（每层专家数 E，0 为普通稠密模型）、`experts_per_token`（k）、`expert_intermediate`、`shared_experts`、`dense_layers`（前若干层仍是普通 MLP）表达，`expert_bits` 单独给出非共享专家的存储位数，`head_dim` 允许 heads × head_dim 不等于 hidden。权重按全部专家计容量；每步读取全部非专家权重、共享专家，以及非共享专家的期望不同个数 `E × (1 − (1 − k/E)^n)`，n 为该步 batch × 序列长度。计算量按每个 token 用到的 k 个专家与共享专家计。
      - 假设：每个 token 均匀、独立地选专家，且每次都读期望值，不抽样。没有热门专家、专家缓存或预取；router 的权重与计算、专家输出的加权求和未计。
      - 只支持 `fuse_stages=True`，其余组合报错。DeepSeek 的压缩注意力（MLA）未建模：它同时改变注意力权重、计算量和 KV 大小，不只是 KV 大小。内存放不下模型、只从 SSD 读取所用专家的情形也表达不了，重载总是搬运整个张量。

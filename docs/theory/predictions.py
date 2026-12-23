@@ -280,6 +280,7 @@ def tp_step(m, dev, hop, p, *, seq, context, batch=1):
     then share an uplink and the two directions of a link take turns, which makes the
     prompt step up to about twice as long when transfers dominate (study runs at 100 Mbit/s:
     TTFT 29% to 88% above this; with link sharing switched off the engine returns to it).
+    Links that send one message after the other (policy fifo) follow this formula within 1.1%.
     Not counted either: the first distribution of the prompt to the other ranks,
     (1 - 1/p) of the prompt's activation bytes in one transfer.
     """
@@ -2250,7 +2251,7 @@ def from_scenario(devices, latency_s=None):
         hop = []
         if c.host_memory_bytes:
             hop.append((5e-6, c.pcie_Bps))
-        hop.append((latency, min(d.link.uplink_Bps, nxt.link.downlink_Bps)))
+        hop.append((latency, min(d.link.rate_send_Bps, nxt.link.rate_receive_Bps)))
         if nxt.device_class.host_memory_bytes:
             hop.append((5e-6, nxt.device_class.pcie_Bps))
         hops.append(tuple(hop))
@@ -2353,7 +2354,7 @@ def pilot_table(prompt=256, steps=8):
     for p in (2, 4):
         cells = []
         for tier, link in NETWORK_TIERS.items():
-            hop = ((link.one_way_latency_s, min(link.uplink_Bps, link.downlink_Bps)),)
+            hop = ((link.one_way_latency_s, min(link.rate_send_Bps, link.rate_receive_Bps)),)
             cells.append(f"{tier} {tp_step(m, dev, hop, p, seq=1, context=ctx).total_s:.3f}")
         stars = [
             1e3 * tp_break_even_latency(m, dev, p, context=ctx, bytes_per_s=rate)

@@ -193,7 +193,8 @@ HAS = {
 
 
 def usable(name, p):
-    return [k for k in HAS[name] if p <= MOST.get(k, 16)]
+    studied = {x["id"]: x["usable"] for x in CATALOGUE["links"]}
+    return [k for k in HAS[name] if p <= MOST.get(k, 16) and studied.get(k, True)]
 
 
 PILOT = ("eth1", "eth10", "tb5_rdma")

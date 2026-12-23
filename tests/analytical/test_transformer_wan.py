@@ -331,10 +331,6 @@ def test_token_counts_cover_the_whole_batch(fuse, tmp_path):
     [
         ({"fuse_stages": 1}, {}),
         ({"fuse_stages": True}, {"offload_pool": "mem1"}),
-        (
-            {"fuse_stages": True},
-            {"stages": (("gpu0", "gpu1"),), "pools": (("mem0", "mem1"),)},
-        ),
     ],
 )
 def test_unsupported_fusion_is_rejected(config, build):

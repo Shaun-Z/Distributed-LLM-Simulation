@@ -225,6 +225,96 @@ def ring_all_reduce(
     )
 
 
+# Between more than two devices, MLX's direct exchange sends parts instead of whole vectors
+# from this size on (mlx/distributed/jaccl, mesh.cpp, read 2026-12-22).
+DIRECT_PARTS_BYTES = 64 * 1024
+
+
+def _sends_whole(p, size_bytes, exchange):
+    return exchange == "direct" and (p == 2 or size_bytes < DIRECT_PARTS_BYTES)
+
+
+def _part_bytes(p, size_bytes, exchange):
+    if _sends_whole(p, size_bytes, exchange):
+        return size_bytes
+    return math.ceil(size_bytes / p)
+
+
+def exchange_received_bytes(p, size_bytes, exchange):
+    """Bytes each rank adds to its own while summing, for the caller to charge."""
+    return (p - 1) * _part_bytes(p, size_bytes, exchange)
+
+
+def exchange_outputs(builder, prefix, p, size_bytes, exchange, *, dtype="fp32"):
+    """Tensors that each rank's operator writes for ``exchange_sums`` to add up.
+
+    "ring": one vector, summed by ``ring_all_reduce`` in 2(p-1) rounds of 1/p of it.
+    "direct": every rank sends to every other at once. Two ranks, or vectors below
+    ``DIRECT_PARTS_BYTES``, send the whole vector in one round and each rank adds up all of
+    them. Otherwise a first round brings every rank its own part of all vectors, and a
+    second one the summed parts of the others.
+    """
+    if exchange == "ring":
+        return [[builder.tensor(f"{prefix}/{r}", size_bytes, dtype=dtype)] for r in range(p)]
+    # One tensor per receiver: a shared one could be forwarded by whoever has it first.
+    size = _part_bytes(p, size_bytes, exchange)
+    return [
+        [builder.tensor(f"{prefix}/{r}/to{to}", size, dtype=dtype) for to in range(p)]
+        for r in range(p)
+    ]
+
+
+def exchange_sums(
+    builder,
+    prefix,
+    outputs,
+    devices,
+    pools,
+    size_bytes,
+    exchange,
+    *,
+    dtype="fp32",
+    request_id=None,
+):
+    """What each rank reads to have the sum. Takes no time besides the transfers."""
+    p = len(devices)
+    if exchange == "ring":
+        results = ring_all_reduce(
+            builder,
+            prefix,
+            [own[0] for own in outputs],
+            devices,
+            pools,
+            size_bytes,
+            dtype=dtype,
+            request_id=request_id,
+            model_local_work=False,
+        )
+        return [[result] for result in results]
+    received = [[outputs[source][rank] for source in range(p)] for rank in range(p)]
+    if _sends_whole(p, size_bytes, exchange):
+        return received
+    size = _part_bytes(p, size_bytes, exchange)
+    summed = []
+    for rank in range(p):
+        parts = [
+            builder.tensor(f"{prefix}/{rank}/sum_to{to}", size, dtype=dtype) for to in range(p)
+        ]
+        _local(
+            builder,
+            f"{prefix}/{rank}/sum",
+            received[rank],
+            parts,
+            devices[rank],
+            pools[rank],
+            dtype,
+            request_id,
+            False,
+        )
+        summed.append(parts)
+    return [[summed[source][rank] for source in range(p)] for rank in range(p)]
+
+
 def broadcast(builder, prefix, source, devices, size_bytes, *, dtype="fp32", request_id=None):
     outputs = []
     for rank, device in enumerate(devices):

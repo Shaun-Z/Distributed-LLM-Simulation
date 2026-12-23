@@ -14,13 +14,17 @@ the receiver's downlink, which are shared by all of that device's transfers.
 from __future__ import annotations
 
 import argparse
+import json
+import math
 import random
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from statistics import NormalDist
 
 import yaml
 
 from distributed_llm_simulation.models.network import (
+    LatencyProcess,
     independent_rng,
     markov_capacity,
     markov_latency,
@@ -64,10 +68,119 @@ DEVICE_CLASSES = {
 
 @dataclass(frozen=True)
 class Link:
+    """How one computer is connected, described by the same parameters for every kind of link.
+
+    ``one_way_latency_s`` is what one transfer pays on top of its bytes: ``wire_delay_s``, a
+    small message going one way, plus ``software_delay_s``, what the program adds. The rates
+    are payload bytes per second that one computer sends and receives. ``duplex`` "shared"
+    makes both directions share the send rate. ``medium`` says what transfers compete for: a
+    switch "port" per computer, a "cable" per pair of computers, or the "air", one send rate
+    for all. ``policy`` "fifo" sends one message after the other, "shared" all at once. With
+    ``graphics_waits`` the software delay holds the graphics unit of the sender and of the
+    receiver, half each; without it, it is only delay. ``delay_spread`` makes the wire delay
+    random when the hardware is built with ``random_delay`` and run with ``random_delays``.
+    ``copies`` is recorded only: a desktop card's transfers cross main memory in the lowering,
+    and in unified memory the copy is part of the software delay.
+    """
+
     name: str
     one_way_latency_s: float
-    uplink_Bps: float
-    downlink_Bps: float
+    rate_send_Bps: float
+    rate_receive_Bps: float
+    software_delay_s: float = 0.0
+    duplex: str = "full"
+    medium: str = "port"
+    copies: str = "staged"
+    delay_spread: tuple | None = None  # (median_s, p99_s) of the wire delay
+    most_computers: int | None = None
+    policy: str = "shared"
+    graphics_waits: bool = False
+
+    def __post_init__(self):
+        if self.duplex not in ("full", "shared") or self.medium not in ("port", "cable", "air"):
+            raise ValueError(f"{self.name}: unknown duplex or medium")
+        if not 0 <= self.software_delay_s <= self.one_way_latency_s:
+            raise ValueError(f"{self.name}: the software delay is part of the total delay")
+
+    @property
+    def wire_delay_s(self):
+        return self.one_way_latency_s - self.software_delay_s
+
+
+LINK_SOURCES = Path(__file__).with_name("link_sources.json")
+
+
+def named_link(link_id, program="llama.cpp", machines="Macs", case="main", graphics_waits=False):
+    """The link of the catalogue (link_sources.json) as one program uses it.
+
+    ``case`` "best" takes the low delays and high rates, "worst" the opposite. A program whose
+    delay was measured with the wire included keeps the measured figure on the link it was
+    measured on, and on another link only the wire delay is exchanged. Every such link sends
+    one message after the other.
+    """
+    catalogue = json.loads(LINK_SOURCES.read_text())
+    links = {entry["id"]: entry for entry in catalogue["links"]}
+    entry = links[link_id]
+    if not entry["usable"]:
+        raise ValueError(f"{link_id}: {entry.get('note', 'not usable')}")
+    delay_key, rate_key = {
+        "best": ("low", "high"),
+        "main": ("main", "main"),
+        "worst": ("high", "low"),
+    }[case]
+    matches = [
+        row
+        for row in catalogue["software_delay"]
+        if row["program"] == program and link_id in row["links"] and row["machines"] == machines
+    ]
+    if len(matches) != 1:
+        raise ValueError(f"no software delay for {program} over {link_id} on {machines}")
+    software = matches[0]["software_delay_s"][delay_key]
+    if matches[0]["includes_wire_delay"]:
+        measured_on = links[matches[0]["measured_on"]]
+        software = max(0.0, software - measured_on["wire_delay_s"]["main"])
+    wire = entry["wire_delay_s"][delay_key]
+    spread = entry["delay_spread"]
+    return Link(
+        link_id,
+        wire + software,
+        entry["rate_send_Bps"][rate_key],
+        entry["rate_receive_Bps"][rate_key],
+        software_delay_s=software,
+        duplex=entry["duplex"],
+        medium=entry["medium"],
+        copies=entry["copies"],
+        delay_spread=(wire, wire * spread["p99_s"] / spread["median_s"]) if spread else None,
+        most_computers=entry["most_computers"],
+        policy="fifo",
+        graphics_waits=graphics_waits,
+    )
+
+
+def random_delays(devices, seed, horizon_s, grid_s=0.001):
+    """Latency processes for the random wire delay of the links that have one.
+
+    Each pair and direction draws its own value for every ``grid_s``, from a log-normal law
+    with the link's median and 99th percentile; a message takes the value of the moment it
+    starts. For hardware built with ``random_delay``, where the channel holds the software
+    delay only.
+    """
+    processes = []
+    for i, a in enumerate(devices):
+        for j, b in enumerate(devices):
+            link = max(a.link, b.link, key=lambda x: x.one_way_latency_s)
+            if i == j or not link.delay_spread:
+                continue
+            channel = f"net/{i}-{j}"
+            median, p99 = link.delay_spread
+            sigma = math.log(p99 / median) / NormalDist().inv_cdf(0.99)
+            rng = independent_rng(seed, f"delay:{channel}")
+            points = tuple(
+                (k * grid_s, median * math.exp(sigma * rng.gauss(0, 1)))
+                for k in range(math.ceil(horizon_s / grid_s))
+            )
+            processes.append(LatencyProcess(channel_id=channel, points=points, seed=seed))
+    return tuple(processes)
 
 
 NETWORK_TIERS = {
@@ -128,6 +241,8 @@ def network_processes(devices, spec, seed, horizon_s):
     two arrangements that share a device see the same trace for it under the same seed.
     """
     capacity, latency = [], []
+    if spec["kind"] != "jitter" and any(d.link.medium != "port" for d in devices):
+        raise ValueError("outage and swing act on a computer's own port; this link has none")
     if spec["kind"] == "jitter":
         for i in range(len(devices)):
             for j in range(len(devices)):
@@ -154,13 +269,13 @@ def network_processes(devices, spec, seed, horizon_s):
             up,
             seed=seed,
             horizon_s=horizon_s,
-            capacities=(device.link.uplink_Bps, low),
+            capacities=(device.link.rate_send_Bps, low),
             transition_rates=rates,
             initial_state=start,
         )
         capacity.append(trace)
         if spec["kind"] == "outage":
-            downlink = device.link.downlink_Bps
+            downlink = device.link.rate_receive_Bps
             points = tuple((t, downlink if rate else 0) for t, rate in trace.points)
             capacity.append(trace.model_copy(update={"resource_id": down, "points": points}))
     return tuple(capacity), ()
@@ -178,9 +293,18 @@ def compute_id(index):
     return f"d{index}/gpu"
 
 
-def build_hardware(name, devices, *, dtype="bf16", latency_s=None):
-    """``latency_s(i, j)`` overrides the per-pair one-way delay; default is the slower tier."""
+def build_hardware(name, devices, *, dtype="bf16", latency_s=None, random_delay=False):
+    """``latency_s(i, j)`` overrides the per-pair one-way delay; default is the slower tier.
+
+    ``random_delay`` leaves the random wire delay of a link out of its channels, for a run
+    that adds it with ``random_delays``.
+    """
     resources, nodes, channels, routes, kernels = [], [], [], [], []
+
+    policies = {d.link.policy for d in devices}
+    if len(policies) > 1:
+        raise ValueError("all links of one set of computers send in the same order")
+    order = policies.pop()
 
     def resource(rid, kind, unit, capacity, policy="shared"):
         resources.append(
@@ -222,6 +346,14 @@ def build_hardware(name, devices, *, dtype="bf16", latency_s=None):
             }
         )
 
+    for device in devices:
+        most = device.link.most_computers
+        if most is not None and len(devices) > most:
+            raise ValueError(f"{device.link.name} connects at most {most} computers")
+    on_air = [d.link.rate_send_Bps for d in devices if d.link.medium == "air"]
+    if on_air:
+        resource("air", "rate", "byte/s", min(on_air), order)
+
     for i, device in enumerate(devices):
         c, host = device.device_class, f"d{i}"
         work, net, ssd = pool_ids(i, device)
@@ -230,9 +362,26 @@ def build_hardware(name, devices, *, dtype="bf16", latency_s=None):
         resource(f"{host}/slot", "slots", "count", 1, "exclusive")
         resource(f"{host}/mem_bw", "rate", "byte/s", c.memory_Bps)
         resource(f"{host}/ssd_bw", "rate", "byte/s", c.ssd_Bps)
-        resource(f"{host}/up", "rate", "byte/s", device.link.uplink_Bps)
-        resource(f"{host}/down", "rate", "byte/s", device.link.downlink_Bps)
+        resource(f"{host}/up", "rate", "byte/s", device.link.rate_send_Bps, order)
+        if device.link.duplex == "full":
+            resource(f"{host}/down", "rate", "byte/s", device.link.rate_receive_Bps, order)
         memory(work, host, c.usable_memory_bytes, "VRAM" if discrete else "UMA")
+        if device.link.graphics_waits:
+            if discrete:
+                raise ValueError("graphics_waits is written for unified memory only")
+            buffer = f"{host}/buf"
+            memory(buffer, host, c.usable_memory_bytes, "UMA")
+            for cid, src, dst in ((f"{host}/out", work, buffer), (f"{host}/in", buffer, work)):
+                copy_route(
+                    cid,
+                    src,
+                    dst,
+                    "copy",
+                    c.memory_Bps,
+                    (f"{host}/mem_bw",),
+                    latency=device.link.software_delay_s / 2,
+                    slots=((f"{host}/slot", 1),),
+                )
         if discrete:
             memory(net, host, c.host_memory_bytes, "RAM")
             resource(f"{host}/h2d", "rate", "byte/s", c.pcie_Bps)
@@ -316,18 +465,35 @@ def build_hardware(name, devices, *, dtype="bf16", latency_s=None):
         for j, b in enumerate(devices):
             if i == j:
                 continue
-            latency = (
-                latency_s(i, j)
-                if latency_s
-                else max(a.link.one_way_latency_s, b.link.one_way_latency_s)
-            )
+            slower = max(a.link, b.link, key=lambda x: x.one_way_latency_s)
+            latency = latency_s(i, j) if latency_s else slower.one_way_latency_s
+            if random_delay and slower.delay_spread:
+                latency = slower.software_delay_s
+            if slower.graphics_waits:
+                latency -= slower.software_delay_s  # paid in the two copy steps
+            receive = b.link.rate_send_Bps if b.link.duplex == "shared" else b.link.rate_receive_Bps
+            rate = min(a.link.rate_send_Bps, receive)
+            if a.link.medium == b.link.medium == "cable":
+                # one cable per pair; a shared one carries both directions
+                both = "shared" in (a.link.duplex, b.link.duplex)
+                cable = f"cable/{min(i, j)}-{max(i, j)}" if both else f"cable/{i}-{j}"
+                if not (both and i > j):
+                    resource(cable, "rate", "byte/s", rate, order)
+                demands = (cable,)
+            else:
+                demands = (
+                    f"d{i}/up",
+                    f"d{j}/up" if b.link.duplex == "shared" else f"d{j}/down",
+                )
+                if "air" in (a.link.medium, b.link.medium):
+                    demands += ("air",)
             copy_route(
                 f"net/{i}-{j}",
-                pool_ids(i, a)[1],
-                pool_ids(j, b)[1],
+                f"d{i}/buf" if a.link.graphics_waits else pool_ids(i, a)[1],
+                f"d{j}/buf" if b.link.graphics_waits else pool_ids(j, b)[1],
                 "copy",
-                min(a.link.uplink_Bps, b.link.downlink_Bps),
-                (f"d{i}/up", f"d{j}/down"),
+                rate,
+                demands,
                 latency=latency,
                 kind="network",
             )
