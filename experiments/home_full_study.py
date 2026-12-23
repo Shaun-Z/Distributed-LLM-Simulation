@@ -1,0 +1,1336 @@
+"""study.json of R6, computers in one home, from the run records of run_home.py.
+
+    uv run python experiments/home_full_study.py
+
+Every row of theorist's locked tables is a point. A row that was simulated takes its values
+from the run records; the others, and simulated rows whose runs are still to come, take the
+formula's values and are marked as calculated.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from experiments import home_runs as H  # noqa: E402
+from experiments import home_studies as pilot  # noqa: E402
+from experiments import many_users as U  # noqa: E402
+from experiments import many_users_study as five  # noqa: E402
+from experiments import real_studies, run_home  # noqa: E402
+from experiments.run_study import summarize, write_index  # noqa: E402
+from experiments.scenarios import LINK_SOURCES  # noqa: E402
+
+theory = pilot.theory  # docs/theory/home_links.py
+STUDY = run_home.STUDY
+MAC = "m5pro"
+ONE, MANY, MOST = "One request", "36 requests at once", "Highest load"
+LOADS = (ONE, MANY, MOST)
+# The links as the page lists them: the reference, then the home links by build.
+LINK_ORDER = ("internet", *run_home.BUILD)
+CATALOGUE = json.loads(LINK_SOURCES.read_text())
+NAMES = {entry["id"]: entry["short_name"] for entry in CATALOGUE["links"]}
+NAMES["internet"] = "Internet, 30 ms"
+
+# The other values of a point: (key, case of the link, slower devices). "low" is the slow end
+# of the published range of a link: the longest delay and the lowest rate.
+OTHERS = (
+    ("slower_devices", "main", True),
+    ("link_low", "worst", False),
+    ("link_high", "best", False),
+    ("link_low_slower", "worst", True),
+)
+COMPOSED = (
+    "Put together from two runs: one reads the 1000 prompt tokens of all requests, the other "
+    "times a token at a context of 1250, half way through the answers."
+)
+
+SERIES = {
+    # key: (label, role, devices, definition)
+    "layers_mlx": (
+        "Each computer runs some of the layers, MLX",
+        "baseline",
+        ["mac_m5pro_64"],
+        "A chain: each computer holds its share of the layers and passes the result on. The "
+        "delay of a message is what was measured for MLX. Also called pipeline parallelism.",
+    ),
+    "layers_llamacpp": (
+        "Each computer runs some of the layers, llama.cpp",
+        "candidate",
+        ["mac_m5pro_64"],
+        "The same chain with llama.cpp's software delay on Macs, 3 ms for each message.",
+    ),
+    "layers_llamacpp_pc": (
+        "Each computer runs some of the layers, llama.cpp",
+        "baseline",
+        ["strix_128", "rtx4090", "rtx5090"],
+        "A chain: each computer holds its share of the layers and passes the result on, with "
+        "llama.cpp's software delay, 7 ms for each message. Also called pipeline parallelism.",
+    ),
+    "tensor_mlx": (
+        "All computers work on every layer, MLX",
+        "candidate",
+        ["mac_m5pro_64"],
+        "Every computer computes its part of every layer at the same time, and they add their "
+        "results up twice in each layer. Also called tensor parallelism.",
+    ),
+    "tensor_what_if": (
+        "All computers work on every layer, a program like MLX",
+        "candidate",
+        ["strix_128", "rtx4090", "rtx5090"],
+        "Every computer computes its part of every layer at the same time, and they add their "
+        "results up twice in each layer. Also called tensor parallelism.",
+    ),
+}
+ASSUMED = (
+    "No program does this on these computers today: one is assumed that adds the delays "
+    "measured for MLX on Macs."
+)
+PROGRAM_SERIES = {
+    ("m5pro", "mlx", "layers"): "layers_mlx",
+    ("m5pro", "llama.cpp", "layers"): "layers_llamacpp",
+    ("m5pro", "mlx", "tensor"): "tensor_mlx",
+}
+
+
+def found_by_run(text, value, note=None):
+    """A fact that our runs gave: it has no published or assumed origin."""
+    return {"label": text, "value": value, "unit": "", **({"note": note} if note else {})}
+
+
+def series_of(row):
+    found = PROGRAM_SERIES.get((row["group"], row["program"], row["split"]))
+    if found:
+        return found
+    return "layers_llamacpp_pc" if row["split"] == "layers" else "tensor_what_if"
+
+
+def load_of(row):
+    requests = row["groups"] * row["batch"]
+    return ONE if requests == 1 else MANY if requests == 36 else MOST
+
+
+def label(group):
+    return H.GROUPS[group][2]
+
+
+def where(row):
+    return {"computers": label(row["group"]), "requests": load_of(row), "link": NAMES[row["link"]]}
+
+
+def price_of_computers(group):
+    tag, count, _ = H.GROUPS[group]
+    return count * U.SOURCES["purchase_usd"][U.DEVICES[tag]]["value"]
+
+
+def with_hardware(values):
+    """Adds electricity and the price of computers and links together, to set against a price
+    of the API, which pays for both."""
+    power = values.get("usd_per_million_tokens_whole_run")
+    if power is None:
+        return values
+    return values | {
+        f"usd_per_million_tokens_total_{years}y": power
+        + values[f"hardware_usd_per_million_tokens_{years}y"]
+        for years in five.YEARS
+    }
+
+
+def price_of_links(group, link, split):
+    """Cables, network cards and switch of one home, beyond what the computers come with."""
+    if link in ("internet", "wifi6", "wifi7"):
+        return 0.0  # no new hardware; a router is taken to be there
+    tag, count, _ = H.GROUPS[group]
+    prices = CATALOGUE["prices"]
+
+    def price(name):
+        return prices[name]["main"]
+
+    if link in ("eth1", "eth2_5", "eth10"):
+        machine = {"m5pro": "mac_m5pro_64", "strix": "strix_128"}.get(tag, "rtx3090")
+        (ports,) = [m["ports"] for m in CATALOGUE["machines"] if m["id"] == machine]
+        extra = next((p["extra_usd_per_computer"] for p in ports if p["link"] == link), 0)
+        if count == 2:
+            return count * extra + price("cable_ethernet_usd")
+        speed = {"eth1": "1g", "eth2_5": "2_5g", "eth10": "10g"}[link]
+        return count * (extra + price("cable_ethernet_usd")) + price(f"switch_{speed}_8port_usd")
+    if link == "card_rdma":
+        cards = count * price("card_100g_pcie_usd")
+        if count == 2:
+            return cards + price("cable_100g_direct_usd")
+        switch = price(f"switch_100g_{4 if count <= 4 else 8}port_usd")
+        return cards + switch + count * price("cable_100g_direct_usd")
+    # A cable from computer to computer: every pair for direct memory access, else a chain,
+    # or a ring for the tensor split.
+    if link in H.DIRECT:
+        cables = count * (count - 1) // 2
+    else:
+        cables = count - 1 if split == "layers" or count == 2 else count
+    cable = "thunderbolt5_cable_1m_usd" if link.startswith("tb5") else "cable_usb4_usd"
+    return cables * price(cable)
+
+
+def money(row, total):
+    """What the computers and links cost, alone and per million answer tokens."""
+    links = price_of_links(row["group"], row["link"], row["split"])
+    bought = price_of_computers(row["group"]) + links
+    out = {"link_usd": links, "hardware_usd": bought}
+    for years in five.YEARS:
+        seconds = years * 365.25 * 86400
+        out[f"hardware_usd_per_million_tokens_{years}y"] = bought * 1e6 / (total * seconds)
+    return out
+
+
+def energy(row, busy_s, seconds, tokens, name):
+    tag = H.GROUPS[row["group"]][0]
+    found = U.costs(U.electricity({"machines": tag}, busy_s, seconds, tokens), name)
+    # Three power figures and the extra over idle; no industrial price and no upper limit.
+    return {k: v for k, v in found.items() if not k.endswith(("_industrial", "_always"))}
+
+
+def figures(row, records):
+    """(values, breakdown, composed sentence) of the successful runs of one row."""
+    requests = row["groups"] * row["batch"]
+    if len(records) == 2:  # the two runs of a whole answer of a tensor split
+        prompt, mid = records
+        first, step = prompt["ttft_s"], mid["tpot_s"]
+        rest = H.ANSWER - 1
+        total = first + rest * step
+        busy = [a + rest * b for a, b in zip(prompt["busy_s"], mid["busy_s_per_step"], strict=True)]
+        values = {
+            "ttft_s": first,
+            "user_tokens_per_s": 1 / step,
+            "run_tokens_per_s": requests * H.ANSWER / total,
+        }
+        values |= energy(row, busy, total, requests * H.ANSWER, "usd_per_million_tokens_whole_run")
+        values |= energy(row, mid["busy_s_per_step"], step, requests, "usd_per_million_tokens")
+        values |= money(row, values["run_tokens_per_s"])
+        return with_hardware(values), None, COMPOSED
+    (record,) = records
+    if requests == 1:
+        step = record["tpot_s"]
+        values = {"ttft_s": record["ttft_s"], "tpot_s": step, "user_tokens_per_s": 1 / step}
+        busy = [share * step for share in record["busy_share"]]
+        values |= energy(row, busy, step, 1, "usd_per_million_tokens")
+        total = values["user_tokens_per_s"]
+        return values | money(row, total), record["breakdown"], None
+    values = {k: record[k] for k in ("ttft_s", "user_tokens_per_s", "run_tokens_per_s")}
+    values |= energy(
+        row,
+        record["busy_s"],
+        record["run_s"],
+        requests * H.ANSWER,
+        "usd_per_million_tokens_whole_run",
+    )
+    if "tokens_per_s" in record:
+        values |= energy(
+            row, record["busy_share"], 1, record["tokens_per_s"], "usd_per_million_tokens"
+        )
+    return with_hardware(values | money(row, values["run_tokens_per_s"])), None, None
+
+
+def calculated(row, suffix=""):
+    """The formula's values of one row; ``suffix`` "slow" for slower devices."""
+    token, first, total = (
+        (row["slow_t"], row["slow_f"], row["slow_r"])
+        if suffix
+        else (row["token_s"], row["first_token_s"], row["run_total"])
+    )
+    out = {"user_tokens_per_s": token, "ttft_s": first}
+    if total:
+        out["run_tokens_per_s"] = total
+    out |= money(row, total or token)
+    power = row.get("slow_usd" if suffix else "usd")
+    if power is not None:
+        out["usd_per_million_tokens_whole_run"] = power
+    return with_hardware(out)
+
+
+def formula(row):
+    """theorist's formula for a chain that has no row in their tables, with its electricity."""
+    tag, count, _ = H.GROUPS[row["group"]]
+    name = {"m5pro": theory.U.PRO, "strix": theory.U.STRIX}[tag]
+    added = theory.llama_extra(name) if row["program"] == "llama.cpp" else 0.0
+    device, groups, batch = theory.M.device(name), row["groups"], row["batch"]
+    link, tokens = theory.LINKS[row["link"]], groups * batch * theory.ANSWER
+    out = {}
+    for factors, prefix in (((1, 1), ""), (theory.U.SLOW[name], "slow_")):
+        total, first, user = theory.chain_run(name, count, link, added, groups, batch, factors)
+        prompt, step = (
+            sum(theory.stage_s(theory.QWEN, device, count, seq, context, batch))
+            for seq, context in ((theory.ASKED, theory.ASKED), (1, theory.LONG))
+        )
+        busy = groups * (factors[1] * prompt + (theory.ANSWER - 1) * factors[0] * step)
+        power = theory.electricity_usd(name, count, busy, tokens / total, tokens)
+        keys = (
+            ("slow_t", "slow_f", "slow_r") if prefix else ("token_s", "first_token_s", "run_total")
+        )
+        out |= dict(zip(keys, (user, first, total), strict=True)) | {prefix + "usd": power}
+    return out
+
+
+def calculated_metrics(values):
+    return {k: {"n": 0, "p50": v} for k, v in values.items() if v is not None}
+
+
+def run_entry(record, values):
+    setting = record["setting"]
+    entry = {
+        "seed": record["seed"],
+        "run_dir": record["run_dir"],
+        "status": record["status"],
+        "command": record["command"],
+        "setting": setting,
+        "batch_size": setting["batch"],
+        "requests_in_flight": setting["groups"],
+        "digests": record["digests"],
+    }
+    if record["status"] != "SUCCESS":
+        return entry | {"failure_reason": record["failure_reason"]}
+    entry["peak_memory_share"] = record["peak_memory_share"]
+    return entry | values
+
+
+def simulated(row, records):
+    """The parts of a point or of one of its other values that come from runs."""
+    success = all(r["status"] == "SUCCESS" for r in records)
+    values, breakdown, composed = figures(row, records) if success else ({}, None, None)
+    out = {
+        "metrics": {k: summarize([v]) for k, v in values.items()},
+        "runs": [run_entry(r, values if len(records) == 1 else {}) for r in records],
+    }
+    if composed:
+        out["composed"] = composed
+    return out, breakdown, success
+
+
+class Records:
+    def __init__(self, folder):
+        found = [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+        self.found = {H.name_of(r["setting"]): r for r in found}
+        self.used, self.missing = {}, []
+        self.planned = {H.name_of(s) for stage in (1, 2) for s in run_home.settings(stage)}
+
+    def get(self, settings):
+        """The records of the settings, or None if one is still to come."""
+        names = [H.name_of(s) for s in settings]
+        absent = [n for n in names if n not in self.found]
+        if absent:
+            self.missing += absent
+            return None
+        self.used |= {n: self.found[n] for n in names}
+        return [self.found[n] for n in names]
+
+
+def also_of(row, records, in_runs):
+    """The values with slower devices and at the ends of the range of the link."""
+    out = []
+    ends = (row["group"], row["split"], row["link"]) == (MAC, "tensor", "tb5_rdma")
+    ends = ends or row["program"] == "what_if"
+    for key, case, slow in OTHERS:
+        found = None
+        if in_runs and (case == "main" or ends):
+            extra = ({"case": case} if case != "main" else {}) | ({"slow": True} if slow else {})
+            settings = run_home.runs_of(row, **extra)
+            if all(H.name_of(x) in records.planned for x in settings):
+                found = records.get(settings)
+        if found:
+            out.append({"key": key, **simulated(row, found)[0]})
+        elif key == "slower_devices" and row["slow_t"] is not None:
+            metrics = calculated_metrics(calculated(row, "slow"))
+            out.append({"key": key, "basis": "calculated", "metrics": metrics, "runs": []})
+    return out
+
+
+def random_delay_note(row, records):
+    """Median over the seeds of one request over Wi-Fi with a changing delay."""
+    found = [records.get(run_home.runs_of(row, seed=seed)) for seed in run_home.SEEDS]
+    if not all(found):
+        return None, []
+    runs = [r for (r,) in found]
+    done = [r for r in runs if r["status"] == "SUCCESS"]
+    failed = len(runs) - len(done)
+    text = f"With the delay of Wi-Fi changing at random, {len(runs)} seeds"
+    if failed:
+        text += f", {failed} of which did not finish"
+    if done:
+        speed = statistics.median(1 / r["tpot_s"] for r in done)
+        first = statistics.median(r["ttft_s"] for r in done)
+        text += (
+            f": median {speed:.2f} tokens/s and first token after {first:.2f} s. "
+            "So few seeds give a median, not a tail."
+        )
+    return text, runs
+
+
+def grouping(row):
+    return f"{row['groups']} groups of {row['batch']}"
+
+
+def speed_of(row, records, in_runs):
+    """Speed per user of a row: what its run gave, else the formula's."""
+    found = records.get(run_home.runs_of(row)) if in_runs else None
+    if found and all(r["status"] == "SUCCESS" for r in found):
+        return found[0]["user_tokens_per_s"]
+    return row["token_s"]
+
+
+def shapes_of(row, tables):
+    """The row and, for a chain with 36 requests inside a home, the same in larger groups."""
+    other = run_home.regrouped(row)
+    if other is None:
+        return [row]
+    found = tables.get(run_home.shape(other))
+    other |= found | {"predicted": True} if found else formula(other) | {"predicted": False}
+    return [row, other]
+
+
+def values_of(row, records, in_runs):
+    """(the parts of a point that hold its values, its breakdown) from runs or the formula."""
+    found = records.get(run_home.runs_of(row)) if in_runs else None
+    note = None
+    if found:
+        part, breakdown, success = simulated(row, found)
+        if success or len(found) == 1:
+            done = sum(r["status"] == "SUCCESS" for r in found)
+            counts = {"n_runs": len(found), "n_success": done, "n_failed": len(found) - done}
+            return counts | part, breakdown
+        reason = next(r["failure_reason"] for r in found if r["status"] != "SUCCESS")
+        note = f"A short run of this load stopped ({reason}), so the value is calculated."
+    part = {
+        "n_runs": 0,
+        "n_success": 0,
+        "n_failed": 0,
+        "basis": "calculated",
+        "metrics": calculated_metrics(calculated(row)),
+        "runs": [],
+    }
+    return part | ({"note": note} if note else {}), None
+
+
+def predictions_of(key, x, row, metrics):
+    columns = (
+        ("user_tokens_per_s", "token_s"),
+        ("ttft_s", "first_token_s"),
+        ("run_tokens_per_s", "run_total"),
+    )
+    return [
+        {
+            "series": key,
+            "metric": metric,
+            "x": x,
+            "value": row[column],
+            "source": "theorist",
+            "label": "Analytical prediction",
+            "formula_ref": "docs/theory/home_links.py",
+        }
+        for metric, column in columns
+        if row[column] is not None and metric in metrics
+    ]
+
+
+def make_points(rows, records):
+    run = {id(r) for r in run_home.simulated_rows(rows)}
+    tables = {run_home.shape(r): r for r in run_home.grouped_rows()}
+    points, predictions = [], []
+    for row in sorted(rows, key=lambda r: LINK_ORDER.index(r["link"])):
+        key, x, in_runs = series_of(row), where(row), id(row) in run
+        shapes = shapes_of(row, tables)
+        # The bar shows the grouping that is faster for each user; all values are of it.
+        if len(shapes) > 1:
+            shapes.sort(key=lambda r: -speed_of(r, records, in_runs))
+        best = shapes[0]
+        part, breakdown = values_of(best, records, in_runs)
+        point = {"series": key, "x": x, "stochastic": False, "breakdown": breakdown, **part}
+        point["also"] = also_of(best, records, in_runs)
+        notes = [point["note"]] if "note" in point else []
+        if len(shapes) > 1:
+            point["setting_name"] = grouping(best)
+            other, _ = values_of(shapes[1], records, in_runs)
+            keep = ("metrics", "runs", "basis", "composed")
+            point["other_settings"] = [
+                {"label": grouping(shapes[1])} | {k: other[k] for k in keep if k in other}
+            ]
+        if "basis" not in point and point["n_failed"] == 0:
+            if best.get("predicted", True):
+                predictions += predictions_of(key, x, best, point["metrics"])
+            else:
+                notes.append("No prediction was made for this grouping before the run.")
+        if load_of(row) == ONE and row["link"] in run_home.WIFI and in_runs:
+            note, _ = random_delay_note(row, records)
+            notes += [note] if note else []
+        card = (row["group"], row["link"], row["split"]) == ("strix4", "card_rdma", "tensor")
+        if card and load_of(row) == ONE and "basis" not in point:
+            notes.append(
+                "The simulator sends the messages of this exchange in a poor order: a network "
+                "card that moves several at once would probably need about "
+                f"{row['first_token_s']:.2f} s for the first token, not "
+                f"{point['metrics']['ttft_s']['p50']:.2f} s."
+            )
+        if notes:
+            point["note"] = " ".join(notes)
+        points.append(point)
+    return points, predictions
+
+
+def memory_at_end(row):
+    """Share of one computer's memory that weights and stored keys and values take at the
+    longest context, as the simulator sizes them."""
+    setting = H.setting(
+        row["group"], row["link"], row["program"], "tensor", "fit", batch=row["batch"]
+    )
+    _, workload, _, devices, _ = H.build(setting)
+    held = ("weights/stage0/rank0", "request0/step0/stage0/rank0/kv_append")
+    total = sum(t.storage_bytes for t in workload.tensors if t.id in held)
+    return total / devices[0].device_class.usable_memory_bytes
+
+
+def fit_notes(rows, records):
+    """Whether the model and all contexts of a tensor split fit, for each load."""
+    run = run_home.simulated_rows(rows)
+    seen = {}
+    for row in run:
+        if row["split"] == "tensor" and load_of(row) != ONE:
+            found = records.get(run_home.runs_of(row))
+            if found and found[0]["status"] == "SUCCESS":
+                seen.setdefault((row["group"], row["batch"]), (row, found[0]))
+    facts = []
+    for (group, batch), (row, prompt) in seen.items():
+        reading, end = prompt["peak_memory_share"], memory_at_end(row)
+        note = (
+            "Reading the prompts was simulated. The share at the longest answers is the "
+            "weights and the stored keys and values as the simulator sizes them"
+        )
+        whole = H.setting(group, row["link"], row["program"], "tensor", "whole", batch=batch)
+        found = records.get([whole]) if H.name_of(whole) in records.planned else None
+        if found and found[0]["status"] == "SUCCESS":
+            note += "; the whole answers were also simulated and fit."
+        elif found:
+            note += f"; the run of the whole answers stopped: {found[0]['failure_reason']}."
+        else:
+            note += "; the long answers themselves were not simulated."
+        verdict = "fits" if max(reading, end) <= 1 else "does not fit"
+        facts.append(
+            found_by_run(
+                f"Memory with every layer on all computers, {label(group)}, {batch} requests",
+                f"{verdict}: {reading:.0%} while the prompts are read, {end:.0%} at the longest "
+                "answers",
+                note,
+            )
+        )
+    return facts
+
+
+def composed_check(records):
+    """The composed figures against whole runs of the same length."""
+    out = {}
+    checks = (
+        ("tb5_rdma", 36, H.CHECK_ANSWER),
+        ("eth10", 36, H.CHECK_ANSWER),
+        ("tb5_rdma", run_home.MAC_MOST, H.CHECK_ANSWER),
+    )
+    for link, batch, answer in checks:
+        base = (MAC, link, "mlx", "tensor")
+        kinds = [
+            H.setting(*base, kind, batch=batch, answer=answer)
+            for kind in ("whole", "prompt", "mid")
+        ]
+        if H.name_of(kinds[0]) not in records.planned:
+            continue
+        found = records.get(kinds)
+        if not found or any(r["status"] != "SUCCESS" for r in found):
+            continue
+        whole, prompt, mid = found
+        total = prompt["ttft_s"] + (answer - 1) * mid["tpot_s"]
+        out[f"{NAMES[link]}, {batch} requests of {answer} answer tokens"] = {
+            "run_s": total / whole["run_s"] - 1,
+            "user_tokens_per_s": 1 / mid["tpot_s"] / whole["user_tokens_per_s"] - 1,
+            "ttft_s": prompt["ttft_s"] / whole["ttft_s"] - 1,
+        }
+    return out
+
+
+def gaps_of(points):
+    """Why a combination that a chart shows has no point."""
+    present = {(p["series"], tuple(p["x"].values())) for p in points}
+    links, series = {}, {}
+    for p in points:
+        key = (p["x"]["computers"], p["x"]["requests"])
+        links.setdefault(key, set()).add(p["x"]["link"])
+        series.setdefault(key, set()).add(p["series"])
+    direct = {NAMES[link] for link in H.DIRECT}
+    out = []
+    for key, names in links.items():
+        for name in sorted(names, key=list(NAMES.values()).index):
+            for one in sorted(series[key]):
+                if (one, (*key, name)) in present:
+                    continue
+                why, reason = "not_run", "Not worked out for these computers on this link."
+                if "llamacpp" in one and name in direct:
+                    if one == "layers_llamacpp":
+                        why = "impossible"
+                        reason = "llama.cpp cannot use direct memory access on macOS."
+                    else:
+                        reason = (
+                            "Not studied: no delay of llama.cpp with direct memory access "
+                            "has been measured."
+                        )
+                x = {"computers": key[0], "requests": key[1], "link": name}
+                out.append({"series": one, "x": x, "why": why, "reason": reason})
+    return out
+
+
+def metric(key, text, unit, better, definition):
+    return {"key": key, "label": text, "unit": unit, "better": better, "definition": definition}
+
+
+def metrics(points):
+    used = {k for p in points for k in p["metrics"]}
+    used |= {
+        k
+        for p in points
+        for a in (*p.get("also", []), *p.get("other_settings", []))
+        for k in a["metrics"]
+    }
+    theirs = {m["key"]: m for m in five.metrics()}
+    out = [
+        metric(
+            "user_tokens_per_s",
+            "Speed per user",
+            "token/s",
+            "higher",
+            "Tokens per second that the slowest request receives after its first token.",
+        ),
+        theirs["ttft_s"],
+        metric(
+            "tpot_s",
+            "Time per token",
+            "s",
+            "lower",
+            "Mean time between two tokens of one request.",
+        ),
+        theirs["run_tokens_per_s"],
+        metric(
+            "link_usd",
+            "Price of cables, cards and switch",
+            "USD",
+            "lower",
+            "What joining the computers costs beyond what they come with: cables, network "
+            "cards and a switch, from shop prices and some assumed ones. A Wi-Fi router and "
+            "the internet connection are taken to be there.",
+        ),
+        metric(
+            "hardware_usd",
+            "Price of computers and links",
+            "USD",
+            "lower",
+            "What buying all computers and what joins them costs. Nothing for computers that "
+            "are already owned.",
+        ),
+    ]
+    out += [
+        metric(
+            f"hardware_usd_per_million_tokens_{years}y",
+            f"Hardware cost per million answer tokens, bought for {years} years",
+            "USD",
+            "lower",
+            f"The price of computers and links divided by the answer tokens of {years} years "
+            "day and night at the total speed, prompts included (for one request at a time: at "
+            "its speed per user, prompts left out). Not part of the electricity cost.",
+        )
+        for years in five.YEARS
+    ]
+    out += [
+        metric(
+            f"usd_per_million_tokens_total_{years}y",
+            f"Electricity and hardware per million answer tokens, bought for {years} years",
+            "USD",
+            "lower",
+            f"The electricity of the whole run plus the price of computers and links, used day "
+            f"and night for {years} years. No rooms, work or network costs, and no profit.",
+        )
+        for years in five.YEARS
+    ]
+    out += [theirs[k] for k in theirs if k.startswith(("usd_per_", "kwh_per_"))]
+    return [m for m in out if m["key"] in used]
+
+
+# Titles say what the values of one setting show; they are built from the points, so that a
+# statement cannot outlive the runs behind it. "Home links" leave out the 30 ms reference.
+WAY = {"layers": "some layers on each computer", "tensor": "every layer on all computers"}
+LIMIT = 5  # tokens/s per user of a conversation
+
+
+def family(series):
+    return "layers" if series.startswith("layers") else "tensor"
+
+
+def short_name(group):
+    for cut in (" 64 GB", " 128 GB", " desktop"):
+        group = group.replace(cut, "")
+    return group.replace(" x ", " × ")
+
+
+def over(link):
+    link = link.replace(", direct memory access", " with direct memory access")
+    return "over " + link.replace(", as a network", " used as a network")
+
+
+def number(value):
+    return f"{value:.0f}" if value >= 100 else f"{value:.1f}" if value >= 10 else f"{value:.2f}"
+
+
+def span(values):
+    low, high = number(min(values)), number(max(values))
+    return low if low == high else f"{low} to {high}"
+
+
+def here(points, combination, series, key):
+    """{(series, link): point} of one setting over the home links, where ``key`` is given."""
+    return {
+        (p["series"], p["x"]["link"]): p
+        for p in points
+        if p["series"] in series
+        and (p["x"]["computers"], p["x"]["requests"]) == combination
+        and p["x"]["link"] != NAMES["internet"]
+        and p["metrics"].get(key)
+    }
+
+
+def value(point, key):
+    return point["metrics"][key]["p50"]
+
+
+def of_family(found, name, key):
+    return {k: value(p, key) for k, p in found.items() if family(k[0]) == name}
+
+
+def lead_of(combination):
+    group, load = combination
+    load = {ONE: "one request", MANY: "36 requests", MOST: "highest load"}[load]
+    return f"{short_name(group)}, {load}: "
+
+
+def below(point, key, limit):
+    """The other values of a point, by key, that fall short of ``limit``."""
+    return {
+        a["key"]
+        for a in point.get("also", [])
+        if a["metrics"].get(key) and a["metrics"][key]["p50"] < limit
+    }
+
+
+def best_of(found, name, key):
+    """(value, link) of the lowest value of one way of sharing over the home links."""
+    values = of_family(found, name, key)
+    return min(((v, link) for (_, link), v in values.items()), default=None)
+
+
+def two_cheapest(found, key):
+    """[(value, way, link)] of each way of sharing that has a value, the cheaper first."""
+    best = {name: best_of(found, name, key) for name in WAY}
+    return sorted((v[0], name, v[1]) for name, v in best.items() if v)
+
+
+def against_api(value_of):
+    cheap, standard = cheapest_api()
+    if value_of < cheap:
+        return "below both API prices"
+    return "between the two API prices" if value_of <= standard else "above both API prices"
+
+
+def speed_title(points, combination, series):
+    key = "user_tokens_per_s"
+    found = here(points, combination, series, key)
+    chain, tensor = of_family(found, "layers", key), of_family(found, "tensor", key)
+    if combination[1] == ONE:
+        parts = []
+        if chain:
+            wired = {}
+            for (one, link), v in chain.items():
+                if "Wi-Fi" not in link:
+                    wired.setdefault(one, []).append(v)
+            names = {"layers_mlx": "with MLX", "layers_llamacpp": "with llama.cpp"}
+            ordered = sorted(wired.items(), key=lambda item: -max(item[1]))
+            spans = ", ".join(
+                f"{span(v)} tokens/s" + (f" {names[one]}" if len(wired) > 1 else "")
+                for one, v in ordered
+            )
+            text = f"{spans} with {WAY['layers']}"
+            if all(max(v) <= 1.05 * min(v) for v in wired.values()):
+                text = f"a faster cable barely matters with {WAY['layers']} ({spans})"
+            parts.append(text)
+        if tensor:
+            (_, link), best = max(tensor.items(), key=lambda item: item[1])
+            ratio = best / max(chain.values())
+            if ratio >= 1.2:
+                parts.append(f"{WAY['tensor']} {over(link)} is {ratio:.1f} times as fast")
+            elif ratio <= 0.8:
+                parts.append(f"{WAY['tensor']} is slower on every home link")
+            else:
+                parts.append(f"{WAY['tensor']} is about as fast at best")
+        return lead_of(combination) + "; ".join(parts)
+    passing = {k: v for k, v in (chain | tensor).items() if v >= LIMIT}
+    if not passing:
+        (one, link), best = max((chain | tensor).items(), key=lambda item: item[1])
+        return lead_of(combination) + (
+            f"no home link gives {LIMIT} tokens/s per user; the best is {number(best)}, with "
+            f"{WAY[family(one)]} {over(link)}"
+        )
+    if len(passing) == 1:
+        ((one, link),) = passing
+        text = f"only {WAY[family(one)]} {over(link)} passes {LIMIT} tokens/s per user"
+    elif len({family(one) for one, _ in passing}) == 1:
+        one, _ = next(iter(passing))
+        text = f"{WAY[family(one)]} passes {LIMIT} tokens/s per user over {len(passing)} home links"
+    else:
+        text = f"both ways pass {LIMIT} tokens/s per user over some home links"
+    short = [below(found[k], key, LIMIT) for k in passing]
+    named = {"slower_devices": "with slower devices", "link_low": "at the slow end of the link"}
+    failing = [text_of for k, text_of in named.items() if any(k in s for s in short)]
+    if failing:
+        many = "" if len(passing) == 1 else " all of them"
+        text += f", but not{many} {' or '.join(failing)}"
+    return lead_of(combination) + text
+
+
+def first_title(points, combination, series):
+    key = "ttft_s"
+    found = here(points, combination, series, key)
+    chain, tensor = of_family(found, "layers", key), of_family(found, "tensor", key)
+    if not chain or not tensor:
+        values = [*chain.values(), *tensor.values()]
+        return lead_of(combination) + f"the first token comes after {span(values)} s"
+    first, second = min(tensor.values()), min(chain.values())
+    if first < 0.9 * second:
+        text = (
+            f"{WAY['tensor']} gives the first token sooner, after {number(first)} s at best "
+            f"against {number(second)} s with {WAY['layers']}"
+        )
+    elif second < 0.9 * first:
+        text = (
+            f"{WAY['layers']} gives the first token sooner, after {number(second)} s at best "
+            f"against {number(first)} s with {WAY['tensor']}"
+        )
+    else:
+        text = (
+            f"both ways give the first token after about the same time at best "
+            f"({number(second)} and {number(first)} s)"
+        )
+    return lead_of(combination) + text
+
+
+def total_title(points, combination, series):
+    key = "run_tokens_per_s"
+    found = here(points, combination, series, key)
+    values = {k: value(p, key) for k, p in found.items()}
+    (one, link), best = max(values.items(), key=lambda item: item[1])
+    text = f"most tokens in total, {number(best)} a second, with {WAY[family(one)]} {over(link)}"
+    other = [v for (s, _), v in values.items() if family(s) != family(one)]
+    if other:
+        text += f"; the other way reaches {number(max(other))}"
+    return lead_of(combination) + text
+
+
+def cheapest_api():
+    return five.price_lines()[0]["y"], five.price_lines()[1]["y"]
+
+
+def electricity_title(points, combination, series):
+    key = "usd_per_million_tokens_whole_run"
+    found = here(points, combination, series, key)
+    values = [value(p, key) for p in found.values()]
+    api = cheapest_api()[0]
+    side = (
+        "below" if max(values) < api else "above" if min(values) > api else "not everywhere below"
+    )
+    tail = f"electricity alone is {side} the cheapest API price of {api:.2f} USD"
+    chain = [p for k, p in found.items() if family(k[0]) == "layers"]
+    tensor = {k: value(p, key) for k, p in found.items() if family(k[0]) == "tensor"}
+    if not chain or not tensor:
+        return lead_of(combination) + f"{span(values)} USD per million answer tokens; {tail}"
+    fastest = value(max(chain, key=lambda p: value(p, "user_tokens_per_s")), key)
+    (_, link), least = min(tensor.items(), key=lambda item: item[1])
+    change = least / fastest - 1
+    how = "about as much" if abs(change) <= 0.1 else f"{abs(change):.0%} "
+    if abs(change) > 0.1:
+        how += "less" if change < 0 else "more"
+    how += " electricity than" if abs(change) > 0.1 else " electricity as"
+    if change >= 1:
+        how = f"{least / fastest:.1f} times the electricity of"
+    return lead_of(combination) + (
+        f"{WAY['tensor']} {over(link)} needs {how} the fastest chain; {tail}"
+    )
+
+
+def cost_title(years):
+    key = f"usd_per_million_tokens_total_{years}y"
+
+    def title(points, combination, series):
+        found = here(points, combination, series, key)
+        ways = two_cheapest(found, key)
+        least, name, link = ways[0]
+        side = against_api(least)
+        text = (
+            f"with hardware for {years} years, {WAY[name]} {over(link)} costs {least:.2f} USD "
+            "per million answer tokens"
+        )
+        if len(ways) == 1:
+            text += f", {side}"
+        else:
+            other, second, _ = ways[1]
+            text += f" and the best with {WAY[second]} {other / least:.1f} times as much; "
+            other_side = against_api(other)
+            text += (
+                f"both are {side}"
+                if side == other_side
+                else f"the first is {side}, the second {other_side}"
+            )
+        (point,) = [p for (s, x), p in found.items() if x == link and value(p, key) == least][:1]
+        for other in point.get("also", []):
+            if other["key"] == "slower_devices" and other["metrics"].get(key):
+                slow = against_api(other["metrics"][key]["p50"])
+                if slow != side:
+                    text += f"; with slower devices the first is {slow}"
+        return lead_of(combination) + text
+
+    return title
+
+
+def hardware_title(points, combination, series):
+    key = "hardware_usd_per_million_tokens_3y"
+    ways = two_cheapest(here(points, combination, series, key), key)
+    least, name, link = ways[0]
+    text = (
+        f"computers and links alone cost {least:.2f} USD per million answer tokens with "
+        f"{WAY[name]} {over(link)}"
+    )
+    if len(ways) > 1:
+        other, second, _ = ways[1]
+        ratio = other / least
+        much = "about as much" if ratio < 1.05 else f"{ratio:.1f} times as much"
+        text += f", {much} at best with {WAY[second]}"
+    api = cheapest_api()[0]
+    side = "above" if least > api else "below"
+    return (
+        lead_of(combination)
+        + f"{text}; the first is {side} the cheapest API price of {api:.2f} USD"
+    )
+
+
+def links_title(points, combination, series):
+    values = [value(p, "link_usd") for p in here(points, combination, series, "link_usd").values()]
+    (group,) = [g for g in H.GROUPS if label(g) == combination[0]]
+    share = max(values) / price_of_computers(group)
+    return (
+        f"{short_name(combination[0])}: joining the computers costs up to {max(values):.0f} USD, "
+        f"{share:.0%} of their price"
+    )
+
+
+def time_title(points, combination, series):
+    found = here(points, combination, series, "tpot_s")
+    parts = []
+    for name in WAY:
+        shares = [
+            100 * p["breakdown"]["compute_s"] / sum(p["breakdown"].values())
+            for k, p in found.items()
+            if family(k[0]) == name and p.get("breakdown")
+        ]
+        if shares:
+            low, high = f"{min(shares):.0f}", f"{max(shares):.0f}"
+            parts.append(f"{low if low == high else f'{low} to {high}'}% with {WAY[name]}")
+    return lead_of(combination) + "share of each token's time spent computing: " + ", ".join(parts)
+
+
+def combinations(points, loads, groups=tuple(H.GROUPS), first=None):
+    """(computers, requests) with their series; an empty list where nothing was studied."""
+    out = {}
+    for group in groups:
+        for load in loads:
+            key = (label(group), load)
+            found = {
+                p["series"] for p in points if (p["x"]["computers"], p["x"]["requests"]) == key
+            }
+            out[key] = [s for s in SERIES if s in found]
+    return out
+
+
+ONLY_ONE = (
+    "Not studied: four RTX desktops hold part of this model in main memory, and only one "
+    "request at a time was worked out for them."
+)
+
+
+def reading_of(points, combination, key, reading):
+    """The chart's reading, with what only this setting needs to be told."""
+    found = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
+    if key.startswith("usd_per") and any(key not in p["metrics"] for p in found):
+        reading += " Some points that are only calculated have no figure here."
+    if key == "usd_per_million_tokens_whole_run" and combination == (label(MAC), MANY):
+        reading += (
+            " With every layer on all computers, one batch reads the weights once per step for "
+            "all 36 requests; a chain needs several groups to keep all computers busy and reads "
+            "them once for each group."
+        )
+    return reading
+
+
+def chart(cid, kind, title, key, points, combos, reading, say, **more):
+    """A chart with one setting, or with several that the reader switches between."""
+    out = {
+        "id": cid,
+        "kind": kind,
+        "title": title,
+        "reading": reading,
+        "x": "link",
+        "x_scale": "category",
+        "y": None,
+        "y_scale": "linear",
+        "where": {},
+        "series": None,
+        **more,
+    }
+    if kind != "breakdown":
+        out["metric"] = key
+    choices = []
+    for (group, load), series in combos.items():
+        choice = {"where": {"computers": group, "requests": load}}
+        if series:
+            choice |= {
+                "title": say(points, (group, load), series)
+                if here(points, (group, load), series, key)
+                else lead_of((group, load)) + "no figure, these values are only calculated",
+                "reading": reading_of(points, (group, load), key, reading),
+                "series": series,
+            }
+        else:
+            choice["missing"] = ONLY_ONE
+        choices.append(choice)
+    if len(choices) == 1:
+        (only,) = choices
+        out |= {k: only[k] for k in ("where", "title", "reading", "series")}
+    else:
+        out["choose"] = choices
+    return out
+
+
+def data_center_lines():
+    model, gpu, gpus = five.CENTER
+    times = [
+        r["median_time_between_tokens_ms"]
+        for r in U.SOURCES["data_center"]
+        if (r["model"], r.get("gpu"), r.get("gpus")) == (model, gpu, gpus)
+        and "median_time_between_tokens_ms" in r
+        and "J_per_output_token" in r
+    ]
+    note = (
+        "Published median time between tokens of this model on 2 x B200 with many users, "
+        "turned into tokens per second. Not simulated."
+    )
+    return [
+        {"y": round(1000 / t), "label": f"Data center, {which} measured load", "note": note}
+        for t, which in ((max(times), "highest"), (min(times), "lowest"))
+    ]
+
+
+def total_price_lines():
+    lines = five.price_lines()
+    for line in lines:
+        line["note"] = line["note"].split(" A price covers")[0] + (
+            " A price covers hardware, electricity and margin; the points are electricity and "
+            "the price of computers and links, without rooms, work or profit."
+        )
+    return lines
+
+
+def charts(points):
+    every = combinations(points, LOADS)
+    many = combinations(points, (MANY, MOST))
+    ones = combinations(points, (ONE,))
+    higher = "Higher is better."
+    center = data_center_lines()
+
+    def line(cid, title, key, combos, reading, say, lines=None):
+        more = {"reference_lines": lines} if lines else {}
+        return chart(cid, "line", title, key, points, combos, reading, say, **more)
+
+    out = [
+        line(
+            "speed-one",
+            "One request: speed by link",
+            "user_tokens_per_s",
+            ones,
+            higher,
+            speed_title,
+            center,
+        ),
+        line(
+            "speed-many",
+            "Many requests at once: speed per user by link",
+            "user_tokens_per_s",
+            many,
+            higher,
+            speed_title,
+            center,
+        ),
+        line(
+            "electricity",
+            "Electricity per million answer tokens by link",
+            "usd_per_million_tokens_whole_run",
+            many,
+            "Lower is better. Electricity only, prompts included. An API price also pays for "
+            "hardware and profit: see the chart of electricity and hardware.",
+            electricity_title,
+            five.price_lines(),
+        ),
+        *(
+            line(
+                f"cost-{years}y",
+                f"Electricity and hardware per million answer tokens, {years} years of use",
+                f"usd_per_million_tokens_total_{years}y",
+                many,
+                f"Lower is better. Electricity plus computers and links used day and night for "
+                f"{years} years.",
+                cost_title(years),
+                total_price_lines(),
+            )
+            for years in five.YEARS
+        ),
+        line(
+            "first",
+            "Longest wait for a first token by link",
+            "ttft_s",
+            every,
+            "Lower is better.",
+            first_title,
+        ),
+        line(
+            "total",
+            "Total speed of many requests by link",
+            "run_tokens_per_s",
+            many,
+            "Higher is better. From the arrival of all prompts to the last token.",
+            total_title,
+        ),
+        line(
+            "hardware",
+            "Hardware cost per million answer tokens by link",
+            "hardware_usd_per_million_tokens_3y",
+            many,
+            "Lower is better. Computers and links bought for 3 years, used day and night.",
+            hardware_title,
+            five.price_lines(True),
+        ),
+        line(
+            "links-price",
+            "What the cables, cards and switch cost",
+            "link_usd",
+            ones,
+            "Lower is better. Beyond what the computers come with.",
+            links_title,
+        ),
+        chart(
+            "time",
+            "breakdown",
+            "Where a token's time goes, by link",
+            "tpot_s",
+            points,
+            {k: v for k, v in ones.items() if v},
+            "One request.",
+            time_title,
+        ),
+    ]
+    out.append(
+        {
+            "id": "map",
+            "kind": "map",
+            "title": "Which way to share is faster, by delay and data rate",
+            "reading": "Calculated with a formula, not simulated.",
+            "x": "",
+            "y": None,
+            "x_scale": "linear",
+            "y_scale": "linear",
+            "where": {},
+            "series": ["layers_mlx", "tensor_mlx"],
+        }
+    )
+    pilot.add_maps(out, None)
+    return out
+
+
+def series_entries(points):
+    used = {p["series"] for p in points}
+    out = []
+    for key, (text, role, devices, definition) in SERIES.items():
+        if key not in used:
+            continue
+        entry = {
+            "key": key,
+            "label": text,
+            "role": role,
+            "baseline_id": None,
+            "devices": devices,
+            "definition": definition,
+        }
+        if key.startswith("layers_llamacpp"):
+            entry["like"] = "layers_mlx"
+        if key == "tensor_what_if":
+            entry |= {"like": "tensor_mlx", "assumed": ASSUMED}
+        out.append(entry)
+    return out
+
+
+ASSUMPTIONS = [
+    *pilot.ASSUMPTIONS,
+    "Many requests all arrive at once, each with 1000 prompt tokens and 500 answer tokens.",
+    "Electricity: each computer draws its idle power and, while it computes, up to its power "
+    "under load. Switches, network cards and routers are not counted.",
+    "Slower devices: every part of a computer that computes is 1.5 times as slow (graphics "
+    "card and, where experts are computed there, processor and main memory), and reading a "
+    "prompt takes as many times longer as published runs took than calculated. The factor for "
+    "the prompt of desktops that keep experts in main memory (3.8) was measured with the model "
+    "on the card only: assumed.",
+    "With 36 requests a chain inside a home runs either as 9 groups of 4 or in fewer, larger "
+    "groups, whichever is faster for each user; the bar names it.",
+]
+LIMITATIONS = [
+    "No failures, no computers joining or leaving, no heat or power limits, no other traffic "
+    "on the links.",
+    "The delays of a link are constant, except in the runs with Wi-Fi at random.",
+    "Eight computers that all work on every layer are calculated only: the simulator cannot "
+    "divide 4 sets of keys and values over eight.",
+    "Loads are fixed: all requests arrive at once, none joins a running batch.",
+    "MLX is given llama.cpp's speeds on each computer; none was measured with MLX. The "
+    "comparison of the two ways rests on MLX delays measured on other Macs.",
+    "The largest loads keep their grouping: by the formula other groups change the speed by 3 "
+    "to 5% and the electricity by about 10% on the Macs.",
+    "Eight RTX desktops keep 9 groups of 4 with 36 requests: by the formula 18 groups of 2 "
+    "would give eight RTX 4090 over 10 Gbit/s about 11.4 instead of 9.4 tokens/s per user, "
+    "with 11% more electricity.",
+]
+
+
+def build(records, provenance, status, note=None):
+    rows = run_home.locked_rows()
+    points, predictions = make_points(rows, records)
+    facts = [
+        real_studies.fact("Model", "Qwen3-235B-A22B, 4-bit (Q4_K_M)"),
+        real_studies.fact("One request: prompt", H.ONE_PROMPT, "tokens"),
+        real_studies.fact("Many requests: prompt and answer", "1000 and 500", "tokens"),
+        real_studies.fact("Price of electricity", U.PRICES_USD_PER_KWH["residential"], "USD/kWh"),
+        *fit_notes(rows, records),
+    ]
+    compared = composed_check(records)
+    if compared:
+        worst = max(abs(v) for c in compared.values() for v in c.values())
+        facts.append(
+            found_by_run(
+                "Values put together from two runs against whole runs",
+                f"within {max(worst, 0.001):.1%}",
+                f"Compared with {len(compared)} whole runs, {'; '.join(compared)}: time of the "
+                "run, speed per user and wait for the first token.",
+            )
+        )
+    planned = [s for stage in (1, 2) for s in run_home.settings(stage)]
+    done = [records.found[H.name_of(s)] for s in planned if H.name_of(s) in records.found]
+    checks = [r for r in done if r["setting"]["kind"] == "fit"]
+    given = [r for r in done if r["setting"]["kind"] != "fit"]
+    unfinished = sum(r["status"] != "SUCCESS" for r in given)
+    blocked = sum(r["status"] != "SUCCESS" for r in checks)
+    facts.append(
+        found_by_run(
+            "Runs that did not finish",
+            f"{unfinished} of {len(given)}",
+            f"Not counted: {len(checks)} trial steps on the memory, which read a 1499-token "
+            f"prompt at once, as no setting does; {blocked} of them did not fit.",
+        )
+    )
+    groups = [H.GROUPS[g][0] for g in H.GROUPS]
+    out = {
+        "schema_version": 1,
+        "id": STUDY,
+        "status": status,
+        "status_note": note,
+        "title": "Computers in one home: how much the link between them matters",
+        "question": "How much does the link between the computers change what sharing a model "
+        "can do?",
+        "question_ids": ["R6"],
+        "synthetic_hardware": False,
+        "sample_unit": "one deterministic run per setting, or two for a value put together",
+        "variables": [
+            {"key": "computers", "label": "Computers", "unit": ""},
+            {"key": "requests", "label": "Requests at once", "unit": ""},
+            {
+                "key": "link",
+                "label": "Link between the computers",
+                "unit": "",
+                "definition": "One link of experiments/link_sources.json, the same between "
+                "all computers.",
+            },
+        ],
+        "metrics": metrics(points),
+        "series": series_entries(points),
+        "primary_baseline": "layers_mlx",
+        "thresholds": pilot.THRESHOLDS,
+        "threshold_statistic": "p95",
+        "fixed": facts,
+        "assumptions": ASSUMPTIONS,
+        "limitations": LIMITATIONS,
+        "breakdown_components": pilot.COMPONENTS,
+        "breakdown_of": "mean",
+        "charts": charts(points),
+        "gaps": gaps_of(points),
+        "links": [link for link in LINK_ORDER if any(r["link"] == link for r in rows)],
+        "hardware_basis": real_studies.basis([H.M.MACHINES[t][0] for t in groups]),
+        "provenance": provenance | ({"composed_check": compared} if compared else {}),
+        "points": points,
+        "predictions": predictions,
+    }
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs-dir", type=Path, default=run_home.ROOT / "runs")
+    parser.add_argument("--results-dir", type=Path, default=run_home.ROOT / "experiments/results")
+    args = parser.parse_args()
+    records = Records(args.runs_dir / "studies" / STUDY / "records")
+    planned = [s for stage in (1, 2) for s in run_home.settings(stage)]
+    done = [records.found[H.name_of(s)] for s in planned if H.name_of(s) in records.found]
+    if not done:
+        raise SystemExit("no records yet: run experiments/run_home.py first")
+    hashes = sorted({r["source_sha256"] for r in done})
+    dirty = len(hashes) != 1 or any(r["source_dirty"] for r in done)
+    waiting = len(planned) - len(done)
+    status, note = "final", None
+    if waiting or dirty:
+        status = "pilot"
+        note = (
+            f"{waiting} runs are still to come; their points are calculated."
+            if waiting
+            else "Made from code that was not committed."
+        )
+    provenance = {
+        "command": "uv run python experiments/run_home.py --stage 1, then --stage 2, then "
+        "uv run python experiments/home_full_study.py",
+        "source_revision": sorted({r["source_revision"] for r in done})[0],
+        "source_sha256": hashes[0],
+        "source_dirty": dirty,
+        "records": len(done),
+    }
+    study = build(records, provenance, status, note)
+    target = args.results_dir / STUDY / "study.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(study, indent=1) + "\n")
+    write_index(args.results_dir.resolve())
+    print(f"{target}: {len(study['points'])} points, {len(study['gaps'])} gaps, {status}")
+    print("composed against whole:", study["provenance"].get("composed_check"))
+
+
+if __name__ == "__main__":
+    main()

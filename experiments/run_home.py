@@ -5,16 +5,21 @@
     uv run python experiments/run_home.py --only <name>    # one run again, written whole
 
 Records go to runs/studies/r6-home/records/<name>.json; a record made by the same code is
-kept. The settings follow the rows of theorist's locked tables
-(docs/theory/home_links_*_predictions.txt) and these rules:
+kept. The settings follow the rows of theorist's tables
+(docs/theory/home_links_*_predictions.txt; corrected rows replace the locked ones) and these
+rules:
 
 - One request: every row. Network cards only for four Strix Halo (one request).
 - Many requests, chain: for each group and load the 30 ms reference, the home link with the
   lowest and the one with the highest predicted total, and a third one in between where
-  those two differ by more than 2% in any predicted figure.
+  those two differ by more than 2% in any predicted figure. A link chosen for one of the two
+  programs of a Mac is simulated for both.
 - Many requests, tensor split: 10 Gbit/s, Thunderbolt 5 as a network and every link with
   direct memory access; on the Macs also 1 Gbit/s at 36 requests.
 - Every split of eight computers is a calculation only: the simulator refuses it.
+- A chain with 36 requests inside a home also runs in fewer, larger groups (GROUPED), as a
+  chain of 9 groups is a good choice only when the computers are far apart. The eight-computer
+  chains and the largest loads keep their groups.
 
 Stage 1 is one request everywhere, the Mac minis with many requests, both ends of
 Thunderbolt 5 with direct memory access, and the checks of the composed runs. Stage 2 is the
@@ -42,7 +47,13 @@ sys.path.insert(0, str(ROOT))
 from experiments import home_runs as H  # noqa: E402
 
 STUDY = "r6-home"
-TABLES = ("home_links_full_predictions.txt", "home_links_extra_predictions.txt")
+TABLES = (
+    "home_links_full_predictions.txt",
+    "home_links_extra_predictions.txt",  # rows that were missing
+    "home_links_corrected_predictions.txt",  # rows that were wrong
+)
+GROUPS_TABLE = "home_links_groups_predictions.txt"
+GROUPED = {"m5pro": (4, 9), "strix2": (2, 18), "strix4": (4, 9)}  # groups x batch
 KEYS = {label: key for key, (_, _, label) in H.GROUPS.items()}
 WAYS = {  # way of theorist's tables -> (program, split)
     "chain llama.cpp": ("llama.cpp", "layers"),
@@ -61,40 +72,71 @@ MIDDLE = ("eth1", "eth2_5")  # the link added between the slowest and the fastes
 SEEDS = range(1, 11)  # of the random delays of Wi-Fi
 WIFI = ("wifi6", "wifi7")
 FREE_GB = 40  # stop below this much free disk
+MAC_MOST = 275  # the highest load of four Mac mini with every layer divided
 # Rows of the full table that theorist's added file withdraws: those loads do not fit.
 WITHDRAWN = {("4090x8", "tensor", 143), ("5090x8", "tensor", 312)}
 
 
+def table(name, columns):
+    """The rows of one of theorist's tables, with group, program, split and load."""
+    lines = (ROOT / "docs" / "theory" / name).read_text().splitlines()
+    lines = [x for x in lines if x and not x.startswith(("#", "computers,"))]
+    for row in csv.DictReader(lines, columns):
+        program, split = WAYS[row["way"]]
+        groups, _, batch = row["load"].partition(" x ")
+        if not batch.isdigit():
+            continue  # a load that does not fit
+        if (KEYS[row["computers"]], split, int(batch)) in WITHDRAWN:
+            continue
+        yield {
+            "group": KEYS[row["computers"]],
+            "link": row["link"],
+            "program": program,
+            "split": split,
+            "groups": int(groups),
+            "batch": int(batch),
+            **{k: float(row[k]) if row[k] else None for k in columns[4:]},
+        }
+
+
+def shape(row):
+    return (row["group"], row["link"], row["program"], row["split"], row["groups"], row["batch"])
+
+
 def locked_rows():
-    """The rows of theorist's tables, each with its group, program, split and load."""
-    out = []
+    """The rows of theorist's tables; a later table replaces a row of an earlier one."""
     columns = ("computers", "link", "way", "load", *FIGURES, "slow_t", "slow_f", "slow_r")
-    for name in TABLES:
-        lines = (ROOT / "docs" / "theory" / name).read_text().splitlines()
-        lines = [x for x in lines if x and not x.startswith(("#", "computers,"))]
-        for row in csv.DictReader(lines, columns):
-            program, split = WAYS[row["way"]]
-            groups, _, batch = row["load"].partition(" x ")
-            if not batch.isdigit():
-                continue  # a load that does not fit
-            if (KEYS[row["computers"]], split, int(batch)) in WITHDRAWN:
-                continue
-            values = {
-                k: float(row[k]) if row[k] else None
-                for k in (*FIGURES, "slow_t", "slow_f", "slow_r")
-            }
-            out.append(
-                {
-                    "group": KEYS[row["computers"]],
-                    "link": row["link"],
-                    "program": program,
-                    "split": split,
-                    "groups": int(groups),
-                    "batch": int(batch),
-                    **values,
-                }
-            )
-    return out
+    return list({shape(row): row for name in TABLES for row in table(name, columns)}.values())
+
+
+def grouped_rows():
+    """theorist's rows for 36 requests in the larger groups of GROUPED."""
+    columns = (
+        "computers",
+        "link",
+        "way",
+        "load",
+        *FIGURES,
+        "usd",
+        "slow_t",
+        "slow_f",
+        "slow_r",
+        "slow_usd",
+    )
+    return [
+        row
+        for row in table(GROUPS_TABLE, columns)
+        if row["split"] == "layers" and GROUPED[row["group"]] == (row["groups"], row["batch"])
+    ]
+
+
+def regrouped(row):
+    """The same chain in the larger groups, where this study runs both."""
+    chain = row["split"] == "layers" and row["groups"] * row["batch"] == 36
+    if not chain or row["group"] not in GROUPED or row["link"] == "internet":
+        return None
+    groups, batch = GROUPED[row["group"]]
+    return row | {"groups": groups, "batch": batch}
 
 
 def calculated_only(row):
@@ -108,7 +150,7 @@ def calculated_only(row):
 
 def simulated_rows(rows):
     """The rows that are also simulated, by the rules in the module's text."""
-    out, chains = [], {}
+    out, chains, wanted = [], {}, {}
     for row in rows:
         if calculated_only(row):
             continue
@@ -122,7 +164,7 @@ def simulated_rows(rows):
             row["group"] == "m5pro" and row["link"] == "eth1" and requests == 36
         ):
             out.append(row)
-    for found in chains.values():
+    for (group, _, *load), found in chains.items():
         home = sorted(
             (r for r in found if r["link"] != "internet"),
             key=lambda r: (r["run_total"], BUILD.index(r["link"])),
@@ -141,7 +183,10 @@ def simulated_rows(rows):
         if any(abs(slowest[k] / fastest[k] - 1) > 0.02 for k in FIGURES):
             between = [r for r in home if r["link"] in MIDDLE and r not in (slowest, fastest)]
             chosen += between[:1]
-        out += chosen
+        wanted.setdefault((group, *load), set()).update(r["link"] for r in chosen)
+    # Both programs of a computer are simulated on the same links.
+    for (group, _, *load), found in chains.items():
+        out += [r for r in found if r["link"] in wanted[group, *load]]
     return out
 
 
@@ -167,7 +212,8 @@ def settings(stage):
     out = []
     for row in rows:
         if stage_of(row) == stage:
-            out += runs_of(row) + runs_of(row, slow=True)
+            for each in filter(None, (row, regrouped(row))):
+                out += runs_of(each) + runs_of(each, slow=True)
     if stage == 1:
         for row in rows:
             if (row["group"], row["split"], row["link"]) == ("m5pro", "tensor", "tb5_rdma"):
@@ -185,6 +231,20 @@ def settings(stage):
             for link in ("tb5_rdma", "eth10"):
                 out.append(H.setting("m5pro", link, "mlx", "tensor", "fit", batch=batch))
     else:
+        # The highest load of the Macs as one whole run: a check of the composed values at that
+        # batch. With 500 answer tokens it would take many hours, as each step of a long batched
+        # run costs more than the one before.
+        out.append(
+            H.setting(
+                "m5pro",
+                "tb5_rdma",
+                "mlx",
+                "tensor",
+                "whole",
+                batch=MAC_MOST,
+                answer=H.CHECK_ANSWER,
+            )
+        )
         for row in rows:
             one = row["groups"] * row["batch"] == 1
             if row["program"] == "what_if":

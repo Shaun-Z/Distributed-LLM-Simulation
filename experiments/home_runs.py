@@ -21,7 +21,7 @@ import math
 import time
 from dataclasses import replace
 
-from distributed_llm_simulation import Lowerer, SimulationConfig, Simulator
+from distributed_llm_simulation import HardwareSpec, Lowerer, SimulationConfig, Simulator
 from distributed_llm_simulation.application import run_experiment
 from distributed_llm_simulation.workloads import TransformerConfig, TransformerWorkloadBuilder
 from experiments import many_users as U
@@ -115,6 +115,35 @@ def link_of(s):
     return named_link(s["link"], s["program"], machines, s["case"])
 
 
+def slower_host(device):
+    """A computer that computes experts in main memory: its processor, its main memory and the
+    bus between them and the card are slowed as well, as in theorist's table."""
+    c = device.device_class
+    return replace(
+        device,
+        device_class=replace(
+            c,
+            host_memory_Bps=c.host_memory_Bps / U.SLOW_FACTOR,
+            cpu_flops=c.cpu_flops / U.SLOW_FACTOR,
+            pcie_Bps=c.pcie_Bps / U.SLOW_FACTOR,
+        ),
+    )
+
+
+def slower_processor_start(hardware, offload):
+    """Operators of a slowed processor take longer to start, too."""
+    slowed = {f"d{i}/cpu/" for i, n in enumerate(offload) if n}
+    profiles = [
+        k.model_copy(update={"launch_s": k.launch_s * U.SLOW_FACTOR})
+        if any(k.id.startswith(x) for x in slowed)
+        else k
+        for k in hardware.kernel_profiles
+    ]
+    return HardwareSpec.model_validate(
+        {**hardware.model_dump(), "kernel_profiles": [k.model_dump() for k in profiles]}
+    )
+
+
 def build(s):
     """(hardware, workload, placement, devices, latency processes) of a setting."""
     tag, count, _ = GROUPS[s["group"]]
@@ -140,6 +169,7 @@ def build(s):
         )
     if s["slow"]:
         devices = U.slowed(devices, U.SLOW_FACTOR)
+        devices = tuple(slower_host(d) if n else d for d, n in zip(devices, offload, strict=True))
     config = TransformerConfig(
         **MODELS[MODEL],
         prompt_length=s["prompt"],
@@ -172,6 +202,8 @@ def build(s):
     hardware = build_hardware("r6", devices, random_delay=random)
     if devices[0].device_class.host_memory_bytes:
         hardware = M.processor_launch(hardware)
+        if s["slow"]:
+            hardware = slower_processor_start(hardware, offload)
     delays = random_delays(devices, s["seed"], HORIZON_S, GRID_S) if random else ()
     return hardware, workload, plan, devices, delays
 

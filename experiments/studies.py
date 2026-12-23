@@ -2214,6 +2214,11 @@ def index(available, status):
     assumed = "Sensitivity analysis, assumed devices"
     questions = [
         (
+            "R6",
+            "In one home",
+            "How much does the link between the computers change what sharing a model can do?",
+        ),
+        (
             "R5",
             "Against a data center",
             "With many requests at once, can computers in different places match a data center "
@@ -2244,6 +2249,22 @@ def index(available, status):
         ("Q5", "Instability", "How much do network swings and departing devices cost?"),
     ]
     charts = {
+        "R6": [
+            ("r6-home", c)
+            for c in (
+                "speed-one",
+                "speed-many",
+                "electricity",
+                "cost-3y",
+                "cost-5y",
+                "first",
+                "total",
+                "hardware",
+                "links-price",
+                "time",
+                "map",
+            )
+        ],
         "R1": [
             ("r1-one-request", c)
             for c in (
@@ -2402,7 +2423,7 @@ def index(available, status):
             ),
         ],
     }
-    # The charts per question that carry the answer, two at most; the rest start folded.
+    # The charts per question that carry the answer, two to four; the rest start folded.
     main = {
         ("R1", "r1-one-request", "all-at-30"),
         ("R2", "r2-many-requests", "speedup-65"),
@@ -2412,6 +2433,10 @@ def index(available, status):
         ("R4", "r4-moe-qwen3", "all-at-30"),
         ("R5", "r5-many-users", "cost-prompts"),
         ("R5", "r5-many-users", "hardware-prompts"),
+        ("R6", "r6-home", "speed-one"),
+        ("R6", "r6-home", "speed-many"),
+        ("R6", "r6-home", "electricity"),
+        ("R6", "r6-home", "cost-3y"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
@@ -2433,7 +2458,7 @@ def index(available, status):
                 "label": label,
                 "question": text,
                 # A group puts a heading over its first question and the ones after it.
-                **({"group": real} if qid == "R5" else {}),
+                **({"group": real} if qid == "R6" else {}),
                 **({"group": assumed} if qid == "Q1" else {}),
                 "answer": None,
                 "outcome": "open",
