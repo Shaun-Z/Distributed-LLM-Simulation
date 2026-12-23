@@ -83,11 +83,13 @@ SERIES = {
         "generated. It accepts at most 256 requests at once. Also called pipeline parallelism.",
     ),
     "layers_vllm": (
-        "Each computer runs some of the layers, several batches at once (vLLM, estimate)",
+        "Each computer runs some of the layers, several batches at once (vLLM, estimate, 7 ms a "
+        "message)",
         "candidate",
         ["rtx4090", "rtx5090"],
-        "The same split with 8 batches on their way, one for each computer. vLLM is built for "
-        "this from release 0.23.0 on. Nobody was found to have tried it with this model on such "
+        "The same split with about one batch per computer, 8 in all, on their way; with its "
+        "default settings vLLM allows one more, which is left out (read from its source, commit "
+        "2a092f0). vLLM is built for this from release 0.23.0 on. Nobody was found to have tried it with this model on such "
         "computers, so this is an estimate: each computer is given the speed measured with "
         "llama.cpp. The delay the program adds to each message between computers is not "
         "published: the values are given with 7 ms, which is llama.cpp's, and with 1 ms, and "
@@ -113,11 +115,11 @@ SERIES = {
         ["mac_m5pro_64"],
         "Every computer computes its part of every layer at the same time, and they add their "
         "results up twice in each layer. MLX's server generates for at most 32 requests at once "
-        "unless told otherwise; with more, the figures assume that it is. Also called tensor "
-        "parallelism.",
+        "unless told otherwise; with more, the figures assume that it is. All requests run as one "
+        "batch. Also called tensor parallelism.",
     ),
     "tensor_what_if": (
-        "All computers work on every layer (vLLM)",
+        "All computers work on every layer (vLLM, estimate, 0.02 to 0.3 ms a message)",
         "candidate",
         ["strix_128", "rtx4090", "rtx5090"],
         "Every computer computes its part of every layer at the same time, and they add their "
@@ -126,8 +128,8 @@ SERIES = {
         "result files of 2026-04-22). The delay it adds to each sum is not published: the "
         "delays measured for MLX on Macs are assumed, and each computer is given the speed "
         "measured with llama.cpp. Eight cards hold two copies of the cache of each request. No "
-        "speed of this model split so on these computers was found. Also called tensor "
-        "parallelism.",
+        "speed of this model split so on these computers was found. All requests run as one batch. "
+        "Also called tensor parallelism.",
     ),
 }
 VLLM, SEVERAL = "layers_vllm", "layers_several"
@@ -598,7 +600,7 @@ def one_batch_notes(row):
     notes = []
     if row["program"] == "llama.cpp" and requests > LLAMA_MOST:
         notes.append(
-            f"llama.cpp accepts at most {LLAMA_MOST} requests at once, so as it is today it cannot "
+            f"llama.cpp accepts at most {LLAMA_MOST} requests at once, so as it works today it cannot "
             f"serve these {requests}."
         )
     return notes
@@ -1132,7 +1134,7 @@ def one_request_title(points, combination, found):
     if what_if and min(wired) >= LIMIT:
         calculated_only = " (calculated)" if found[one, link].get("basis") else ""
         title = (
-            f"{span(wired)} tokens/s over cables with llama.cpp as it is today; "
+            f"{span(wired)} tokens/s over cables, simulated with llama.cpp as it works today; "
             f"{most}{number(best)} with {WAY['tensor']} and an assumed short delay"
             f"{calculated_only}"
         )
@@ -1142,7 +1144,7 @@ def one_request_title(points, combination, found):
         )
     elif what_if:
         title = f"with an assumed short delay, {title}"
-    details.insert(0, said + (" with llama.cpp as it is today." if what_if else "."))
+    details.insert(0, said + (" with llama.cpp as it works today." if what_if else "."))
     if what_if:
         quick, its = layers_with_quick_program(combination, {x for _, x in found})
         details.insert(
@@ -1241,9 +1243,16 @@ def vllm_range(found, key, pick, text):
 def over_limit(series, combination):
     if PROGRAM[series] == "llama.cpp" and requests_of(combination) > LLAMA_MOST:
         return (
-            f"llama.cpp accepts at most {LLAMA_MOST} requests at once and cannot serve this load."
+            f"llama.cpp accepts at most {LLAMA_MOST} requests at once, so it cannot serve this "
+            "load; its figures here are what it would give if it took them."
         )
     return ""
+
+
+def as_simulated(program, point):
+    """Says of a figure that it is no measurement, and of which program it speaks."""
+    word = "calculated for" if point.get("basis") == "calculated" else "simulated with"
+    return f"{word} {program} as it works today"
 
 
 def other_value(point, key, variant):
@@ -1253,76 +1262,66 @@ def other_value(point, key, variant):
     return None
 
 
-def vllm_said(found, key, pick, text):
-    """What the estimate for vLLM gives over the assumed range of its delay."""
-    own = of_series(found, (VLLM,))
-    if not own:
-        return []
-    (_, link), point = best(own, key, pick)
-    quick, slow = other_value(point, key, "link_high"), slower(point, key)
-    said = (
-        "vLLM is built to keep 8 batches on their way, but no test of it with this model on such "
-        f"computers was found. An estimate gives {text(value(point, key))} {over(link)} with 7 ms added "
-        "to each message"
-    )
-    if quick is not None:
-        said += f" and {text(quick)} with 1 ms"
-    if slow is not None:
-        said += f"; {text(slow)} with slower devices and 7 ms"
-    return [said + "."]
-
-
-def beside(found, series, key, pick, text):
-    """The other way of today, the assumed program and vLLM, beside the best of today."""
-    out = []
-    today = of_series(found, PROGRAM)
-    other = {k: p for k, p in today.items() if family(k[0]) != family(series)}
-    if other:
-        (its, link), point = best(other, key, pick)
-        out.append(
-            f"With {WAY[family(its)]}, {PROGRAM[its]} gives {text(value(point, key))} at best "
-            f"({over(link)}{calculated_mark(point)})."
+def caveat(found, key, combination):
+    """The one thing to know before the bars of many requests are compared."""
+    series = {one for one, _ in found}
+    if VLLM in series and "tensor_what_if" in series:
+        said = (
+            "The two vLLM series assume very different delays, named in their labels, so do not "
+            "compare them with each other."
         )
-    assumed = of_series(found, ("tensor_what_if",))
-    if assumed:
-        (_, link), point = best(assumed, key, pick)
-        out.append(
-            f"With vLLM and an assumed short delay, {WAY['tensor']}: {text(value(point, key))} at "
-            f"best ({over(link)}{calculated_mark(point)})."
-        )
-    return out + vllm_said(found, key, pick, text)
+        if any(p.get("note", "").endswith(UPPER_LIMIT) for p in found.values()):
+            said += (
+                " Every layer over the 100 Gbit/s cards is a best case: the time to synchronize "
+                "is not counted."
+            )
+        return [said]
+    if "tensor_what_if" in series:
+        return [
+            "The vLLM bars assume a short delay, while llama.cpp is as it works today, so part "
+            "of their lead is the delay."
+        ]
+    if "tensor_mlx" in series and key == KEY_SPEED and combination[1] == MANY:
+        return [
+            "MLX's server takes 32 requests at once unless its setting is raised; the figures "
+            "assume that it is."
+        ]
+    return []
 
 
-def many_title(
-    points, combination, series, key, pick, text, said, after="", estimate=None, waits=False
-):
-    """(title, reading) of a chart of many requests, and where the title has no room for the
-    longest wait, the sentence that names it first. ``said`` builds the title from the value of
-    the best way of today: said(value, program, point, served, waiting), ``text`` writes a value.
-    ``estimate`` is (words, how to write a value) for what vLLM's estimate adds to the title,
-    where there is one. ``waits``: the title of this chart may name the longest wait."""
+def many_title(points, combination, series, key, pick, text, said, estimate=None, waits=False):
+    """(title, rest of the reading, what the reading begins with) of a chart of many requests.
+    ``said`` builds the title from the value of the best way of today: said(value, program, point,
+    served, waiting), ``text`` writes a value. ``estimate`` is (words, how to write a value) for
+    what vLLM's estimate adds to the title, where there is one. ``waits``: the title of this
+    chart may name the longest wait; where it has no room, the reading begins with it."""
     found = here(points, combination, series, key)
     (one, link), point = best(of_series(found, PROGRAM), key, pick)
-    served = not over_limit(one, combination)
+    unserved = over_limit(one, combination)
+    served = not unserved
     spread = vllm_range(found, key, pick, estimate[1]) if estimate else None
     waiting = waits and served and not spread
     title = many_lead(combination) + ("" if served else NOT_SERVED)
     title += said(value(point, key), PROGRAM[one], point, served, waiting)
-    title += calculated_mark(point)
+    if not served:
+        title += calculated_mark(point)
     if spread:
         title += f"; vLLM might {estimate[0]} {spread} (estimate, no test found)"
-    first = []
+    first = [unserved] if unserved else []
     if waits and not waiting:
-        how = f"with {PROGRAM[one]} today" if served else "if llama.cpp took this load"
+        how = f"with {PROGRAM[one]} as it works today" if served else "if it did"
         first.append(
             f"Longest wait for a first token {how}: {number(value(point, 'ttft_s'))} s"
             f"{slower_too(point, 'ttft_s', SECONDS)}."
         )
-    detail = [f"Best of today: {PROGRAM[one]} {over(link)}, {TODAY_WAY[family(one)]}."]
-    detail += [over_limit(one, combination)] if not served else []
-    detail += beside(found, one, key, pick, text)
-    detail += [after] if after else []
-    return title, " ".join(detail), *first
+    start = "Best of today" if served else "It would do best"
+    detail = [f"{start}: {PROGRAM[one]} {over(link)}, {TODAY_WAY[family(one)]}."]
+    detail += caveat(found, key, combination)
+    every = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
+    if key.startswith("usd_per") and any(key not in p["metrics"] for p in every):
+        detail.append("Points that are only calculated have no figure here.")
+    detail.append("The series descriptions and the assumptions say how each way runs.")
+    return title, " ".join(detail), " ".join(first)
 
 
 def speed_title(points, combination, series):
@@ -1334,10 +1333,12 @@ def speed_title(points, combination, series):
         return lead_of(combination) + title, " ".join(details)
 
     def said(v, program, point, served, waiting):
-        start = f"{program} today gives" if served else "it would give"
+        start = "" if served else "it would give "
+        how = f", {as_simulated(program, point)}" if served else ""
         wait = f"; longest wait {number(value(point, 'ttft_s'))} s" if waiting else ""
         return (
-            f"{start} {number(v)} tokens/s per user at best{slower_too(point, key, number)}{wait}"
+            f"{start}{number(v)} tokens/s per user at best{how}"
+            f"{slower_too(point, key, number)}{wait}"
         )
 
     return many_title(
@@ -1360,7 +1361,10 @@ def first_title(points, combination, series):
         def said(v, program, point, served, waiting):
             slow = slower_too(point, key, SECONDS)
             if served:
-                return f"longest wait for a first token {number(v)} s at best with {program} today{slow}"
+                return (
+                    f"longest wait for a first token {number(v)} s at best, "
+                    f"{as_simulated(program, point)}{slow}"
+                )
             return f"its longest wait for a first token would be {number(v)} s at best{slow}"
 
         return many_title(points, combination, series, key, min, SECONDS, said)
@@ -1441,8 +1445,9 @@ def total_title(points, combination, series):
     key = "run_tokens_per_s"
 
     def said(v, program, point, served, waiting):
-        start = f"{program} today gives" if served else "it would give"
-        return f"{start} {number(v)} tokens/s in total at best{slower_too(point, key, number)}"
+        start = "" if served else "it would give "
+        how = f", {as_simulated(program, point)}" if served else ""
+        return f"{start}{number(v)} tokens/s in total at best{how}{slower_too(point, key, number)}"
 
     return many_title(points, combination, series, key, max, TOKENS, said)
 
@@ -1457,8 +1462,8 @@ def electricity_title(points, combination, series):
         slow = slower_too(point, key, text)
         if served:
             return (
-                f"electricity {v:.3f} USD per million answer tokens at best with {program} today"
-                f"{slow}"
+                f"electricity {v:.3f} USD per million answer tokens at best, "
+                f"{as_simulated(program, point)}{slow}"
             )
         return f"its electricity would be {v:.3f} USD per million answer tokens at best{slow}"
 
@@ -1469,39 +1474,16 @@ def cost_title(years):
     key = f"usd_per_million_tokens_total_{years}y"
 
     def title(points, combination, series):
-        group, load = combination
-
         def said(v, program, point, served, waiting):
             under = slower_too(point, key, lambda x: f"{x:.2f}")
-            start = f"{program} today," if served else "it would need"
+            start = "" if served else "it would need "
+            how = f", {as_simulated(program, point)}" if served else ""
             wait = f"; longest wait {number(value(point, 'ttft_s'))} s" if waiting else ""
             return (
-                f"{start} {v:.2f} USD per million answer tokens over {years} years"
+                f"{start}{v:.2f} USD per million answer tokens over {years} years{how}"
                 f"{under}, {against_api(v)}{wait}"
             )
 
-        after = []
-        for other in five.YEARS:
-            its = f"usd_per_million_tokens_total_{other}y"
-            found = of_series(here(points, combination, series, its), PROGRAM)
-            if other != years and found:
-                v = value(best(found, its, min)[1], its)
-                after.append(f"With {other} years of use: {v:.2f} USD, {against_api(v)}.")
-        busier = (group, MANY if load == MOST else MOST)
-        found = of_series(here(points, busier, series_at(points, busier), key), PROGRAM)
-        if found:
-            (its, _), point = best(found, key, min)
-            v = value(point, key)
-            beyond = over_limit(its, busier)
-            after.append(
-                f"With {requests_of(busier)} requests at once, today's programs cost {v:.2f} USD "
-                f"at best, {against_api(v)}"
-                + (f" (llama.cpp accepts only {LLAMA_MOST}, so not as it is)." if beyond else ".")
-            )
-        after.append(
-            "All figures assume that the computers are used day and night with that many "
-            "requests at once."
-        )
         return many_title(
             points,
             combination,
@@ -1510,7 +1492,6 @@ def cost_title(years):
             min,
             USD,
             said,
-            " ".join(after),
             estimate=("bring it to", lambda v: f"{v:.2f}"),
             waits=True,
         )
@@ -1518,36 +1499,25 @@ def cost_title(years):
     return title
 
 
-def hardware_title(points, combination, series):
-    key = "hardware_usd_per_million_tokens_3y"
-
-    def said(v, program, point, served, waiting):
-        under = slower_too(point, key, lambda x: f"{x:.2f}")
-        if served:
-            start, what = f"{program} today, hardware alone", "per million answer tokens"
-        else:
-            start, what = "it would need", "per million answer tokens for hardware alone"
-        return f"{start} {v:.2f} USD {what}{under}, {against_api(v)}"
-
-    return many_title(points, combination, series, key, min, USD, said)
-
-
 def several_title(points, combination, series):
     key = KEY_SPEED
     found = here(points, combination, series, key)
     (_, link), point = best(of_series(found, (SEVERAL,)), key, max)
     (one, its), today = best(of_series(found, PROGRAM), key, max)
-    other = f"{PROGRAM[one]} today gives"
+    other = f"{PROGRAM[one]} as it works today gives"
     if over_limit(one, combination):
         other = f"llama.cpp accepts only {LLAMA_MOST} and would give"
+    ways = ["calculated" if p.get("basis") else "simulated" for p in (point, today)]
+    origin = f"both {ways[0]}" if ways[0] == ways[1] else f"{ways[0]} and {ways[1]}"
     title = (
         f"{many_lead(combination)}several batches at once would give "
-        f"{number(value(point, key))} tokens/s per user; {other} {number(value(today, key))}"
+        f"{number(value(point, key))} tokens/s per user; {other} {number(value(today, key))} "
+        f"({origin})"
     )
     detail = (
         f"With several batches, the most is {over(link)}: the last first token then comes after "
-        f"{number(value(point, 'ttft_s'))} s{with_slower(point, key, TOKENS)}. Today's best is "
-        f"{over(its)}."
+        f"{number(value(point, 'ttft_s'))} s{with_slower(point, key, TOKENS)}. Without several "
+        f"batches, the best is {over(its)}."
     )
     return title, detail
 
@@ -1635,7 +1605,7 @@ def reading_of(points, combination, key, reading):
     elif key not in ("link_usd", "tpot_s") and any(p["series"] == "tensor_what_if" for p in found):
         reading += (
             f" The way with {WAY['tensor']} is given an assumed short delay, the other way "
-            "llama.cpp's as it is today, so a part of the difference between them is the "
+            "llama.cpp's as it works today, so a part of the difference between them is the "
             "delay."
         )
     missing = any(p.get("note", "").endswith(UPPER_LIMIT) for p in found)
@@ -1645,14 +1615,6 @@ def reading_of(points, combination, key, reading):
             "times and costs lower limits: the time to synchronize graphics card and main "
             "memory for every sum was not found and is not counted."
         )
-    if combination[1] != ONE and not key.startswith("usd_per_million_tokens_total"):
-        reading += (
-            " How the requests run: with some layers on each computer as one batch, as today's "
-            "programs do, so one computer works at a time; with every layer on all computers as "
-            "one batch."
-        )
-        if any(p["series"] == VLLM for p in found):
-            reading += " vLLM's estimate has 8 batches on their way, one for each computer."
     return reading
 
 
@@ -1698,18 +1660,16 @@ def chart(cid, kind, title, key, points, combos, reading, say, **more):
             said = lead_of((group, load)) + "no figure, these values are only calculated", ""
             if here(points, (group, load), series, key):
                 said = say(points, (group, load), series)
-            # One sentence with the result as the title, the details under it, and where the
-            # title had no room for it, a sentence that the reading begins with.
+            # One sentence with the result as the title, the details under it, and for many
+            # requests what has to be read first.
             verdict, detail, *first = said if isinstance(said, tuple) else (said, "")
             under = reading
-            if SEVERAL not in series:
-                under = reading_of(points, (group, load), key, reading)
             if load == ONE:  # titles of many requests mark themselves
+                if SEVERAL not in series:
+                    under = reading_of(points, (group, load), key, reading)
                 verdict = marked(verdict, points, (group, load), series)
                 detail = detail and marked(detail, points, (group, load), series)
-            if detail:
-                under += " " + detail
-            under = " ".join([*first, under])
+            under = " ".join(x for x in (*first, under, detail) if x)
             choice |= {
                 "title": verdict,
                 "reading": under,
@@ -1796,9 +1756,8 @@ def charts(points):
             "Electricity per million answer tokens by link",
             "usd_per_million_tokens_whole_run",
             many,
-            "Lower is better. Electricity only, prompts included. It is not to be set against "
-            "a price of the API, which also pays for hardware and profit: see the charts of "
-            "electricity and hardware.",
+            "Lower is better. Electricity only, prompts included: do not set it against an API "
+            "price, which also pays for hardware and profit (see the cost charts).",
             electricity_title,
         ),
         *(
@@ -1807,8 +1766,8 @@ def charts(points):
                 f"Electricity and hardware per million answer tokens, {years} years of use",
                 f"usd_per_million_tokens_total_{years}y",
                 many,
-                f"Lower is better. Electricity plus computers and links used day and night for "
-                f"{years} years.",
+                f"Lower is better. Electricity plus computers and links, used day and night for "
+                f"{years} years with this many requests at once.",
                 cost_title(years),
                 total_price_lines(),
             )
@@ -1829,15 +1788,6 @@ def charts(points):
             many,
             "Higher is better. From the arrival of all prompts to the last token.",
             total_title,
-        ),
-        line(
-            "hardware",
-            "Hardware cost per million answer tokens by link",
-            "hardware_usd_per_million_tokens_3y",
-            many,
-            "Lower is better. Computers and links bought for 3 years, used day and night.",
-            hardware_title,
-            with_margin(five.price_lines(True)),
         ),
         line(
             "links-price",
@@ -1881,7 +1831,7 @@ def charts(points):
             "user_tokens_per_s",
             several,
             "Higher is better. One series shows what a program that keeps several batches on "
-            "their way would give, the others what today's programs do. None was found for Mac "
+            "their way would give, the others what llama.cpp and MLX do. None was found for Mac "
             "mini; vLLM is built for this and has been run on Strix Halo computers, but no speed "
             "of it with this split was found.",
             several_title,
@@ -2005,8 +1955,9 @@ ASSUMPTIONS = [
     "in one batch, one token of each per step (read from their source in December 2026: "
     "llama.cpp 7013832, mlx-lm bd0c171). llama.cpp reads the prompts 512 tokens at a time, "
     "MLX's server 8 prompts at a time.",
-    "vLLM is given 8 batches on their way, one per computer, as its scheduler does (read from "
-    "vLLM 2a092f0), and 1 to 7 ms added to each message, which nobody published. Each computer "
+    "vLLM is given 8 batches on their way, about one per computer, as its scheduler allows "
+    "(read from vLLM 2a092f0; by default it allows one more, which is left out), and 1 to 7 ms "
+    "added to each message, which nobody published. Each computer "
     "is given the speed measured with llama.cpp; vLLM would load a 4-bit GPTQ file of 116 GiB, "
     "not the GGUF file of 132 GiB, and the time its scheduler needs for a step is not counted.",
 ]
@@ -2046,6 +1997,12 @@ def build(records, provenance, status, note=None, used=None):
         real_studies.fact("One request: prompt", H.ONE_PROMPT, "tokens"),
         real_studies.fact("Many requests: prompt and answer", "1000 and 500", "tokens"),
         real_studies.fact("Price of electricity", U.PRICES_USD_PER_KWH["residential"], "USD/kWh"),
+        real_studies.fact(
+            "Price of the computers",
+            "; ".join(f"{short_name(label(g))}: {price_of_computers(g):,}" for g in H.GROUPS),
+            "USD",
+            note="Without cables, cards or switch, which have a chart of their own.",
+        ),
         *fit_notes(rows, records),
     ]
     compared = composed_check(records)

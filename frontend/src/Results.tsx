@@ -1248,12 +1248,16 @@ function PointFigure({
   const series = study.series.filter((s) =>
     [...points, ...gaps].some((p) => p.series === s.key),
   );
-  // Only bars show by their stripes that a value is not from one run.
+  // Only bars show by their stripes that a value is not plainly from one run.
   const formula = allCalculated(points);
   const striped = chart.kind === "line" &&
-    !formula &&
     sideways(study, chart, points, thresholds, false) && [
-      ...new Set(points.map(madeFrom).filter(Boolean)),
+      ...new Set([
+        ...(formula ? [] : points.map(madeFrom).filter(Boolean)),
+        ...series
+          .filter((s) => s.assumed && points.some((p) => p.series === s.key))
+          .map(() => "assumed"),
+      ]),
     ];
   const beside = series.filter((s) =>
     points.some((p) => p.series === s.key && offAxis(study, chart, p)),
@@ -1492,7 +1496,7 @@ function PointFigure({
               {striped && striped.length > 0 && (
                 <span>
                   <i className="striped" />
-                  Striped: {striped.join(" or ")}
+                  Striped: {listed(striped, "or")}
                 </span>
               )}
               {others.length > 0 && (
@@ -2063,6 +2067,12 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
             {rows.map((s) => {
               const own = points.filter((p) => p.series === s.key);
               const compared = comparisons(s.key);
+              const end = sharedMain(own);
+              const notes = [
+                assumedMark(s),
+                // Some names say it already.
+                end && !s.label.includes(end) && `with ${end}`,
+              ].filter(Boolean);
               const same = line && own.length > 1 && sameRuns(own);
               return (
                 <tr key={s.key}>
@@ -2075,16 +2085,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                       />
                     )}
                     {s.label}
-                    {(s.assumed || sharedMain(own)) && (
-                      <small>
-                        {[
-                          assumedMark(s),
-                          sharedMain(own) && `with ${sharedMain(own)}`,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </small>
-                    )}
+                    {notes.length > 0 && <small>{notes.join(", ")}</small>}
                   </th>
                   {columns.map((t) => {
                     const part = same ? null : reaches(s.key, t);
@@ -2242,9 +2243,9 @@ function tally(found: Verdict[], at: string, what: string) {
 const apart = (gap: number) =>
   gap < 0.001 ? "less than 0.1%" : `at most ${quantity(gap * 100)}%`;
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
-const listed = (names: string[]) =>
+const listed = (names: string[], last = "and") =>
   names.length > 1
-    ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+    ? `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`
     : names[0];
 
 /** True where every point was chosen by a limit, so checking it again tells nothing new. */

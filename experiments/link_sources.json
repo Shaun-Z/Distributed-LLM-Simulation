@@ -349,7 +349,7 @@
     "sources": [
      "strix-guide"
     ],
-    "note": "iperf3 with 8 streams; 0.949 is the protocol limit."
+    "note": "Measured with iperf3 and 8 streams: 0.94 Gbit/s, the value used. The high value, 0.949 Gbit/s, is not a measurement but the most that TCP can carry over this link."
    },
    "rate_receive_Bps": {
     "main": 117500000,
@@ -359,7 +359,7 @@
     "sources": [
      "strix-guide"
     ],
-    "note": "iperf3 with 8 streams; 0.949 is the protocol limit."
+    "note": "Measured with iperf3 and 8 streams: 0.94 Gbit/s, the value used. The high value, 0.949 Gbit/s, is not a measurement but the most that TCP can carry over this link."
    },
    "duplex": "full",
    "medium": "port",
@@ -909,7 +909,7 @@
      "tb-bridge-blog",
      "l1t-usb4"
     ],
-    "note": "Half of ping round trips over Thunderbolt or USB4 networking: 0.30 ms (Mac and Linux), 0.42 to 0.56 ms (two Strix Halo). The low value is a 7.8 us TCP figure with busy polling, reported by one forum writer without a stated method."
+    "note": "Half of ping round trips over Thunderbolt or USB4 networking: 0.30 ms (Mac and Linux), 0.42 to 0.56 ms (two Strix Halo). The low value is a 7.8 us TCP figure with busy polling, reported by one forum writer without a stated method. The value used, 0.2 ms, is below the 0.21 to 0.28 ms of the two Strix Halo. With 0.25 to 0.28 ms, every layer on all computers would be slower over this link, by up to about a tenth (estimated from the number of messages of a token, not simulated); with some layers on each computer the result would hardly change."
    },
    "rate_send_Bps": {
     "main": 1125000000,

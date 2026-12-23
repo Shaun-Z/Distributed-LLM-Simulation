@@ -647,6 +647,7 @@ describe("results page", () => {
     expect(screen.getAllByText(/slower devices, calculated/).length).toBeGreaterThan(0); // prettier-ignore
   });
   it("says which end of an assumed range a value stands for", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const { study: s, warnings } = study();
     const [metric] = s.metrics;
     const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
@@ -668,6 +669,7 @@ describe("results page", () => {
     const link = screen.getByRole("link", { name: "A test", hidden: true });
     expect(link).toHaveAttribute("href", "https://example.org/test");
     expect(link.closest("details")).toHaveTextContent(/^Source for “.+”A test: Two computers\.$/); // prettier-ignore
+    vi.restoreAllMocks();
   });
   it("opens the parts of a token's time by link as shares", async () => {
     const { study: s, warnings } = study();
@@ -1373,4 +1375,29 @@ it("keeps a number and its unit on one line of an answer", async () => {
   expect((await screen.findByText(/^Then it takes/)).textContent).toBe(
     "Then it takes 13\u00a0s and gives 5\u00a0tokens/s.",
   );
+});
+
+it("stripes the bars of an assumed series and names it once in full", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const { study: s, warnings } = study();
+  const [metric] = s.metrics;
+  const stat = { mean: 0.1, p50: 0.1, min: 0.1, max: 0.1, n: 1 };
+  s.variables = [{ key: "link", label: "Link", unit: "" }];
+  s.points = ["A cable with a long name", "Internet"].map((link) => ({ ...s.points[0], x: { link }, stochastic: false, metrics: { [metric.key]: stat } })) as typeof s.points; // prettier-ignore
+  s.series = s.series.map((x) => x.key === s.points[0].series ? { ...x, assumed: "Nobody tried it.", assumed_short: "hypothetical program" } : x); // prettier-ignore
+  s.charts = [{ ...s.charts[0], kind: "line", x: "link", x_scale: "category", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  expect(await screen.findByText(/^Striped:/)).toHaveTextContent(
+    "Striped: assumed",
+  );
+  const { series } = drawn.option;
+  const values = series.find((x: any) => x.name === "values");
+  const { children } = values.renderItem(null, {
+    value: (i: number) => values.data[0][i],
+    coord: ([x, y]: number[]) => [x, y],
+  });
+  const beside = children.at(-1).style.text;
+  expect(beside).toContain("assumed");
+  expect(beside).not.toContain("hypothetical");
+  vi.restoreAllMocks();
 });

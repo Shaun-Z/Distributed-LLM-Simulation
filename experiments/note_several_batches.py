@@ -26,8 +26,11 @@ from experiments import studies  # noqa: E402
 QUESTIONS = ("R2", "Q4", "R5")
 SENTENCE = (
     "These runs keep several batches on their way at the same time. llama.cpp and MLX run one "
-    "batch at a time, so they do not reach these figures; vLLM is built for it but was not tried."
+    "batch at a time, so they do not reach these figures; vLLM is built for it, but we did not "
+    "try it."
 )
+# The words of an earlier version, which a study noted then still holds.
+EARLIER = SENTENCE.replace("it, but we did not try it.", "it but was not tried.")
 COMMAND = "uv run python experiments/note_several_batches.py"
 
 
@@ -61,6 +64,7 @@ def most_batches(study, chart, choice):
 
 
 def with_sentence(reading):
+    reading = reading.replace(EARLIER, SENTENCE)
     return reading if SENTENCE in reading else f"{reading} {SENTENCE}".strip()
 
 

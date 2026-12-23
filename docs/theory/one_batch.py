@@ -6,6 +6,7 @@ Devices, links and billing as in home_links.py; prices as in R6.
     uv run python docs/theory/one_batch.py --json FILE  # the same for the page
     uv run python docs/theory/one_batch.py --prompts    # corrected waits for the first token
     uv run python docs/theory/one_batch.py --pairs      # two desktops, as in R2
+    uv run python docs/theory/one_batch.py --q4         # the two desktops of Q4
     uv run python docs/theory/one_batch.py --check      # against the replay and limits
 """
 
@@ -17,13 +18,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT)]
 
 import calibration as C  # noqa: E402
 import home_links as H  # noqa: E402
 import many_users as U  # noqa: E402
 import moe as M  # noqa: E402
 import predictions as P  # noqa: E402
+
+from experiments.scenarios import MBIT, Link, make_devices  # noqa: E402
+from experiments.workloads import MODELS  # noqa: E402
 
 PROMPT, ANSWER, CONTEXT = H.ASKED, H.ANSWER, H.LONG
 PART = 512  # llama.cpp works through prompts in parts of so many tokens (n_ubatch)
@@ -237,6 +241,49 @@ def show_pairs():
                       f"{a[1]},{a[0]:.4g}")  # fmt: skip
 
 
+def q4(answer, wide=1, groups=1, software=0.0):
+    """The best load of Q4's two desktops 30 ms apart (70B model, 256 prompt tokens, tolerable
+    limits), with the devices of that study, not the calibrated RTX 4090 of R2. That study adds no
+    ``software`` time to a message."""
+    m, link = P.Model(**MODELS["70b"]), Link("wan", 0.03, 100 * MBIT, 300 * MBIT)
+    devs, hops, _ = P.from_scenario(make_devices(("gpu_desktop",) * 2, link))
+    pcie = hops[0][0]  # not on the network: neither wider nor slower through the program
+    hops = [tuple(x if x == pcie else (x[0] + software, x[1] / wide) for x in h) for h in hops]
+    first, per_token = P.THRESHOLDS["tolerable"]
+    return P.best_total(m, devs, hops, prompt_length=256, output_tokens=answer,
+                        ttft_max_s=first, tpot_max_s=per_token, max_groups=groups)  # fmt: skip
+
+
+def q4_study():
+    """Total token/s simulated for Q4 within the tolerable limits: {(series, answer): value}."""
+    study = json.loads((ROOT / "experiments/results/q4-batching/study.json").read_text())
+    return {
+        (x["series"], x["x"]["output_tokens"]): x["metrics"]["run_tokens_per_s"]["mean"]
+        for x in study["points"]
+        if x["x"].get("limit_level") == "Tolerable" and x["x"].get("measure") == "with prompts"
+    }
+
+
+def show_q4():
+    known = q4_study()
+    print(
+        "# Q4: its two desktops sharing with one batch on its way, over the same two on their own"
+    )
+    print("# The first row of each answer length has the settings of that study.")
+    print("answer,setting,times as fast,batch,token/s,last first token s,s per token,alone token/s")
+    ways = (("one batch", {}), ("one batch, 32 bits", dict(wide=2)),
+            ("one batch, 7 ms of software per message", dict(software=C.SOFTWARE_S)),
+            ("one batch, 32 bits and 7 ms", dict(wide=2, software=C.SOFTWARE_S)),
+            ("several batches, as Q4 has it", dict(groups=8)))  # fmt: skip
+    for answer in (65, 256):
+        own = known["best_copies_gpu", answer]
+        for name, more in ways:
+            x = q4(answer, **more)
+            print(f"{answer},{name.replace(',', ';')},{x['run_tokens_per_s'] / own:.2f},"
+                  f"{x['batch']} x {x['groups']},{x['run_tokens_per_s']:.4g},{x['ttft_last_s']:.4g},"
+                  f"{x['run_tpot_max_s']:.4g},{own:.4g}")  # fmt: skip
+
+
 def check():
     worst = 0.0
     for name, p, links, some, most in CASES:
@@ -255,6 +302,10 @@ def check():
     n = 36
     pair = [run(U.R4090, 8, H.LINKS["eth10"], m)["step_s"] for m in (1, n)]
     assert pair[1] < n * pair[0]  # a batch is never slower than one after the other
+    known = q4_study()  # the same search with several batches gives the study's own best loads
+    for answer in (65, 256):
+        x = q4(answer, groups=8)["run_tokens_per_s"]
+        assert math.isclose(x, known["best_share_gpu", answer], rel_tol=0.001), (answer, x)
     print("checks passed")
 
 
@@ -267,5 +318,7 @@ if __name__ == "__main__":
         show_prompts(data())
     elif "--pairs" in sys.argv:
         show_pairs()
+    elif "--q4" in sys.argv:
+        show_q4()
     else:
         show(data())

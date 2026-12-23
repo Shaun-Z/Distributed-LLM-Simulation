@@ -374,7 +374,7 @@
    "y_scale": "linear",
    "id": "best-length",
    "title": "Highest total speed by answer length, tolerable limits",
-   "reading": "Higher is better. None means no tested load is within both limits. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it but was not tried.",
+   "reading": "Higher is better. None means no tested load is within both limits. These runs keep several batches on their way at the same time. llama.cpp and MLX run one batch at a time, so they do not reach these figures; vLLM is built for it, but we did not try it.",
    "kind": "line",
    "metric": "run_tokens_per_s",
    "x": "output_tokens"

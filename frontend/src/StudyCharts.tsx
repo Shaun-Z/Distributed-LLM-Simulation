@@ -73,7 +73,7 @@ export const wrapped = (name: string, width: number) =>
 /** A number stays on one line with its unit. */
 export const kept = (name: string) =>
   name.replace(/(\d) (?=\S*(bit|GB|ms))/g, "$1\u00a0");
-/** Stripes for a value that is not from one run; an outlined series keeps its empty look. */
+/** Stripes for a value that is assumed or not from one run; an outlined series keeps its empty look. */
 export function hatch(color: string, surface: string, outlined: boolean) {
   const image = document.createElement("canvas");
   image.width = image.height = 8;

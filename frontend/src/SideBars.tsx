@@ -83,7 +83,7 @@ function SideBars({
           : p.basis
             ? "no value"
             : "none within the limits";
-    const guess = (key: string) => assumedMark(shown.find((s) => s.key === key)); // prettier-ignore
+    const guess = (key: string) => !!shown.find((s) => s.key === key)?.assumed;
     const predictions = study.predictions.filter(
       (p) =>
         p.metric === metric.key &&
@@ -153,15 +153,11 @@ function SideBars({
       row: xs.indexOf(p.x[chart.x]),
       slot: shown.findIndex((s) => s.key === p.series),
     });
-    const remarks = (p: Point, brief: number) =>
+    // What exactly is assumed stands once, in the legend.
+    const remarks = (p: Point) =>
       value(p) === null
         ? ""
-        : [
-            origin(p),
-            guess(p.series) && brief > 0 ? "assumed" : guess(p.series),
-          ]
-            .filter(Boolean)
-            .join(", ");
+        : [origin(p), guess(p.series) && "assumed"].filter(Boolean).join(", ");
     /** The legend names a choice that a whole series shares. */
     const choice = (p: Point) =>
       value(p) !== null && !sharedSetting(points, p.series)
@@ -181,11 +177,11 @@ function SideBars({
      * and what is assumed.
      */
     const beside = (p: Point, brief: number) => {
-      const found = remarks(p, brief);
-      const remark = found && !(brief > 2 && spread(p)) ? ` ${found}` : "";
-      const more = brief > 1 ? "" : choice(p);
+      const found = remarks(p);
+      const remark = found && !(brief > 1 && spread(p)) ? ` ${found}` : "";
+      const more = brief > 0 ? "" : choice(p);
       if (p.main_name && spread(p))
-        return `${between(p)}${remark}${brief > 1 ? "" : `, ${quantity(value(p), unit)} with ${p.main_name}`}${more}`;
+        return `${between(p)}${remark}${brief > 0 ? "" : `, ${quantity(value(p), unit)} with ${p.main_name}`}${more}`;
       const number = value(p) === null ? words(p) : quantity(value(p), unit);
       return `${number}${spread(p)}${remark}${more}`;
     };
@@ -242,10 +238,10 @@ function SideBars({
     ];
     // All bars say as much as the longest text has room for, so that none is cut off.
     const brief = narrow
-      ? 3
-      : ([0, 1, 2].find((level) =>
+      ? 2
+      : ([0, 1].find((level) =>
           numbersAt(level).every((n) => need(n, 5.8) <= most),
-        ) ?? 3);
+        ) ?? 2);
     const numbers = numbersAt(brief);
     const right = Math.min(
       most,
@@ -385,11 +381,12 @@ function SideBars({
               value: Math.min(value(p) ?? 0, end),
               point: p,
               itemStyle: {
-                color: origin(p)
-                  ? hatch(color(s.key), surface, outlined)
-                  : outlined
-                    ? surface
-                    : color(s.key),
+                color:
+                  origin(p) || guess(p.series)
+                    ? hatch(color(s.key), surface, outlined)
+                    : outlined
+                      ? surface
+                      : color(s.key),
                 borderColor: p === selected ? palette.text : color(s.key),
                 borderWidth:
                   value(p) === null ? 0 : p === selected || outlined ? 2 : 0,

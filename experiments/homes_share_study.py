@@ -249,11 +249,15 @@ def time_on_chart(off, points):
         for p in points
         if p["x"]["shows"] == BY_TIME_ON
     }
-    lower = max(
-        p["metrics"]["outside_users"]["p50"] - p["also"][0]["metrics"]["outside_users"]["p50"]
-        for p in points
-        if p["x"]["shows"] == BY_TIME_ON
-    )
+    # Of each line of the chart: how much lower its numbers are with slower devices, at most.
+    lower = {
+        series: max(
+            p["metrics"]["outside_users"]["p50"] - p["also"][0]["metrics"]["outside_users"]["p50"]
+            for p in points
+            if p["x"]["shows"] == BY_TIME_ON and p["series"] == series
+        )
+        for series in ("whole_leave", "whole_stay")
+    }
     main = off["speeds"][0]
     split = {x["on"]: x for x in main["split"]}[0.8]
     worst, always = (
@@ -272,7 +276,9 @@ def time_on_chart(off, points):
         "switches off drops its answer, which starts again in another home. At most "
         f"{off['most_missed']:.0%} of the requests may find no home within "
         f"{off['give_up_s']:.0f} s, whether they then leave or keep waiting, and the mean wait "
-        f"is at most {LATER_S} s. With slower devices the numbers are up to {lower:.0f} lower. "
+        f"is at most {LATER_S} s. With slower devices the numbers are up to "
+        f"{lower['whole_leave']:.0f} lower where requests go elsewhere, and up to "
+        f"{lower['whole_stay']:.0f} lower where everybody waits. "
         "A fixed group of four homes that split the model works "
         f"{split['works']:.0%} of the time when each home is on 80% of it; if any four of the "
         "ten could form a group, one would nearly always exist "

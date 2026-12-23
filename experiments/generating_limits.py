@@ -41,6 +41,11 @@ SHARES = ("generating_computer_share", "generating_upload_share")
 # Reading prompts is said to take a large part of a run from this share on.
 LARGE = 0.25
 SENTENCE = (
+    f"What limits a setting is judged {STRETCH}, after the last first token and before the "
+    "first answer ends."
+)
+# The words of an earlier version, which a page judged then still holds.
+EARLIER = (
     f"What limits a setting is judged {STRETCH}, the stretch whose speed the horizontal axis gives."
 )
 
@@ -221,7 +226,7 @@ def apply(study, records):
             continue
         text = reading_of_prompts(study, chart, records)
         if text:
-            base = chart["reading"].split(" " + SENTENCE)[0]
+            base = chart["reading"].replace(EARLIER, SENTENCE).split(" " + SENTENCE)[0]
             chart["reading"] = f"{base} {text}"
     study["provenance"]["limits_of_runs_with_prompts"] = COMMAND
     return changed

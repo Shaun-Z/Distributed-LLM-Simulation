@@ -221,14 +221,14 @@
   },
   {
    "key": "layers_vllm",
-   "label": "Each computer runs some of the layers, several batches at once (vLLM, estimate)",
+   "label": "Each computer runs some of the layers, several batches at once (vLLM, estimate, 7 ms a message)",
    "role": "candidate",
    "baseline_id": null,
    "devices": [
     "rtx4090",
     "rtx5090"
    ],
-   "definition": "The same split with 8 batches on their way, one for each computer. vLLM is built for this from release 0.23.0 on. Nobody was found to have tried it with this model on such computers, so this is an estimate: each computer is given the speed measured with llama.cpp. The delay the program adds to each message between computers is not published: the values are given with 7 ms, which is llama.cpp's, and with 1 ms, and neither is more likely to be right. vLLM loads a published 4-bit GPTQ file of this model (116 GiB). By calculation its weights take about 14.5 GiB of each card and every request 0.034 GiB more at full length, so 144 requests fit cards of 24 GB with little room. vLLM accepts 256 requests at once unless told otherwise. It reads long prompts in pieces of 2048 tokens, which was not modelled: what that does to the wait is not known.",
+   "definition": "The same split with about one batch per computer, 8 in all, on their way; with its default settings vLLM allows one more, which is left out (read from its source, commit 2a092f0). vLLM is built for this from release 0.23.0 on. Nobody was found to have tried it with this model on such computers, so this is an estimate: each computer is given the speed measured with llama.cpp. The delay the program adds to each message between computers is not published: the values are given with 7 ms, which is llama.cpp's, and with 1 ms, and neither is more likely to be right. vLLM loads a published 4-bit GPTQ file of this model (116 GiB). By calculation its weights take about 14.5 GiB of each card and every request 0.034 GiB more at full length, so 144 requests fit cards of 24 GB with little room. vLLM accepts 256 requests at once unless told otherwise. It reads long prompts in pieces of 2048 tokens, which was not modelled: what that does to the wait is not known.",
    "like": "layers_mlx",
    "assumed": "No test of vLLM with this model on such computers was found, and the delay it adds between computers is assumed: 1 to 7 ms.",
    "assumed_short": "no test with this model found, delay assumed"
@@ -255,11 +255,11 @@
    "devices": [
     "mac_m5pro_64"
    ],
-   "definition": "Every computer computes its part of every layer at the same time, and they add their results up twice in each layer. MLX's server generates for at most 32 requests at once unless told otherwise; with more, the figures assume that it is. Also called tensor parallelism."
+   "definition": "Every computer computes its part of every layer at the same time, and they add their results up twice in each layer. MLX's server generates for at most 32 requests at once unless told otherwise; with more, the figures assume that it is. All requests run as one batch. Also called tensor parallelism."
   },
   {
    "key": "tensor_what_if",
-   "label": "All computers work on every layer (vLLM)",
+   "label": "All computers work on every layer (vLLM, estimate, 0.02 to 0.3 ms a message)",
    "role": "candidate",
    "baseline_id": null,
    "devices": [
@@ -267,7 +267,7 @@
     "rtx4090",
     "rtx5090"
    ],
-   "definition": "Every computer computes its part of every layer at the same time, and they add their results up twice in each layer. vLLM is a program that does this, and it has been run so on two Strix Halo computers (public test kyuz0/amd-strix-halo-vllm-toolboxes, result files of 2026-04-22). The delay it adds to each sum is not published: the delays measured for MLX on Macs are assumed, and each computer is given the speed measured with llama.cpp. Eight cards hold two copies of the cache of each request. No speed of this model split so on these computers was found. Also called tensor parallelism.",
+   "definition": "Every computer computes its part of every layer at the same time, and they add their results up twice in each layer. vLLM is a program that does this, and it has been run so on two Strix Halo computers (public test kyuz0/amd-strix-halo-vllm-toolboxes, result files of 2026-04-22). The delay it adds to each sum is not published: the delays measured for MLX on Macs are assumed, and each computer is given the speed measured with llama.cpp. Eight cards hold two copies of the cache of each request. No speed of this model split so on these computers was found. All requests run as one batch. Also called tensor parallelism.",
    "like": "tensor_mlx",
    "assumed": "vLLM can split every layer in this way, but the delay it adds at each sum on these computers is not published: the delays measured for MLX on Macs are assumed.",
    "assumed_short": "no test with this model found, delay assumed",
@@ -341,6 +341,13 @@
    "basis": "assumed"
   },
   {
+   "label": "Price of the computers",
+   "value": "4 \u00d7 Mac mini M5 Pro: 10,796; 2 \u00d7 Strix Halo: 6,898; 4 \u00d7 Strix Halo: 13,796; 4 \u00d7 RTX 4090: 16,000; 4 \u00d7 RTX 5090: 30,000; 8 \u00d7 RTX 4090: 32,000; 8 \u00d7 RTX 5090: 60,000",
+   "unit": "USD",
+   "basis": "assumed",
+   "note": "Without cables, cards or switch, which have a chart of their own."
+  },
+  {
    "label": "Memory with every layer on all computers, 4 x Mac mini M5 Pro 64 GB, 36 requests",
    "value": "fits: 64% while the prompts are read, 64% at the longest answers",
    "unit": "",
@@ -404,7 +411,7 @@
   "The prices of the computers are marked as assumed on the devices page. The 2,699 USD of a Mac mini is Apple's store price as another page reports it, read from search summaries.",
   "The API prices and the data-center figures are for the model in 8 bits; our runs use the 4-bit file.",
   "With many requests and some layers on each computer, llama.cpp and MLX keep all requests in one batch, one token of each per step (read from their source in December 2026: llama.cpp 7013832, mlx-lm bd0c171). llama.cpp reads the prompts 512 tokens at a time, MLX's server 8 prompts at a time.",
-  "vLLM is given 8 batches on their way, one per computer, as its scheduler does (read from vLLM 2a092f0), and 1 to 7 ms added to each message, which nobody published. Each computer is given the speed measured with llama.cpp; vLLM would load a 4-bit GPTQ file of 116 GiB, not the GGUF file of 132 GiB, and the time its scheduler needs for a step is not counted."
+  "vLLM is given 8 batches on their way, about one per computer, as its scheduler allows (read from vLLM 2a092f0; by default it allows one more, which is left out), and 1 to 7 ms added to each message, which nobody published. Each computer is given the speed measured with llama.cpp; vLLM would load a 4-bit GPTQ file of 116 GiB, not the GGUF file of 132 GiB, and the time its scheduler needs for a step is not counted."
  ],
  "limitations": [
   "No failures, no computers joining or leaving, no heat or power limits, no other traffic on the links.",
@@ -469,8 +476,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "2 \u00d7 Strix Halo, one request: 11.4 tokens/s over cables with llama.cpp as it is today; 20.6 with every layer on all computers and an assumed short delay (calculated)",
-     "reading": "Higher is better. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be 1.8 times as fast as the best with some layers on each computer with llama.cpp as it is today. With the same assumed delay, some layers on each computer would make 13.7 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 1.5 times as fast, not 1.8: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 11.4 tokens/s over cables. With every layer on all computers, 1 of 3 home links is slower than the best with some layers on each computer. Over the internet at 30 ms, 6.76 tokens/s holds for one request only: with 36 requests it is 1.33.",
+     "title": "2 \u00d7 Strix Halo, one request: 11.4 tokens/s over cables, simulated with llama.cpp as it works today; 20.6 with every layer on all computers and an assumed short delay (calculated)",
+     "reading": "Higher is better. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be 1.8 times as fast as the best with some layers on each computer with llama.cpp as it works today. With the same assumed delay, some layers on each computer would make 13.7 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 1.5 times as fast, not 1.8: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 11.4 tokens/s over cables. With every layer on all computers, 1 of 3 home links is slower than the best with some layers on each computer. Over the internet at 30 ms, 6.76 tokens/s holds for one request only: with 36 requests it is 1.33.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -481,8 +488,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "One request"
      },
-     "title": "4 \u00d7 Strix Halo, one request: 9.80 to 9.82 tokens/s over cables with llama.cpp as it is today; 28.7 with every layer on all computers and an assumed short delay",
-     "reading": "Higher is better. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access would be 2.9 times as fast as the best with some layers on each computer with llama.cpp as it is today. With the same assumed delay, some layers on each computer would make 13.6 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 2.1 times as fast, not 2.9: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 9.80 to 9.82 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
+     "title": "4 \u00d7 Strix Halo, one request: 9.80 to 9.82 tokens/s over cables, simulated with llama.cpp as it works today; 28.7 with every layer on all computers and an assumed short delay",
+     "reading": "Higher is better. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access would be 2.9 times as fast as the best with some layers on each computer with llama.cpp as it works today. With the same assumed delay, some layers on each computer would make 13.6 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be 2.1 times as fast, not 2.9: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 9.80 to 9.82 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -515,8 +522,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 4090, one request: 13.2 tokens/s over cables with llama.cpp as it is today; at most 96.6 with every layer on all computers and an assumed short delay (calculated)",
-     "reading": "Higher is better. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be at most 7.3 times as fast as the best with some layers on each computer with llama.cpp as it is today. With the same assumed delay, some layers on each computer would make 54.2 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.8 times as fast, not 7.3: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 13.2 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
+     "title": "8 \u00d7 RTX 4090, one request: 13.2 tokens/s over cables, simulated with llama.cpp as it works today; at most 96.6 with every layer on all computers and an assumed short delay (calculated)",
+     "reading": "Higher is better. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be at most 7.3 times as fast as the best with some layers on each computer with llama.cpp as it works today. With the same assumed delay, some layers on each computer would make 54.2 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.8 times as fast, not 7.3: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 13.2 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -527,8 +534,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "One request"
      },
-     "title": "8 \u00d7 RTX 5090, one request: 14.5 to 14.6 tokens/s over cables with llama.cpp as it is today; at most 108 with every layer on all computers and an assumed short delay (calculated)",
-     "reading": "Higher is better. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be at most 7.5 times as fast as the best with some layers on each computer with llama.cpp as it is today. With the same assumed delay, some layers on each computer would make 86.8 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.2 times as fast, not 7.5: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 14.5 to 14.6 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
+     "title": "8 \u00d7 RTX 5090, one request: 14.5 to 14.6 tokens/s over cables, simulated with llama.cpp as it works today; at most 108 with every layer on all computers and an assumed short delay (calculated)",
+     "reading": "Higher is better. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. With vLLM and the assumed short delay, every layer on all computers over 100 Gbit/s cards with direct memory access (calculated) would be at most 7.5 times as fast as the best with some layers on each computer with llama.cpp as it works today. With the same assumed delay, some layers on each computer would make 86.8 tokens/s over 100 Gbit/s cards with direct memory access (calculated), and every layer on all computers would be at most 1.2 times as fast, not 7.5: the rest of that is the delay. A faster cable barely matters with some layers on each computer: 14.5 to 14.6 tokens/s over cables. With every layer on all computers, 1 of 2 home links is slower than the best with some layers on each computer.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -566,8 +573,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: MLX today gives 6.75 tokens/s per user at best (4.70 with slower devices); longest wait 33.5 s",
-     "reading": "Higher is better. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, MLX gives 2.08 tokens/s at best (over Thunderbolt 5 with direct memory access).",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: 6.75 tokens/s per user at best, simulated with MLX as it works today (4.70 with slower devices); longest wait 33.5 s",
+     "reading": "Higher is better. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. MLX's server takes 32 requests at once unless its setting is raised; the figures assume that it is. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -579,8 +586,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: MLX today gives 3.12 tokens/s per user at best (2.30 with slower devices); longest wait 256 s",
-     "reading": "Higher is better. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, MLX gives 1.32 tokens/s at best (over Thunderbolt 5 used as a network, calculated).",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: 3.12 tokens/s per user at best, simulated with MLX as it works today (2.30 with slower devices); longest wait 256 s",
+     "reading": "Higher is better. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -592,8 +599,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: llama.cpp today gives 1.49 tokens/s per user at best (1.00 with slower devices); longest wait 75.1 s",
-     "reading": "Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 2.85 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "2 \u00d7 Strix Halo, 36 requests: 1.49 tokens/s per user at best, simulated with llama.cpp as it works today (1.00 with slower devices); longest wait 75.1 s",
+     "reading": "Higher is better. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -605,7 +612,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; it would give 0.96 tokens/s per user at best (0.64 with slower devices), calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 568 s (3839 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 1.59 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 568 s (3839 s with slower devices). Higher is better. It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -616,8 +623,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: llama.cpp today gives 1.46 tokens/s per user at best (0.99 with slower devices); longest wait 99.1 s",
-     "reading": "Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 4.99 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: 1.46 tokens/s per user at best, simulated with llama.cpp as it works today (0.99 with slower devices); longest wait 99.1 s",
+     "reading": "Higher is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -629,7 +636,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; it would give 0.30 tokens/s per user at best (0.20 with slower devices), calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 2582 s (17279 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.79 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 2582 s (17279 s with slower devices). Higher is better. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -668,8 +675,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: llama.cpp today gives 4.26 tokens/s per user at best (3.10 with slower devices); vLLM might give 9 to 16 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 19.0 s (55.2 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 20.1 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 9.04 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 15.9 tokens/s with 1 ms; 7.08 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: 4.26 tokens/s per user at best, simulated with llama.cpp as it works today (3.10 with slower devices); vLLM might give 9 to 16 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 19.0 s (55.2 s with slower devices). Higher is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -681,8 +688,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: llama.cpp today gives 3.40 tokens/s per user at best (2.45 with slower devices), calculated; vLLM might give 5.1 to 6.7 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 75.1 s (218 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 12.2 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 5.11 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 6.74 tokens/s with 1 ms; 3.57 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: 3.40 tokens/s per user at best, calculated for llama.cpp as it works today (2.45 with slower devices); vLLM might give 5.1 to 6.7 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 75.1 s (218 s with slower devices). Higher is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -694,8 +701,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: llama.cpp today gives 6.22 tokens/s per user at best (4.73 with slower devices); vLLM might give 11 to 24 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 13.5 s (34.3 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 25.4 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 11.2 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 24.0 tokens/s with 1 ms; 9.13 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: 6.22 tokens/s per user at best, simulated with llama.cpp as it works today (4.73 with slower devices); vLLM might give 11 to 24 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 13.5 s (34.3 s with slower devices). Higher is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -708,7 +715,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; it would give 4.18 tokens/s per user at best (3.10 with slower devices), calculated; vLLM might give 5.7 to 7.7 (estimate, no test found)",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 116 s (295 s with slower devices). Higher is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 8.24 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 5.65 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 7.72 tokens/s with 1 ms; 3.69 tokens/s with slower devices and 7 ms.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 116 s (295 s with slower devices). Higher is better. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -721,7 +728,7 @@
    "id": "electricity",
    "kind": "line",
    "title": "Electricity per million answer tokens by link",
-   "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware.",
+   "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts).",
    "x": "link",
    "x_scale": "category",
    "y": null,
@@ -735,8 +742,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: electricity 0.095 USD per million answer tokens at best with MLX today (0.147 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 0.105 USD at best (over Thunderbolt 5 used as a network).",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: electricity 0.095 USD per million answer tokens at best, simulated with MLX as it works today (0.147 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -748,8 +755,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: electricity 0.041 USD per million answer tokens at best with MLX today (0.066 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 0.043 USD at best (over Thunderbolt 5 used as a network, calculated).",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: electricity 0.041 USD per million answer tokens at best, simulated with MLX as it works today (0.066 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -761,8 +768,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: electricity 0.214 USD per million answer tokens at best with llama.cpp today (0.610 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.207 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "2 \u00d7 Strix Halo, 36 requests: electricity 0.214 USD per million answer tokens at best, simulated with llama.cpp as it works today (0.610 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -774,7 +781,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; its electricity would be 0.086 USD per million answer tokens at best (0.416 USD with slower devices), calculated",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.088 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -785,8 +792,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: electricity 0.249 USD per million answer tokens at best with llama.cpp today (0.709 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.218 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: electricity 0.249 USD per million answer tokens at best, simulated with llama.cpp as it works today (0.709 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -798,7 +805,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; its electricity would be 0.098 USD per million answer tokens at best (0.481 USD with slower devices), calculated",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.088 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -837,8 +844,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: electricity 0.359 USD per million answer tokens at best with llama.cpp today (0.601 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.218 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.376 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.335 USD with 1 ms; 0.568 USD with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: electricity 0.359 USD per million answer tokens at best, simulated with llama.cpp as it works today (0.601 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -850,8 +857,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: electricity 0.149 USD per million answer tokens at best with llama.cpp today (0.303 USD with slower devices), calculated",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.135 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.223 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.213 USD with 1 ms; 0.357 USD with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: electricity 0.149 USD per million answer tokens at best, calculated for llama.cpp as it works today (0.303 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -863,8 +870,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: electricity 0.280 USD per million answer tokens at best with llama.cpp today (0.451 USD with slower devices)",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.192 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.314 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.268 USD with 1 ms; 0.482 USD with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: electricity 0.280 USD per million answer tokens at best, simulated with llama.cpp as it works today (0.451 USD with slower devices)",
+     "reading": "Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -877,7 +884,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; its electricity would be 0.082 USD per million answer tokens at best (0.178 USD with slower devices), calculated",
-     "reading": "Lower is better. Electricity only, prompts included. It is not to be set against a price of the API, which also pays for hardware and profit: see the charts of electricity and hardware. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.100 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.117 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.112 USD with 1 ms; 0.210 USD with slower devices and 7 ms.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. Electricity only, prompts included: do not set it against an API price, which also pays for hardware and profit (see the cost charts). It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -890,7 +897,7 @@
    "id": "cost-3y",
    "kind": "line",
    "title": "Electricity and hardware per million answer tokens, 3 years of use",
-   "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years.",
+   "reading": "Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once.",
    "x": "link",
    "x_scale": "category",
    "y": null,
@@ -923,8 +930,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: MLX today, 0.80 USD per million answer tokens over 3 years (1.17 with slower devices), above both API prices; longest wait 33.5 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 2.16 USD at best (over Thunderbolt 5 used as a network). With 5 years of use: 0.52 USD, below both API prices. With 275 requests at once, today's programs cost 0.40 USD at best, below both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: 0.80 USD per million answer tokens over 3 years, simulated with MLX as it works today (1.17 with slower devices), above both API prices; longest wait 33.5 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -936,8 +943,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: MLX today, 0.40 USD per million answer tokens over 3 years (0.58 with slower devices), below both API prices; longest wait 256 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 0.83 USD at best (over Thunderbolt 5 used as a network, calculated). With 5 years of use: 0.26 USD, below both API prices. With 36 requests at once, today's programs cost 0.80 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: 0.40 USD per million answer tokens over 3 years, simulated with MLX as it works today (0.58 with slower devices), below both API prices; longest wait 256 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -949,8 +956,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: llama.cpp today, 1.88 USD per million answer tokens over 3 years (4.70 with slower devices), above both API prices; longest wait 75.1 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.27 USD at best (over USB4 with direct memory access). With 5 years of use: 1.21 USD, above both API prices. With 275 requests at once, today's programs cost 0.66 USD at best, between the two API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "2 \u00d7 Strix Halo, 36 requests: 1.88 USD per million answer tokens over 3 years, simulated with llama.cpp as it works today (4.70 with slower devices), above both API prices; longest wait 75.1 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -962,7 +969,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; it would need 0.66 USD per million answer tokens over 3 years (2.87 with slower devices), between the two API prices, calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 568 s (3839 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.60 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 5 years of use: 0.43 USD, below both API prices. With 36 requests at once, today's programs cost 1.88 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 568 s (3839 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -973,8 +980,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: llama.cpp today, 3.88 USD per million answer tokens over 3 years (10.30 with slower devices), above both API prices; longest wait 101 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.63 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 5 years of use: 2.43 USD, above both API prices. With 948 requests at once, today's programs cost 1.45 USD at best, above both API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Strix Halo, 36 requests: 3.88 USD per million answer tokens over 3 years, simulated with llama.cpp as it works today (10.30 with slower devices), above both API prices; longest wait 101 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -986,7 +993,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; it would need 1.45 USD per million answer tokens over 3 years (6.66 with slower devices), above both API prices, calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 2641 s (17339 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.75 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 5 years of use: 0.91 USD, above both API prices. With 36 requests at once, today's programs cost 3.88 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 2641 s (17339 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. It would do best: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1025,8 +1032,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: llama.cpp today, 2.97 USD per million answer tokens over 3 years (4.74 with slower devices), above both API prices; vLLM might bring it to 0.97 to 1.48 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 19.0 s (55.2 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.14 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.48 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.97 USD with 1 ms; 2.02 USD with slower devices and 7 ms. With 5 years of use: 1.92 USD, above both API prices. With 143 requests at once, today's programs cost 1.22 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: 2.97 USD per million answer tokens over 3 years, simulated with llama.cpp as it works today (4.74 with slower devices), above both API prices; vLLM might bring it to 0.97 to 1.48 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 19.0 s (55.2 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1038,8 +1045,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: llama.cpp today, 1.22 USD per million answer tokens over 3 years (2.34 with slower devices), above both API prices, calculated; vLLM might bring it to 0.59 to 0.72 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 75.1 s (218 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.86 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.72 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.59 USD with 1 ms; 1.11 USD with slower devices and 7 ms. With 5 years of use: 0.79 USD, above both API prices. With 36 requests at once, today's programs cost 2.97 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: 1.22 USD per million answer tokens over 3 years, calculated for llama.cpp as it works today (2.34 with slower devices), above both API prices; vLLM might bring it to 0.59 to 0.72 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 75.1 s (218 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1051,8 +1058,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: llama.cpp today, 3.62 USD per million answer tokens over 3 years (5.43 with slower devices), above both API prices; vLLM might bring it to 1.07 to 1.98 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 13.5 s (34.3 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.59 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.98 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 1.07 USD with 1 ms; 2.61 USD with slower devices and 7 ms. With 5 years of use: 2.28 USD, above both API prices. With 312 requests at once, today's programs cost 1.05 USD at best, above both API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: 3.62 USD per million answer tokens over 3 years, simulated with llama.cpp as it works today (5.43 with slower devices), above both API prices; vLLM might bring it to 1.07 to 1.98 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 13.5 s (34.3 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1065,7 +1072,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; it would need 1.05 USD per million answer tokens over 3 years (2.05 with slower devices), above both API prices, calculated; vLLM might bring it to 0.42 to 0.53 (estimate, no test found)",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 116 s (295 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 3 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 1.15 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.53 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.42 USD with 1 ms; 0.91 USD with slower devices and 7 ms. With 5 years of use: 0.66 USD, between the two API prices. With 36 requests at once, today's programs cost 3.62 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 116 s (295 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 3 years with this many requests at once. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1078,7 +1085,7 @@
    "id": "cost-5y",
    "kind": "line",
    "title": "Electricity and hardware per million answer tokens, 5 years of use",
-   "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years.",
+   "reading": "Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once.",
    "x": "link",
    "x_scale": "category",
    "y": null,
@@ -1111,8 +1118,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: MLX today, 0.52 USD per million answer tokens over 5 years (0.76 with slower devices), below both API prices; longest wait 33.5 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 1.34 USD at best (over Thunderbolt 5 used as a network). With 3 years of use: 0.80 USD, above both API prices. With 275 requests at once, today's programs cost 0.26 USD at best, below both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: 0.52 USD per million answer tokens over 5 years, simulated with MLX as it works today (0.76 with slower devices), below both API prices; longest wait 33.5 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1124,8 +1131,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: MLX today, 0.26 USD per million answer tokens over 5 years (0.37 with slower devices), below both API prices; longest wait 256 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 0.52 USD at best (over Thunderbolt 5 used as a network, calculated). With 3 years of use: 0.40 USD, below both API prices. With 36 requests at once, today's programs cost 0.52 USD at best, below both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: 0.26 USD per million answer tokens over 5 years, simulated with MLX as it works today (0.37 with slower devices), below both API prices; longest wait 256 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1137,8 +1144,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: llama.cpp today, 1.21 USD per million answer tokens over 5 years (3.06 with slower devices), above both API prices; longest wait 75.1 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.84 USD at best (over USB4 with direct memory access). With 3 years of use: 1.88 USD, above both API prices. With 275 requests at once, today's programs cost 0.43 USD at best, below both API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "2 \u00d7 Strix Halo, 36 requests: 1.21 USD per million answer tokens over 5 years, simulated with llama.cpp as it works today (3.06 with slower devices), above both API prices; longest wait 75.1 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1150,7 +1157,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; it would need 0.43 USD per million answer tokens over 5 years (1.89 with slower devices), below both API prices, calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 568 s (3839 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.40 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 3 years of use: 0.66 USD, between the two API prices. With 36 requests at once, today's programs cost 1.21 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 568 s (3839 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1161,8 +1168,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: llama.cpp today, 2.43 USD per million answer tokens over 5 years (6.46 with slower devices), above both API prices; longest wait 101 s",
-     "reading": "Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.06 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 3 years of use: 3.88 USD, above both API prices. With 948 requests at once, today's programs cost 0.91 USD at best, above both API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "4 \u00d7 Strix Halo, 36 requests: 2.43 USD per million answer tokens over 5 years, simulated with llama.cpp as it works today (6.46 with slower devices), above both API prices; longest wait 101 s",
+     "reading": "Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1174,7 +1181,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; it would need 0.91 USD per million answer tokens over 5 years (4.19 with slower devices), above both API prices, calculated",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 2641 s (17339 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.48 USD at best (over 100 Gbit/s cards with direct memory access, calculated). With 3 years of use: 1.45 USD, above both API prices. With 36 requests at once, today's programs cost 2.43 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 2641 s (17339 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. It would do best: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1213,8 +1220,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: llama.cpp today, 1.92 USD per million answer tokens over 5 years (3.09 with slower devices), above both API prices; vLLM might bring it to 0.72 to 1.04 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 19.0 s (55.2 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.77 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.04 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.72 USD with 1 ms; 1.44 USD with slower devices and 7 ms. With 3 years of use: 2.97 USD, above both API prices. With 143 requests at once, today's programs cost 0.79 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: 1.92 USD per million answer tokens over 5 years, simulated with llama.cpp as it works today (3.09 with slower devices), above both API prices; vLLM might bring it to 0.72 to 1.04 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 19.0 s (55.2 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1226,8 +1233,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: llama.cpp today, 0.79 USD per million answer tokens over 5 years (1.52 with slower devices), above both API prices, calculated; vLLM might bring it to 0.44 to 0.52 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 75.1 s (218 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.57 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.52 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.44 USD with 1 ms; 0.81 USD with slower devices and 7 ms. With 3 years of use: 1.22 USD, above both API prices. With 36 requests at once, today's programs cost 1.92 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: 0.79 USD per million answer tokens over 5 years, calculated for llama.cpp as it works today (1.52 with slower devices), above both API prices; vLLM might bring it to 0.44 to 0.52 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 75.1 s (218 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1239,8 +1246,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: llama.cpp today, 2.28 USD per million answer tokens over 5 years (3.44 with slower devices), above both API prices; vLLM might bring it to 0.75 to 1.31 (estimate, no test found)",
-     "reading": "Longest wait for a first token with llama.cpp today: 13.5 s (34.3 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.03 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.31 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.75 USD with 1 ms; 1.76 USD with slower devices and 7 ms. With 3 years of use: 3.62 USD, above both API prices. With 312 requests at once, today's programs cost 0.66 USD at best, between the two API prices (llama.cpp accepts only 256, so not as it is). All figures assume that the computers are used day and night with that many requests at once.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: 2.28 USD per million answer tokens over 5 years, simulated with llama.cpp as it works today (3.44 with slower devices), above both API prices; vLLM might bring it to 0.75 to 1.31 (estimate, no test found)",
+     "reading": "Longest wait for a first token with llama.cpp as it works today: 13.5 s (34.3 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1253,7 +1260,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; it would need 0.66 USD per million answer tokens over 5 years (1.30 with slower devices), between the two API prices, calculated; vLLM might bring it to 0.30 to 0.36 (estimate, no test found)",
-     "reading": "Longest wait for a first token if llama.cpp took this load: 116 s (295 s with slower devices). Lower is better. Electricity plus computers and links used day and night for 5 years. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.73 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.36 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.30 USD with 1 ms; 0.63 USD with slower devices and 7 ms. With 3 years of use: 1.05 USD, above both API prices. With 36 requests at once, today's programs cost 2.28 USD at best, above both API prices. All figures assume that the computers are used day and night with that many requests at once.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Longest wait for a first token if it did: 116 s (295 s with slower devices). Lower is better. Electricity plus computers and links, used day and night for 5 years with this many requests at once. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1293,8 +1300,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: longest wait for a first token 33.5 s at best with MLX today (49.1 s with slower devices)",
-     "reading": "Lower is better. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 72.7 s at best (over Thunderbolt 5 used as a network).",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: longest wait for a first token 33.5 s at best, simulated with MLX as it works today (49.1 s with slower devices)",
+     "reading": "Lower is better. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1306,8 +1313,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: longest wait for a first token 256 s at best with MLX today (375 s with slower devices)",
-     "reading": "Lower is better. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 551 s at best (over Thunderbolt 5 used as a network, calculated).",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: longest wait for a first token 256 s at best, simulated with MLX as it works today (375 s with slower devices)",
+     "reading": "Lower is better. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1320,7 +1327,7 @@
       "requests": "One request"
      },
      "title": "2 \u00d7 Strix Halo, one request: first token after 0.56 s at best, with every layer on all computers (delay assumed) over 100 Gbit/s cards with direct memory access (calculated)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Soonest first token: 0.56 s with every layer on all computers (delay assumed), 0.84 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over USB4 / Thunderbolt 4 used as a network) only over USB4 with direct memory access and over 100 Gbit/s cards with direct memory access. Over 1 of 3 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
+     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it works today, so a part of the difference between them is the delay. Soonest first token: 0.56 s with every layer on all computers (delay assumed), 0.84 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over USB4 / Thunderbolt 4 used as a network) only over USB4 with direct memory access and over 100 Gbit/s cards with direct memory access. Over 1 of 3 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1331,8 +1338,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: longest wait for a first token 75.1 s at best with llama.cpp today (508 s with slower devices)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 68.7 s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "2 \u00d7 Strix Halo, 36 requests: longest wait for a first token 75.1 s at best, simulated with llama.cpp as it works today (508 s with slower devices)",
+     "reading": "Lower is better. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1344,7 +1351,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; its longest wait for a first token would be 568 s at best (3839 s with slower devices), calculated",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 524 s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1356,7 +1363,7 @@
       "requests": "One request"
      },
      "title": "4 \u00d7 Strix Halo, one request: first token after 0.40 s at best, with every layer on all computers (delay assumed) over 100 Gbit/s cards with direct memory access",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. Soonest first token: 0.40 s with every layer on all computers (delay assumed), 0.86 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
+     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it works today, so a part of the difference between them is the delay. Soonest first token: 0.40 s with every layer on all computers (delay assumed), 0.86 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1367,8 +1374,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: longest wait for a first token 99.1 s at best with llama.cpp today (663 s with slower devices)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 43.1 s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: longest wait for a first token 99.1 s at best, simulated with llama.cpp as it works today (663 s with slower devices)",
+     "reading": "Lower is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1380,7 +1387,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; its longest wait for a first token would be 2582 s at best (17279 s with slower devices), calculated",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 1135 s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1442,7 +1449,7 @@
       "requests": "One request"
      },
      "title": "8 \u00d7 RTX 4090, one request: first token after 0.15 s at best, with every layer on all computers (delay assumed) over 100 Gbit/s cards with direct memory access (calculated)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.15 s with every layer on all computers (delay assumed), 0.26 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
+     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it works today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.15 s with every layer on all computers (delay assumed), 0.26 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1453,8 +1460,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: longest wait for a first token 19.0 s at best with llama.cpp today (55.2 s with slower devices)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 16.5 s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 2.18 s over Ethernet 10 Gbit/s with 7 ms added to each message and 2.15 s with 1 ms; 7.25 s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: longest wait for a first token 19.0 s at best, simulated with llama.cpp as it works today (55.2 s with slower devices)",
+     "reading": "Lower is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1466,8 +1473,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: longest wait for a first token 75.1 s at best with llama.cpp today (218 s with slower devices), calculated",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 42.6 s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 8.48 s over Ethernet 10 Gbit/s with 7 ms added to each message and 8.45 s with 1 ms; 28.8 s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: longest wait for a first token 75.1 s at best, calculated for llama.cpp as it works today (218 s with slower devices)",
+     "reading": "Lower is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1480,7 +1487,7 @@
       "requests": "One request"
      },
      "title": "8 \u00d7 RTX 5090, one request: first token after 0.14 s at best, with every layer on all computers (delay assumed) over 100 Gbit/s cards with direct memory access (calculated)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.14 s with every layer on all computers (delay assumed), 0.18 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
+     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it works today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. Soonest first token: 0.14 s with every layer on all computers (delay assumed), 0.18 s with some layers on each computer. Every layer on all computers is sooner than the best with some layers on each computer (over Ethernet 10 Gbit/s) only over 100 Gbit/s cards with direct memory access. Over 1 of 2 home links, every layer on all computers waits longer. In the titles, one way counts as sooner or later only where the difference is more than 10 percent; closer than that is about the same.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1491,8 +1498,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: longest wait for a first token 13.5 s at best with llama.cpp today (34.3 s with slower devices)",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 16.3 s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 2.18 s over Ethernet 10 Gbit/s with 7 ms added to each message and 2.15 s with 1 ms; 7.37 s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: longest wait for a first token 13.5 s at best, simulated with llama.cpp as it works today (34.3 s with slower devices)",
+     "reading": "Lower is better. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1505,7 +1512,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; its longest wait for a first token would be 116 s at best (295 s with slower devices), calculated",
-     "reading": "Lower is better. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 90.7 s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 18.2 s over Ethernet 10 Gbit/s with 7 ms added to each message and 18.1 s with 1 ms; 62.8 s with slower devices and 7 ms.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Lower is better. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1532,8 +1539,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: MLX today gives 168 tokens/s in total at best (116 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 56.5 tokens/s at best (over Thunderbolt 5 used as a network).",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: 168 tokens/s in total at best, simulated with MLX as it works today (116 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1545,8 +1552,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: MLX today gives 331 tokens/s in total at best (232 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 147 tokens/s at best (over Thunderbolt 5 used as a network, calculated).",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: 331 tokens/s in total at best, simulated with MLX as it works today (232 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -1558,8 +1565,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: llama.cpp today gives 44.0 tokens/s in total at best (17.9 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 73.8 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "2 \u00d7 Strix Halo, 36 requests: 44.0 tokens/s in total at best, simulated with llama.cpp as it works today (17.9 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1571,7 +1578,7 @@
       "requests": "Highest load"
      },
      "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; it would give 127 tokens/s in total at best (29.8 with slower devices), calculated",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 164 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Higher is better. From the arrival of all prompts to the last token. It would do best: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1582,8 +1589,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: llama.cpp today gives 40.8 tokens/s in total at best (15.4 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 126 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "title": "4 \u00d7 Strix Halo, 36 requests: 40.8 tokens/s in total at best, simulated with llama.cpp as it works today (15.4 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1595,7 +1602,7 @@
       "requests": "Highest load"
      },
      "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; it would give 111 tokens/s in total at best (24.0 with slower devices), calculated",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 269 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated).",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Higher is better. From the arrival of all prompts to the last token. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The vLLM bars assume a short delay, while llama.cpp is as it works today, so part of their lead is the delay. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "tensor_what_if"
@@ -1634,8 +1641,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 4090, 36 requests: llama.cpp today gives 132 tokens/s in total at best (83.4 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 435 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 315 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 544 tokens/s with 1 ms; 239 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, 36 requests: 132 tokens/s in total at best, simulated with llama.cpp as it works today (83.4 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1647,8 +1654,8 @@
       "computers": "8 x RTX 4090 desktop",
       "requests": "Highest load"
      },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: llama.cpp today gives 322 tokens/s in total at best (170 with slower devices), calculated",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 556 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 696 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 906 tokens/s with 1 ms; 460 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: 322 tokens/s in total at best, calculated for llama.cpp as it works today (170 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1660,8 +1667,8 @@
       "computers": "8 x RTX 5090 desktop",
       "requests": "36 requests at once"
      },
-     "title": "8 \u00d7 RTX 5090, 36 requests: llama.cpp today gives 192 tokens/s in total at best (129 with slower devices)",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 500 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 388 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 804 tokens/s with 1 ms; 303 tokens/s with slower devices and 7 ms.",
+     "title": "8 \u00d7 RTX 5090, 36 requests: 192 tokens/s in total at best, simulated with llama.cpp as it works today (129 with slower devices)",
+     "reading": "Higher is better. From the arrival of all prompts to the last token. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. Every layer over the 100 Gbit/s cards is a best case: the time to synchronize is not counted. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -1674,195 +1681,7 @@
       "requests": "Highest load"
      },
      "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; it would give 664 tokens/s in total at best (343 with slower devices), calculated",
-     "reading": "Higher is better. From the arrival of all prompts to the last token. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 661 tokens/s at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1566 tokens/s over Ethernet 10 Gbit/s with 7 ms added to each message and 2062 tokens/s with 1 ms; 916 tokens/s with slower devices and 7 ms.",
-     "series": [
-      "layers_llamacpp_pc",
-      "layers_vllm",
-      "tensor_what_if"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "hardware",
-   "kind": "line",
-   "title": "Hardware cost per million answer tokens by link",
-   "reading": "Lower is better. Computers and links bought for 3 years, used day and night.",
-   "x": "link",
-   "x_scale": "category",
-   "y": null,
-   "y_scale": "linear",
-   "where": {},
-   "series": null,
-   "reference_lines": [
-    {
-     "y": 0.584,
-     "label": "Cheapest API price (flex class: may wait up to 10 minutes or be refused), includes hardware and profit",
-     "note": "DeepInfra, 0.44 USD per million answer tokens and 0.072 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below. This is its cheaper service class. A request may wait up to 10 minutes or be rejected when the model is busy.",
-     "sources": [
-      "deepinfra-qwen",
-      "deepinfra-tiers"
-     ]
-    },
-    {
-     "y": 0.73,
-     "label": "Standard API price, includes hardware and profit",
-     "note": "DeepInfra, 0.55 USD per million answer tokens and 0.09 per million prompt tokens, for the model in 8 bits (FP8); our runs use the 4-bit file. A price covers hardware, electricity and margin; the points are the price of the computers alone, so lying below it does not mean that the whole cost is below.",
-     "sources": [
-      "deepinfra-qwen"
-     ]
-    }
-   ],
-   "metric": "hardware_usd_per_million_tokens_3y",
-   "choose": [
-    {
-     "where": {
-      "computers": "4 x Mac mini M5 Pro 64 GB",
-      "requests": "36 requests at once"
-     },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: MLX today, hardware alone 0.71 USD per million answer tokens (1.02 with slower devices), between the two API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 2.06 USD at best (over Thunderbolt 5 used as a network).",
-     "series": [
-      "layers_mlx",
-      "layers_llamacpp",
-      "tensor_mlx"
-     ]
-    },
-    {
-     "where": {
-      "computers": "4 x Mac mini M5 Pro 64 GB",
-      "requests": "Highest load"
-     },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: MLX today, hardware alone 0.36 USD per million answer tokens (0.51 with slower devices), below both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: MLX over Thunderbolt 5 with direct memory access, every layer on all computers. With some layers on each computer, llama.cpp gives 0.79 USD at best (over Thunderbolt 5 used as a network, calculated).",
-     "series": [
-      "layers_mlx",
-      "layers_llamacpp",
-      "tensor_mlx"
-     ]
-    },
-    {
-     "where": {
-      "computers": "2 x Strix Halo 128 GB",
-      "requests": "36 requests at once"
-     },
-     "title": "2 \u00d7 Strix Halo, 36 requests: llama.cpp today, hardware alone 1.66 USD per million answer tokens (4.09 with slower devices), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.06 USD at best (over USB4 with direct memory access).",
-     "series": [
-      "layers_llamacpp_pc",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "2 x Strix Halo 128 GB",
-      "requests": "Highest load"
-     },
-     "title": "2 \u00d7 Strix Halo, highest load of 275 requests: llama.cpp accepts only 256; it would need 0.58 USD per million answer tokens for hardware alone (2.46 with slower devices), about the same as the lower API price, calculated",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over USB4 / Thunderbolt 4 used as a network, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.51 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
-     "series": [
-      "layers_llamacpp_pc",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "4 x Strix Halo 128 GB",
-      "requests": "36 requests at once"
-     },
-     "title": "4 \u00d7 Strix Halo, 36 requests: llama.cpp today, hardware alone 3.63 USD per million answer tokens (9.59 with slower devices), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.41 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
-     "series": [
-      "layers_llamacpp_pc",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "4 x Strix Halo 128 GB",
-      "requests": "Highest load"
-     },
-     "title": "4 \u00d7 Strix Halo, highest load of 948 requests: llama.cpp accepts only 256; it would need 1.35 USD per million answer tokens for hardware alone (6.17 with slower devices), above both API prices, calculated",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. Best of today: llama.cpp over Ethernet 2.5 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 0.66 USD at best (over 100 Gbit/s cards with direct memory access, calculated).",
-     "series": [
-      "layers_llamacpp_pc",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "4 x RTX 4090 desktop",
-      "requests": "36 requests at once"
-     },
-     "missing": "Not studied: four RTX desktops hold part of this model in main memory, and only one request at a time was worked out for them."
-    },
-    {
-     "where": {
-      "computers": "4 x RTX 4090 desktop",
-      "requests": "Highest load"
-     },
-     "missing": "Not studied: four RTX desktops hold part of this model in main memory, and only one request at a time was worked out for them."
-    },
-    {
-     "where": {
-      "computers": "4 x RTX 5090 desktop",
-      "requests": "36 requests at once"
-     },
-     "missing": "Not studied: four RTX desktops hold part of this model in main memory, and only one request at a time was worked out for them."
-    },
-    {
-     "where": {
-      "computers": "4 x RTX 5090 desktop",
-      "requests": "Highest load"
-     },
-     "missing": "Not studied: four RTX desktops hold part of this model in main memory, and only one request at a time was worked out for them."
-    },
-    {
-     "where": {
-      "computers": "8 x RTX 4090 desktop",
-      "requests": "36 requests at once"
-     },
-     "title": "8 \u00d7 RTX 4090, 36 requests: llama.cpp today, hardware alone 2.61 USD per million answer tokens (4.14 with slower devices), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.92 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.10 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.64 USD with 1 ms; 1.45 USD with slower devices and 7 ms.",
-     "series": [
-      "layers_llamacpp_pc",
-      "layers_vllm",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "8 x RTX 4090 desktop",
-      "requests": "Highest load"
-     },
-     "title": "8 \u00d7 RTX 4090, highest load of 143 requests: llama.cpp today, hardware alone 1.07 USD per million answer tokens (2.04 with slower devices), above both API prices, calculated",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 0.72 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.50 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.38 USD with 1 ms; 0.75 USD with slower devices and 7 ms.",
-     "series": [
-      "layers_llamacpp_pc",
-      "layers_vllm",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "8 x RTX 5090 desktop",
-      "requests": "36 requests at once"
-     },
-     "title": "8 \u00d7 RTX 5090, 36 requests: llama.cpp today, hardware alone 3.34 USD per million answer tokens (4.98 with slower devices), above both API prices",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. With every layer on all computers over the 100 Gbit/s cards, speeds are upper limits and times and costs lower limits: the time to synchronize graphics card and main memory for every sum was not found and is not counted. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. With vLLM and an assumed short delay, every layer on all computers: 1.39 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 1.66 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.80 USD with 1 ms; 2.12 USD with slower devices and 7 ms.",
-     "series": [
-      "layers_llamacpp_pc",
-      "layers_vllm",
-      "tensor_what_if"
-     ]
-    },
-    {
-     "where": {
-      "computers": "8 x RTX 5090 desktop",
-      "requests": "Highest load"
-     },
-     "title": "8 \u00d7 RTX 5090, highest load of 312 requests: llama.cpp accepts only 256; it would need 0.97 USD per million answer tokens for hardware alone (1.87 with slower devices), above both API prices, calculated",
-     "reading": "Lower is better. Computers and links bought for 3 years, used day and night. The way with every layer on all computers is given an assumed short delay, the other way llama.cpp's as it is today, so a part of the difference between them is the delay. How the requests run: with some layers on each computer as one batch, as today's programs do, so one computer works at a time; with every layer on all computers as one batch. vLLM's estimate has 8 batches on their way, one for each computer. Best of today: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. llama.cpp accepts at most 256 requests at once and cannot serve this load. With vLLM and an assumed short delay, every layer on all computers: 1.05 USD at best (over 100 Gbit/s cards with direct memory access, calculated). vLLM is built to keep 8 batches on their way, but no test of it with this model on such computers was found. An estimate gives 0.41 USD over Ethernet 10 Gbit/s with 7 ms added to each message and 0.31 USD with 1 ms; 0.70 USD with slower devices and 7 ms.",
+     "reading": "llama.cpp accepts at most 256 requests at once, so it cannot serve this load; its figures here are what it would give if it took them. Higher is better. From the arrival of all prompts to the last token. It would do best: llama.cpp over Ethernet 10 Gbit/s, one batch at a time. The two vLLM series assume very different delays, named in their labels, so do not compare them with each other. The series descriptions and the assumptions say how each way runs.",
      "series": [
       "layers_llamacpp_pc",
       "layers_vllm",
@@ -2070,7 +1889,7 @@
    "id": "speed-several",
    "kind": "line",
    "title": "Speed per user if a program kept several batches on their way",
-   "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found.",
+   "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found.",
    "x": "link",
    "x_scale": "category",
    "y": null,
@@ -2084,8 +1903,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: several batches at once would give 3.64 tokens/s per user; MLX today gives 2.08",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Thunderbolt 5 with direct memory access: the last first token then comes after 39.6 s; 2.39 tokens/s with slower devices. Today's best is over Thunderbolt 5 with direct memory access.",
+     "title": "4 \u00d7 Mac mini M5 Pro, 36 requests: several batches at once would give 3.64 tokens/s per user; MLX as it works today gives 2.08 (both simulated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Thunderbolt 5 with direct memory access: the last first token then comes after 39.6 s; 2.39 tokens/s with slower devices. Without several batches, the best is over Thunderbolt 5 with direct memory access.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -2097,8 +1916,8 @@
       "computers": "4 x Mac mini M5 Pro 64 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: several batches at once would give 1.05 tokens/s per user; MLX today gives 1.32",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Thunderbolt 5 with direct memory access: the last first token then comes after 277 s; 0.67 tokens/s with slower devices. Today's best is over Thunderbolt 5 used as a network.",
+     "title": "4 \u00d7 Mac mini M5 Pro, highest load of 275 requests: several batches at once would give 1.05 tokens/s per user; MLX as it works today gives 1.32 (simulated and calculated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Thunderbolt 5 with direct memory access: the last first token then comes after 277 s; 0.67 tokens/s with slower devices. Without several batches, the best is over Thunderbolt 5 used as a network.",
      "series": [
       "layers_mlx",
       "layers_llamacpp",
@@ -2110,8 +1929,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "4 \u00d7 Strix Halo, 36 requests: several batches at once would give 2.50 tokens/s per user; llama.cpp today gives 1.46",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Ethernet 10 Gbit/s: the last first token then comes after 53.1 s; 1.20 tokens/s with slower devices. Today's best is over Ethernet 10 Gbit/s.",
+     "title": "4 \u00d7 Strix Halo, 36 requests: several batches at once would give 2.50 tokens/s per user; llama.cpp as it works today gives 1.46 (both simulated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Ethernet 10 Gbit/s: the last first token then comes after 53.1 s; 1.20 tokens/s with slower devices. Without several batches, the best is over Ethernet 10 Gbit/s.",
      "series": [
       "layers_llamacpp_pc",
       "layers_several"
@@ -2122,8 +1941,8 @@
       "computers": "4 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "4 \u00d7 Strix Halo, highest load of 948 requests: several batches at once would give 0.26 tokens/s per user; llama.cpp accepts only 256 and would give 0.30",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Wi-Fi 6: the last first token then comes after 1034 s; 0.07 tokens/s with slower devices. Today's best is over Ethernet 10 Gbit/s.",
+     "title": "4 \u00d7 Strix Halo, highest load of 948 requests: several batches at once would give 0.26 tokens/s per user; llama.cpp accepts only 256 and would give 0.30 (simulated and calculated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over Wi-Fi 6: the last first token then comes after 1034 s; 0.07 tokens/s with slower devices. Without several batches, the best is over Ethernet 10 Gbit/s.",
      "series": [
       "layers_llamacpp_pc",
       "layers_several"
@@ -2134,8 +1953,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "36 requests at once"
      },
-     "title": "2 \u00d7 Strix Halo, 36 requests: several batches at once would give 1.76 tokens/s per user; llama.cpp today gives 1.49",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over USB4 / Thunderbolt 4 used as a network: the last first token then comes after 90.0 s; 0.85 tokens/s with slower devices. Today's best is over USB4 / Thunderbolt 4 used as a network.",
+     "title": "2 \u00d7 Strix Halo, 36 requests: several batches at once would give 1.76 tokens/s per user; llama.cpp as it works today gives 1.49 (both simulated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over USB4 / Thunderbolt 4 used as a network: the last first token then comes after 90.0 s; 0.85 tokens/s with slower devices. Without several batches, the best is over USB4 / Thunderbolt 4 used as a network.",
      "series": [
       "layers_llamacpp_pc",
       "layers_several"
@@ -2146,8 +1965,8 @@
       "computers": "2 x Strix Halo 128 GB",
       "requests": "Highest load"
      },
-     "title": "2 \u00d7 Strix Halo, highest load of 275 requests: several batches at once would give 0.39 tokens/s per user; llama.cpp accepts only 256 and would give 0.96",
-     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what today's programs do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over USB4 / Thunderbolt 4 used as a network: the last first token then comes after 549 s; 0.13 tokens/s with slower devices. Today's best is over USB4 / Thunderbolt 4 used as a network.",
+     "title": "2 \u00d7 Strix Halo, highest load of 275 requests: several batches at once would give 0.39 tokens/s per user; llama.cpp accepts only 256 and would give 0.96 (simulated and calculated)",
+     "reading": "Higher is better. One series shows what a program that keeps several batches on their way would give, the others what llama.cpp and MLX do. None was found for Mac mini; vLLM is built for this and has been run on Strix Halo computers, but no speed of it with this split was found. With several batches, the most is over USB4 / Thunderbolt 4 used as a network: the last first token then comes after 549 s; 0.13 tokens/s with slower devices. Without several batches, the best is over USB4 / Thunderbolt 4 used as a network.",
      "series": [
       "layers_llamacpp_pc",
       "layers_several"
@@ -69104,7 +68923,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",
@@ -72919,7 +72738,7 @@
     "batch_size": 948,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 948."
+   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 948."
   },
   {
    "series": "layers_several",
@@ -77321,7 +77140,7 @@
     "batch_size": 312,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 312."
+   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 312."
   },
   {
    "series": "layers_vllm",
@@ -79993,7 +79812,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_several",
@@ -81863,7 +81682,7 @@
     "batch_size": 948,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 948."
+   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 948."
   },
   {
    "series": "layers_several",
@@ -83272,7 +83091,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",
@@ -85928,7 +85747,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",
@@ -90109,7 +89928,7 @@
     "batch_size": 948,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 948."
+   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 948."
   },
   {
    "series": "layers_several",
@@ -94511,7 +94330,7 @@
     "batch_size": 312,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 312."
+   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 312."
   },
   {
    "series": "layers_vllm",
@@ -96722,7 +96541,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",
@@ -100187,7 +100006,7 @@
     "batch_size": 948,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 948."
+   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 948."
   },
   {
    "series": "layers_several",
@@ -104239,7 +104058,7 @@
     "batch_size": 312,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 312."
+   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 312."
   },
   {
    "series": "layers_vllm",
@@ -106450,7 +106269,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",
@@ -110297,7 +110116,7 @@
     "batch_size": 948,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 948."
+   "note": "Calculated: a run of the whole answers would hold all 948 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 948."
   },
   {
    "series": "layers_several",
@@ -117390,7 +117209,7 @@
     "batch_size": 312,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 312."
+   "note": "Calculated: a run of the whole answers would hold all 312 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 312."
   },
   {
    "series": "layers_vllm",
@@ -120472,7 +120291,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_several",
@@ -124383,7 +124202,7 @@
     "batch_size": 275,
     "requests_in_flight": 1
    },
-   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it is today it cannot serve these 275."
+   "note": "Calculated: a run of the whole answers would hold all 275 prompts in working memory at once, and the simulator stops there. Put together from a short run that times a token half way through the answers and a run of one pass of the prompts. llama.cpp accepts at most 256 requests at once, so as it works today it cannot serve these 275."
   },
   {
    "series": "layers_mlx",

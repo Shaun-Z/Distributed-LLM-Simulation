@@ -2260,7 +2260,6 @@ def index(available, status):
                     "cost-5y",
                     "first",
                     "total",
-                    "hardware",
                     "links-price",
                     "time",
                     "map",
