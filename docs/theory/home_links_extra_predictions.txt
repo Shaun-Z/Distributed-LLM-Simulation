@@ -1,0 +1,14 @@
+# Added to the predictions for the full set, after the pilot and before any run of the
+# full set. Columns as there.
+# 1. Two Strix Halo at 30 ms, which that table lacks.
+# 2. Eight RTX desktops, every layer divided: the loads 1 x 143 and 1 x 312 of that
+# table do not fit. Qwen3-235B has 4 KV heads, so eight computers hold the cache twice.
+# Here is the largest load that fits. The simulator refuses this split (eight computers,
+# 4 KV heads), so all its rows for RTX desktops are calculated only.
+2 x Strix Halo 128 GB,internet,chain llama.cpp,1 x 1,6.763,1.063,,5.421,5.907,
+2 x Strix Halo 128 GB,internet,chain llama.cpp,9 x 4,1.063,69.3,37.01,0.503,462.3,16.55
+2 x Strix Halo 128 GB,internet,chain llama.cpp,5 x 55,0.3928,585.1,92.23,0.1285,3824,26.53
+8 x RTX 4090 desktop,eth10,what if tensor split,1 x 93,1.246,216.4,75.37,1.22,224.8,73.34
+8 x RTX 4090 desktop,card_rdma,what if tensor split,1 x 93,12.15,42.61,555.7,10.04,51.03,461.6
+8 x RTX 5090 desktop,eth10,what if tensor split,1 x 200,0.9605,463.8,101.7,0.9477,479.2,99.43
+8 x RTX 5090 desktop,card_rdma,what if tensor split,1 x 200,8.237,90.65,661.2,7.379,106,575.9

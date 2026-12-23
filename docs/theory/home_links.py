@@ -7,6 +7,7 @@ predictions.md, section 19. Standard library only, billing as in moe.py.
     uv run python docs/theory/home_links.py --pilot      # locked table for the first runs
     uv run python docs/theory/home_links.py --map FILE   # delay x rate maps, as JSON
     uv run python docs/theory/home_links.py --full       # the full set, many requests too
+    uv run python docs/theory/home_links.py --extra      # what the full set lacked or got wrong
     uv run python docs/theory/home_links.py --check      # self-checks only
 """
 
@@ -409,8 +410,8 @@ def polylines(xs, rates, top):
 NOTES = {
     True: "The two measured delays come from two Mac Studio M3 Ultra, not from Mac minis. The"
     " source does not say whether they are one way or a round trip.",
-    False: "No message delay with software included has been measured this short for these"
-    " computers. The left part of the map shows what such a program would make possible.",
+    False: "The left part of the map shows what a faster program would make possible. No message"
+    " delay that short, with software included, has been measured on these computers.",
 }
 
 
@@ -586,6 +587,47 @@ def full():
     print("\n".join(x for part in rows for x in part))
 
 
+def tensor_fits(name, p, people):
+    """Whether every computer of a tensor split can hold its part of the weights, the cache of
+    ``people`` at the end of their answers and the activations of their prompts. A computer
+    beyond the number of KV heads holds a copy of the cache of another."""
+    m = QWEN
+    weights = sum(m.stored_bytes(i) for i in range(m.layers)) + m.output_bytes
+    weights = weights / p + (0 if name in C.CARDS else m.embedding_bytes)
+    cache = 2 * m.layers * m.kv_width / min(p, m.kv_heads) * M.ACT * (ASKED + ANSWER)
+    return weights + people * (cache + ASKED * m.hidden * M.ACT) <= M.device(name).mem_bytes
+
+
+def extra():
+    print("# Added to the predictions for the full set, after the pilot and before any run of the")
+    print("# full set. Columns as there.")
+    print("# 1. Two Strix Halo at 30 ms, which that table lacks.")
+    print("# 2. Eight RTX desktops, every layer divided: the loads 1 x 143 and 1 x 312 of that")
+    print("# table do not fit. Qwen3-235B has 4 KV heads, so eight computers hold the cache twice.")
+    print(
+        "# Here is the largest load that fits. The simulator refuses this split (eight computers,"
+    )
+    print("# 4 KV heads), so all its rows for RTX desktops are calculated only.")
+    name, p, k, slow = U.STRIX, 2, "internet", U.SLOW[U.STRIX]
+    cells = []
+    for a, b in ((1, 1), slow):
+        key = dict(added=llama_extra(name))
+        x = chain(QWEN, M.device(name), p, LINKS[k], context=CONTEXT, slow=a, **key)[0]
+        y = chain(QWEN, M.device(name), p, LINKS[k], seq=PROMPT, context=PROMPT, slow=b, **key)[0]
+        cells.append((1 / x, y, math.nan))
+    print(line(name, p, k, "chain llama.cpp", "1 x 1", cells))
+    for g, b in ((9, 4), (5, 55)):
+        runs = [chain_run(name, p, LINKS[k], llama_extra(name), g, b, f) for f in ((1, 1), slow)]
+        cells = [(x[2], x[1], x[0]) for x in runs]
+        print(line(name, p, k, "chain llama.cpp", f"{g} x {b}", cells))
+    for name in (U.R4090, U.R5090):
+        n = max(n for n in range(1, 400) if tensor_fits(name, 8, n))
+        for k in ("eth10", "card_rdma"):
+            runs = [tensor_run(name, 8, LINKS[k], n, f) for f in ((1, 1), U.SLOW[name])]
+            cells = [(x[2], x[1], x[0]) for x in runs]
+            print(line(name, 8, k, "what if tensor split", f"1 x {n}", cells))
+
+
 def small_rows():
     out = []
     for name in (U.R4090, U.R5090):
@@ -678,11 +720,14 @@ def check():
             )
         air = replace(slow, medium="air")
         assert exchange_s(air, p, a, "ring")[1] == p * ring[1]
+    # every other load of the full set fits
+    for name, p, _, _, (g, b) in FULL:
+        assert tensor_fits(name, p, 36) and tensor_fits(name, p, g * b) == (name not in C.CARDS)
     print("checks passed")
 
 
 if __name__ == "__main__":
-    if "--pilot" not in sys.argv and "--full" not in sys.argv:
+    if not {"--pilot", "--full", "--extra"} & set(sys.argv):
         check()
     if "--check" in sys.argv:
         pass
@@ -692,6 +737,8 @@ if __name__ == "__main__":
         maps(sys.argv[sys.argv.index("--map") + 1])
     elif "--full" in sys.argv:
         full()
+    elif "--extra" in sys.argv:
+        extra()
     elif "--pilot" in sys.argv:
         pilot()
     else:
