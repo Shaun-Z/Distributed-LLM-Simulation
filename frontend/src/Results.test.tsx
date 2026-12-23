@@ -181,6 +181,7 @@ function show(
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("results page", () => {
@@ -299,7 +300,10 @@ describe("results page", () => {
     const back = screen.getByRole("link", { name: "To question Q2" });
     expect(back).toHaveAttribute("href", "/#Q2");
     expect(back.closest("tr")).toHaveAttribute("id", "checks-benefit");
-    expect(screen.getByText("Another test used formulas.")).toBeVisible();
+    const note = screen.getByText("Another test used formulas.");
+    expect(note).not.toBeVisible();
+    fireEvent.click(screen.getByText(/^Other checks that the texts mention/));
+    expect(note).toBeVisible();
     // The size of the miss is in sight without opening the list.
     expect(
       screen
@@ -683,6 +687,82 @@ describe("results page", () => {
     expect(table).toHaveTextContent("2× lower than the baseline");
     expect(table).not.toHaveTextContent("Quick enough");
   });
+  /** Two ways over three links and two loads; only one link has a value of both. */
+  const byLink = () => {
+    // Bars of calculated points have a pattern, which needs a canvas.
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const response = study();
+    const s = response.study;
+    const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+    const at = (series: string, link: string, v: number, slow = v) => ({ ...s.points[0], series, stochastic: false, n_runs: 1, n_success: 1, x: { link, load: "Highest load" }, metrics: { speed: stat(v) }, also: slow === v ? [] : [{ key: "slower_devices", metrics: { speed: stat(slow) }, runs: [] }], runs: [{ ...run, batch_size: series === "a" ? 13 : 93, requests_in_flight: series === "a" ? 11 : 1 }] }) as unknown as (typeof s.points)[number]; // prettier-ignore
+    s.variables = [{ key: "link", label: "Link", unit: "" }, { key: "load", label: "Load", unit: "" }]; // prettier-ignore
+    s.metrics = [{ key: "speed", label: "Speed", unit: "token/s", better: "higher" }]; // prettier-ignore
+    s.series = [{ key: "a", label: "Layers", role: "baseline" }, { key: "b", label: "Tensor", role: "candidate" }] as typeof s.series; // prettier-ignore
+    s.points = [at("a", "Internet", 1), at("a", "Cable", 6, 4), at("a", "Fast", 7, 4), at("b", "Cable", 2), at("b", "Card", 12)]; // prettier-ignore
+    Object.assign(s.points[4], { n_runs: 0, basis: "calculated", load: s.points[4].runs[0], runs: [] }); // prettier-ignore
+    s.predictions = [];
+    s.thresholds = [{ id: "talk", label: "Talk", limits: [{ metric: "speed", min: 5 }] }] as typeof s.thresholds; // prettier-ignore
+    const chart = { ...s.charts[0], id: "one", title: "First", kind: "line", x: "link", x_scale: "category", metric: "speed", where: {}, series: null, choose: [{ where: { load: "Highest load" } }, { where: { load: "One request" }, missing: "Not studied." }] }; // prettier-ignore
+    s.charts = [chart, { ...chart, id: "two", title: "Second" }] as unknown as typeof s.charts; // prettier-ignore
+    s.gaps = [{ series: "a", x: { link: "Card", load: "Highest load" }, why: "impossible", reason: "The program cannot use it." }] as typeof s.gaps; // prettier-ignore
+    const index = catalog();
+    index.index!.questions[0].evidence = ["one", "two"].map((chart) => ({ study: s.id, chart, main: true })); // prettier-ignore
+    return { index, response };
+  };
+  it("counts every result of a table and says which link a ratio is from", async () => {
+    const { index, response } = byLink();
+    const { container } = show(index, response);
+    await screen.findAllByRole("img");
+    const [layers, tensor] =
+      container.querySelectorAll<HTMLElement>(".glance tbody tr");
+    expect(layers).toHaveTextContent("Cannot tell on 2 links, no on 1");
+    expect(layers).toHaveTextContent("Cannot tell: Cable and Fast (Speed)");
+    expect(layers).toHaveTextContent("No: Internet (limited by Speed)");
+    expect(tensor).toHaveTextContent("Yes on 1 link, no on 1");
+    expect(tensor).toHaveTextContent("Yes: Card");
+    expect(tensor).toHaveTextContent("On Cable: 3× lower than the baseline");
+    expect(tensor).toHaveTextContent("no value on the other link");
+    expect(tensor).toHaveTextContent(
+      "not compared: its best value, 12 tokens/s (calculated) on Card",
+    );
+  });
+  it("gives the requests of a load by name and repeats no text on the next chart", async () => {
+    const { index, response } = byLink();
+    const { container } = show(index, response);
+    await screen.findAllByRole("img");
+    const [one, two] = container.querySelectorAll<HTMLElement>(".figure");
+    for (const chart of [one, two]) {
+      expect(chart).toHaveTextContent("Requests at once here: 143 (Layers), 93 (Tensor)."); // prettier-ignore
+      // The place without a bar is named in sight, its reason one click away.
+      expect(within(chart).getByText("Not possible:")).toBeVisible();
+      expect(within(chart).getByText(/cannot use it/)).not.toBeVisible();
+    }
+    const limit = "Talk needs at least 5 tokens/s";
+    expect(one).toHaveTextContent(limit);
+    expect(two).not.toHaveTextContent(limit);
+    fireEvent.change(screen.getByLabelText("Talk Speed limit"), {
+      target: { value: "3" },
+    });
+    expect(two).toHaveTextContent("Talk needs at least 3 tokens/s (your limit)"); // prettier-ignore
+  });
+  it.each([
+    [2, false],
+    [3, true],
+  ])(
+    "repeats a prediction of %d for 2 on the next chart: %s",
+    async (value, again) => {
+      const { index, response } = byLink();
+      response.study.predictions = [{ series: "b", metric: "speed", x: { link: "Cable", load: "Highest load" }, value }] as unknown as typeof response.study.predictions; // prettier-ignore
+      const { container } = show(index, response);
+      await screen.findAllByRole("img");
+      const [one, two] = container.querySelectorAll<HTMLElement>(".figure");
+      const said = /^Prediction against simulation/;
+      expect(within(one).getByText(said)).toBeVisible();
+      // It stays with the values of the chart, or in sight if the match is poor.
+      if (again) expect(within(two).getByText(said)).toBeVisible();
+      else expect(within(two).getByText(said)).not.toBeVisible();
+    },
+  );
   it("marks the point that was selected in a chart", async () => {
     const response = study();
     Object.assign(response.study.charts[0], { kind: "line", y: null });
@@ -818,7 +898,9 @@ describe("results page", () => {
   });
   it("explains the names of the limits before they are used", async () => {
     show(catalog(), study());
-    const word = await screen.findByText("Interactive:");
+    fireEvent.click(await screen.findByText(/^The limits “Interactive”:/));
+    const word = screen.getByText("Interactive (used in Q1):");
+    expect(word).toBeVisible();
     expect(word.nextElementSibling).toHaveTextContent("TPOT at most 200 ms.");
     fireEvent.change(screen.getByLabelText("Interactive TPOT limit"), {
       target: { value: "0.5" },

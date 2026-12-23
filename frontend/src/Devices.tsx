@@ -519,7 +519,14 @@ export function Checks({
           <CheckTable groups={checkGroups(fitted)} file={file} />
         </details>
       )}
-      {file.checks_note && <p>{file.checks_note}</p>}
+      {file.checks_note && (
+        <details>
+          <summary>
+            Other checks that the texts mention, and what is not in this table
+          </summary>
+          <p>{file.checks_note}</p>
+        </details>
+      )}
       <SourceList ids={file.checks.flatMap((c) => c.sources)} file={file} />
     </section>
   );

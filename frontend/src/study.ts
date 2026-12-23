@@ -1453,10 +1453,13 @@ export const sameRuns = (points: Point[]) => {
   const runs = points.map((p) => p.runs.map((r) => r.run_dir ?? "").join());
   return /[^,]/.test(runs[0]) && runs.every((r) => r === runs[0]);
 };
+/** The runs of a point, or the load that was recorded for a point without a run. */
+const loadedRuns = (point: Point): Partial<StudyRun>[] =>
+  !point.runs.length && point.load ? [point.load] : point.runs;
 /** All requests that were in progress at once, over all machines, as the runs record it. */
 export function requestsAtOnce(point: Point): number | null {
   const totals = new Set(
-    point.runs.map((run) => {
+    loadedRuns(point).map((run) => {
       const { batch_size: size, requests_in_flight: batches } = run;
       return typeof size === "number" && typeof batches === "number"
         ? size * batches * (Number(run.devices_apart) || 1)
@@ -1494,16 +1497,32 @@ export function sharedSetting(points: Point[], series: string) {
   );
   return names.size === 1 ? ([...names][0] ?? null) : null;
 }
+/** The requests at once of each series of a chart, as a number or a range. */
+export function loadsOf(study: Study, chart: ChartInfo) {
+  const points = chartPoints(study, chart);
+  return study.series.flatMap((s) => {
+    const all = points
+      .filter((p) => p.series === s.key)
+      .flatMap((p) => requestsAtOnce(p) ?? []);
+    const [low, high] = [Math.min(...all), Math.max(...all)];
+    return all.length
+      ? [
+          {
+            label: s.label,
+            text: low === high ? `${low}` : `${low} to ${high}`,
+          },
+        ]
+      : [];
+  });
+}
 /**
  * The requests that the runs of a point had to serve, if the runs say so and agree. Runs
  * of machines that work apart give the load of each one.
  */
 export function loadBehind(point: Point): string | null {
   if (point.setting_name) return point.setting_name;
-  const sources: Partial<StudyRun>[] =
-    !point.runs.length && point.load ? [point.load] : point.runs;
   const texts = new Set(
-    sources.map((run) => {
+    loadedRuns(point).map((run) => {
       const { batch_size: size, requests_in_flight: batches } = run;
       if (typeof size !== "number" || typeof batches !== "number") return null;
       const load =

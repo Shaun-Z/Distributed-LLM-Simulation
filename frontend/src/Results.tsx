@@ -57,6 +57,7 @@ import {
   variantNames,
   variantWords,
   version,
+  versions,
   causeIn,
   comparedNames,
   hasTail,
@@ -78,6 +79,7 @@ import {
   gapWords,
   judge,
   loadBehind,
+  loadsOf,
   madeFrom,
   lower,
   phrase,
@@ -314,6 +316,7 @@ export function Results() {
     term: t.label,
     definition: limitWords(t, overrides, study.metrics) + ".",
   }));
+  const usedIn = (i: number) => listed(thresholds[i].questions);
   const shared = {
     slots,
     overrides,
@@ -405,14 +408,23 @@ export function Results() {
             )}
             {index.answer && Object.keys(overrides).length > 0 && <Outdated />}
             {index.answer && levels.length > 0 && (
-              <dl className="levels">
-                {levels.map((l) => (
-                  <div key={l.term}>
-                    <dt>{l.term}:</dt>
-                    <dd>{l.definition}</dd>
-                  </div>
-                ))}
-              </dl>
+              <details className="levels">
+                <summary>
+                  The limits {listed(levels.map((l) => `“${l.term}”`))}: what
+                  they mean and which questions use them
+                </summary>
+                <dl>
+                  {levels.map((l, i) => (
+                    <div key={l.term}>
+                      <dt>
+                        {l.term}
+                        {usedIn(i) && ` (used in ${usedIn(i)})`}:
+                      </dt>
+                      <dd>{l.definition}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             )}
           </div>
         )}
@@ -696,6 +708,30 @@ type Shared = {
   links?: LinkFile | null;
   /** The element that the address points to, and which visit to it this is. */
   target: { id: string | null; visit: string };
+  /** What an earlier chart of the same question already says. */
+  said?: Said;
+};
+type Said = { limits: string[]; predictions: boolean };
+/** What a chart says about its limits, and whether it compares predictions with runs. */
+const saidBy = (
+  { response: { study }, chart }: { response: StudyResponse; chart: ChartInfo },
+  overrides: Overrides,
+): Said => {
+  const drawn = study.metrics.filter(
+    (m) =>
+      m.key === chart.metric ||
+      (chart.kind === "tradeoff" && m.key === chart.x),
+  );
+  return {
+    limits: drawn.flatMap(
+      (m) => limitSentence(study.thresholds, overrides, m) ?? [],
+    ),
+    predictions: versions(chart)
+      .map((c) => chartPoints(study, c))
+      .some((points) =>
+        drawn.some((m) => predictionGap(study, points, m.key) !== null),
+      ),
+  };
 };
 
 function QuestionSection({
@@ -743,6 +779,16 @@ function QuestionSection({
   };
   const main = place.main.map(find);
   const more = place.more.map(find);
+  const { overrides } = shared;
+  const says = useMemo(
+    () => place.main.map((f) => saidBy(find(f), overrides)),
+    // The charts of a question are found in what was loaded.
+    [place, loaded, overrides], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const saidBefore = (i: number): Said => ({
+    limits: says.slice(0, i).flatMap((x) => x.limits),
+    predictions: says.slice(0, i).some((x) => x.predictions),
+  });
   const links = (wanted: boolean) =>
     place.elsewhere
       .filter((f) => f.main === wanted)
@@ -839,12 +885,13 @@ function QuestionSection({
             </div>
           ))}
           {links(true)}
-          {main.map((f) => (
+          {main.map((f, i) => (
             <Figure
               key={f.response.study.id + f.chart.id}
               response={f.response}
               chart={f.chart}
               {...shared}
+              said={saidBefore(i)}
             />
           ))}
           {used && (
@@ -891,6 +938,7 @@ function QuestionSection({
                   response={f.response}
                   chart={f.chart}
                   {...shared}
+                  said={saidBefore(main.length)}
                 />
               ))}
             </details>
@@ -1011,45 +1059,78 @@ function SwitchedFigure(props: FigureInput) {
       missing={current ? current.missing : "This combination was not studied."}
       choices={
         offered.length > 0 && (
-          <div className="chart-choices">
-            {offered.map(({ v, values }) => {
-              const names = values.map((x) => coordinate(x, v.unit));
-              return values.length > 3 || names.join("").length > 60 ? (
-                <label key={v.key}>
-                  <span>{v.label}</span>
-                  <select
-                    value={values.indexOf(where[v.key])}
-                    onChange={(e) => go(v.key, values[Number(e.target.value)])}
-                  >
-                    {names.map((name, i) => (
-                      <option key={name} value={i}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <div role="group" aria-label={v.label} key={v.key}>
-                  <span>{v.label}</span>
-                  <div className="segmented">
-                    {values.map((x, i) => (
-                      <button
-                        key={x}
-                        aria-pressed={x === where[v.key]}
-                        className={x === where[v.key] ? "selected" : ""}
-                        onClick={() => go(v.key, x)}
-                      >
-                        {names[i]}
-                      </button>
-                    ))}
+          <>
+            <div className="chart-choices">
+              {offered.map(({ v, values }) => {
+                const names = values.map((x) => coordinate(x, v.unit));
+                return values.length > 3 || names.join("").length > 60 ? (
+                  <label key={v.key}>
+                    <span>{v.label}</span>
+                    <select
+                      value={values.indexOf(where[v.key])}
+                      onChange={(e) =>
+                        go(v.key, values[Number(e.target.value)])
+                      }
+                    >
+                      {names.map((name, i) => (
+                        <option key={name} value={i}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <div role="group" aria-label={v.label} key={v.key}>
+                    <span>{v.label}</span>
+                    <div className="segmented">
+                      {values.map((x, i) => (
+                        <button
+                          key={x}
+                          aria-pressed={x === where[v.key]}
+                          className={x === where[v.key] ? "selected" : ""}
+                          onClick={() => go(v.key, x)}
+                        >
+                          {names[i]}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+            {current && !current.missing && (
+              <Load study={response.study} chart={shown} where={where} />
+            )}
+          </>
         )
       }
     />
+  );
+}
+/** How many requests a load has that its name does not say. */
+function Load({
+  study,
+  chart,
+  where,
+}: {
+  study: Study;
+  chart: ChartInfo;
+  where: Coordinate;
+}) {
+  const loads = loadsOf(study, chart);
+  const numbers = [...new Set(loads.map((l) => l.text))];
+  const named = (n: string) =>
+    n === "1" ||
+    Object.values(where).some((v) => new RegExp(`\\b${n}\\b`).test(`${v}`));
+  if (!loads.length || numbers.every(named)) return null;
+  return (
+    <p className="chart-load">
+      <strong>Requests at once here:</strong>{" "}
+      {numbers.length === 1
+        ? numbers[0]
+        : loads.map((l) => `${l.text} (${l.label})`).join(", ")}
+      .
+    </p>
   );
 }
 /** Areas that were calculated: there are no runs, so nothing of a chart of points applies. */
@@ -1128,6 +1209,7 @@ function PointFigure({
   titled = false,
   choices,
   missing,
+  said,
 }: FigureInput & {
   /** Has a title of its own that the summary around it does not show. */
   titled?: boolean;
@@ -1174,16 +1256,17 @@ function PointFigure({
     points.some((p) => typeof p.x[chart.x] === "string");
   const flat = (key: string) =>
     points.some((p) => p.series === key && p.x[chart.x] === undefined);
-  const limits =
-    metric &&
-    ([across, metric]
-      .flatMap(
-        (m) => (m && limitSentence(study.thresholds, overrides, m)) || [],
-      )
-      .join(" ") ||
-      null);
+  const allLimits = [across, metric].flatMap(
+    (m) => (m && limitSentence(study.thresholds, overrides, m)) || [],
+  );
+  // Once for each question is enough, unless the reader set the limit.
+  const limits = allLimits
+    .filter(
+      (text) => !said?.limits.includes(text) || text.includes("(your limit)"),
+    )
+    .join(" ");
   const reading = [
-    limits
+    allLimits.length
       ? readingWithoutLimits(chart.reading ?? "", study.thresholds)
       : chart.reading,
     limits,
@@ -1242,6 +1325,34 @@ function PointFigure({
   const empty = points.filter(
     (p) => !p.n_success && (!metric || typical(p, metric.key) === null),
   );
+  const comparison =
+    match || (matches.length > 0 && !slow) ? (
+      <p className="figure-note">
+        <strong>Prediction against simulation:</strong>{" "}
+        {match ? (
+          <>
+            {stochastic ? "predictions and medians" : "they"} differ by{" "}
+            {apart(match.gap)} over {match.compared}{" "}
+            {match.compared === 1 ? "point" : "points"}.
+          </>
+        ) : (
+          <>
+            they differ by{" "}
+            {matches
+              .map(
+                (m) =>
+                  `${apart(m.gap)} in ${m.label} (${m.compared} ${m.compared === 1 ? "setting" : "settings"})`,
+              )
+              .join(" and ")}
+            .
+          </>
+        )}
+      </p>
+    ) : null;
+  // After the first chart of a question a good match is no news; a poor one always is.
+  const comparedBelow =
+    !!said?.predictions &&
+    [match, ...matches].every((m) => !m || m.gap <= sameWithin);
   const props = {
     study,
     chart,
@@ -1498,28 +1609,7 @@ function PointFigure({
           .
         </p>
       )}
-      {match && (
-        <p className="figure-note">
-          <strong>Prediction against simulation:</strong>{" "}
-          {stochastic ? "predictions and medians" : "they"} differ by{" "}
-          {match.gap < 0.001
-            ? "less than 0.1%"
-            : `at most ${quantity(match.gap * 100)}%`}{" "}
-          over {match.compared} {match.compared === 1 ? "point" : "points"}.
-        </p>
-      )}
-      {matches.length > 0 && !slow && (
-        <p className="figure-note">
-          <strong>Prediction against simulation:</strong> they differ by{" "}
-          {matches
-            .map(
-              (m) =>
-                `${m.gap < 0.001 ? "less than 0.1%" : `at most ${quantity(m.gap * 100)}%`} in ${m.label} (${m.compared} ${m.compared === 1 ? "setting" : "settings"})`,
-            )
-            .join(" and ")}
-          .
-        </p>
-      )}
+      {!comparedBelow && comparison}
       {[
         {
           points: empty.filter((p) => p.basis),
@@ -1562,20 +1652,22 @@ function PointFigure({
       {(["impossible", "not_run"] as const).map((why) => {
         const own = gaps.filter((g) => g.why === why);
         return [...new Set(own.map((g) => g.reason))].map((reason) => (
-          <p className="figure-note" key={why + reason}>
-            <strong>{capital(gapWords[why])}:</strong>{" "}
-            {study.series
-              .flatMap((s) => {
-                const at = own.filter(
-                  (g) => g.series === s.key && g.reason === reason,
-                );
-                return at.length
-                  ? `${s.label} (${listed(at.map((g) => coordinate(g.x[chart.x], study.variables.find((v) => v.key === chart.x)?.unit)))})`
-                  : [];
-              })
-              .join("; ")}
-            . {reason}
-          </p>
+          <details className="figure-note" key={why + reason}>
+            <summary>
+              <strong>{capital(gapWords[why])}:</strong>{" "}
+              {study.series
+                .flatMap((s) => {
+                  const at = own.filter(
+                    (g) => g.series === s.key && g.reason === reason,
+                  );
+                  return at.length
+                    ? `${s.label} (${listed(at.map((g) => coordinate(g.x[chart.x], study.variables.find((v) => v.key === chart.x)?.unit)))})`
+                    : [];
+                })
+                .join("; ")}
+            </summary>
+            {reason}
+          </details>
         ));
       })}
       {selected && (
@@ -1595,6 +1687,7 @@ function PointFigure({
       )}
       <details>
         <summary>All values in this chart ({points.length} points)</summary>
+        {comparedBelow && comparison}
         <ValueTable {...props} metric={chart.metric} />
         <HowCalculated study={study} points={points} />
       </details>
@@ -1761,6 +1854,9 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           .replace(/\bat ((both|all|\d)[^,]*?) tested point/g, "on $1 link")
           .replace(/tested point/g, "link")
       : text;
+  /** Where settings have names, the names of these points. */
+  const at = (own: Point[], some: Point[]) =>
+    line && some.length <= 3 && some.length < own.length ? named(some) : "";
   const ranged = rows.some((s) => columns.some((t) => reaches(s.key, t)));
   const versus = (
     key: string,
@@ -1774,7 +1870,22 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     },
   ) => {
     const own = points.filter((p) => p.series === key);
-    const valued = own.filter((p) => typical(p, metric.key) !== null).length;
+    const valued = own.filter((p) => typical(p, metric.key) !== null);
+    // Where only some links have a baseline, the reader has to know which.
+    const beside = links
+      ? valued.filter((p) =>
+          againstBaselines(study, p, metric.key, points).some(
+            (c) => c.baseline.key === baseline.key,
+          ),
+        )
+      : valued;
+    const partly = beside.length < valued.length;
+    const lone = valued.length - beside.length;
+    const worth = (p: Point) =>
+      typical(p, metric.key)! * (metric.better === "lower" ? -1 : 1);
+    const best = valued.length
+      ? valued.reduce((a, b) => (worth(b) > worth(a) ? b : a))
+      : null;
     const turn =
       line && overtaking(study, own, metric, line, baseline.key, points);
     /** Random runs have a median and a tail, and one can be ahead where the other is not. */
@@ -1801,14 +1912,24 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
           return (
             <Fragment key={by}>
               <strong>
+                {partly && beside.length === 1 && `On ${named(beside)}: `}
                 {said(by, counted(crossed ? crossed.headline : headline))}
               </strong>
               {crossed && crossed.detail && <small>{crossed.detail}</small>}
               {range && <small>{range}</small>}
-              {links && ratios.length < valued && (
+              {partly && (
                 <small>
-                  compared on {ratios.length} of its {valued} links; the
-                  baseline has no value on the others
+                  {beside.length > 1 &&
+                    `compared on ${beside.length > 3 ? `${beside.length} of its ${valued.length} links` : named(beside)}; `}
+                  the baseline has no value on the{" "}
+                  {lone === 1 ? "other link" : `other ${lone} links`}
+                </small>
+              )}
+              {partly && best && !beside.includes(best) && (
+                <small>
+                  not compared: its best value,{" "}
+                  {quantity(typical(best, metric.key), metric.unit)}
+                  {best.basis && ` (${best.basis})`} on {named([best])}
                 </small>
               )}
             </Fragment>
@@ -1843,7 +1964,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   const named = (own: Point[]) => {
     const names = own.map((p) => p.x[chart.x]);
     return names.every((n) => typeof n === "string")
-      ? `: ${listed(names as string[])}`
+      ? listed(names as string[])
       : "";
   };
   /** "TPOT", or "TPOT (7) and TTFT (3)" when not every point has all of them. */
@@ -1870,8 +1991,8 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                   ? `For which ${lower(line.label)}…`
                   : columns.length
                     ? links
-                      ? "On how many of the links with a value…"
-                      : "At how many of the tested points…"
+                      ? "On the links with a value"
+                      : "At the tested points"
                     : "Option"}
               </th>
               {columns.map((t) => (
@@ -1939,51 +2060,51 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
                         </td>
                       );
                     const found = own.map((p) => judge(p, t, study));
-                    const of = (state: Verdict["state"]) =>
-                      found.filter((v) => v.state === state);
-                    const misses = of("misses"),
-                      unknown = of("unknown");
                     const single = own.length === 1 || same;
-                    const unknownAt =
-                      line &&
-                      !single &&
-                      unknown.length <= 3 &&
-                      named(unknown.map((v) => own[found.indexOf(v)]));
-                    const answer = {
-                      meets: "Yes",
-                      misses: "No",
-                      unknown: "Cannot tell",
-                    };
                     return (
                       <td key={t.id} data-label={t.label}>
                         <strong>
-                          {single || unknown.length === own.length
-                            ? answer[found[0].state]
-                            : counted(
-                                `${of("meets").length} of ${own.length} tested points`,
+                          {single
+                            ? verdictNames[found[0].state]
+                            : tally(
+                                found,
+                                links ? "on" : "at",
+                                links ? "link" : "point",
                               )}
                         </strong>
-                        {misses.length > 0 && (
-                          <small>
-                            {!single && `${misses.length} `}limited by{" "}
-                            {causes(misses)}
-                            {line &&
-                              !single &&
-                              misses.length <= 3 &&
-                              named(misses.map((v) => own[found.indexOf(v)]))}
-                          </small>
-                        )}
-                        {unknown.length > 0 && (
-                          <small>
-                            {!single &&
-                              (unknownAt
-                                ? `${unknown.length} cannot tell by `
-                                : `${unknown.length} cannot tell: `)}
-                            {single && !own[0].stochastic
-                              ? unknown[0].reason
-                              : causes(unknown)}
-                            {unknownAt}
-                          </small>
+                        {(["meets", "unknown", "misses"] as const).map(
+                          (state) => {
+                            const those = found.filter(
+                              (v) => v.state === state,
+                            );
+                            const why =
+                              (state === "misses" ? "limited by " : "") +
+                              causes(those);
+                            const where = at(
+                              own,
+                              own.filter((_, i) => found[i].state === state),
+                            );
+                            if (!those.length || !(why || where)) return null;
+                            // All alike, the line above says already which points it is.
+                            if (single || those.length === own.length)
+                              return (
+                                <small key={state}>
+                                  {state === "unknown" &&
+                                  single &&
+                                  !own[0].stochastic
+                                    ? those[0].reason
+                                    : why}
+                                </small>
+                              );
+                            return (
+                              <small key={state}>
+                                {verdictNames[state]}:{" "}
+                                {where && why
+                                  ? `${where} (${why})`
+                                  : where || why}
+                              </small>
+                            );
+                          },
                         )}
                         {same && (
                           <small>
@@ -2062,6 +2183,28 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
   );
 }
 
+const verdictNames = { meets: "Yes", unknown: "Cannot tell", misses: "No" };
+/** How many points have each verdict, for example "Cannot tell on 3 links, no on 1". */
+function tally(found: Verdict[], at: string, what: string) {
+  const counts = (["meets", "unknown", "misses"] as const)
+    .map((state) => ({
+      name: verdictNames[state],
+      n: found.filter((v) => v.state === state).length,
+    }))
+    .filter((c) => c.n > 0);
+  const { length } = found;
+  if (counts.length === 1)
+    return `${counts[0].name} ${at} ${length === 2 ? "both" : `all ${length}`} ${what}s`;
+  return counts
+    .map(({ name, n }, i) =>
+      i
+        ? `${lower(name)} ${at} ${n}`
+        : `${name} ${at} ${n} ${what}${n === 1 ? "" : "s"}`,
+    )
+    .join(", ");
+}
+const apart = (gap: number) =>
+  gap < 0.001 ? "less than 0.1%" : `at most ${quantity(gap * 100)}%`;
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 const listed = (names: string[]) =>
   names.length > 1

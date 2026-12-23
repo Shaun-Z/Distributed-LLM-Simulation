@@ -33,7 +33,7 @@ test("read an answer, follow a point to its run and change a limit", async ({
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(
-    page.getByText(/cannot tell: too few runs/).first(),
+    page.getByText(/Cannot tell: too few runs/).first(),
   ).toBeVisible();
   const cell = page.getByRole("button", { name: /^10 µs, 1 Gbit\/s/ });
   await expect(cell).toHaveAccessibleName(/Meets Example limit A/);

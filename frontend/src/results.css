@@ -982,6 +982,17 @@ details.warning-box {
 .levels dd {
   margin: 0;
 }
+.levels dl {
+  margin: 8px 0 0;
+}
+.figure .chart-load {
+  margin: 8px 0 0;
+}
+.figure > details.figure-note {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+}
 
 /* Real products, where their figures come from, and how close the simulation is. */
 .group {

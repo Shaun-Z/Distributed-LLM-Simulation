@@ -236,6 +236,13 @@ def speeds_with_layers(home_study):
     )
 
 
+def held_on_four_gib():
+    """What four computers that all work on every layer hold together: each keeps the input
+    table and the output layer whole."""
+    model = formulas.M.QWEN_235
+    return (model.total_bytes() + 3 * (model.output_bytes + model.embedding_bytes)) / 2**30
+
+
 def charts(data, points, speeds, same_way):
     mac, strix = data["setups"]["mac"], data["setups"]["strix"]
     whole = values(points, "whole_mac", "answer_s")
@@ -300,7 +307,8 @@ def charts(data, points, speeds, same_way):
             f"{LATER_S} s longer than at a free home. A user who asks as much as one home sends "
             f"{own['mac']:.0f} requests a day. Every home must hold the whole model, on 4 Mac "
             f"mini M5 Pro 64 GB ({mac['price_usd']:,} USD with cables): {mac['model_gib']:.0f} "
-            f"GiB, and {mac['context_gib_per_request']} GiB more for each request. Someone with "
+            f"GiB of model ({held_on_four_gib():.1f} GiB as the four computers hold it, each "
+            f"with the input table and the output layer whole), and {mac['context_gib_per_request']} GiB more for each request. Someone with "
             "one small computer cannot take part. The number for requests within 6 hours "
             "assumes that the homes' own requests are spread evenly over the day; it is "
             f"{peaking['whole_mac', hours]:.0f} if they all come in those hours too. At these "
@@ -424,7 +432,13 @@ def build(data, speeds, same_way, provenance):
             fact("Own use of each home", f"{OWN_SHARE:.0%} of the time busy"),
             fact("Accepted extra mean wait", LATER_S, "s"),
             fact("Memory of each home's computers", "256", "GB"),
-            fact("Model in memory", mac["model_gib"], "GiB"),
+            fact(
+                "Model in memory",
+                mac["model_gib"],
+                "GiB",
+                note=f"Four Mac mini hold {held_on_four_gib():.1f} GiB together: each keeps the "
+                "input table and the output layer whole.",
+            ),
             fact("Each request in memory", mac["context_gib_per_request"], "GiB"),
         ],
         "assumptions": [

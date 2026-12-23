@@ -151,7 +151,8 @@
    "label": "Model in memory",
    "value": 132.3,
    "unit": "GiB",
-   "basis": "assumed"
+   "basis": "assumed",
+   "note": "Four Mac mini hold 134.7 GiB together: each keeps the input table and the output layer whole."
   },
   {
    "label": "Each request in memory",
@@ -195,7 +196,7 @@
    "id": "guests",
    "kind": "line",
    "title": "Ten homes with 4 Mac mini each could also serve 161 outside users who each ask as much as one home does (339 requests a day), but only 40 if all of them ask within 6 hours",
-   "reading": "Higher is better. Each home's own requests keep its computers busy 5% of the time, and an outside request waits on average at most 5 s longer than at a free home. A user who asks as much as one home sends 339 requests a day. Every home must hold the whole model, on 4 Mac mini M5 Pro 64 GB (11,210 USD with cables): 132 GiB, and 0.27 GiB more for each request. Someone with one small computer cannot take part. The number for requests within 6 hours assumes that the homes' own requests are spread evenly over the day; it is 32 if they all come in those hours too. At these numbers about 5 in 100 requests wait longer than 22 s. Not counted: the home that answers can read the request, computers can be switched off during an answer, and a free home has to be found first.",
+   "reading": "Higher is better. Each home's own requests keep its computers busy 5% of the time, and an outside request waits on average at most 5 s longer than at a free home. A user who asks as much as one home sends 339 requests a day. Every home must hold the whole model, on 4 Mac mini M5 Pro 64 GB (11,210 USD with cables): 132 GiB of model (134.7 GiB as the four computers hold it, each with the input table and the output layer whole), and 0.27 GiB more for each request. Someone with one small computer cannot take part. The number for requests within 6 hours assumes that the homes' own requests are spread evenly over the day; it is 32 if they all come in those hours too. At these numbers about 5 in 100 requests wait longer than 22 s. Not counted: the home that answers can read the request, computers can be switched off during an answer, and a free home has to be found first.",
    "metric": "outside_users",
    "x": "asking",
    "x_scale": "category",
