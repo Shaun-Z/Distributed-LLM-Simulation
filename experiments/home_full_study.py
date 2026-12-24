@@ -53,14 +53,14 @@ COMPOSED = (
     "times a token at a context of 1250, half way through the answers."
 )
 
-# What has to hold on a card for the loads of vLLM's estimate (theorist's "memory" notes in
-# docs/theory/vllm_pairs.json).
+# What has to hold on a card for the loads of vLLM's estimate (the figures of
+# docs/theory/vllm_pairs.py --memory).
 FITS = {
-    "8 x RTX 4090 desktop": "143 requests fit on cards with 24 GB only with vLLM 0.35.0 or "
-    "newer, and only if it needs less than about 2.3 GiB of each card for itself (4.8 with an "
-    "8-bit cache). Older releases keep both word tables on every computer, 2.3 GiB more on "
-    "each card, and then 143 requests do not fit (with an 8-bit cache only if vLLM needs less "
-    "than about 2.5 GiB).",
+    "8 x RTX 4090 desktop": "143 requests fit on cards with 24 GB only if vLLM itself needs "
+    "little of each card: with version 0.35 or newer less than about 4.2 GiB when it uses the "
+    "whole card, its default, or 2.3 GiB when it uses 92 percent; with version 0.34 less than "
+    "about 1.9 GiB, which is very tight. Versions 0.33 and older do not fit them. Keeping keys "
+    "and values in 8 bits instead of 16 leaves about 2.4 GiB more in every case.",
     "8 x RTX 5090 desktop": "312 requests are more than the 256 that vLLM accepts at once, so "
     "that limit has to be raised.",
 }
@@ -111,10 +111,16 @@ SERIES = {
         "model the requests of real users have in common is the largest uncertainty. The thin "
         "line puts all bad or all good assumptions together and is not a confidence interval. "
         "Model file: 4-bit GPTQ (116 GiB) on the RTX 4090, 4-bit NVFP4 (130 GiB) on the RTX "
-        "5090. The estimate keeps keys and values in 16 bits on the RTX 4090 and in 8 bits on "
-        "the RTX 5090. " + FITS["8 x RTX 4090 desktop"] + " " + FITS["8 x RTX 5090 desktop"] + " "
-        "With 16 bits, the bad end for the RTX 5090, they fit only with vLLM 0.35.0 or newer "
-        "and if it needs less than about 1.8 GiB.",
+        "5090. The main value keeps keys and values, the model's memory of earlier tokens, in 16 "
+        "bits on the RTX 4090 and in 8 bits on the RTX 5090; the good end of the RTX 4090 uses "
+        "8 bits and the bad end of the RTX 5090 uses 16. "
+        + FITS["8 x RTX 4090 desktop"]
+        + " "
+        + FITS["8 x RTX 5090 desktop"]
+        + " "
+        "With 16 bits they fit if vLLM itself needs less than about 4.4 GiB of each card with "
+        "version 0.35 or newer (1.8 GiB when it uses 92 percent), or 2.0 GiB with version 0.34; "
+        "with 0.33 and older they do not fit. With 8 bits they fit in every version.",
     ),
     "layers_several": (
         "Each computer runs some of the layers, several batches at once",
