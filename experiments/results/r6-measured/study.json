@@ -1,0 +1,1996 @@
+{
+ "schema_version": 1,
+ "id": "r6-measured",
+ "title": "Two DGX Spark, measured and simulated: with one request our simulation is 1.3 to 1.4 times too fast, with 64 requests it reaches only 53% to 64% of the measured speed",
+ "question": "How close is our simulation to a published measurement of two small computers sharing this model?",
+ "question_ids": [
+  "R6"
+ ],
+ "status": "final",
+ "synthetic_hardware": false,
+ "hardware_basis": {
+  "kind": "public_benchmarks",
+  "note": "The device speeds are worked out from published llama.cpp benchmarks, the network figures are from the publication's network test, and the usable memory is assumed. The measured points are the publication's. We measured nothing.",
+  "devices": [
+   "dgx_spark_128"
+  ]
+ },
+ "links": [],
+ "sample_unit": "one deterministic run per simulated setting (tensor split: put together from short runs); each measured point is three runs of 600 seconds by its authors",
+ "provenance": {
+  "command": "uv run python experiments/spark_study.py",
+  "measured_from": "https://github.com/kevinhbhimani/dgx-spark-llm-serving-benchmark at 808c89c06cc6801da704f3057f3eb6662282826e",
+  "measured_file_sha256": "16c805433cc8f953b37bd42abbb62a06ef0d919ebfe9f7689101822adf207ab2",
+  "source_sha256": [
+   "9e57e1b6b86da75236fc824ef3101550eaed118e58026a68ef055f773baa8639"
+  ],
+  "source_revision": "00279f30f68b8f25e09a1176d0544ea3c8712a1b",
+  "records": 99,
+  "simulated_over_measured": {
+   "layers, 1 requests, total_tokens_per_s": 1.265,
+   "layers, 1 requests, tpot_s": 0.732,
+   "layers, 1 requests, ttft_s": 1.253,
+   "layers, 4 requests, total_tokens_per_s": 1.185,
+   "layers, 8 requests, total_tokens_per_s": 0.956,
+   "layers, 16 requests, total_tokens_per_s": 0.738,
+   "layers, 32 requests, total_tokens_per_s": 0.565,
+   "layers, 64 requests, total_tokens_per_s": 0.529,
+   "tensor, 1 requests, total_tokens_per_s": 1.362,
+   "tensor, 1 requests, tpot_s": 0.704,
+   "tensor, 1 requests, ttft_s": 1.205,
+   "tensor, 4 requests, total_tokens_per_s": 0.888,
+   "tensor, 8 requests, total_tokens_per_s": 0.733,
+   "tensor, 16 requests, total_tokens_per_s": 0.637,
+   "tensor, 32 requests, total_tokens_per_s": 0.604,
+   "tensor, 64 requests, total_tokens_per_s": 0.637
+  },
+  "formula_check": {
+   "settings": 34,
+   "largest_difference": {
+    "first_token": 0.0003396359262604065,
+    "time_per_token": 0.0003494580619789467,
+    "total": 0.00021952746437203796
+   }
+  },
+  "composed_check": {
+   "ttft_s": 0.0,
+   "tpot_s": 5.2233952234637115e-06,
+   "run_s": 4.5915088238146495e-06
+  }
+ },
+ "variables": [
+  {
+   "key": "requests",
+   "label": "Requests at once",
+   "unit": ""
+  }
+ ],
+ "metrics": [
+  {
+   "key": "total_tokens_per_s",
+   "label": "Answer tokens per second, all requests together",
+   "unit": "token/s",
+   "better": "higher"
+  },
+  {
+   "key": "tpot_s",
+   "label": "Time for each answer token, one request",
+   "unit": "s",
+   "better": "lower"
+  },
+  {
+   "key": "ttft_s",
+   "label": "Wait for the first token, one request",
+   "unit": "s",
+   "better": "lower"
+  }
+ ],
+ "series": [
+  {
+   "key": "spark_layers_measured",
+   "label": "Some layers on each, measured",
+   "role": "candidate",
+   "devices": [
+    "dgx_spark_128"
+   ],
+   "definition": "Measured by the authors of the publication on two computers of the DGX Spark design with vLLM 0.29."
+  },
+  {
+   "key": "spark_layers_simulated",
+   "label": "Some layers on each, our simulation",
+   "role": "candidate",
+   "like": "spark_layers_measured",
+   "dashed": true,
+   "devices": [
+    "dgx_spark_128"
+   ],
+   "definition": "Simulated by us, with two batches of requests on their way at once (one for one request)."
+  },
+  {
+   "key": "spark_tensor_measured",
+   "label": "Every layer on both, measured",
+   "role": "candidate",
+   "devices": [
+    "dgx_spark_128"
+   ],
+   "definition": "Measured by the authors of the publication on two computers of the DGX Spark design with vLLM 0.29."
+  },
+  {
+   "key": "spark_tensor_simulated",
+   "label": "Every layer on both, our simulation",
+   "role": "candidate",
+   "like": "spark_tensor_measured",
+   "dashed": true,
+   "devices": [
+    "dgx_spark_128"
+   ],
+   "definition": "Simulated by us, with all requests in one batch."
+  }
+ ],
+ "fixed": [
+  {
+   "label": "Model",
+   "value": "Qwen3-235B-A22B, 4-bit (NVFP4), 130 GiB of weights"
+  },
+  {
+   "label": "Computers",
+   "value": "2 of the DGX Spark design (GB10, 128 GB each)"
+  },
+  {
+   "label": "Prompt",
+   "value": "2,670 on average, 1,024 median",
+   "unit": "tokens"
+  },
+  {
+   "label": "Answer",
+   "value": 256,
+   "unit": "tokens"
+  },
+  {
+   "label": "Cable",
+   "value": "200 Gbit/s; in the simulation 23 GB/s for large messages",
+   "basis": "benchmark",
+   "note": "The authors' own network test."
+  },
+  {
+   "label": "Delay of a message in the simulation",
+   "value": "31 between layer parts, 27 for a sum",
+   "unit": "\u00b5s",
+   "basis": "benchmark",
+   "note": "The authors' own network test, small messages."
+  }
+ ],
+ "assumptions": [
+  "Device speeds are worked out from the published llama.cpp speed of a DGX Spark with a 7B model. Nothing was fitted to the measurement shown here.",
+  "The measurement is of vLLM with a new request as soon as one has finished. In the simulation all requests start together. Only one request's times and the total speed are compared.",
+  "The simulation keeps the memory of earlier tokens in 16 bits; the measured program keeps it in 8.",
+  "The simulation reads each prompt in one pass; vLLM reads it in parts of 2,048 tokens that share a step with answers.",
+  "The simulated model holds 129.15 GiB of weights, the measured file 130.0 GiB: our simulator stores the input table with 4.69 bits instead of 16.",
+  "With 64 requests each sum of the split with every layer on both moves 512 KiB, which took 269 \u00b5s in the publication's network test and about 50 \u00b5s in the simulation's main case; the range of the points shows the longer time.",
+  "The simulation spends no time in the program itself, and its requests choose experts of the model evenly."
+ ],
+ "limitations": [
+  "We measured nothing. The measured points are those of the publication.",
+  "All prompts of that test are pieces of one artificial text, so its requests probably share more experts of the model than those of different people would; the measured speed with many requests is then too high for real users.",
+  "Measured values are medians of three runs. With every layer on both computers the first run was up to 10 percent slower than the other two, so a mean would be lower: 124 instead of 128 tokens/s with 64 requests.",
+  "The time per token with several requests is not compared: in the measurement it holds the reading of new prompts.",
+  "The comparison is of two computers in one room. It says nothing about links over the internet, or about more computers.",
+  "The simulator was run once per setting with fixed figures. Its differences from the measurement are not noise."
+ ],
+ "charts": [
+  {
+   "y": null,
+   "y_scale": "linear",
+   "where": {},
+   "series": null,
+   "id": "total",
+   "title": "Two DGX Spark, measured and simulated: with one request our simulation is 1.3 to 1.4 times too fast, with 64 requests it reaches only 53% to 64% of the measured speed",
+   "kind": "line",
+   "metric": "total_tokens_per_s",
+   "x": "requests",
+   "x_scale": "log",
+   "reading": "Solid lines are measured, dashed lines are our simulation of the same computers. With one request the simulation is too fast (1.26 to 1.36 times the measured total). With 64 requests it is too slow (0.53 to 0.64 times). So a simulated total for many requests is not an upper bound here, and one for a single request is too hopeful. A forecast with formulas made before the runs had the same pattern: 1.24 and 1.49 times the measured total with one request, 0.60 and 0.61 times with 64 (its author knew the measured values of these two loads). The measured speeds are the median of three runs; with the mean, the upper end would be 66% instead of 64%. All prompts of that test are pieces of one artificial text, so its requests probably share more experts of the model than those of different people would; the measured speed with many requests is then too high for real users."
+  },
+  {
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "requests": 1
+   },
+   "series": null,
+   "id": "one-step",
+   "title": "One request: the simulated time for each answer token is 0.70 to 0.73 times the measured one",
+   "kind": "line",
+   "metric": "tpot_s",
+   "x": "requests",
+   "x_scale": "category",
+   "reading": "Lower is faster. Both ways of splitting are faster in the simulation than on the real computers, and every layer on both is faster than some layers on each in the measurement as in the simulation."
+  },
+  {
+   "y": null,
+   "y_scale": "linear",
+   "where": {
+    "requests": 1
+   },
+   "series": null,
+   "id": "one-first",
+   "title": "One request: the simulated wait for the first token is 1.21 to 1.25 times the measured one",
+   "kind": "line",
+   "metric": "ttft_s",
+   "x": "requests",
+   "x_scale": "category",
+   "reading": "The prompt has 1,024 tokens, as that of the median request in the measurement. Our reading speed comes from another program (llama.cpp) and a small model; vLLM reads prompts faster."
+  }
+ ],
+ "points": [
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 1
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 10.297777777777778,
+     "p50": 10.316666666666666,
+     "p95": null,
+     "min": 10.253333333333334,
+     "max": 10.323333333333334
+    },
+    "tpot_s": {
+     "n": 3,
+     "mean": 0.0914854620787482,
+     "p50": 0.09119424707822354,
+     "p95": null,
+     "min": 0.09109773412529452,
+     "max": 0.09216440503272658
+    },
+    "ttft_s": {
+     "n": 3,
+     "mean": 0.7154642459742414,
+     "p50": 0.7147131739766337,
+     "p95": null,
+     "min": 0.7135503370082006,
+     "max": 0.71812922693789
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 4
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 24.027777777777775,
+     "p50": 23.96,
+     "p95": null,
+     "min": 23.946666666666665,
+     "max": 24.176666666666666
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 8
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 34.58222222222222,
+     "p50": 34.64,
+     "p95": null,
+     "min": 34.343333333333334,
+     "max": 34.763333333333335
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 16
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 51.781666666666666,
+     "p50": 51.60666666666667,
+     "p95": null,
+     "min": 51.36,
+     "max": 52.37833333333333
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 32
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 78.87166666666667,
+     "p50": 79.79833333333333,
+     "p95": null,
+     "min": 76.98666666666666,
+     "max": 79.83
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_measured",
+   "x": {
+    "requests": 64
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 106.63666666666666,
+     "p50": 106.635,
+     "p95": null,
+     "min": 105.8,
+     "max": 107.475
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 1
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 15.279444444444445,
+     "p50": 15.286666666666667,
+     "p95": null,
+     "min": 15.228333333333333,
+     "max": 15.323333333333334
+    },
+    "tpot_s": {
+     "n": 3,
+     "mean": 0.06017206469748559,
+     "p50": 0.060250648502351754,
+     "p95": null,
+     "min": 0.05977810946859273,
+     "max": 0.06048743612151228
+    },
+    "ttft_s": {
+     "n": 3,
+     "mean": 0.5341550951707177,
+     "p50": 0.533533341018483,
+     "p95": null,
+     "min": 0.5285813639638945,
+     "max": 0.5403505805297755
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 4
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 37.156666666666666,
+     "p50": 37.516666666666666,
+     "p95": null,
+     "min": 36.403333333333336,
+     "max": 37.55
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 8
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 52.858888888888885,
+     "p50": 53.913333333333334,
+     "p95": null,
+     "min": 50.68333333333333,
+     "max": 53.98
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 16
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 73.135,
+     "p50": 75.31,
+     "p95": null,
+     "min": 68.78,
+     "max": 75.315
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 32
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 99.57055555555557,
+     "p50": 102.17,
+     "p95": null,
+     "min": 94.21166666666667,
+     "max": 102.33
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_tensor_measured",
+   "x": {
+    "requests": 64
+   },
+   "n_runs": 0,
+   "n_success": 0,
+   "n_failed": 0,
+   "stochastic": false,
+   "basis": "published",
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 3,
+     "mean": 124.06388888888888,
+     "p50": 128.275,
+     "p95": null,
+     "min": 115.49166666666666,
+     "max": 128.425
+    }
+   },
+   "runs": [],
+   "note": "Measured by the authors of the publication, not by us: the median of 3 runs of 600 seconds each."
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 1
+   },
+   "n_runs": 2,
+   "n_success": 2,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 13.048660471502572,
+     "p50": 13.048660471502572,
+     "p95": null,
+     "min": 13.048660471502572,
+     "max": 13.048660471502572
+    },
+    "tpot_s": {
+     "n": 1,
+     "mean": 0.06676264942275612,
+     "p50": 0.06676264942275612,
+     "p95": null,
+     "min": 0.06676264942275612,
+     "max": 0.06676264942275612
+    },
+    "ttft_s": {
+     "n": 1,
+     "mean": 0.8955358025905192,
+     "p50": 0.8955358025905192,
+     "p95": null,
+     "min": 0.8955358025905192,
+     "max": 0.8955358025905192
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/pp2-g1-r1-p2670-main-whole",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 8.701607595603454,
+       "p50": 8.701607595603454,
+       "p95": null,
+       "min": 8.701607595603454,
+       "max": 8.701607595603454
+      },
+      "tpot_s": {
+       "n": 1,
+       "mean": 0.10011279596022045,
+       "p50": 0.10011279596022045,
+       "p95": null,
+       "min": 0.10011279596022045,
+       "max": 0.10011279596022045
+      },
+      "ttft_s": {
+       "n": 1,
+       "mean": 1.3430903427553442,
+       "p50": 1.3430903427553442,
+       "p95": null,
+       "min": 1.3430903427553442,
+       "max": 1.3430903427553442
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 13.048660471502572,
+       "p50": 13.048660471502572,
+       "p95": null,
+       "min": 13.048660471502572,
+       "max": 13.048660471502572
+      },
+      "tpot_s": {
+       "n": 1,
+       "mean": 0.06676264942275612,
+       "p50": 0.06676264942275612,
+       "p95": null,
+       "min": 0.06676264942275612,
+       "max": 0.06676264942275612
+      },
+      "ttft_s": {
+       "n": 1,
+       "mean": 0.8955358025905192,
+       "p50": 0.8955358025905192,
+       "p95": null,
+       "min": 0.8955358025905192,
+       "max": 0.8955358025905192
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+    }
+   ],
+   "load": {
+    "batch_size": 1,
+    "requests_in_flight": 1
+   },
+   "composed": "The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 4
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 28.385567708054182,
+     "p50": 28.385567708054182,
+     "p95": null,
+     "min": 28.385567708054182,
+     "max": 28.385567708054182
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 18.924055225080092,
+       "p50": 18.924055225080092,
+       "p95": null,
+       "min": 18.924055225080092,
+       "max": 18.924055225080092
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 28.385567708054182,
+       "p50": 28.385567708054182,
+       "p95": null,
+       "min": 28.385567708054182,
+       "max": 28.385567708054182
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times"
+    }
+   ],
+   "load": {
+    "batch_size": 2,
+    "requests_in_flight": 2
+   },
+   "setting_name": "2 batches on the way",
+   "other_settings": [
+    {
+     "label": "1 batch on the way",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 18.553181568495813,
+       "p50": 18.553181568495813,
+       "p95": null,
+       "min": 18.553181568495813,
+       "max": 18.553181568495813
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 8
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 33.12717646508038,
+     "p50": 33.12717646508038,
+     "p95": null,
+     "min": 33.12717646508038,
+     "max": 33.12717646508038
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 22.085244662360022,
+       "p50": 22.085244662360022,
+       "p95": null,
+       "min": 22.085244662360022,
+       "max": 22.085244662360022
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 33.12717646508038,
+       "p50": 33.12717646508038,
+       "p95": null,
+       "min": 33.12717646508038,
+       "max": 33.12717646508038
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times"
+    }
+   ],
+   "load": {
+    "batch_size": 4,
+    "requests_in_flight": 2
+   },
+   "setting_name": "2 batches on the way",
+   "other_settings": [
+    {
+     "label": "1 batch on the way",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 21.398496793411457,
+       "p50": 21.398496793411457,
+       "p95": null,
+       "min": 21.398496793411457,
+       "max": 21.398496793411457
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 16
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 38.09477596057419,
+     "p50": 38.09477596057419,
+     "p95": null,
+     "min": 38.09477596057419,
+     "max": 38.09477596057419
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 25.397121195974293,
+       "p50": 25.397121195974293,
+       "p95": null,
+       "min": 25.397121195974293,
+       "max": 25.397121195974293
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 38.09477596057419,
+       "p50": 38.09477596057419,
+       "p95": null,
+       "min": 38.09477596057419,
+       "max": 38.09477596057419
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times"
+    }
+   ],
+   "load": {
+    "batch_size": 8,
+    "requests_in_flight": 2
+   },
+   "setting_name": "2 batches on the way",
+   "other_settings": [
+    {
+     "label": "1 batch on the way",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 25.693555224924467,
+       "p50": 25.693555224924467,
+       "p95": null,
+       "min": 25.693555224924467,
+       "max": 25.693555224924467
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 32
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 45.110374671602855,
+     "p50": 45.110374671602855,
+     "p95": null,
+     "min": 45.110374671602855,
+     "max": 45.110374671602855
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 30.0744264919897,
+       "p50": 30.0744264919897,
+       "p95": null,
+       "min": 30.0744264919897,
+       "max": 30.0744264919897
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 45.110374671602855,
+       "p50": 45.110374671602855,
+       "p95": null,
+       "min": 45.110374671602855,
+       "max": 45.110374671602855
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times"
+    }
+   ],
+   "load": {
+    "batch_size": 16,
+    "requests_in_flight": 2
+   },
+   "setting_name": "2 batches on the way",
+   "other_settings": [
+    {
+     "label": "1 batch on the way",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 33.10329665100013,
+       "p50": 33.10329665100013,
+       "p95": null,
+       "min": 33.10329665100013,
+       "max": 33.10329665100013
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "series": "spark_layers_simulated",
+   "x": {
+    "requests": 64
+   },
+   "n_runs": 1,
+   "n_success": 1,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 56.421578992145974,
+     "p50": 56.421578992145974,
+     "p95": null,
+     "min": 56.421578992145974,
+     "max": 56.421578992145974
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/pp2-g2-r64-p2670-main-whole",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 37.61570267574692,
+       "p50": 37.61570267574692,
+       "p95": null,
+       "min": 37.61570267574692,
+       "max": 37.61570267574692
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 56.42157874477633,
+       "p50": 56.42157874477633,
+       "p95": null,
+       "min": 56.42157874477633,
+       "max": 56.42157874477633
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times"
+    }
+   ],
+   "load": {
+    "batch_size": 32,
+    "requests_in_flight": 2
+   },
+   "setting_name": "2 batches on the way",
+   "other_settings": [
+    {
+     "label": "1 batch on the way",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 44.374007441594244,
+       "p50": 44.374007441594244,
+       "p95": null,
+       "min": 44.374007441594244,
+       "max": 44.374007441594244
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": "studies/r6-measured/pp2-g1-r64-p2670-main-whole",
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 1
+   },
+   "n_runs": 6,
+   "n_success": 6,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 20.813402305578855,
+     "p50": 20.813402305578855,
+     "p95": null,
+     "min": 20.813402305578855,
+     "max": 20.813402305578855
+    },
+    "tpot_s": {
+     "n": 1,
+     "mean": 0.042399380987608426,
+     "p50": 0.042399380987608426,
+     "p95": null,
+     "min": 0.042399380987608426,
+     "max": 0.042399380987608426
+    },
+    "ttft_s": {
+     "n": 1,
+     "mean": 0.643129820961796,
+     "p50": 0.643129820961796,
+     "p95": null,
+     "min": 0.643129820961796,
+     "max": 0.643129820961796
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r1-p2670-main-first",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r1-p2670-main-mid",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r1-p2670-main-end",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 14.461648825011496,
+       "p50": 14.461648825011496,
+       "p95": null,
+       "min": 14.461648825011496,
+       "max": 14.461648825011496
+      },
+      "tpot_s": {
+       "n": 1,
+       "mean": 0.061027591133650305,
+       "p50": 0.061027591133650305,
+       "p95": null,
+       "min": 0.061027591133650305,
+       "max": 0.061027591133650305
+      },
+      "ttft_s": {
+       "n": 1,
+       "mean": 0.9278728552687784,
+       "p50": 0.9278728552687784,
+       "p95": null,
+       "min": 0.9278728552687784,
+       "max": 0.9278728552687784
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context. The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 18.34256523102572,
+       "p50": 18.34256523102572,
+       "p95": null,
+       "min": 18.34256523102572,
+       "max": 18.34256523102572
+      },
+      "tpot_s": {
+       "n": 1,
+       "mean": 0.0488714174919489,
+       "p50": 0.0488714174919489,
+       "p95": null,
+       "min": 0.0488714174919489,
+       "max": 0.0488714174919489
+      },
+      "ttft_s": {
+       "n": 1,
+       "mean": 0.6496018574661433,
+       "p50": 0.6496018574661433,
+       "p95": null,
+       "min": 0.6496018574661433,
+       "max": 0.6496018574661433
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context. The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+    }
+   ],
+   "load": {
+    "batch_size": 1,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context. The wait for the first token is that of a 1,024-token prompt, the median request of the measurement; the other figures are those of a 2,670-token prompt, its mean."
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 4
+   },
+   "n_runs": 3,
+   "n_success": 3,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 33.33319850276282,
+     "p50": 33.33319850276282,
+     "p95": null,
+     "min": 33.33319850276282,
+     "max": 33.33319850276282
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 22.735983248539267,
+       "p50": 22.735983248539267,
+       "p95": null,
+       "min": 22.735983248539267,
+       "max": 22.735983248539267
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 32.928341945589146,
+       "p50": 32.928341945589146,
+       "p95": null,
+       "min": 32.928341945589146,
+       "max": 32.928341945589146
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    }
+   ],
+   "load": {
+    "batch_size": 4,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 8
+   },
+   "n_runs": 3,
+   "n_success": 3,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 39.519738256298695,
+     "p50": 39.519738256298695,
+     "p95": null,
+     "min": 39.519738256298695,
+     "max": 39.519738256298695
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 26.8413661389227,
+       "p50": 26.8413661389227,
+       "p95": null,
+       "min": 26.8413661389227,
+       "max": 26.8413661389227
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 38.715301564299985,
+       "p50": 38.715301564299985,
+       "p95": null,
+       "min": 38.715301564299985,
+       "max": 38.715301564299985
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    }
+   ],
+   "load": {
+    "batch_size": 8,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 16
+   },
+   "n_runs": 3,
+   "n_success": 3,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 47.98147664864954,
+     "p50": 47.98147664864954,
+     "p95": null,
+     "min": 47.98147664864954,
+     "max": 47.98147664864954
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 32.55112968831492,
+       "p50": 32.55112968831492,
+       "p95": null,
+       "min": 32.55112968831492,
+       "max": 32.55112968831492
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 47.339256544691764,
+       "p50": 47.339256544691764,
+       "p95": null,
+       "min": 47.339256544691764,
+       "max": 47.339256544691764
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    }
+   ],
+   "load": {
+    "batch_size": 16,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 32
+   },
+   "n_runs": 3,
+   "n_success": 3,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 61.70074931237096,
+     "p50": 61.70074931237096,
+     "p95": null,
+     "min": 61.70074931237096,
+     "max": 61.70074931237096
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": null,
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 41.93041549415101,
+       "p50": 41.93041549415101,
+       "p95": null,
+       "min": 41.93041549415101,
+       "max": 41.93041549415101
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 60.59671250950026,
+       "p50": 60.59671250950026,
+       "p95": null,
+       "min": 60.59671250950026,
+       "max": 60.59671250950026
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    }
+   ],
+   "load": {
+    "batch_size": 32,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+  },
+  {
+   "series": "spark_tensor_simulated",
+   "x": {
+    "requests": 64
+   },
+   "n_runs": 3,
+   "n_success": 3,
+   "n_failed": 0,
+   "stochastic": false,
+   "metrics": {
+    "total_tokens_per_s": {
+     "n": 1,
+     "mean": 81.75431543624131,
+     "p50": 81.75431543624131,
+     "p95": null,
+     "min": 81.75431543624131,
+     "max": 81.75431543624131
+    }
+   },
+   "runs": [
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r64-p2670-main-first",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r64-p2670-main-mid",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    },
+    {
+     "seed": 0,
+     "run_dir": "studies/r6-measured/tp2-g1-r64-p2670-main-end",
+     "status": "SUCCESS",
+     "command": "uv run python experiments/spark_study.py"
+    }
+   ],
+   "also": [
+    {
+     "key": "slower_devices",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 55.78657416572056,
+       "p50": 55.78657416572056,
+       "p95": null,
+       "min": 55.78657416572056,
+       "max": 55.78657416572056
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    },
+    {
+     "key": "link_low",
+     "metrics": {
+      "total_tokens_per_s": {
+       "n": 1,
+       "mean": 77.67439671146754,
+       "p50": 77.67439671146754,
+       "p95": null,
+       "min": 77.67439671146754,
+       "max": 77.67439671146754
+      }
+     },
+     "runs": [
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      },
+      {
+       "seed": 0,
+       "run_dir": null,
+       "status": "SUCCESS",
+       "command": "uv run python experiments/spark_study.py"
+      }
+     ],
+     "words": "with each message of an answer token taking as long as the authors measured at its size",
+     "name": "measured message times",
+     "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+    }
+   ],
+   "load": {
+    "batch_size": 64,
+    "requests_in_flight": 1
+   },
+   "composed": "The first token is from a short run, the time per token from 8 steps at the mean context, the memory from a run at the full context."
+  }
+ ]
+}

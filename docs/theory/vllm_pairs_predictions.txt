@@ -1,0 +1,55 @@
+# Locked prediction for Qwen3-235B-A22B NVFP4 on two DGX Spark with vLLM 0.29, made
+# before the measured values were opened, except four that were named in the task: one
+# request PP=2 91.5 ms, TP=2 60.2 ms; 64 requests PP=2 106.6 token/s, TP=2 124.1.
+# Also named: medians for the delay (0.3 ms per message) and the overlap loss (0.8).
+# Device: 51.54 TFLOP/s, 217.3 GB/s, 2.3 us per operator start; nothing fitted to vLLM.
+# ms: mean time between tokens. A: method of R6. B: replay of vLLM's scheduler. slow: times 1.5 for answers and 3.8 for prompts
+split,requests,delay_ms,device,A_ms,A_token_s,B_ms,B_token_s,B_first_token_s
+layers,1,1,main,65.7,12.79,64.45,12.77,0.8978
+layers,4,1,main,118.3,30.59,167.7,20.78,4.676
+layers,8,1,main,209.6,36.02,240.1,28.98,5.835
+layers,16,1,main,370.6,41.77,434.6,33.78,10.38
+layers,32,1,main,627.2,50.02,672.7,44.85,10.99
+layers,64,1,main,992.5,63.68,1091,57.97,11.12
+layers,1,1,slow,97.55,6.897,95.67,6.851,3.404
+layers,4,1,slow,206.1,15.77,292.5,9.788,17.41
+layers,8,1,slow,400.6,17.85,476.8,13.24,21.76
+layers,16,1,slow,756.9,19.89,885.1,15.33,38.66
+layers,32,1,slow,1372,22.55,1513,19.42,40.36
+layers,64,1,slow,2379,26.38,2724,23.13,40.08
+layers,1,7,main,77.7,11.08,76.45,11.07,0.9098
+layers,4,7,main,126.6,28.75,179.3,19.62,4.696
+layers,8,7,main,218.1,34.69,251.7,27.85,5.847
+layers,16,7,main,379.2,40.84,446.5,32.96,10.39
+layers,32,7,main,636.4,49.31,684.2,44.13,11
+layers,64,7,main,1002,63.05,1103,57.38,11.13
+layers,1,7,slow,109.5,6.368,107.7,6.33,3.416
+layers,4,7,slow,211.6,15.44,303.3,9.536,17.43
+layers,8,7,slow,406.1,17.64,487.5,13.01,21.77
+layers,16,7,slow,762.6,19.75,897,15.16,38.67
+layers,32,7,slow,1378,22.45,1524,19.29,40.37
+layers,64,7,slow,2386,26.3,2735,23.04,40.09
+tensor,1,0.0213,main,36.9,22.81,36.28,22.77,0.5197
+tensor,4,0.0213,main,109.3,34.41,98.57,33.79,2.667
+tensor,8,0.0213,main,192.8,40.05,173,40.42,3.067
+tensor,16,0.0213,main,327.3,47.87,297,50.52,4.95
+tensor,32,0.0213,main,522.2,60.48,467.8,66.06,5.598
+tensor,64,0.0213,main,809.6,78.38,715.8,89.44,5.284
+tensor,1,0.0213,slow,53.32,12.86,52.38,12.78,1.776
+tensor,4,0.0213,slow,203.9,17.52,165.2,16.97,9.078
+tensor,8,0.0213,slow,385.1,19.54,322.5,19.9,10.21
+tensor,16,0.0213,slow,698.6,22.13,592.4,24.27,16.43
+tensor,32,0.0213,slow,1215,25.83,1020,29.78,18.26
+tensor,64,0.0213,slow,2093,30.22,1749,36.68,16.61
+tensor,1,0.1,main,51.7,17.04,51.07,17.03,0.5344
+tensor,4,0.1,main,124.3,30.47,113.4,30.02,2.697
+tensor,8,0.1,main,208,37.2,187.8,37.6,3.096
+tensor,16,0.1,main,343,45.72,311.8,48.26,4.984
+tensor,32,0.1,main,538.7,58.64,482.6,64.09,5.627
+tensor,64,0.1,main,828.1,76.64,730.6,87.62,5.319
+tensor,1,0.1,slow,68.11,10.8,67.18,10.75,1.79
+tensor,4,0.1,slow,218.8,16.44,180,15.96,9.108
+tensor,8,0.1,slow,400.3,18.83,337.3,19.19,10.23
+tensor,16,0.1,slow,714.2,21.66,607.2,23.74,16.46
+tensor,32,0.1,slow,1231,25.49,1035,29.37,18.29
+tensor,64,0.1,slow,2112,29.96,1764,36.37,16.64

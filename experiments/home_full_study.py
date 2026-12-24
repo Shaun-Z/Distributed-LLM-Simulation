@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import math
@@ -52,6 +53,18 @@ COMPOSED = (
     "times a token at a context of 1250, half way through the answers."
 )
 
+# What has to hold on a card for the loads of vLLM's estimate (theorist's "memory" notes in
+# docs/theory/vllm_pairs.json).
+FITS = {
+    "8 x RTX 4090 desktop": "143 requests fit on cards with 24 GB only with vLLM 0.35.0 or "
+    "newer, and only if it needs less than about 2.3 GiB of each card for itself (4.8 with an "
+    "8-bit cache). Older releases keep both word tables on every computer, 2.3 GiB more on "
+    "each card, and then 143 requests do not fit (with an 8-bit cache only if vLLM needs less "
+    "than about 2.5 GiB).",
+    "8 x RTX 5090 desktop": "312 requests are more than the 256 that vLLM accepts at once, so "
+    "that limit has to be raised.",
+}
+
 SERIES = {
     # key: (label, role, devices, definition)
     "layers_mlx": (
@@ -83,22 +96,25 @@ SERIES = {
         "generated. It accepts at most 256 requests at once. Also called pipeline parallelism.",
     ),
     "layers_vllm": (
-        "Each computer runs some of the layers, several batches at once (vLLM, estimate, 7 ms a "
-        "message)",
+        "Each computer runs some of the layers, several batches at once (vLLM, estimated from "
+        "tests on two other computers)",
         "candidate",
         ["rtx4090", "rtx5090"],
-        "The same split with about one batch per computer, 8 in all, on their way; with its "
-        "default settings vLLM allows one more, which is left out (read from its source, commit "
-        "2a092f0). vLLM is built for this from release 0.23.0 on. Nobody was found to have tried it with this model on such "
-        "computers, so this is an estimate: each computer is given the speed measured with "
-        "llama.cpp. The delay the program adds to each message between computers is not "
-        "published: the values are given with 7 ms, which is llama.cpp's, and with 1 ms, and "
-        "neither is more likely to be right. vLLM loads a published 4-bit GPTQ file of this "
-        "model (116 GiB). By calculation its weights take about 14.5 GiB of each card and every "
-        "request 0.034 GiB more at full length, so 144 requests fit cards of 24 GB with little "
-        "room. vLLM accepts 256 requests at once unless told otherwise. It reads long prompts "
-        "in pieces of 2048 tokens, which was not modelled: what that does to the wait is not "
-        "known.",
+        "The same split with about one batch per computer on the way, so that the computers do "
+        "not wait for each other; vLLM is built for this from release 0.23.0 on. Eight such "
+        "desktops were never tested, so this is an estimate. The time of each step was measured "
+        "with vLLM on two DGX Spark that share this model, and is converted with the measured "
+        "ratio between an RTX 4090 and a DGX Spark. That ratio comes from another model "
+        "(gpt-oss-20b); Qwen3-235B was never run on an RTX 4090 this way, and the figures for "
+        "the RTX 5090 are partly assumed. Each message between computers takes 1.7 ms plus the "
+        "cable, as measured over an ordinary network protocol (TCP). How many experts of the "
+        "model the requests of real users have in common is the largest uncertainty. The thin "
+        "line puts all bad or all good assumptions together and is not a confidence interval. "
+        "Model file: 4-bit GPTQ (116 GiB) on the RTX 4090, 4-bit NVFP4 (130 GiB) on the RTX "
+        "5090. The estimate keeps keys and values in 16 bits on the RTX 4090 and in 8 bits on "
+        "the RTX 5090. " + FITS["8 x RTX 4090 desktop"] + " " + FITS["8 x RTX 5090 desktop"] + " "
+        "With 16 bits, the bad end for the RTX 5090, they fit only with vLLM 0.35.0 or newer "
+        "and if it needs less than about 1.8 GiB.",
     ),
     "layers_several": (
         "Each computer runs some of the layers, several batches at once",
@@ -128,7 +144,10 @@ SERIES = {
         "result files of 2026-04-22). The delay it adds to each sum is not published: the "
         "delays measured for MLX on Macs are assumed, and each computer is given the speed "
         "measured with llama.cpp. Eight cards hold two copies of the cache of each request. No "
-        "speed of this model split so on these computers was found. All requests run as one batch. "
+        "speed of this model split so on these computers was found. A test of vLLM on two DGX "
+        "Spark implies up to about 0.08 ms for each such exchange over direct memory access, "
+        "against about 0.02 ms assumed here; the range of this bar reaches 0.1 ms and so covers "
+        "it. All requests run as one batch. "
         "Also called tensor parallelism.",
     ),
 }
@@ -142,9 +161,11 @@ PROGRAM = {
 }
 LLAMA_MOST = 256  # requests that llama.cpp accepts at once (LLAMA_MAX_SEQ)
 VLLM_ASSUMED = (
-    "No test of vLLM with this model on such computers was found, and the delay it adds between "
-    "computers is assumed: 1 to 7 ms."
+    "Eight such desktops were never tested. The values are worked out from tests of vLLM on two "
+    "DGX Spark that share this model."
 )
+# theorist's estimate for eight desktops (docs/theory/vllm_pairs.py --json), read as it is.
+VLLM_FILE = run_home.ROOT / "docs" / "theory" / "vllm_pairs.json"
 ASSUMED = (
     "vLLM can split every layer in this way, but the delay it adds at each sum on these "
     "computers is not published: the delays measured for MLX on Macs are assumed."
@@ -651,71 +672,66 @@ def one_batch_predictions(point, row):
     return []
 
 
-def vllm_values(group, link, requests, slow, delay, used):
-    """(values, records) of vLLM's 8 batches, or None if a run is missing. 36 requests lie
-    between the runs with 32 and 40."""
-    B = batches()
-    low, high, most = B.VLLM_BATCHES[group]
-    sizes = (low, high) if requests == 36 else (most,)
-    settings = [B.whole_setting(group, link, 8, size, slow) for size in sizes]
-    records = [B.record_of(x, delay) for x in settings]
-    if not all(r and r["status"] == "SUCCESS" for r in records):
+def vllm_rows():
+    """theorist's rows as {(computers, link, requests, case): row}; ``link`` as in the runs."""
+    rows = json.loads(VLLM_FILE.read_text())["rows"]
+    return {(r["computers"], r["link"], r["requests"], r["case"]): r for r in rows}
+
+
+def vllm_figures(row, found, requests):
+    """The metrics of one row of the estimate, with the prices of the computers and links."""
+    values = {
+        "ttft_s": found["first_s"],
+        "user_tokens_per_s": found["user"],
+        "run_tokens_per_s": found["total"],
+        "usd_per_million_tokens_whole_run": found["electricity_usd"],
+        "kwh_per_million_tokens_whole_run": found["electricity_usd"]
+        / U.PRICES_USD_PER_KWH["residential"],
+    }
+    values |= with_hardware(values | money(row, found["total"]))
+    for years in five.YEARS:  # the sum must be theorist's own
+        ours = values[f"usd_per_million_tokens_total_{years}y"]
+        if not math.isclose(ours, found[f"cost_{years}y_usd"], rel_tol=1e-3):
+            raise SystemExit(f"{row['group']} {row['link']} {requests}: {ours} and theorist differ")
+    return values
+
+
+def vllm_point(row, rows):
+    """The point of vLLM beside one of llama.cpp with many requests, or None where the estimate
+    has none. The main value and the two ends of its range are theorist's."""
+    requests = 36 if load_of(row) == MANY else math.prod(batches().HIGHEST[row["group"]])
+    key = (label(row["group"]), row["link"], requests)
+    if (*key, "main") not in rows:
         return None
-    for setting, record in zip(settings, records, strict=True):
-        used[B.name_of(setting, delay)] = record
-    values = [
-        figures(B.row_of(group, link, 8, size), [record])[0]
-        for size, record in zip(sizes, records, strict=True)
-    ]
-    if len(values) == 1:
-        return values[0], records
-    share = (requests - 8 * low) / (8 * (high - low))
-    first, second = values
-    return {k: v + share * (second[k] - v) for k, v in first.items()}, records
 
+    def part(case):
+        return calculated_metrics(vllm_figures(row, rows[*key, case], requests))
 
-def vllm_point(row, used):
-    """The point of vLLM beside one of llama.cpp with many requests, or None. Its values are
-    those with 7 ms for each message; the other end of the assumed range is 1 ms."""
-    B = batches()
-    group, link = row["group"], row["link"]
-    low, high, most = B.VLLM_BATCHES[group]
-    requests = 36 if load_of(row) == MANY else 8 * most
-
-    def part(delay, slow):
-        found = vllm_values(group, link, requests, slow, delay, used)
-        if not found:
-            return None
-        values, records = found
-        out = {"metrics": measured(values), "runs": [run_entry(r, {}) for r in records]}
-        if len(records) == 2:
-            out["composed"] = (
-                f"Interpolated between runs with 8 batches of {low} and of {high} requests."
-            )
-        return out
-
-    main = part(B.VLLM_HIGH_MS, False)
-    if not main:
-        return None
-    n = len(main["runs"])
-    point = {"series": VLLM, "x": where(row), "stochastic": False, "breakdown": None}
-    point |= {"n_runs": n, "n_success": n, "n_failed": 0} | main
-    also = []
-    quick = part(B.VLLM_DELAY_MS, False)
-    if quick:
-        words = {"words": "with 1 ms for each message instead of 7", "name": "1 ms a message"}
-        also.append({"key": "link_high"} | words | quick)
-        point["main_name"] = "7 ms a message"
-    slow = part(B.VLLM_HIGH_MS, True)
-    if slow:
-        also.append({"key": "slower_devices"} | slow)
-    if also:
-        point["also"] = also
-    if requests != 36 and requests != row["groups"] * row["batch"]:
-        point["note"] = (
-            f"{requests} requests, 8 batches of {most}: not the {row['groups'] * row['batch']} of "
-            "the other way, which do not divide into 8 equal batches."
-        )
+    point = {
+        "series": VLLM,
+        "x": where(row),
+        "stochastic": False,
+        "breakdown": None,
+        "basis": "calculated",
+        "n_runs": 0,
+        "n_success": 0,
+        "n_failed": 0,
+        "metrics": part("main"),
+        "runs": [],
+        "also": [
+            {
+                "key": key_,
+                "basis": "calculated",
+                "words": f"with all assumptions at their {end} end",
+                "name": f"all assumptions {end}",
+                "metrics": part(case),
+                "runs": [],
+            }
+            for key_, case, end in (("link_low", "low", "bad"), ("link_high", "high", "good"))
+        ],
+    }
+    if requests != 36:
+        point["note"] = FITS[label(row["group"])]
     return point
 
 
@@ -737,7 +753,7 @@ def several_point(row, records, tables, in_runs):
 def make_points(rows, records, used):
     run = {id(r) for r in run_home.simulated_rows(rows)}
     tables = {run_home.shape(r): r for r in run_home.grouped_rows()}
-    steps = step_times()
+    steps, estimate = step_times(), vllm_rows()
     points, predictions = [], []
     for row in sorted(rows, key=lambda r: LINK_ORDER.index(r["link"])):
         if chain_many(row):
@@ -746,11 +762,9 @@ def make_points(rows, records, used):
             if "basis" not in point:
                 predictions += one_batch_predictions(point, row)
             if row["group"] in batches().VLLM_BATCHES:
-                other = vllm_point(row, used)
+                other = vllm_point(row, estimate)
                 if other:
                     points.append(other)
-                else:
-                    records.missing.append(f"vllm {row['group']} {row['link']} {load_of(row)}")
             elif row["program"] == ("mlx" if row["group"] == MAC else "llama.cpp"):
                 points.append(several_point(row, records, tables, id(row) in run))
             continue
@@ -895,6 +909,11 @@ def gaps_of(points):
                             "Not studied: no delay of llama.cpp with direct memory access "
                             "has been measured."
                         )
+                elif one == VLLM and name not in direct:
+                    reason = (
+                        "The estimate from tests on two other computers was made for Ethernet "
+                        "of 1 and 10 Gbit/s only."
+                    )
                 elif one in (VLLM, SEVERAL) and name in direct:
                     reason = (
                         "Not run: the message delay assumed for this way is that of a network, "
@@ -1073,32 +1092,9 @@ def link_id(name):
     return {short: key for key, short in NAMES.items()}[name]
 
 
-def internet_sentence(points, combination):
-    """Where one request passes the limit of a conversation even over the internet, that this
-    does not hold for many."""
-
-    def best(load):
-        speeds = [
-            p["metrics"]["user_tokens_per_s"]["p50"]
-            for p in points
-            if (p["x"]["computers"], p["x"]["requests"]) == (combination[0], load)
-            and p["x"]["link"] == NAMES["internet"]
-            and p["series"] not in (VLLM, SEVERAL)
-            and p["metrics"].get("user_tokens_per_s")
-        ]
-        return max(speeds, default=None)
-
-    one, many = best(ONE), best(MANY)
-    if one is None or one < LIMIT:
-        return []
-    said = f"Over the internet at 30 ms, {number(one)} tokens/s holds for one request only"
-    if many is None:
-        return [f"{said}; more requests at once were not studied for these computers."]
-    return [f"{said}: with 36 requests it is {number(many)}."]
-
-
 def one_request_title(points, combination, found):
-    """The fastest way and its speed; what it is compared with stands in the reading."""
+    """The fastest way and its speed. The caption adds only what the bars alone would not
+    show: how much of an advantage is an assumed delay."""
     chain, tensor = of_family(found, "layers", KEY_SPEED), of_family(found, "tensor", KEY_SPEED)
     cables = {}
     for (one, link), v in chain.items():
@@ -1110,10 +1106,6 @@ def one_request_title(points, combination, found):
         f"{span(v)} tokens/s" + (f" {names[one]}" if len(cables) > 1 else "") for one, v in ordered
     )
     barely = all(max(v) <= 1.05 * min(v) for v in cables.values())
-    over_cables = f"Over cables, with {WAY['layers']}: {spans}."
-    if barely:
-        over_cables = f"A faster cable barely matters with {WAY['layers']}: {spans} over cables."
-    details = [over_cables]
     fastest = max(tensor.items(), key=lambda item: item[1], default=None)
     if not fastest or fastest[1] < 1.2 * max(chain.values()):
         title = f"a faster cable barely matters with {WAY['layers']}"
@@ -1122,44 +1114,29 @@ def one_request_title(points, combination, found):
         if fastest:
             word = "slower on every home link" if fastest[1] <= 0.8 * max(chain.values()) else ""
             title += f"; {WAY['tensor']} is {word or 'about as fast at best'}"
-        return title, details + internet_sentence(points, combination)
+        return title, []
     (one, link), best = fastest
-    ratio = best / max(chain.values())
     upper = uncounted_sync(group_of(combination), link_id(link), "tensor")
     most = "at most " if upper else ""
-    what_if = one == "tensor_what_if"
     title = f"{most}{number(best)} tokens/s with {WAY['tensor']} {over(link)}"
-    said = f"That is {most}{ratio:.1f} times as fast as the best with {WAY['layers']}"
+    if one != "tensor_what_if":
+        return title, []
     wired = [v for values in cables.values() for v in values]
-    if what_if and min(wired) >= LIMIT:
+    if min(wired) >= LIMIT:
         calculated_only = " (calculated)" if found[one, link].get("basis") else ""
         title = (
             f"{span(wired)} tokens/s over cables, simulated with llama.cpp as it works today; "
             f"{most}{number(best)} with {WAY['tensor']} and an assumed short delay"
             f"{calculated_only}"
         )
-        said = (
-            f"With vLLM and the assumed short delay, {WAY['tensor']} {over(link)} would be "
-            f"{most}{ratio:.1f} times as fast as the best with {WAY['layers']}"
-        )
-    elif what_if:
+    else:
         title = f"with an assumed short delay, {title}"
-    details.insert(0, said + (" with llama.cpp as it works today." if what_if else "."))
-    if what_if:
-        quick, its = layers_with_quick_program(combination, {x for _, x in found})
-        details.insert(
-            1,
-            f"With the same assumed delay, {WAY['layers']} would make {number(quick)} "
-            f"tokens/s {over(its)} (calculated), and {WAY['tensor']} would be {most}"
-            f"{best / quick:.1f} times as fast, not {ratio:.1f}: the rest of that is the delay.",
-        )
-    slow = sum(v < 0.9 * max(chain.values()) for v in tensor.values())
-    if slow:
-        details.append(
-            f"With {WAY['tensor']}, {slow} of {len(tensor)} home links "
-            f"{'is' if slow == 1 else 'are'} slower than the best with {WAY['layers']}."
-        )
-    return title, details + internet_sentence(points, combination)
+    quick, its = layers_with_quick_program(combination, {x for _, x in found})
+    return title, [
+        f"Part of the advantage of {WAY['tensor']} comes from the assumed short delay: with "
+        f"that delay, {WAY['layers']} would make {number(quick)} tokens/s {over(its)} "
+        f"(calculated) instead of {number(max(chain.values()))}."
+    ]
 
 
 def against_api(value_of):
@@ -1230,14 +1207,17 @@ NOT_SERVED = f"llama.cpp accepts only {LLAMA_MOST}; "
 
 
 def vllm_range(found, key, pick, text):
-    """Lowest and highest value of the estimate for vLLM over its assumed delay, as text, on
-    the link where it does best; None where there is no estimate."""
+    """Lowest and highest value of the estimate for vLLM, as text, on the link where it does
+    best, and whether an API price lies between them; None where there is no estimate."""
     own = of_series(found, (VLLM,))
     if not own:
         return None
     _, point = best(own, key, pick)
-    ends = sorted([value(point, key), other_value(point, key, "link_high")])
-    return f"{text(ends[0])} to {text(ends[1])}"
+    low, high = sorted(other_value(point, key, end) for end in ("link_low", "link_high"))
+    unclear = key.startswith("usd_per_million_tokens_total") and any(
+        low < price < high for price in cheapest_api()
+    )
+    return f"{text(low)} to {text(high)}", unclear
 
 
 def over_limit(series, combination):
@@ -1265,17 +1245,18 @@ def other_value(point, key, variant):
 def caveat(found, key, combination):
     """The one thing to know before the bars of many requests are compared."""
     series = {one for one, _ in found}
+    fits = [FITS[combination[0]]] if VLLM in series and combination[1] == MOST else []
     if VLLM in series and "tensor_what_if" in series:
         said = (
-            "The two vLLM series assume very different delays, named in their labels, so do not "
-            "compare them with each other."
+            "The two vLLM series rest on different things, one on tests on two DGX Spark and one "
+            "on an assumed delay, so do not compare them with each other."
         )
         if any(p.get("note", "").endswith(UPPER_LIMIT) for p in found.values()):
             said += (
                 " Every layer over the 100 Gbit/s cards is a best case: the time to synchronize "
                 "is not counted."
             )
-        return [said]
+        return [said, *fits]
     if "tensor_what_if" in series:
         return [
             "The vLLM bars assume a short delay, while llama.cpp is as it works today, so part "
@@ -1286,7 +1267,7 @@ def caveat(found, key, combination):
             "MLX's server takes 32 requests at once unless its setting is raised; the figures "
             "assume that it is."
         ]
-    return []
+    return fits
 
 
 def many_title(points, combination, series, key, pick, text, said, estimate=None, waits=False):
@@ -1306,7 +1287,10 @@ def many_title(points, combination, series, key, pick, text, said, estimate=None
     if not served:
         title += calculated_mark(point)
     if spread:
-        title += f"; vLLM might {estimate[0]} {spread} (estimate, no test found)"
+        words, unclear = spread
+        title += f"; vLLM might {estimate[0]} {words} (estimate, never tested on eight)"
+        if unclear:
+            title += ", so whether that beats an API cannot be told"
     first = [unserved] if unserved else []
     if waits and not waiting:
         how = f"with {PROGRAM[one]} as it works today" if served else "if it did"
@@ -1320,7 +1304,7 @@ def many_title(points, combination, series, key, pick, text, said, estimate=None
     every = [p for p in points if (p["x"]["computers"], p["x"]["requests"]) == combination]
     if key.startswith("usd_per") and any(key not in p["metrics"] for p in every):
         detail.append("Points that are only calculated have no figure here.")
-    detail.append("The series descriptions and the assumptions say how each way runs.")
+    detail.append("“How this was produced” below this chart says how each way runs.")
     return title, " ".join(detail), " ".join(first)
 
 
@@ -1832,8 +1816,8 @@ def charts(points):
             several,
             "Higher is better. One series shows what a program that keeps several batches on "
             "their way would give, the others what llama.cpp and MLX do. None was found for Mac "
-            "mini; vLLM is built for this and has been run on Strix Halo computers, but no speed "
-            "of it with this split was found.",
+            "mini. vLLM is built for this and public tests show it on two DGX Spark; on Strix "
+            "Halo computers it has been run, but no speed of it with this split was found.",
             several_title,
         )
     )
@@ -1893,9 +1877,17 @@ SAME_CODE = {
 }
 
 
-# Both ways with vLLM: no test of this model so split on these computers was found, and the
-# delay that vLLM adds is assumed.
-UNTESTED = "no test with this model found, delay assumed"
+# Every layer on all computers with vLLM: it was not tested on these computers, and the delay
+# that it adds is assumed.
+UNTESTED = "not tested on these computers, delay assumed"
+SPARK_TESTS = [
+    {
+        "title": "kevinhbhimani/dgx-spark-llm-serving-benchmark, commit 808c89c0",
+        "url": "https://github.com/kevinhbhimani/dgx-spark-llm-serving-benchmark/tree/"
+        "808c89c06cc6801da704f3057f3eb6662282826e",
+        "note": "vLLM on one and two DGX Spark, not on RTX desktops; preprint arXiv 2611.20289.",
+    }
+]
 
 
 def series_entries(points):
@@ -1915,7 +1907,11 @@ def series_entries(points):
         if key.startswith("layers_") and key != "layers_mlx":
             entry["like"] = "layers_mlx"
         if key == VLLM:
-            entry |= {"assumed": VLLM_ASSUMED, "assumed_short": UNTESTED}
+            entry |= {
+                "assumed": VLLM_ASSUMED,
+                "assumed_short": "estimated, never tested on eight",
+                "sources": SPARK_TESTS,
+            }
         if key == SEVERAL:
             entry |= {"assumed": SEVERAL_ASSUMED, "assumed_short": "hypothetical program"}
         if key == "tensor_what_if":
@@ -1955,11 +1951,13 @@ ASSUMPTIONS = [
     "in one batch, one token of each per step (read from their source in December 2026: "
     "llama.cpp 7013832, mlx-lm bd0c171). llama.cpp reads the prompts 512 tokens at a time, "
     "MLX's server 8 prompts at a time.",
-    "vLLM is given 8 batches on their way, about one per computer, as its scheduler allows "
-    "(read from vLLM 2a092f0; by default it allows one more, which is left out), and 1 to 7 ms "
-    "added to each message, which nobody published. Each computer "
-    "is given the speed measured with llama.cpp; vLLM would load a 4-bit GPTQ file of 116 GiB, "
-    "not the GGUF file of 132 GiB, and the time its scheduler needs for a step is not counted.",
+    "vLLM on eight RTX desktops is not simulated: the time of each step was measured on two "
+    "DGX Spark that share this model and is converted with the measured ratio between an RTX "
+    "4090 and a DGX Spark for a smaller model (gpt-oss-20b). The RTX 4090 cannot compute with "
+    "4-bit numbers directly, so it is assumed to read prompts only 1.5 times as fast as a DGX "
+    "Spark. How many experts the requests of real users have in common is the largest "
+    "uncertainty. That the 4-bit GPTQ file of 116 GiB loads on eight cards with 24 GB is "
+    "calculated, not tested. The ranges put all bad or all good assumptions together.",
 ]
 LIMITATIONS = [
     "No failures, no computers joining or leaving, no heat or power limits, no other traffic "
@@ -2068,7 +2066,15 @@ def build(records, provenance, status, note=None, used=None):
         "gaps": gaps_of(points),
         "links": [link for link in LINK_ORDER if any(r["link"] == link for r in rows)],
         "hardware_basis": real_studies.basis([H.M.MACHINES[t][0] for t in groups]),
-        "provenance": provenance | ({"composed_check": compared} if compared else {}),
+        "provenance": provenance
+        | ({"composed_check": compared} if compared else {})
+        | {
+            "vllm_estimate": {
+                "file": str(VLLM_FILE.relative_to(run_home.ROOT)),
+                "sha256": hashlib.sha256(VLLM_FILE.read_bytes()).hexdigest(),
+                "command": json.loads(VLLM_FILE.read_text())["command"],
+            }
+        },
         "points": points,
         "predictions": predictions,
     }

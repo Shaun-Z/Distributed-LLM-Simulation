@@ -112,6 +112,16 @@
    "url": "https://support.apple.com/en-us/122211",
    "note": "maker's specification"
   },
+  "nvidia-spark-hw": {
+   "title": "NVIDIA DGX Spark User Guide, hardware overview",
+   "url": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html",
+   "note": "The maker's figures; page dated 16 December 2026."
+  },
+  "spark-serving-paper": {
+   "title": "Serving benchmark of one and two DGX Spark computers (arXiv 2611.20289)",
+   "url": "https://arxiv.org/abs/2611.20289",
+   "note": "Preprint; the authors' own measurements, data at github.com/kevinhbhimani/dgx-spark-llm-serving-benchmark."
+  },
   "zenn-4090": {
    "title": "Kota Iizuka, gpt-oss-120b on an RTX 4090 desktop (in Japanese)",
    "url": "https://zenn.dev/kota_iizuka/articles/d5dbb66008305a",
@@ -276,6 +286,21 @@
    "title": "ML.ENERGY benchmark, how the steady-state energy per token is computed",
    "url": "https://github.com/ml-energy/benchmark/blob/master/mlenergy/benchmark/llm/benchmark.py",
    "note": "Energy of the graphics cards in the window between the moment B requests have sent back their first token and the moment N - B requests have, divided by the generated tokens of that window; prompt tokens are not in the divisor."
+  },
+  "price-spark": {
+   "title": "HWBusters, DGX Spark 64 GB arrives as the 128 GB model goes to 6,950 USD",
+   "url": "https://hwbusters.com/news/nvidia-dgx-spark-64gb-arrives-at-4999-as-the-128gb-model-jumps-to-6950/",
+   "note": "News report of the maker's list price from 2 October 2026."
+  },
+  "tomshw-spark": {
+   "title": "Tom's Hardware, NVIDIA DGX Spark review, power",
+   "url": "https://www.tomshardware.com/pc-components/gpus/nvidia-dgx-spark-review/4",
+   "note": "Power at the wall of the maker's own model, published 27 January 2026."
+  },
+  "tomshw-spark-idle": {
+   "title": "Tom's Hardware, DGX Spark update cuts idle power",
+   "url": "https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidia-dgx-spark-update-cuts-idle-power-by-32-percent-or-more-hot-plug-detection-on-connectx-nic-makes-for-a-more-efficient-ai-workstation",
+   "note": "Power at the wall after a software update, published 12 February 2026."
   },
   "price-4090": {
    "title": "DealHunter, used RTX 4090 prices",
@@ -1252,6 +1277,92 @@
       "apple-studio-current"
      ],
      "note": "Separated from the memory speed with a second file size of the same model."
+    }
+   ]
+  },
+  {
+   "key": "dgx_spark_128",
+   "name": "NVIDIA DGX Spark, 128 GB",
+   "parts": [
+    {
+     "label": "Unified memory",
+     "memory": {
+      "value": 95,
+      "unit": "GiB",
+      "basis": "assumed",
+      "sources": [
+       "spark-serving-paper"
+      ],
+      "note": "What the published vLLM measurement gave the program: 80 percent of 128 GB."
+     },
+     "bandwidth": {
+      "value": 217.313886,
+      "unit": "GB/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "nvidia-spark-hw"
+      ],
+      "note": "From 56.74 token/s decode, Llama 2 7B Q4_0. 7B Q4_0 with flash attention, llama.cpp commit 5acd455.",
+      "nominal": 273
+     },
+     "compute": {
+      "value": 51.538498,
+      "unit": "TFLOP/s",
+      "basis": "benchmark",
+      "sources": [
+       "llamacpp-cuda",
+       "nvidia-spark-hw"
+      ],
+      "note": "From 3661.37 token/s on a 512-token prompt."
+     }
+    }
+   ],
+   "other": [
+    {
+     "label": "Start-up of each operation",
+     "value": 2e-06,
+     "unit": "s",
+     "basis": "assumed",
+     "note": "As for the RTX 5090: the fixed cost fitted for the RTX 4090 is used."
+    },
+    {
+     "label": "Power while computing, as assumed",
+     "value": 160,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "Tom's Hardware measured about 160 W at the wall under a load on the graphics part and 35 W idle without a display, 22 to 25 W idle after a software update. ServeTheHome reports 60 to 90 W while running a language model (method not stated). 240 W is the rating of the power supply."
+    },
+    {
+     "label": "Power while computing, low assumption",
+     "value": 90,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "Tom's Hardware measured about 160 W at the wall under a load on the graphics part and 35 W idle without a display, 22 to 25 W idle after a software update. ServeTheHome reports 60 to 90 W while running a language model (method not stated). 240 W is the rating of the power supply."
+    },
+    {
+     "label": "Power while computing, high assumption",
+     "value": 240,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "Tom's Hardware measured about 160 W at the wall under a load on the graphics part and 35 W idle without a display, 22 to 25 W idle after a software update. ServeTheHome reports 60 to 90 W while running a language model (method not stated). 240 W is the rating of the power supply."
+    },
+    {
+     "label": "Power while waiting (idle)",
+     "value": 25,
+     "unit": "W",
+     "basis": "assumed",
+     "note": "Tom's Hardware measured about 160 W at the wall under a load on the graphics part and 35 W idle without a display, 22 to 25 W idle after a software update. ServeTheHome reports 60 to 90 W while running a language model (method not stated). 240 W is the rating of the power supply."
+    },
+    {
+     "label": "Price of one computer",
+     "value": 6950,
+     "unit": "USD",
+     "basis": "assumed",
+     "sources": [
+      "price-spark"
+     ],
+     "note": "The maker's list price from 2 October 2026 (3,999 USD at launch in October 2025). Models of the same design by other makers were not priced. Read from search summaries, not from the shops. A life of 3 years is assumed when the price is spread."
     }
    ]
   },

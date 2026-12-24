@@ -370,8 +370,8 @@ function CheckTable({
 
 /**
  * Only measurements that the device figures were not fitted to say how far to trust the
- * simulation, so they make the headline and the others stay apart. The worst misses are
- * always in sight: an average would hide them.
+ * simulation, so they make the headline and the others stay apart. How far off the worst
+ * ones are is always in sight: an average would hide them.
  */
 export const checksId = (group: string) =>
   "checks-" + group.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -428,70 +428,78 @@ export function Checks({
             ))}
             About right means within {100 * close}%. Too fast means that real
             machines were slower than simulated, so take such results as a best
-            case. The largest misses come first.
+            case.
           </p>
-          <TableWrap>
-            <table className="glance">
-              <thead>
-                <tr>
-                  <th scope="col">What was compared</th>
-                  <th scope="col">The simulation is</th>
-                  <th scope="col">Furthest off</th>
-                </tr>
-              </thead>
-              {sections.map(({ name, groups: own }) => (
-                <tbody key={name}>
-                  {name && (
-                    <tr className="check-group kind" id={checksId(name)}>
-                      <th scope="rowgroup" colSpan={3}>
-                        {name}{" "}
-                        {questions
-                          .filter((q) => q.label === name)
-                          .map((q) => (
-                            <Link to={"#" + q.id} key={q.id}>
-                              To question {q.id}
-                            </Link>
-                          ))}
-                      </th>
-                    </tr>
-                  )}
-                  {own.map(({ title, checks }) => (
-                    <tr key={title}>
-                      <th scope="row">
-                        {metrics[checks[0].metric] ? (
-                          <TermTip
-                            term={{
-                              term: checks[0].metric,
-                              definition: metrics[checks[0].metric],
-                            }}
-                          />
-                        ) : (
-                          checks[0].metric
-                        )}
-                        {title.slice(checks[0].metric.length)}
-                        <small>
-                          {checks.length}{" "}
-                          {checks.length === 1 ? "measurement" : "measurements"}
-                        </small>
-                      </th>
-                      <td data-label="The simulation is">
-                        <strong>{optimismRange(checks)}</strong>
-                      </td>
-                      <td data-label="Furthest off">
-                        {checks[0].setup}
-                        <small>
-                          published{" "}
-                          {quantity(checks[0].measured, checks[0].unit)},
-                          simulated{" "}
-                          {quantity(checks[0].simulated, checks[0].unit)}
-                        </small>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
-          </TableWrap>
+          <details>
+            <summary>
+              Results by kind of measurement, largest misses first:{" "}
+              {optimismRange(held)}
+            </summary>
+            <TableWrap>
+              <table className="glance">
+                <thead>
+                  <tr>
+                    <th scope="col">What was compared</th>
+                    <th scope="col">The simulation is</th>
+                    <th scope="col">Furthest off</th>
+                  </tr>
+                </thead>
+                {sections.map(({ name, groups: own }) => (
+                  <tbody key={name}>
+                    {name && (
+                      <tr className="check-group kind" id={checksId(name)}>
+                        <th scope="rowgroup" colSpan={3}>
+                          {name}{" "}
+                          {questions
+                            .filter((q) => q.label === name)
+                            .map((q) => (
+                              <Link to={"#" + q.id} key={q.id}>
+                                To question {q.id}
+                              </Link>
+                            ))}
+                        </th>
+                      </tr>
+                    )}
+                    {own.map(({ title, checks }) => (
+                      <tr key={title}>
+                        <th scope="row">
+                          {metrics[checks[0].metric] ? (
+                            <TermTip
+                              term={{
+                                term: checks[0].metric,
+                                definition: metrics[checks[0].metric],
+                              }}
+                            />
+                          ) : (
+                            checks[0].metric
+                          )}
+                          {title.slice(checks[0].metric.length)}
+                          <small>
+                            {checks.length}{" "}
+                            {checks.length === 1
+                              ? "measurement"
+                              : "measurements"}
+                          </small>
+                        </th>
+                        <td data-label="The simulation is">
+                          <strong>{optimismRange(checks)}</strong>
+                        </td>
+                        <td data-label="Furthest off">
+                          {checks[0].setup}
+                          <small>
+                            published{" "}
+                            {quantity(checks[0].measured, checks[0].unit)},
+                            simulated{" "}
+                            {quantity(checks[0].simulated, checks[0].unit)}
+                          </small>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
+              </table>
+            </TableWrap>
+          </details>
           <details>
             <summary>
               {held.length === 1

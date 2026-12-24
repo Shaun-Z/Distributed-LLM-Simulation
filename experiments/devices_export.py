@@ -1209,6 +1209,12 @@ def main():
     )
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument(
+        "--table-only",
+        action="store_true",
+        help="rewrite the devices and sources of devices.json and keep its checks, for a new "
+        "device or source",
+    )
+    parser.add_argument(
         "--reuse",
         action="store_true",
         help="take a saved run of the same inputs instead of running it; only if the "
@@ -1218,6 +1224,10 @@ def main():
     parser.add_argument("--results-dir", type=Path, default=RESULTS)
     args = parser.parse_args()
     runs_dir = args.runs_dir.resolve()
+    if args.table_only:
+        kept = json.loads((args.results_dir / "devices.json").read_text())
+        write(args.results_dir, kept["checks"], kept["checks_note"])
+        return
     todo = [t for t in cases() if not args.only or t["name"] in args.only]
     if not todo:
         parser.error("no check has that name")
@@ -1261,6 +1271,10 @@ def main():
             )
     if args.only:
         return
+    write(args.results_dir, checks, checks_note(checks))
+
+
+def write(results_dir, checks, note):
     data = R.load_sources()
     urls = data["moe_checks"]["sources"]
     listed = {entry["url"]: key for key, entry in data["sources"].items()}
@@ -1282,13 +1296,11 @@ def main():
         "sources": sources,
         "devices": devices_table(),
         "checks": checks,
-        "checks_note": checks_note(checks),
+        "checks_note": note,
     }
-    args.results_dir.mkdir(parents=True, exist_ok=True)
-    (args.results_dir / "devices.json").write_text(
-        json.dumps(out, indent=1, ensure_ascii=False) + "\n"
-    )
-    print(args.results_dir / "devices.json")
+    results_dir.mkdir(parents=True, exist_ok=True)
+    (results_dir / "devices.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+    print(results_dir / "devices.json")
 
 
 if __name__ == "__main__":

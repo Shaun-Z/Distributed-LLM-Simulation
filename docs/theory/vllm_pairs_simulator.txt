@@ -1,0 +1,39 @@
+# Two DGX Spark, Qwen3-235B: what the simulator should give, written before its runs but
+# AFTER the measurement was opened; nothing here was fitted to it. 4.69 bits in the layers,
+# 16 in the tables; 2670 prompt and 256 answer tokens, all at the start, each prompt in
+# one pass; 31 us per message, 27 us per sum (one round), 23 GB/s.
+split,requests,batches,device_slower,first_token_s,ms_per_token,total_token_s
+layers,1,1,1.0,2.594,66.76,13.05
+layers,4,1,1.0,10.37,175.8,18.55
+layers,4,2,1.0,7.779,120.9,28.39
+layers,8,1,1.0,20.74,294,21.4
+layers,8,2,1.0,15.56,201.4,33.13
+layers,16,1,1.0,41.48,462.5,25.69
+layers,16,2,1.0,31.11,339.7,38.1
+layers,32,1,1.0,82.96,645.1,33.1
+layers,32,2,1.0,62.21,548.5,45.11
+layers,64,1,1.0,165.9,797.2,44.38
+layers,64,2,1.0,124.4,812.1,56.43
+tensor,1,1,1.0,1.488,42.4,20.81
+tensor,4,1,1.0,5.913,97.27,33.34
+tensor,8,1,1.0,11.81,156.9,39.52
+tensor,16,1,1.0,23.62,242.1,47.99
+tensor,32,1,1.0,47.22,335.4,61.71
+tensor,64,1,1.0,94.42,415.5,81.77
+layers,1,1,1.5,3.891,100.1,8.702
+layers,4,1,1.5,15.56,263.6,12.37
+layers,4,2,1.5,11.67,181.4,18.92
+layers,8,1,1.5,31.11,440.9,14.27
+layers,8,2,1.5,23.33,302.1,22.09
+layers,16,1,1.5,62.21,693.7,17.13
+layers,16,2,1.5,46.66,509.6,25.4
+layers,32,1,1.5,124.4,967.6,22.07
+layers,32,2,1.5,93.31,822.8,30.08
+layers,64,1,1.5,248.8,1196,29.59
+layers,64,2,1.5,186.6,1218,37.62
+tensor,1,1,1.5,2.14,61.03,14.46
+tensor,4,1,1.5,8.51,143.2,22.74
+tensor,8,1,1.5,17,232.5,26.84
+tensor,16,1,1.5,33.99,360.1,32.55
+tensor,32,1,1.5,67.96,499.6,41.93
+tensor,64,1,1.5,135.9,618.6,55.79

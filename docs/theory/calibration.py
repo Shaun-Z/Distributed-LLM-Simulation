@@ -156,7 +156,11 @@ DEVICES = {
     "RTX 3090 desktop": (161.89, 5560.06, (GPU_F16, 47.40), 23.5, 24e9),
     "RTX 4090 desktop": (188.96, 14770.63, (GPU_F16, 54.84), 23.5, 24e9),
     "RTX 5090 desktop": (300.40, 14970.15, "RTX 4090 desktop", 31.5, 56.3e9),
+    # Added on 2026-12-23 for the comparison with measurements (section 19.10). 95 GiB: what the
+    # measurement gave vLLM, 80 percent of 128 GB (102.4 GB).
+    "DGX Spark 128 GB": (56.74, 3661.37, "RTX 4090 desktop", 95, None),
 }
+LATER = ("DGX Spark 128 GB",)  # not in the tables locked before
 HOST = P.Dev(1e12, 60e9, 5e-6, 56 * GIB)  # assumed: processor and main memory of a desktop
 
 
@@ -716,7 +720,7 @@ def main():
     print("Real devices from published benchmarks (docs/theory/predictions.md, section 15).")
     print("Written on 2026-12-19 without having seen any simulator result of these devices.\n")
     print("effective speeds (Llama 2 7B, Q4_0 plus a larger file where published)")
-    for name in (*DEVICES, "Jetson Orin NX 16 GB"):
+    for name in (*(x for x in DEVICES if x not in LATER), "Jetson Orin NX 16 GB"):
         d = device(name)
         print(f"  {name}: memory {d.mem_Bps / 1e9:.1f} GB/s, {1e6 * d.launch_s:.1f} us per operator,"
               f" {d.flops / 1e12:.1f} TFLOP/s")  # fmt: skip

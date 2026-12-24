@@ -2271,6 +2271,10 @@ def index(available, status):
             ("r6-homes-share", "guests"),
             ("r6-homes-share", "time-on"),
             ("r6-homes-share", "guests-kinds"),
+            # A published measurement of two small computers beside our simulation of them.
+            ("r6-measured", "total"),
+            ("r6-measured", "one-step"),
+            ("r6-measured", "one-first"),
         ],
         "R1": [
             ("r1-one-request", c)
@@ -2443,6 +2447,8 @@ def index(available, status):
         ("R6", "r6-home", "speed-one"),
         ("R6", "r6-home", "speed-many"),
         ("R6", "r6-home", "cost-3y"),
+        # The only comparison of this model with real computers.
+        ("R6", "r6-measured", "total"),
         ("Q1", "q1-latency", "token-time-by-count"),
         ("Q2", "q1-desktop-groups", "token-time"),
         ("Q3", "q1-latency", "token-breakdown"),
@@ -2518,14 +2524,46 @@ def index(available, status):
             },
             {
                 "term": "Pipeline parallelism",
-                "name": "Layers split across devices",
-                "definition": "Each device holds a block of layers and passes activations on.",
+                "name": "Each computer runs some of the layers",
+                "definition": "Each holds a block of the model's layers and passes its result on "
+                "to the next.",
             },
             {
                 "term": "Tensor parallelism",
-                "name": "Work inside each layer split across devices",
-                "definition": "All devices compute part of every layer and exchange results "
+                "name": "All computers work on every layer",
+                "definition": "Each computes a part of every layer, and they add up their results "
                 "twice per layer.",
+            },
+            {
+                "term": "MLX",
+                "name": "A program that runs language models",
+                "definition": "Apple's program for Macs. With some layers on each computer it "
+                "works on one batch at a time: all requests move forward together, so the "
+                "computers take turns.",
+            },
+            {
+                "term": "llama.cpp",
+                "name": "A program that runs language models",
+                "definition": "Runs on Macs, on Strix Halo computers and on desktops with "
+                "graphics cards. With some layers on each computer it works on one batch at a "
+                "time, so the computers take turns.",
+            },
+            {
+                "term": "vLLM",
+                "name": "A program that runs language models",
+                "definition": "Made for graphics cards; it also runs on DGX Spark and Strix Halo "
+                "computers. With some layers on each computer it can work on several batches at "
+                "once, so that the computers do not wait for each other.",
+            },
+            {
+                "term": "DGX Spark",
+                "name": "A small computer from NVIDIA",
+                "definition": "Its processor and graphics unit share 128 GB of memory.",
+            },
+            {
+                "term": "Strix Halo",
+                "name": "Small computers with an AMD chip",
+                "definition": "Their processor and graphics unit share up to 128 GB of memory.",
             },
         ],
     }

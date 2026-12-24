@@ -720,6 +720,8 @@ type Shared = {
   said?: Said;
 };
 type Said = { limits: string[]; predictions: boolean };
+/** Lines and bars have the limits drawn with their names and values, so no sentence repeats them. */
+const namesLimits = (chart: ChartInfo) => chart.kind === "line";
 /** What a chart says about its limits, and whether it compares predictions with runs. */
 const saidBy = (
   { response: { study }, chart }: { response: StudyResponse; chart: ChartInfo },
@@ -731,9 +733,11 @@ const saidBy = (
       (chart.kind === "tradeoff" && m.key === chart.x),
   );
   return {
-    limits: drawn.flatMap(
-      (m) => limitSentence(study.thresholds, overrides, m) ?? [],
-    ),
+    limits: namesLimits(chart)
+      ? []
+      : drawn.flatMap(
+          (m) => limitSentence(study.thresholds, overrides, m) ?? [],
+        ),
     predictions: versions(chart)
       .map((c) => chartPoints(study, c))
       .some((points) =>
@@ -1250,6 +1254,12 @@ function PointFigure({
   );
   // Only bars show by their stripes that a value is not plainly from one run.
   const formula = allCalculated(points);
+  // From how many runs the points that need several were put together.
+  const parts = [
+    ...new Set(points.filter((p) => p.composed).map((p) => p.n_runs)),
+  ];
+  // Measured and calculated points have no run of ours.
+  const opens = points.some((p) => p.basis) ? "details" : "runs";
   const striped = chart.kind === "line" &&
     sideways(study, chart, points, thresholds, false) && [
       ...new Set([
@@ -1274,7 +1284,9 @@ function PointFigure({
   // Once for each question is enough, unless the reader set the limit.
   const limits = allLimits
     .filter(
-      (text) => !said?.limits.includes(text) || text.includes("(your limit)"),
+      (text) =>
+        text.includes("(your limit)") ||
+        (!namesLimits(chart) && !said?.limits.includes(text)),
     )
     .join(" ");
   const reading = [
@@ -1584,11 +1596,11 @@ function PointFigure({
               `A point meets a set of limits if at least ${percentText(required)} of runs meet all of them at once, with 95% confidence. A run that did not finish counts as a miss. `}
           </>
         ) : (
-          `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run${points.some((p) => p.composed) ? ", or put together from two," : ""} and has no spread. `
+          `Nothing random is simulated here, so each ${points.some((p) => p.basis) ? "simulated " : ""}point is a single run${parts.length ? `, or put together from ${parts.length > 1 ? `${Math.min(...parts)} to ${Math.max(...parts)}` : parts[0] === 2 ? "two" : parts[0]} runs,` : ""} and has no spread. `
         )}
         {points.some((p) => loadBehind(p))
-          ? `Point at a value to see which load it was reached with, or select it to see its ${formula ? "details" : "runs"}.`
-          : `Select a point to see its ${formula ? "details" : "runs"}.`}
+          ? `Point at a value to see which load it was reached with, or select it to see its ${opens}.`
+          : `Select a point to see its ${opens}.`}
       </p>
       {chart.kind === "line" &&
         metric &&
@@ -2785,7 +2797,7 @@ function PointPanel({
       {point.basis && (
         <p className="hint">
           {point.basis === "published"
-            ? "Taken from a publication, so there is no run."
+            ? "Taken from a publication, so there is no run of ours to open."
             : "Worked out with a formula, so there is no run to open."}
         </p>
       )}

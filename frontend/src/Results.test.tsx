@@ -304,12 +304,15 @@ describe("results page", () => {
     expect(note).not.toBeVisible();
     fireEvent.click(screen.getByText(/^Other checks that the texts mention/));
     expect(note).toBeVisible();
-    // The size of the miss is in sight without opening the list.
-    expect(
-      screen
-        .getAllByText("1.11× too slow")
-        .some((e) => e.closest("details") === null),
-    ).toBe(true);
+    // The size of the misses is in sight without opening the table.
+    const summary = screen.getByText(/^Results by kind of measurement/);
+    expect(summary).toBeVisible();
+    expect(summary).toHaveTextContent(
+      "largest misses first: 1.11× too slow to about right",
+    );
+    expect(back).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(back).toBeVisible();
     expect(
       screen.getAllByText("calculated, not simulated")[0].closest("details"),
     ).not.toBeNull();
@@ -762,9 +765,13 @@ describe("results page", () => {
       expect(within(chart).getByText("Not possible:")).toBeVisible();
       expect(within(chart).getByText(/cannot use it/)).not.toBeVisible();
     }
-    const limit = "Talk needs at least 5 tokens/s";
-    expect(one).toHaveTextContent(limit);
-    expect(two).not.toHaveTextContent(limit);
+    // The limit has its name and value on its line, so no sentence repeats them.
+    const named = drawn.option.series
+      .flatMap((x: any) => x.markLine?.data ?? [])
+      .map((line: any) => line.label.formatter());
+    expect(named).toContain("Talk ≥ 5 tokens/s");
+    for (const chart of [one, two])
+      expect(chart).not.toHaveTextContent("Talk needs at least");
     fireEvent.change(screen.getByLabelText("Talk Speed limit"), {
       target: { value: "3" },
     });
@@ -1400,4 +1407,60 @@ it("stripes the bars of an assumed series and names it once in full", async () =
   expect(beside).toContain("assumed");
   expect(beside).not.toContain("hypothetical");
   vi.restoreAllMocks();
+});
+
+it("tells the value of a bar and the rest of its range where a phone has little room", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} })); // prettier-ignore
+  const { study: s, warnings } = study();
+  const [metric] = s.metrics;
+  metric.unit = "s";
+  const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+  const at = (link: string, value: number, slow: number) => ({ ...s.points[0], x: { link }, stochastic: false, metrics: { [metric.key]: stat(value) }, also: [{ key: "slower_devices", metrics: { [metric.key]: stat(slow) }, runs: [] }] }); // prettier-ignore
+  s.variables = [{ key: "link", label: "Link", unit: "" }];
+  s.points = [
+    at("A cable with a long name", 81.4, 91.5),
+    at("Another long cable name", 81.4, 71.3),
+  ] as unknown as typeof s.points;
+  s.charts = [{ ...s.charts![0], kind: "line", x: "link", x_scale: "category", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  await screen.findByText(/Thin line:/);
+  const values = drawn.option.series.find((x: any) => x.name === "values");
+  const beside = values.data.map(
+    (row: number[]) =>
+      values
+        .renderItem(null, {
+          value: (i: number) => row[i],
+          coord: (c: number[]) => c,
+        }) // prettier-ignore
+        .children.at(-1).style.text,
+  );
+  expect(beside).toEqual(["81.4 s (to 91.5 s)", "81.4 s (from 71.3 s)"]);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("says from how many runs points are put together, and promises none for measured ones", async () => {
+  const { study: s, warnings } = study();
+  const [first] = s.points;
+  const run = first.runs[0];
+  const of = (latency_ms: number, n: number) => ({ ...first, x: { latency_ms }, stochastic: false, n_runs: n, n_success: n, n_failed: 0, runs: Array(n).fill(run), composed: n > 1 ? "Parts." : null }); // prettier-ignore
+  const measured = { ...of(40, 0), basis: "published" as const };
+  s.charts = [{ ...s.charts![0], kind: "line", where: {}, series: null }];
+  s.points = [of(10, 1), of(20, 2), of(30, 6), measured];
+  const { unmount } = show(catalog(), { study: s, warnings });
+  expect(
+    await screen.findByText(
+      /each simulated point is a single run, or put together from 2 to 6 runs, and has no spread. Select a point to see its details/,
+    ),
+  ).toBeVisible();
+  unmount();
+  s.points = [of(10, 1), of(20, 2)];
+  show(catalog(), { study: s, warnings });
+  expect(
+    await screen.findByText(
+      /each point is a single run, or put together from two runs, and has no spread. Select a point to see its runs/,
+    ),
+  ).toBeVisible();
 });

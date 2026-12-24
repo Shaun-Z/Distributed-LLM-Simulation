@@ -121,6 +121,16 @@
       "title": "Mac Studio (2025) technical specifications",
       "url": "https://support.apple.com/en-us/122211",
       "note": "maker's specification"
+    },
+    "nvidia-spark-hw": {
+      "title": "NVIDIA DGX Spark User Guide, hardware overview",
+      "url": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html",
+      "note": "The maker's figures; page dated 16 December 2026."
+    },
+    "spark-serving-paper": {
+      "title": "Serving benchmark of one and two DGX Spark computers (arXiv 2611.20289)",
+      "url": "https://arxiv.org/abs/2611.20289",
+      "note": "Preprint; the authors' own measurements, data at github.com/kevinhbhimani/dgx-spark-llm-serving-benchmark."
     }
   },
   "devices": {
@@ -430,6 +440,33 @@
           "pp512": 5207.14,
           "tg128": 73.6
         }
+      }
+    },
+    "dgx_spark_128": {
+      "name": "NVIDIA DGX Spark, 128 GB",
+      "kind": "unified",
+      "installed_GiB": 128,
+      "benchmark": {
+        "pp512": 3661.37,
+        "tg128": 56.74,
+        "source": "llamacpp-cuda",
+        "note": "7B Q4_0 with flash attention, llama.cpp commit 5acd455."
+      },
+      "spec_memory_GBps": {
+        "value": 273,
+        "source": "nvidia-spark-hw"
+      },
+      "usable_GiB": {
+        "value": 95,
+        "basis": "assumed",
+        "note": "What the published vLLM measurement gave the program: 80 percent of 128 GB.",
+        "source": "spark-serving-paper"
+      },
+      "launch_from": "rtx4090",
+      "launch_us": {
+        "value": 2.3,
+        "basis": "assumed",
+        "note": "As for the RTX 5090: the fixed cost fitted for the RTX 4090 is used."
       }
     }
   },
@@ -1500,6 +1537,21 @@
         "title": "ML.ENERGY benchmark, how the steady-state energy per token is computed",
         "url": "https://github.com/ml-energy/benchmark/blob/master/mlenergy/benchmark/llm/benchmark.py",
         "note": "Energy of the graphics cards in the window between the moment B requests have sent back their first token and the moment N - B requests have, divided by the generated tokens of that window; prompt tokens are not in the divisor."
+      },
+      "price-spark": {
+        "title": "HWBusters, DGX Spark 64 GB arrives as the 128 GB model goes to 6,950 USD",
+        "url": "https://hwbusters.com/news/nvidia-dgx-spark-64gb-arrives-at-4999-as-the-128gb-model-jumps-to-6950/",
+        "note": "News report of the maker's list price from 2 October 2026."
+      },
+      "tomshw-spark": {
+        "title": "Tom's Hardware, NVIDIA DGX Spark review, power",
+        "url": "https://www.tomshardware.com/pc-components/gpus/nvidia-dgx-spark-review/4",
+        "note": "Power at the wall of the maker's own model, published 27 January 2026."
+      },
+      "tomshw-spark-idle": {
+        "title": "Tom's Hardware, DGX Spark update cuts idle power",
+        "url": "https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidia-dgx-spark-update-cuts-idle-power-by-32-percent-or-more-hot-plug-detection-on-connectx-nic-makes-for-a-more-efficient-ai-workstation",
+        "note": "Power at the wall after a software update, published 12 February 2026."
       }
     },
     "device_power": [
@@ -1604,6 +1656,13 @@
         "high_W": 145,
         "idle_W": 6,
         "why": "A 64 GB Mac mini M5 Pro used about 63 W (1.31 Wh in 74.8 s) with a dense 27B model in 4 bits and about 64 W in 8 bits, one request at a time, read from the computer's own telemetry for the whole system and not by a meter at the plug. We keep 90 W, which is higher and so not in favour of sharing; many requests at once may use more. Idle and maximum are from Apple's page."
+      },
+      "dgx_spark_128": {
+        "busy_W": 160,
+        "low_W": 90,
+        "high_W": 240,
+        "idle_W": 25,
+        "why": "Tom's Hardware measured about 160 W at the wall under a load on the graphics part and 35 W idle without a display, 22 to 25 W idle after a software update. ServeTheHome reports 60 to 90 W while running a language model (method not stated). 240 W is the rating of the power supply."
       }
     },
     "electricity_usd_per_kWh": {
@@ -2450,6 +2509,11 @@
         "value": 2699,
         "why": "Mac mini M5 Pro 64 GB (15-core CPU, 16-core GPU, 512 GB SSD), Apple Store price; the 18-core CPU, 20-core GPU version is 2,899 USD",
         "source": "price-mac"
+      },
+      "dgx_spark_128": {
+        "value": 6950,
+        "why": "The maker's list price from 2 October 2026 (3,999 USD at launch in October 2025). Models of the same design by other makers were not priced",
+        "source": "price-spark"
       }
     },
     "purchase_sources": {

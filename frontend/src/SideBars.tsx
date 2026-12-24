@@ -144,8 +144,12 @@ function SideBars({
       const name = coordinate(x, variable.unit);
       return narrow ? wrapped(kept(name), 16) : name;
     });
-    const longName = Math.max(...names.map((n) => n.length));
-    const left = narrow ? 112 : Math.min(260, 24 + longName * 7);
+    const longName = Math.max(
+      ...names.flatMap((n) => n.split("\n").map((line) => line.length)),
+    );
+    const left = narrow
+      ? Math.min(112, 14 + longName * 6.3)
+      : Math.min(260, 24 + longName * 7);
     const unit = ["s", "×", "share"].includes(metric.unit) ? metric.unit : "";
     // Roughly the width of the chart, to keep the names of the lines inside it.
     const wide = Math.min(window.innerWidth - (narrow ? 110 : 340), 1080);
@@ -173,16 +177,27 @@ function SideBars({
     const spread = (p: Point) => (between(p) ? ` (${between(p)})` : "");
     /**
      * The words beside a bar, with less of them at each level of `brief`. The tooltip and the
-     * table have the choice and the main value; the stripes and the legend tell the origin
-     * and what is assumed.
+     * table have the choice and the name of the main value; the stripes and the legend tell
+     * the origin and what is assumed. Last, a value that is an end of its range is not told twice,
+     * "19.3 (from 12.9)", and of the remarks only "assumed" stays.
      */
     const beside = (p: Point, brief: number) => {
       const found = remarks(p);
-      const remark = found && !(brief > 1 && spread(p)) ? ` ${found}` : "";
+      const remark =
+        !found || (brief > 1 && spread(p))
+          ? ""
+          : brief < 3
+            ? ` ${found}`
+            : guess(p.series)
+              ? " assumed"
+              : "";
       const more = brief > 0 ? "" : choice(p);
-      if (p.main_name && spread(p))
-        return `${between(p)}${remark}${brief > 0 ? "" : `, ${quantity(value(p), unit)} with ${p.main_name}`}${more}`;
+      if (p.main_name && spread(p) && brief === 0)
+        return `${between(p)}${remark}, ${quantity(value(p), unit)} with ${p.main_name}${more}`;
       const number = value(p) === null ? words(p) : quantity(value(p), unit);
+      const [low, high] = between(p).split(" to ");
+      if (brief > 2 && low === number) return `${number} (to ${high})`;
+      if (brief > 2 && high === number) return `${number} (from ${low})`;
       return `${number}${spread(p)}${remark}${more}`;
     };
     /** Room right of the plot for these words: a short bar leaves some of the plot for them. */
@@ -237,14 +252,14 @@ function SideBars({
       ),
     ];
     // All bars say as much as the longest text has room for, so that none is cut off.
-    const brief = narrow
-      ? 2
-      : ([0, 1].find((level) =>
-          numbersAt(level).every((n) => need(n, 5.8) <= most),
-        ) ?? 2);
+    const brief =
+      (narrow ? [2] : [0, 1, 2]).find((level) =>
+        numbersAt(level).every((n) => need(n, 5.8) <= most),
+      ) ?? 3;
     const numbers = numbersAt(brief);
     const right = Math.min(
-      most,
+      // On a phone the last words may take some more of the plot: a cut number is a wrong one.
+      narrow ? (wide - left) * 0.83 : most,
       Math.max(20, ...numbers.map((n) => need(n, narrow ? 5.8 : 6.6))),
     );
     const lines = {

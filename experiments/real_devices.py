@@ -36,6 +36,7 @@ NAMES = {
     "rtx3090": "RTX 3090 desktop",
     "rtx4090": "RTX 4090 desktop",
     "rtx5090": "RTX 5090 desktop",
+    "dgx_spark_128": "DGX Spark 128 GB",
 }
 
 
