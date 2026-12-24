@@ -1,0 +1,13 @@
+{
+  "name": "home-1",
+  "port": 8801,
+  "model": "group-model",
+  "model_server": "http://127.0.0.1:8080",
+  "server_model": "the name the model server uses",
+  "most_at_once": 2,
+  "records": "home-1.jsonl",
+  "homes": [
+    {"name": "home-2", "url": "http://127.0.0.1:8802"},
+    {"name": "home-3", "url": "http://127.0.0.1:8803"}
+  ]
+}

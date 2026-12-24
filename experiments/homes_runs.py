@@ -9,7 +9,8 @@ runs/studies/r7-homes/records-<code>/<name>-seed<k>.json with the setting and th
 simulation and its inputs; a record of the same code and setting is kept, and records of other
 code stay where they are. A summary of each setting goes to runs/studies/r7-homes/<part>.json.
 "one" takes the setting from experiments/homes_cases.json (written by experiments/homes_full.py)
-and says whether the saved record, if there is one, comes out the same.
+and says whether the saved record comes out the same; without one of the same code, it compares
+with those of earlier code.
 """
 
 from __future__ import annotations
@@ -240,17 +241,26 @@ def pilot():
     return cases
 
 
+def saved_records(name, seed, runs_dir):
+    """The saved records of a run: that of this code, else those of other code (an option added
+    to the simulation, off by default, changes its hash but not what it gives)."""
+    here = records_folder(runs_dir, code_hash()) / f"{name}-seed{seed}.json"
+    if here.exists():
+        return [here]
+    return sorted(here.parents[1].glob(f"records-*/{here.name}"))
+
+
 def again(name, seed, runs_dir):
-    """One run of the study anew, and whether the saved record says the same."""
+    """One run of the study anew, and whether each saved record of it says the same."""
     case = json.loads(CASES.read_text())[name]
     totals = S.run_one(setting_from(case["setting"]), seed, case["home"])
-    saved = records_folder(runs_dir, code_hash()) / f"{name}-seed{seed}.json"
     print(json.dumps({k: v for k, v in totals.items() if not k.endswith("by_hour")}))
-    if saved.exists():
+    found = saved_records(name, seed, runs_dir)
+    for saved in found:
         same = json.loads(saved.read_text())["totals"] == json.loads(json.dumps(totals))
         print(f"the saved record {saved} is {'the same' if same else 'DIFFERENT'}")
-    else:
-        print(f"no saved record at {saved}")
+    if not found:
+        print(f"no saved record of {name} with seed {seed}")
 
 
 def main():

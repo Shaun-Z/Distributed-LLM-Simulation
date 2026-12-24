@@ -137,3 +137,28 @@ uv run pytest -q tests/integration/test_homes_simulation.py
 ```
 
 每次运行只保存汇总计数（不保存单个请求），在 `runs/studies/r7-homes/records-<代码校验值>/`；决定结果的三个文件（`homes_sim.py`、`home_times.json`、`request_traces.json`）在运行期间不能改。磁盘剩余低于 40 GB 时停止。
+
+## 给“互相转发请求的小程序”的预测
+
+`homes_predict.py` 在看到任何实测之前，用 `homes_sim.py`（把它随机产生的请求换成固定清单）预测 sim-engineer 的小程序应该给出什么：十户、每户四台 Mac mini、没有中心名单、随机问 3 户、间隔 2 s 最多问两轮，请求全部来自没有电脑的用户，好回答指首 token 不超过 30 s 且之后每秒不少于 5 个。到达 600 s，只统计 120 s 之后到达的请求。范围来自 200 个“问哪几户”的随机种子。程序若加速运行，所有时间（包括户间时延）要按同一倍数缩短。
+
+| 清单 | 每户每小时请求 | 每户最多同时 | 第 300 s 起 |
+|---|---|---|---|
+| A | 1000 | 8 | — |
+| B | 500 | 8 | — |
+| C | 800 | 8 | 3 户关机（连接立刻断开），到结束不回来 |
+| D | 与 C 同一批请求 | 8 | 3 户死机或断电（不回话，6 s 后才被放弃；问到它时最多多等 1 s） |
+| S | 1270 | 24 | —（压力试验） |
+
+```bash
+uv run python experiments/homes_predict.py lists     # 写 experiments/homes_program/run-*.json（固定请求清单）
+uv run python experiments/homes_predict.py predict   # 写 experiments/homes_program/predictions-2.json（约 1 分钟）
+uv run python experiments/homes_predict.py first     # 重算第一版预测，应与 predictions.json 相同
+uv run pytest -q tests/integration/test_homes_predict.py
+```
+
+实测（`prototype/homes/measure.py run`，原速，按 A、B、C、D、S 依次）做完后，用 `uv run python experiments/homes_compare.py <含 A/…/S/ 的目录>` 与预测对照，写出 `homes_program/measured.json` 和每个清单的 `measured-<名>.jsonl`。
+
+对照之后，`uv run python experiments/homes_chance.py chance`（约 2 分钟）考虑到同时比较了上百个量、每个清单只跑一次，判断超出范围的量是否超出偶然；`… replay` 让仿真按程序实际问过、发给过的户重放，看差别来自哪里。结果写在 `homes_program/chance.json`、`replay.json`。
+
+`predictions-2.json` 是现在有效的预测：按小程序的消息顺序算（问、答、把请求发过去、可能被拒绝、死机要过一阵才发现，即 `homes_sim.py` 里默认关闭的 `one_way_s` 和 `frozen`）。`predictions.json` 是第一版，保留不改：问到即占位、关机立刻发现、3 户一天后回来、没有清单 D。两版在看到任何实测之前写成。
