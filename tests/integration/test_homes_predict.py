@@ -92,8 +92,7 @@ def test_records_of_the_program_are_compared_with_the_prediction(tmp_path):
         "processor_seconds": {"0": 1.5},
     }
     (tmp_path / "C" / "summary.json").write_text(json.dumps(summary))
-    prediction = json.loads((P.FOLDER / "predictions-2.json").read_text())
-    run = C.compare(tmp_path, prediction, tmp_path)["C"]
+    run = C.compare(tmp_path, C.predictions(), tmp_path)["C"]
     assert run["checks"]["without a record at the entry"] == 1
     assert run["checks"]["done but cut short"] == 0
     assert set(run["figures"]) == {"all", "before", "after"}
@@ -129,3 +128,17 @@ def test_a_value_far_out_has_a_small_p():
     values = list(range(1000))
     assert H.two_sided(values, 500, 1) > 0.9
     assert H.two_sided(values, 2000, 1) < 0.01
+
+
+def test_a_silent_home_that_is_left_out_is_asked_less():
+    requests = P.make_run("D")["requests"]
+    as_before = P.simulate("D", 1, requests)
+    left_out = P.simulate("D", 1, requests, leave_out=30.0)
+
+    def waited(records):
+        found = [r["waited_s"] for r in records if not r["left"] and r["t"] >= 300]
+        return sum(found) / len(found)
+
+    assert waited(left_out) < waited(as_before) - 0.4
+    # before any home goes off nothing differs
+    assert [r for r in left_out if r["t"] < 200] == [r for r in as_before if r["t"] < 200]

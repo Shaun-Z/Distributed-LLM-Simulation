@@ -123,6 +123,11 @@ class Setting:
     # later. Else (longest wait for a reply, time until a silent home counts as gone): a home that
     # goes off says nothing, as after a power cut.
     frozen: tuple | None = None
+    # With frozen. None: every home is drawn each time. Else: a home that did not reply in time,
+    # or was silent for too long with a request, is drawn only if too few others are left, for
+    # this long from the last moment it was given up, or until it replies again. All requests
+    # share this, as they enter through one program.
+    leave_out_s: float | None = None
 
 
 class Request:
@@ -173,6 +178,9 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         raise ValueError("one_way_s: only for homes asked at random by users without computers")
     if s.frozen and not s.one_way_s:
         raise ValueError("frozen homes need one_way_s")
+    if s.leave_out_s is not None and not s.frozen:
+        raise ValueError("leave_out_s: only homes that say nothing are left out")
+    left_out = {}  # home -> until when it is not drawn
     end_counted = (s.warmup_days + s.days) * DAY
     start_counted = s.warmup_days * DAY
     order = 0
@@ -466,11 +474,15 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 request.state = "left"
                 outcome(request, now)
                 return
+            quiet = [i for i in others if left_out.get(i, now) > now]
+            others = [i for i in others if i not in quiet]
             asked = choice.sample(others, min(s.ask, len(others)))
+            asked += choice.sample(quiet, min(s.ask - len(asked), len(quiet)))
             room = []  # what the homes say when the question gets there
             push(now + s.one_way_s, "asked", (asked, room))
-            silent = s.frozen and any(not servers[i].on for i in asked)
-            push(now + (s.frozen[0] if silent else 2 * s.one_way_s), "replies", (request, room))
+            silent = [i for i in asked if not servers[i].on] if s.frozen else []
+            wait = s.frozen[0] if silent else 2 * s.one_way_s
+            push(now + wait, "replies", (request, room, silent))
         else:  # no center: ask a few homes chosen at random
             asked = choice.sample(range(s.homes), min(s.ask, s.homes))
             push(now + s.rtt_s, "answer", (request, asked))
@@ -644,9 +656,15 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 no_home(request, now)
         elif kind == "asked":
             asked, room = what
+            for i in asked:
+                if servers[i].on:
+                    left_out.pop(i, None)
             room += [(servers[i].load, i) for i in asked if free(servers[i])]
         elif kind == "replies":
-            request, room = what
+            request, room, silent = what
+            if s.leave_out_s is not None:
+                for i in silent:
+                    left_out[i] = now + s.leave_out_s
             if request.state != "waiting":
                 continue
             order_of = [i for _, _, i in sorted((load, choice.random(), i) for load, i in room)]
@@ -665,6 +683,9 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             # Refused, or no sign of life: the sender learns it, then tries the next one.
             silent = s.frozen and not server.on
             back = s.frozen[1] - s.one_way_s if silent else s.one_way_s
+            if silent and s.leave_out_s is not None:
+                until = now + back + s.leave_out_s
+                left_out[server.i] = max(until, left_out.get(server.i, until))
             if rest:
                 push(now + back + s.one_way_s, "there", (request, rest))
             else:
@@ -674,6 +695,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             request.restarts += 1
             request.state, request.since = "waiting", now
             request.tried.add(lost_by)
+            if s.leave_out_s is not None:
+                left_out[lost_by] = now + s.leave_out_s
             seek(request, now)
         elif kind == "retry":
             if what.state == "waiting":

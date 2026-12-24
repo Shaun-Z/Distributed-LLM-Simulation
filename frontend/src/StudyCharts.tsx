@@ -31,7 +31,9 @@ import {
   seriesColors,
   separateCases,
   withoutResult,
+  intervalName,
   meanOfRuns,
+  rangeOfRuns,
   stacked,
   shareOfRuns,
   typical,
@@ -261,6 +263,15 @@ export function spread(point: Point, metric: string) {
   const s = point.metrics[metric];
   const middle = typical(point, metric);
   if (!point.stochastic || !s || middle === null) return null;
+  const most = rangeOfRuns(point, metric);
+  if (most?.low != null && most.high != null)
+    return {
+      low: most.low,
+      high: most.high,
+      tail: false,
+      mean: true,
+      label: intervalName(most),
+    };
   const mean = !!meanOfRuns(point, metric);
   if (s.p95 != null && !mean)
     return { low: middle, high: s.p95, tail: true, label: "95% of runs" };
@@ -453,7 +464,7 @@ export function SweepChart({
             ? "none within the limits"
             : quantity(value, metric.unit)) +
             (mean
-              ? ` mean (${quantity(mean.low, metric.unit)} to ${quantity(mean.high, metric.unit)}, ${Math.round(mean.level * 100)}% interval),`
+              ? ` mean (${quantity(mean.low, metric.unit)} to ${quantity(mean.high, metric.unit)}, ${intervalName(mean)}),`
               : range
                 ? range.tail
                   ? ` median, ${quantity(range.high, metric.unit)} p95,`
@@ -571,7 +582,8 @@ export function SweepChart({
             };
             const ci =
               share ??
-              mean ??
+              // The bar itself shows the range of the runs.
+              (rangeOfRuns(p, metric.key) ? null : mean) ??
               p.metrics[metric.key]?.ci?.find((c) => c.statistic === "p95");
             if (ci)
               drawn.push(

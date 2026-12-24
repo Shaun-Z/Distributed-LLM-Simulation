@@ -1230,6 +1230,255 @@
     }
    }
   },
+  "S": {
+   "share_of_rounds_the_program_did_not_make": {
+    "same_asked": 0.0,
+    "same_asked_and_sent_to": 0.0
+   },
+   "first_token_of_each_request": {
+    "all": {
+     "requests": 1640,
+     "later_s_p5_p50_p95": [
+      0.035,
+      0.083,
+      0.146
+     ],
+     "share_within_0_2_s": 0.9951219512195122,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -0.039,
+      0.004,
+      0.068
+     ],
+     "over_1_s_later": 1,
+     "over_1_s_earlier": 1,
+     "later_than_every_replay_by_0_3_s": 1,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       0,
+       0
+      ],
+      "over_1_s_earlier": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1640,
+      "predicted": 1640.0,
+      "same_asked": {
+       "mean": 1640.0,
+       "low": 1640,
+       "high": 1640
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1640.0,
+       "low": 1640,
+       "high": 1640
+      }
+     },
+     "good_share": {
+      "measured": 0.9548780487804878,
+      "predicted": 0.9482225609756096,
+      "same_asked": {
+       "mean": 0.9504664634146341,
+       "low": 0.9420731707317073,
+       "high": 0.9597560975609756
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.9536585365853658,
+       "low": 0.9536585365853658,
+       "high": 0.9536585365853658
+      }
+     },
+     "fast_share": {
+      "measured": 0.007317073170731708,
+      "predicted": 0.008057926829268293,
+      "same_asked": {
+       "mean": 0.008210365853658537,
+       "low": 0.006097560975609756,
+       "high": 0.010365853658536586
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.007317073170731709,
+       "low": 0.007317073170731708,
+       "high": 0.007317073170731708
+      }
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "same_asked": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "same_asked": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "asks_mean": {
+      "measured": 1.0,
+      "predicted": 1.0,
+      "same_asked": {
+       "mean": 1.0,
+       "low": 1.0,
+       "high": 1.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.0,
+       "low": 1.0,
+       "high": 1.0
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "same_asked": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.08163317073170731,
+      "predicted": 0.05999999999997223,
+      "same_asked": {
+       "mean": 0.05999999999997223,
+       "low": 0.05999999999997223,
+       "high": 0.05999999999997223
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.05999999999997223,
+       "low": 0.05999999999997223,
+       "high": 0.05999999999997223
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.5370381097560974,
+      "predicted": 1.4682853622967622,
+      "same_asked": {
+       "mean": 1.471269775729937,
+       "low": 1.4116743534771825,
+       "high": 1.5348977827594712
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.4525504669416391,
+       "low": 1.4525504669416391,
+       "high": 1.4525504669416391
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 0.9440000000000168,
+      "predicted": 0.8466249999048902,
+      "same_asked": {
+       "mean": 0.846760274836628,
+       "low": 0.8126764780610642,
+       "high": 0.8858918983607964
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.8536261501692479,
+       "low": 0.8536261501692479,
+       "high": 0.8536261501692479
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.330199999999991,
+      "predicted": 4.379271193869443,
+      "same_asked": {
+       "mean": 4.358633522273607,
+       "low": 4.108687175539217,
+       "high": 4.703844614168361
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.249238835494225,
+       "low": 4.249238835494225,
+       "high": 4.249238835494225
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 8.085953333898066,
+      "predicted": 8.105145386158302,
+      "same_asked": {
+       "mean": 8.116301952459791,
+       "low": 8.031484731780095,
+       "high": 8.203304637666267
+      },
+      "same_asked_and_sent_to": {
+       "mean": 8.087804954806037,
+       "low": 8.087804954806037,
+       "high": 8.087804954806037
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 5.140727412928963,
+      "predicted": 4.948091594386945,
+      "same_asked": {
+       "mean": 5.0042750325501935,
+       "low": 4.761454397388318,
+       "high": 5.23483812186738
+      },
+      "same_asked_and_sent_to": {
+       "mean": 5.128061843639491,
+       "low": 5.128061843639491,
+       "high": 5.128061843639491
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 29.25029999999998,
+      "predicted": 29.445506531504364,
+      "same_asked": {
+       "mean": 29.423780340955958,
+       "low": 28.780548685498957,
+       "high": 30.242105931955734
+      },
+      "same_asked_and_sent_to": {
+       "mean": 29.185246558285424,
+       "low": 29.185246558285428,
+       "high": 29.185246558285428
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 104.8399,
+      "predicted": 103.55569111024714,
+      "same_asked": {
+       "mean": 103.21246250965875,
+       "low": 101.30675252246988,
+       "high": 105.41863082513885
+      },
+      "same_asked_and_sent_to": {
+       "mean": 104.69211791070956,
+       "low": 104.69211791070956,
+       "high": 104.69211791070956
+      }
+     }
+    }
+   }
+  },
   "D": {
    "share_of_rounds_the_program_did_not_make": {
     "same_asked": 0.04967856486415579,
@@ -1952,6 +2201,1460 @@
        "mean": 64.50764977073602,
        "low": 61.568563536404326,
        "high": 66.96750711698866
+      }
+     }
+    }
+   }
+  },
+  "C2": {
+   "share_of_rounds_the_program_did_not_make": {
+    "same_asked": 0.0575328872454562,
+    "same_asked_and_sent_to": 0.04160694405655229
+   },
+   "first_token_of_each_request": {
+    "all": {
+     "requests": 1005,
+     "later_s_p5_p50_p95": [
+      0.018,
+      0.046,
+      1.493
+     ],
+     "share_within_0_2_s": 0.9144278606965174,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -6.454,
+      0.005,
+      6.729
+     ],
+     "over_1_s_later": 58,
+     "over_1_s_earlier": 16,
+     "later_than_every_replay_by_0_3_s": 2,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       29,
+       71
+      ],
+      "over_1_s_earlier": [
+       14,
+       33
+      ]
+     }
+    },
+    "before": {
+     "requests": 414,
+     "later_s_p5_p50_p95": [
+      0.019,
+      0.042,
+      0.073
+     ],
+     "share_within_0_2_s": 0.9951690821256038,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -0.056,
+      0.005,
+      0.079
+     ],
+     "over_1_s_later": 0,
+     "over_1_s_earlier": 0,
+     "later_than_every_replay_by_0_3_s": 1,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       0,
+       0
+      ],
+      "over_1_s_earlier": [
+       0,
+       0
+      ]
+     }
+    },
+    "after": {
+     "requests": 591,
+     "later_s_p5_p50_p95": [
+      0.013,
+      0.05,
+      2.114
+     ],
+     "share_within_0_2_s": 0.8578680203045685,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -10.016,
+      0.011,
+      12.125
+     ],
+     "over_1_s_later": 58,
+     "over_1_s_earlier": 16,
+     "later_than_every_replay_by_0_3_s": 1,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       29,
+       71
+      ],
+      "over_1_s_earlier": [
+       14,
+       33
+      ]
+     }
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1073,
+      "predicted": 1073.0,
+      "same_asked": {
+       "mean": 1073.0,
+       "low": 1073,
+       "high": 1073
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1073.0,
+       "low": 1073,
+       "high": 1073
+      }
+     },
+     "good_share": {
+      "measured": 0.9263746505125815,
+      "predicted": 0.9219711090400746,
+      "same_asked": {
+       "mean": 0.9209179869524696,
+       "low": 0.9095992544268406,
+       "high": 0.9319664492078286
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.9223671947809879,
+       "low": 0.9123951537744641,
+       "high": 0.9328984156570364
+      }
+     },
+     "fast_share": {
+      "measured": 0.26095060577819196,
+      "predicted": 0.250358807082945,
+      "same_asked": {
+       "mean": 0.2585041938490214,
+       "low": 0.24044734389561975,
+       "high": 0.2777260018639329
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.26144920782851816,
+       "low": 0.24603914259086673,
+       "high": 0.2786579683131407
+      }
+     },
+     "left_share": {
+      "measured": 0.06337371854613234,
+      "predicted": 0.06673345759552655,
+      "same_asked": {
+       "mean": 0.06692917054986021,
+       "low": 0.05778191985088537,
+       "high": 0.07735321528424977
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.06653308480894687,
+       "low": 0.05778191985088537,
+       "high": 0.0754892823858341
+      }
+     },
+     "restarted_share": {
+      "measured": 0.009319664492078284,
+      "predicted": 0.010843429636533085,
+      "same_asked": {
+       "mean": 0.010671015843429636,
+       "low": 0.007455731593662628,
+       "high": 0.0130475302889096
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.009319664492078284,
+       "low": 0.009319664492078284,
+       "high": 0.009319664492078284
+      }
+     },
+     "asks_mean": {
+      "measured": 1.1733457595526562,
+      "predicted": 1.175335507921715,
+      "same_asked": {
+       "mean": 1.1754147250698974,
+       "low": 1.151910531220876,
+       "high": 1.201304753028891
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.1772134203168685,
+       "low": 1.1612301957129543,
+       "high": 1.1994408201304754
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.16402609506057783,
+      "predicted": 0.16449207828518173,
+      "same_asked": {
+       "mean": 0.16474370922646783,
+       "low": 0.14259086672879775,
+       "high": 0.18825722273998136
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.16789375582479033,
+       "low": 0.15191053122087605,
+       "high": 0.19012115563839702
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.29422139303482586,
+      "predicted": 0.27681568420970964,
+      "same_asked": {
+       "mean": 0.27696260823370733,
+       "low": 0.23547357926218582,
+       "high": 0.31966135458164435
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.284759585273744,
+       "low": 0.2508225966302988,
+       "high": 0.32790049751240885
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.6348749253731338,
+      "predicted": 1.618878416857323,
+      "same_asked": {
+       "mean": 1.6163120656385888,
+       "low": 1.5462179247006869,
+       "high": 1.699721549719011
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.5917413684388015,
+       "low": 1.538272815652796,
+       "high": 1.6417440314836875
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 1.091700000000003,
+      "predicted": 1.0484887809292827,
+      "same_asked": {
+       "mean": 1.0366963410841896,
+       "low": 0.9626582497998584,
+       "high": 1.1244607913791356
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.0473785228021075,
+       "low": 0.9743209124892473,
+       "high": 1.1170448289318529
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.8034999999999854,
+      "predicted": 4.624179236164951,
+      "same_asked": {
+       "mean": 4.6537037210486,
+       "low": 4.320947060521121,
+       "high": 5.065985127924705
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.669541388675508,
+       "low": 4.4259233086802965,
+       "high": 4.965462193928488
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 13.726835964307073,
+      "predicted": 13.684281645802189,
+      "same_asked": {
+       "mean": 13.778442532092567,
+       "low": 13.560506620252468,
+       "high": 13.942510653842106
+      },
+      "same_asked_and_sent_to": {
+       "mean": 13.798931273399447,
+       "low": 13.567680834511608,
+       "high": 13.942510653841984
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.933441634747556,
+      "predicted": 8.250937382725745,
+      "same_asked": {
+       "mean": 8.208847009477292,
+       "low": 7.728866129692751,
+       "high": 8.745882272800275
+      },
+      "same_asked_and_sent_to": {
+       "mean": 8.178045915650006,
+       "low": 7.816922638962773,
+       "high": 8.57721466203138
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 18.839400000000012,
+      "predicted": 18.359367148411042,
+      "same_asked": {
+       "mean": 18.329689641503148,
+       "low": 17.61925171896823,
+       "high": 19.058993734315152
+      },
+      "same_asked_and_sent_to": {
+       "mean": 18.618110712162153,
+       "low": 17.933513206266696,
+       "high": 19.019164672470396
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 61.023799999999994,
+      "predicted": 61.662496255415455,
+      "same_asked": {
+       "mean": 61.30640513410654,
+       "low": 59.007664830520866,
+       "high": 64.0135494814341
+      },
+      "same_asked_and_sent_to": {
+       "mean": 61.52621187288258,
+       "low": 59.350342735527704,
+       "high": 63.27603803942054
+      }
+     }
+    },
+    "before": {
+     "requests": {
+      "measured": 414,
+      "predicted": 414.0,
+      "same_asked": {
+       "mean": 414.0,
+       "low": 414,
+       "high": 414
+      },
+      "same_asked_and_sent_to": {
+       "mean": 414.0,
+       "low": 414,
+       "high": 414
+      }
+     },
+     "good_share": {
+      "measured": 0.9927536231884058,
+      "predicted": 0.9894565217391305,
+      "same_asked": {
+       "mean": 0.9880072463768116,
+       "low": 0.9782608695652174,
+       "high": 0.9975845410628019
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.9903381642512076,
+       "low": 0.9903381642512077,
+       "high": 0.9903381642512077
+      }
+     },
+     "fast_share": {
+      "measured": 0.5217391304347826,
+      "predicted": 0.5273550724637681,
+      "same_asked": {
+       "mean": 0.5275,
+       "low": 0.4927536231884058,
+       "high": 0.5700483091787439
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.5241545893719807,
+       "low": 0.5241545893719807,
+       "high": 0.5241545893719807
+      }
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 6.038647342995169e-05,
+      "same_asked": {
+       "mean": 2.4154589371980676e-05,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "restarted_share": {
+      "measured": 0.024154589371980676,
+      "predicted": 0.028103864734299516,
+      "same_asked": {
+       "mean": 0.02765700483091787,
+       "low": 0.01932367149758454,
+       "high": 0.033816425120772944
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.024154589371980676,
+       "low": 0.024154589371980676,
+       "high": 0.024154589371980676
+      }
+     },
+     "asks_mean": {
+      "measured": 1.0241545893719808,
+      "predicted": 1.0306280193236714,
+      "same_asked": {
+       "mean": 1.0307487922705314,
+       "low": 1.0217391304347827,
+       "high": 1.041062801932367
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.0241545893719808,
+       "low": 1.0241545893719808,
+       "high": 1.0241545893719808
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.0,
+      "predicted": 0.0025241545893719807,
+      "same_asked": {
+       "mean": 0.0030917874396135265,
+       "low": 0.0,
+       "high": 0.00966183574879227
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.07470893719806763,
+      "predicted": 0.06680402615479582,
+      "same_asked": {
+       "mean": 0.06804521002210348,
+       "low": 0.061304347826083024,
+       "high": 0.08164251207729059
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0615942028985466,
+       "low": 0.061594202898546606,
+       "high": 0.061594202898546606
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.4453400966183574,
+      "predicted": 1.4708412170877958,
+      "same_asked": {
+       "mean": 1.4839772532562514,
+       "low": 1.4084932981522957,
+       "high": 1.578527692191376
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.4020939380284299,
+       "low": 1.4020939380284299,
+       "high": 1.4020939380284299
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 0.9388999999999896,
+      "predicted": 0.9593755734010585,
+      "same_asked": {
+       "mean": 0.9364979935901658,
+       "low": 0.8801868006752329,
+       "high": 1.0285193405034079
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.8925478456609142,
+       "low": 0.8925478456609142,
+       "high": 0.8925478456609142
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.118400000000008,
+      "predicted": 4.351746576493011,
+      "same_asked": {
+       "mean": 4.384415542503254,
+       "low": 3.885926522803544,
+       "high": 4.975537430222602
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.094974818470462,
+       "low": 4.094974818470462,
+       "high": 4.094974818470462
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 16.235872071370895,
+      "predicted": 16.295198500217815,
+      "same_asked": {
+       "mean": 16.26906070905601,
+       "low": 15.964675646300375,
+       "high": 16.672517580127185
+      },
+      "same_asked_and_sent_to": {
+       "mean": 16.258041079814408,
+       "low": 16.258041079814408,
+       "high": 16.258041079814408
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 9.061109186365703,
+      "predicted": 8.708295569846754,
+      "same_asked": {
+       "mean": 8.499548785879504,
+       "low": 7.404211335678342,
+       "high": 9.605760832184554
+      },
+      "same_asked_and_sent_to": {
+       "mean": 8.621056535762113,
+       "low": 8.621056535762113,
+       "high": 8.621056535762113
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 17.153500000000008,
+      "predicted": 16.76615230969842,
+      "same_asked": {
+       "mean": 16.925719342745445,
+       "low": 16.10026338446687,
+       "high": 17.78347234238464
+      },
+      "same_asked_and_sent_to": {
+       "mean": 17.103826808266405,
+       "low": 17.103826808266405,
+       "high": 17.103826808266405
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 59.425400000000025,
+      "predicted": 58.00222309956786,
+      "same_asked": {
+       "mean": 58.20453370508517,
+       "low": 54.86608319037069,
+       "high": 62.2586370892098
+      },
+      "same_asked_and_sent_to": {
+       "mean": 59.20057006639361,
+       "low": 59.15729094564563,
+       "high": 59.39773050535666
+      }
+     }
+    },
+    "after": {
+     "requests": {
+      "measured": 659,
+      "predicted": 659.0,
+      "same_asked": {
+       "mean": 659.0,
+       "low": 659,
+       "high": 659
+      },
+      "same_asked_and_sent_to": {
+       "mean": 659.0,
+       "low": 659,
+       "high": 659
+      }
+     },
+     "good_share": {
+      "measured": 0.8846737481031867,
+      "predicted": 0.8795751138088012,
+      "same_asked": {
+       "mean": 0.8787708649468893,
+       "low": 0.8603945371775418,
+       "high": 0.8983308042488619
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.8796661608497724,
+       "low": 0.8634294385432474,
+       "high": 0.8968133535660091
+      }
+     },
+     "fast_share": {
+      "measured": 0.09711684370257967,
+      "predicted": 0.07634294385432473,
+      "same_asked": {
+       "mean": 0.0895144157814871,
+       "low": 0.06828528072837632,
+       "high": 0.11380880121396054
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.09641122913505312,
+       "low": 0.07132018209408195,
+       "high": 0.1244309559939302
+      }
+     },
+     "left_share": {
+      "measured": 0.10318664643399089,
+      "predicted": 0.10861911987860395,
+      "same_asked": {
+       "mean": 0.10896054628224583,
+       "low": 0.09408194233687406,
+       "high": 0.125948406676783
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.1083308042488619,
+       "low": 0.09408194233687406,
+       "high": 0.12291350531107739
+      }
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "same_asked": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "asks_mean": {
+      "measured": 1.267071320182094,
+      "predicted": 1.2662443095599394,
+      "same_asked": {
+       "mean": 1.266297420333839,
+       "low": 1.2321699544764795,
+       "high": 1.3034901365705616
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.273368740515933,
+       "low": 1.2473444613050075,
+       "high": 1.3095599393019728
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.26707132018209406,
+      "predicted": 0.2662443095599393,
+      "same_asked": {
+       "mean": 0.2662974203338392,
+       "low": 0.2321699544764795,
+       "high": 0.30349013657056145
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.27336874051593324,
+       "low": 0.2473444613050076,
+       "high": 0.3095599393019727
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.44799153976311334,
+      "predicted": 0.42485430598515106,
+      "same_asked": {
+       "mean": 0.42429740504733465,
+       "low": 0.35748726655343654,
+       "high": 0.5001365187712848
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.44200961566568286,
+       "low": 0.3824873949579382,
+       "high": 0.5160616438355705
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.7676455160744493,
+      "predicted": 1.7232643692754348,
+      "same_asked": {
+       "mean": 1.7096855345974566,
+       "low": 1.5995765420568582,
+       "high": 1.8272095694968071
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.725388459538297,
+       "low": 1.634317202938124,
+       "high": 1.8116329675975171
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 1.226099999999974,
+      "predicted": 1.1495393160181395,
+      "same_asked": {
+       "mean": 1.1354535848493006,
+       "low": 0.9676649651892717,
+       "high": 1.3274205014433846
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.1993517345159588,
+       "low": 1.0666172740106958,
+       "high": 1.3427419639317009
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.883699999999976,
+      "predicted": 4.801981026570524,
+      "same_asked": {
+       "mean": 4.801779490728163,
+       "low": 4.3954954990077795,
+       "high": 5.441932250893899
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.882111971222556,
+       "low": 4.547200952156004,
+       "high": 5.441932250893899
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 12.407361359272583,
+      "predicted": 12.428611637262406,
+      "same_asked": {
+       "mean": 12.510529675837548,
+       "low": 12.291810255093065,
+       "high": 12.788312528982928
+      },
+      "same_asked_and_sent_to": {
+       "mean": 12.363459126935076,
+       "low": 12.122352395273076,
+       "high": 12.59862003083703
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.275372862859234,
+      "predicted": 8.020386669991959,
+      "same_asked": {
+       "mean": 8.095599328759327,
+       "low": 7.361628098003259,
+       "high": 8.703617479370719
+      },
+      "same_asked_and_sent_to": {
+       "mean": 7.756243485496805,
+       "low": 7.182730494408291,
+       "high": 8.455436054612761
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 19.819500000000062,
+      "predicted": 19.7028794661532,
+      "same_asked": {
+       "mean": 19.480279089136843,
+       "low": 18.43247213482448,
+       "high": 20.544022852590786
+      },
+      "same_asked_and_sent_to": {
+       "mean": 19.653772086559965,
+       "low": 18.93266556844003,
+       "high": 20.47139569699584
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 61.930000000000064,
+      "predicted": 63.61666749811567,
+      "same_asked": {
+       "mean": 63.05239239167482,
+       "low": 60.28909513030561,
+       "high": 66.08493704309092
+      },
+      "same_asked_and_sent_to": {
+       "mean": 63.32594642769154,
+       "low": 59.52694690062765,
+       "high": 66.52901200390494
+      }
+     }
+    }
+   }
+  },
+  "D2": {
+   "share_of_rounds_the_program_did_not_make": {
+    "same_asked": 0.046222965115640176,
+    "same_asked_and_sent_to": 0.04580126189978977
+   },
+   "first_token_of_each_request": {
+    "all": {
+     "requests": 1002,
+     "later_s_p5_p50_p95": [
+      0.019,
+      0.052,
+      2.102
+     ],
+     "share_within_0_2_s": 0.8632734530938124,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -7.525,
+      -0.012,
+      8.326
+     ],
+     "over_1_s_later": 80,
+     "over_1_s_earlier": 18,
+     "later_than_every_replay_by_0_3_s": 9,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       50,
+       92
+      ],
+      "over_1_s_earlier": [
+       13,
+       28
+      ]
+     }
+    },
+    "before": {
+     "requests": 414,
+     "later_s_p5_p50_p95": [
+      0.024,
+      0.045,
+      0.083
+     ],
+     "share_within_0_2_s": 0.9927536231884058,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -0.111,
+      -0.006,
+      0.107
+     ],
+     "over_1_s_later": 1,
+     "over_1_s_earlier": 1,
+     "later_than_every_replay_by_0_3_s": 1,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       0,
+       0
+      ],
+      "over_1_s_earlier": [
+       0,
+       0
+      ]
+     }
+    },
+    "after": {
+     "requests": 588,
+     "later_s_p5_p50_p95": [
+      -0.04,
+      0.057,
+      2.133
+     ],
+     "share_within_0_2_s": 0.7721088435374149,
+     "first_to_last_token_longer_percent_p10_p50_p90": [
+      -10.616,
+      -0.344,
+      14.245
+     ],
+     "over_1_s_later": 79,
+     "over_1_s_earlier": 17,
+     "later_than_every_replay_by_0_3_s": 8,
+     "a_replay_instead": {
+      "over_1_s_later": [
+       50,
+       92
+      ],
+      "over_1_s_earlier": [
+       13,
+       28
+      ]
+     }
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1073,
+      "predicted": 1073.0,
+      "same_asked": {
+       "mean": 1073.0,
+       "low": 1073,
+       "high": 1073
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1073.0,
+       "low": 1073,
+       "high": 1073
+      }
+     },
+     "good_share": {
+      "measured": 0.9254426840633737,
+      "predicted": 0.925703634669152,
+      "same_asked": {
+       "mean": 0.9269431500465983,
+       "low": 0.9170549860205033,
+       "high": 0.9375582479030755
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.9234482758620689,
+       "low": 0.9133271202236719,
+       "high": 0.9328984156570364
+      }
+     },
+     "fast_share": {
+      "measured": 0.22926374650512582,
+      "predicted": 0.2453215284249767,
+      "same_asked": {
+       "mean": 0.24541006523765144,
+       "low": 0.22926374650512582,
+       "high": 0.2656104380242311
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.23255358807082946,
+       "low": 0.22273998136067102,
+       "high": 0.24417520969245107
+      }
+     },
+     "left_share": {
+      "measured": 0.06523765144454799,
+      "predicted": 0.06263280521901211,
+      "same_asked": {
+       "mean": 0.062329916123019566,
+       "low": 0.05312208760484623,
+       "high": 0.07082945013979497
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0660251630941286,
+       "low": 0.05778191985088537,
+       "high": 0.0754892823858341
+      }
+     },
+     "restarted_share": {
+      "measured": 0.0130475302889096,
+      "predicted": 0.010843429636533085,
+      "same_asked": {
+       "mean": 0.011328052190121157,
+       "low": 0.008387698042870456,
+       "high": 0.0130475302889096
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0130475302889096,
+       "low": 0.0130475302889096,
+       "high": 0.0130475302889096
+      }
+     },
+     "asks_mean": {
+      "measured": 1.1789375582479031,
+      "predicted": 1.1548322460391425,
+      "same_asked": {
+       "mean": 1.1534389561975769,
+       "low": 1.1323392357875117,
+       "high": 1.1770736253494873
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.170596458527493,
+       "low": 1.1509785647716682,
+       "high": 1.1919850885368126
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.16589002795899346,
+      "predicted": 0.14398881640260952,
+      "same_asked": {
+       "mean": 0.14211090400745574,
+       "low": 0.12208760484622554,
+       "high": 0.16402609506057783
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.1575489282385834,
+       "low": 0.13793103448275862,
+       "high": 0.17893755824790308
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.34025772681954136,
+      "predicted": 0.27724584307969596,
+      "same_asked": {
+       "mean": 0.2765967161397499,
+       "low": 0.23188976377950027,
+       "high": 0.3231599999999723
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.30394799056243743,
+       "low": 0.2671641791044498,
+       "high": 0.3479237713139132
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.7636650049850442,
+      "predicted": 1.607866822303737,
+      "same_asked": {
+       "mean": 1.614227225030901,
+       "low": 1.5452695184336669,
+       "high": 1.708819342378592
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.6821339823823342,
+       "low": 1.6155482849090528,
+       "high": 1.7569034176185623
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 1.1976999999999975,
+      "predicted": 1.0533081001134803,
+      "same_asked": {
+       "mean": 1.0432399539424184,
+       "low": 0.9781243109464413,
+       "high": 1.107209216023648
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.0895646919631998,
+       "low": 1.0313718893462465,
+       "high": 1.1670823304926898
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.774400000000014,
+      "predicted": 4.5694185466919475,
+      "same_asked": {
+       "mean": 4.5607226156738125,
+       "low": 4.30751635303659,
+       "high": 4.97900804293937
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.835976963371833,
+       "low": 4.543402375730949,
+       "high": 5.332233394343632
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 13.45983119980689,
+      "predicted": 13.548258943814346,
+      "same_asked": {
+       "mean": 13.562118306629172,
+       "low": 13.295644994811823,
+       "high": 13.872506923317491
+      },
+      "same_asked_and_sent_to": {
+       "mean": 13.455960905177845,
+       "low": 13.255600815853924,
+       "high": 13.643990746581958
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 8.157521855950577,
+      "predicted": 8.136223746046566,
+      "same_asked": {
+       "mean": 8.169534477265726,
+       "low": 7.7496443075852275,
+       "high": 8.635796103175766
+      },
+      "same_asked_and_sent_to": {
+       "mean": 7.91996252220929,
+       "low": 7.376929593246782,
+       "high": 8.311948961047701
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 19.296300000000002,
+      "predicted": 18.514264445638243,
+      "same_asked": {
+       "mean": 18.609476459698065,
+       "low": 17.931513097705874,
+       "high": 19.36769578337129
+      },
+      "same_asked_and_sent_to": {
+       "mean": 18.831111657786597,
+       "low": 18.230520737578956,
+       "high": 19.47413338631418
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 62.69890000000004,
+      "predicted": 62.51050158071235,
+      "same_asked": {
+       "mean": 62.795903281923195,
+       "low": 60.154521038321946,
+       "high": 65.29532591944655
+      },
+      "same_asked_and_sent_to": {
+       "mean": 63.83223404193979,
+       "low": 61.601646787548475,
+       "high": 65.83454918413275
+      }
+     }
+    },
+    "before": {
+     "requests": {
+      "measured": 414,
+      "predicted": 414.0,
+      "same_asked": {
+       "mean": 414.0,
+       "low": 414,
+       "high": 414
+      },
+      "same_asked_and_sent_to": {
+       "mean": 414.0,
+       "low": 414,
+       "high": 414
+      }
+     },
+     "good_share": {
+      "measured": 0.9879227053140096,
+      "predicted": 0.9884782608695651,
+      "same_asked": {
+       "mean": 0.9896497584541062,
+       "low": 0.9806763285024155,
+       "high": 0.9975845410628019
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.9877294685990337,
+       "low": 0.9830917874396136,
+       "high": 0.9879227053140096
+      }
+     },
+     "fast_share": {
+      "measured": 0.5048309178743962,
+      "predicted": 0.5373188405797101,
+      "same_asked": {
+       "mean": 0.53493961352657,
+       "low": 0.5,
+       "high": 0.5700483091787439
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.5048309178743962,
+       "low": 0.5048309178743962,
+       "high": 0.5048309178743962
+      }
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 6.038647342995169e-05,
+      "same_asked": {
+       "mean": 2.4154589371980676e-05,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "restarted_share": {
+      "measured": 0.033816425120772944,
+      "predicted": 0.028103864734299516,
+      "same_asked": {
+       "mean": 0.029359903381642512,
+       "low": 0.021739130434782608,
+       "high": 0.033816425120772944
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.033816425120772944,
+       "low": 0.033816425120772944,
+       "high": 0.033816425120772944
+      }
+     },
+     "asks_mean": {
+      "measured": 1.036231884057971,
+      "predicted": 1.0306521739130434,
+      "same_asked": {
+       "mean": 1.031280193236715,
+       "low": 1.0241545893719808,
+       "high": 1.038647342995169
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.036231884057971,
+       "low": 1.036231884057971,
+       "high": 1.036231884057971
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.0024154589371980675,
+      "predicted": 0.002548309178743961,
+      "same_asked": {
+       "mean": 0.0019202898550724637,
+       "low": 0.0,
+       "high": 0.007246376811594203
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0024154589371980675,
+       "low": 0.0024154589371980675,
+       "high": 0.0024154589371980675
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.08746376811594203,
+      "predicted": 0.0677392936098495,
+      "same_asked": {
+       "mean": 0.07074746347568334,
+       "low": 0.06386473429951285,
+       "high": 0.08120772946859492
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.07154589371980252,
+       "low": 0.07154589371980252,
+       "high": 0.07154589371980252
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.6488845410628021,
+      "predicted": 1.4888025725717045,
+      "same_asked": {
+       "mean": 1.501185241339628,
+       "low": 1.3899397637852056,
+       "high": 1.634837031732547
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.6022497749028626,
+       "low": 1.6022497749028626,
+       "high": 1.6022497749028626
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 1.0711000000000013,
+      "predicted": 0.9593755734010585,
+      "same_asked": {
+       "mean": 0.9747426240012114,
+       "low": 0.8925478456609142,
+       "high": 1.038950744813036
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.0161582955176982,
+       "low": 1.0161582955176982,
+       "high": 1.0161582955176982
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 5.3250999999999635,
+      "predicted": 4.393542202679205,
+      "same_asked": {
+       "mean": 4.281107065791929,
+       "low": 3.7635928559749345,
+       "high": 5.347088447834892
+      },
+      "same_asked_and_sent_to": {
+       "mean": 5.264213345896962,
+       "low": 5.264213345896962,
+       "high": 5.264213345896962
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 16.06789557029414,
+      "predicted": 16.39954500640479,
+      "same_asked": {
+       "mean": 16.344525182584025,
+       "low": 16.018461705866642,
+       "high": 16.76104987867052
+      },
+      "same_asked_and_sent_to": {
+       "mean": 16.06534719574873,
+       "low": 16.06534719574873,
+       "high": 16.06534719574873
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.51036783761051,
+      "predicted": 8.50300543111223,
+      "same_asked": {
+       "mean": 8.485694833148875,
+       "low": 7.668202534186459,
+       "high": 9.483312484765207
+      },
+      "same_asked_and_sent_to": {
+       "mean": 7.332429049192142,
+       "low": 7.242965910627025,
+       "high": 7.349249530712719
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 17.175400000000025,
+      "predicted": 16.65764333301945,
+      "same_asked": {
+       "mean": 16.84023144937105,
+       "low": 16.055736394902993,
+       "high": 17.666028240421667
+      },
+      "same_asked_and_sent_to": {
+       "mean": 17.437196424781092,
+       "low": 17.437196424781092,
+       "high": 17.437196424781092
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 64.47370000000001,
+      "predicted": 58.67339710335357,
+      "same_asked": {
+       "mean": 59.400936442519786,
+       "low": 56.114633224286024,
+       "high": 63.82344115982767
+      },
+      "same_asked_and_sent_to": {
+       "mean": 63.95280321122391,
+       "low": 62.735058352873466,
+       "high": 64.45939967621797
+      }
+     }
+    },
+    "after": {
+     "requests": {
+      "measured": 659,
+      "predicted": 659.0,
+      "same_asked": {
+       "mean": 659.0,
+       "low": 659,
+       "high": 659
+      },
+      "same_asked_and_sent_to": {
+       "mean": 659.0,
+       "low": 659,
+       "high": 659
+      }
+     },
+     "good_share": {
+      "measured": 0.8861911987860395,
+      "predicted": 0.8862670713201821,
+      "same_asked": {
+       "mean": 0.8875493171471928,
+       "low": 0.8710166919575114,
+       "high": 0.9044006069802731
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.8830652503793627,
+       "low": 0.8679817905918058,
+       "high": 0.8983308042488619
+      }
+     },
+     "fast_share": {
+      "measured": 0.05614567526555387,
+      "predicted": 0.06188163884673748,
+      "same_asked": {
+       "mean": 0.06352048558421851,
+       "low": 0.04704097116843703,
+       "high": 0.08497723823975721
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.06150227617602428,
+       "low": 0.04552352048558422,
+       "high": 0.08042488619119878
+      }
+     },
+     "left_share": {
+      "measured": 0.1062215477996965,
+      "predicted": 0.10194233687405159,
+      "same_asked": {
+       "mean": 0.10147192716236722,
+       "low": 0.08649468892261002,
+       "high": 0.11532625189681335
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.10750379362670713,
+       "low": 0.09408194233687406,
+       "high": 0.12291350531107739
+      }
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "same_asked": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.0,
+       "low": 0.0,
+       "high": 0.0
+      }
+     },
+     "asks_mean": {
+      "measured": 1.2685887708649468,
+      "predicted": 1.232845220030349,
+      "same_asked": {
+       "mean": 1.2301820940819423,
+       "low": 1.197268588770865,
+       "high": 1.2655538694992412
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.2550075872534143,
+       "low": 1.2230652503793626,
+       "high": 1.289833080424886
+      }
+     },
+     "found_no_room_share": {
+      "measured": 0.26858877086494687,
+      "predicted": 0.23284522003034902,
+      "same_asked": {
+       "mean": 0.23018209408194235,
+       "low": 0.19726858877086495,
+       "high": 0.26555386949924126
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.25500758725341427,
+       "low": 0.22306525037936267,
+       "high": 0.2898330804248862
+      }
+     },
+     "waited_mean_s": {
+      "measured": 0.5179431239388794,
+      "predicted": 0.4238325768546474,
+      "same_asked": {
+       "mean": 0.4205373578008739,
+       "low": 0.3442567567567125,
+       "high": 0.4975085324231638
+      },
+      "same_asked_and_sent_to": {
+       "mean": 0.4675705639714722,
+       "low": 0.4041962774957255,
+       "high": 0.5437201365187255
+      }
+     },
+     "first_token_mean_s": {
+      "measured": 1.8443426146010171,
+      "predicted": 1.6912334455074396,
+      "same_asked": {
+       "mean": 1.6932997186261012,
+       "low": 1.5917031691261918,
+       "high": 1.810431882104247
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.7384533376055247,
+       "low": 1.6248956247096686,
+       "high": 1.8657922068775752
+      }
+     },
+     "first_token_p50_s": {
+      "measured": 1.3312999999999988,
+      "predicted": 1.1396086468288962,
+      "same_asked": {
+       "mean": 1.1067452765446937,
+       "low": 0.9914362055463357,
+       "high": 1.2482662145183667
+      },
+      "same_asked_and_sent_to": {
+       "mean": 1.188099483164436,
+       "low": 1.0570448289317937,
+       "high": 1.340242282172369
+      }
+     },
+     "first_token_p95_s": {
+      "measured": 4.724100000000021,
+      "predicted": 4.702350480595132,
+      "same_asked": {
+       "mean": 4.730753664116333,
+       "low": 4.365793870578841,
+       "high": 5.331366653205862
+      },
+      "same_asked_and_sent_to": {
+       "mean": 4.749730342227553,
+       "low": 4.348731271000247,
+       "high": 5.3775020956057915
+      }
+     },
+     "tokens_per_s_p50": {
+      "measured": 12.190952722955307,
+      "predicted": 12.207427190061992,
+      "same_asked": {
+       "mean": 12.227690071291049,
+       "low": 11.97993217941644,
+       "high": 12.498638920302144
+      },
+      "same_asked_and_sent_to": {
+       "mean": 12.154415639354095,
+       "low": 11.925718191369633,
+       "high": 12.373206325468919
+      }
+     },
+     "tokens_per_s_p5": {
+      "measured": 8.439824054491485,
+      "predicted": 7.9900860510735425,
+      "same_asked": {
+       "mean": 8.019879564138416,
+       "low": 7.524271315298859,
+       "high": 8.603222943070149
+      },
+      "same_asked_and_sent_to": {
+       "mean": 8.066402237313783,
+       "low": 7.486244970076781,
+       "high": 8.589844834933412
+      }
+     },
+     "answer_done_p50_s": {
+      "measured": 20.749400000000037,
+      "predicted": 20.086335130595202,
+      "same_asked": {
+       "mean": 20.113516875606948,
+       "low": 19.16344873690423,
+       "high": 21.22715082952226
+      },
+      "same_asked_and_sent_to": {
+       "mean": 19.995102397793854,
+       "low": 19.079391714881012,
+       "high": 21.076428058688236
+      }
+     },
+     "answer_done_p95_s": {
+      "measured": 61.92520000000002,
+      "predicted": 64.51438843895902,
+      "same_asked": {
+       "mean": 64.36152165050812,
+       "low": 61.3905147429997,
+       "high": 67.39136254051982
+      },
+      "same_asked_and_sent_to": {
+       "mean": 64.08858105141375,
+       "low": 61.37527932860701,
+       "high": 67.68835465225811
       }
      }
     }

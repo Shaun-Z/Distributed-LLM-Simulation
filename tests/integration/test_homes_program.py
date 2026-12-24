@@ -5,9 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-import random
 import signal
-import socket
 import sys
 import time
 from pathlib import Path
@@ -19,7 +17,6 @@ pytest.importorskip("fastapi")
 pytest.importorskip("uvicorn")
 PROGRAM = Path(__file__).resolve().parents[2] / "prototype" / "homes"
 sys.path.insert(0, str(PROGRAM))
-import group as G  # noqa: E402
 import home as H  # noqa: E402
 from group import Group  # noqa: E402
 
@@ -31,23 +28,6 @@ FAST = {
     "silence_s": 1.0,
     "health_s": 0.2,
 }
-
-
-@pytest.fixture(autouse=True)
-def ports_of_our_own(monkeypatch):
-    """Ports below those that the system gives to outgoing connections, which would otherwise
-    sometimes take one before a program of the group listens on it."""
-
-    def free_ports(count):
-        found = []
-        for port in random.sample(range(12_000, 32_000), 1000):
-            with contextlib.suppress(OSError), socket.create_server(("127.0.0.1", port)):
-                found.append(port)
-            if len(found) == count:
-                return found
-        raise RuntimeError("no free ports")
-
-    monkeypatch.setattr(G, "free_ports", free_ports)
 
 
 def body(answer=20, text="secretword " * 10, **more):
@@ -294,6 +274,9 @@ def test_settings_that_are_refused(tmp_path):
     assert H.read_secret("S", {"S_FILE": str(file)}) == "y" * 20
     with pytest.raises(H.ConfigError):
         H.read_secret("S", {"S": "short"})
+    file.write_text("y" * 10_001)
+    with pytest.raises(H.ConfigError):
+        H.read_secret("S", {"S_FILE": str(file)})
 
 
 def test_own_model_server_fails_and_a_frozen_home_stops_its_work(tmp_path):
@@ -522,6 +505,7 @@ def test_one_home_at_a_time_and_never_the_same_home_twice():
     "bad",
     [
         [b"[DONE]"],
+        [b'{"choices":[{"delta":{"role":"assistant"}}]}', b"[DONE]"],
         [b"[" * 100_000],
         [b'{"choices":[{"delta":{"content":5}}]}', b"[DONE]"],
         [b'{"choices":[{"delta":{"tool_calls":["x"]}}]}', b"[DONE]"],
@@ -545,6 +529,74 @@ def test_a_home_with_a_wrong_answer_counts_as_lost(bad, streamed):
     assert status == 200 and "hello" in text and (load, opened) == (0, 0)
     if streamed:
         assert text.endswith("data: [DONE]\n\n")
+
+
+def test_an_answer_that_ends_properly_without_text_is_an_answer():
+    async def play(name, request):
+        end = b'{"choices":[{"delta":{},"finish_reason":"stop"}]}'
+        return free() if request.method == "GET" else stream(end, b"[DONE]")
+
+    async def go():
+        async with Played(play) as p:
+            await p.user()
+            return [path for _, path, _ in p.seen].count("/homes/answer")
+
+    assert asyncio.run(go()) == 1
+
+
+def test_a_silent_home_is_left_out_for_a_while():
+    """With x silent, asking 2 of 3: only the first question to x waits, until its time is over."""
+    silent = {"x"}
+
+    async def play(name, request):
+        if name in silent:
+            await asyncio.sleep(3600)
+        return free() if request.method == "GET" else stream(GOOD, b"[DONE]")
+
+    async def go():
+        async with Played(play, ask=2, ask_s=0.1, leave_out_s=1.0) as p:
+
+            async def asked():
+                before = len(p.seen)
+                start = time.monotonic()
+                await p.home.find({}, "0" * 32, {"tries": []}, start + 9, set(), False)
+                names = {n for n, path, _ in p.seen[before:] if path == "/homes/room"}
+                return names, time.monotonic() - start
+
+            await p.home._ask("x")
+            until = p.home.silent["x"]
+            for _ in range(10):  # by chance alone x would be missing with (1/3)^10
+                names, took = await asked()
+                assert names == {"y", "z"} and took < 0.1
+            assert time.monotonic() < until
+
+            # Too few others: it is asked all the same.
+            silent.add("y")
+            await p.home._ask("y")
+            names, took = await asked()
+            assert "z" in names and len(names) == 2 and took >= 0.1
+
+            # When the time is over it is asked again, and one that answers is no longer left out.
+            silent.clear()
+            await asyncio.sleep(1.1)
+            assert sorted(p.home._draw(["x", "y"])) == ["x", "y"]
+            p.home._leave_out("x")
+            assert await p.home._ask("x") == 0 and "x" not in p.home.silent
+
+    asyncio.run(go())
+
+
+def test_a_home_that_says_no_or_is_off_is_not_left_out():
+    async def play(name, request):
+        if name == "x":
+            raise httpx.ConnectError("", request=request)
+        return httpx.Response(200, content=pieces(b'{"room":false,"load":1,"model":"m"}'))
+
+    async def go():
+        async with Played(play) as p:
+            assert (await p.user())[0] == 503 and p.home.silent == {}
+
+    asyncio.run(go())
 
 
 def test_a_home_refuses_a_number_that_it_is_working_on():

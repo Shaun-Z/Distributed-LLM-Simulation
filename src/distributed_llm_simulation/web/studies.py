@@ -71,6 +71,8 @@ class SeriesInfo(Entry):
     assumed: str | None = None
     # The mark for it instead of "assumed", such as "not tried here"; `assumed` is the reason.
     assumed_short: str | None = Field(default=None, min_length=1)
+    # What was run, if its points are runs of a real program instead of simulated ones.
+    measured: str | None = Field(default=None, min_length=1)
     # Published pages about this way of working, such as a test of its program.
     sources: list[Source] = Field(default_factory=list)
 
@@ -377,8 +379,9 @@ class Explanation(Entry):
     """Why the answer is what it is, in plain words; no formulas."""
 
     text: str
-    # A calculation has no runs behind it, which the page has to say.
-    basis: Literal["simulation", "calculation"]
+    # A calculation has no runs behind it and a program of ours was not simulated, which the
+    # page has to say.
+    basis: Literal["simulation", "calculation", "program"]
 
 
 class Question(Entry):
@@ -878,6 +881,18 @@ def check_point(point, better=None):
             "p50": nearest_rank(values, 0.5),
             "p95": nearest_rank(values, 0.95),
         }
+        for most in summary.ci or ():
+            if most.statistic != "runs":
+                continue
+            low = -math.inf if most.low is None else most.low
+            high = math.inf if most.high is None else most.high
+            inside = sum(low <= v <= high or close(v, low) or close(v, high) for v in values)
+            # Ways to find a percentile differ by a run at each end.
+            if inside + 2 < most.level * len(values):
+                found.append(
+                    f"{name}: {key} should have {most.level:.0%} of its runs between "
+                    f"{low:g} and {high:g} but has {inside} of {len(values)}"
+                )
         # Percentiles may also rank the unfinished runs, as worse than every finished one.
         worst = -math.inf if (better or {}).get(key) == "higher" else math.inf
         ranked = values + [worst] * (planned - len(values))

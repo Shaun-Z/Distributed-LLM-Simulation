@@ -1,6 +1,9 @@
 {
  "command": "uv run python experiments/homes_compare.py runs/studies/homes-program",
- "prediction_sha256": "702ac23fb2a31a675ea299857c40e624bbe88088b14eace4c33b2e54a7caae59",
+ "prediction_sha256": {
+  "predictions-2.json": "702ac23fb2a31a675ea299857c40e624bbe88088b14eace4c33b2e54a7caae59",
+  "predictions-4.json": "f9c1d1cd722769fdd49f1a856bcbb605f6c33172526d9b96934acf6120a5af4d"
+ },
  "runs": {
   "A": {
    "requests_jsonl_sha256": "bb3a586e29a2b333099689ab963b884d02231784bf9e323d40aec2b3c78230ef",
@@ -645,6 +648,143 @@
     }
    }
   },
+  "S": {
+   "requests_jsonl_sha256": "beed854eea055a984fe8843f9cc81730358c15ef4665040bdb427893bef9c0cb",
+   "speed": 1.0,
+   "off": [],
+   "checks": {
+    "restarted": 0,
+    "restarted without a home going off": 0,
+    "answers with a sign of life over 50 % late": 0,
+    "requests answered twice at once": 0,
+    "places not given back": {},
+    "without a record at the entry": 0,
+    "done but cut short": 0
+   },
+   "each token, made too late by": {
+    "median_ms": 0.79,
+    "p95_ms": 2.11,
+    "most_ms": 61.85,
+    "count": 570443
+   },
+   "processor_seconds": 497.76,
+   "from_question_to_last_reply": {
+    "asked no home that was off": {
+     "rounds": 2047,
+     "p50_ms": 75.1,
+     "p95_ms": 102.3
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1640,
+      "predicted": 1640.0,
+      "low": 1640,
+      "high": 1640,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.9548780487804878,
+      "predicted": 0.9482225609756096,
+      "low": 0.9384146341463414,
+      "high": 0.9579268292682926,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.007317073170731708,
+      "predicted": 0.008057926829268293,
+      "low": 0.00548780487804878,
+      "high": 0.00975609756097561,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.0,
+      "predicted": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "inside": true
+     },
+     "found_no_room_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "inside": true
+     },
+     "waited_mean_s": {
+      "measured": 0.08163317073170731,
+      "predicted": 0.05999999999997223,
+      "low": 0.05999999999997223,
+      "high": 0.05999999999997223,
+      "inside": false
+     },
+     "first_token_mean_s": {
+      "measured": 1.5370381097560974,
+      "predicted": 1.4682853622967622,
+      "low": 1.4069540143758381,
+      "high": 1.5414636822236116,
+      "inside": true
+     },
+     "first_token_p50_s": {
+      "measured": 0.9440000000000168,
+      "predicted": 0.8466249999048902,
+      "low": 0.8126088044088533,
+      "high": 0.8858918983609101,
+      "inside": false
+     },
+     "first_token_p95_s": {
+      "measured": 4.330199999999991,
+      "predicted": 4.379271193869443,
+      "low": 4.086975943513664,
+      "high": 4.825897793374224,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 8.085953333898066,
+      "predicted": 8.105145386158302,
+      "low": 8.011371250615062,
+      "high": 8.203362275558678,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 5.140727412928963,
+      "predicted": 4.948091594386945,
+      "low": 4.745908498228814,
+      "high": 5.186405244764551,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 29.25029999999998,
+      "predicted": 29.445506531504364,
+      "low": 28.78238307216668,
+      "high": 30.304592445074718,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 104.8399,
+      "predicted": 103.55569111024714,
+      "low": 101.00248807426874,
+      "high": 106.15699284576215,
+      "inside": true
+     }
+    }
+   }
+  },
   "D": {
    "requests_jsonl_sha256": "21efa5624abb8df99e5293de13dad596d908f2fd391cae5e535ac3d9d5c305f7",
    "speed": 1.0,
@@ -1009,6 +1149,744 @@
       "predicted": 64.11170624186352,
       "low": 60.79919607191533,
       "high": 67.5941192289917,
+      "inside": true
+     }
+    }
+   }
+  },
+  "C2": {
+   "requests_jsonl_sha256": "ae39f378b3a75c4b5c8317a904476e4f4a15f4ef54c3460f571a61375eab3776",
+   "speed": 1.0,
+   "off": [
+    {
+     "home": 8,
+     "t": 300.00068974494934
+    },
+    {
+     "home": 2,
+     "t": 300.00302958488464
+    },
+    {
+     "home": 5,
+     "t": 300.00309658050537
+    }
+   ],
+   "checks": {
+    "restarted": 10,
+    "restarted without a home going off": 0,
+    "answers with a sign of life over 50 % late": 0,
+    "requests answered twice at once": 0,
+    "places not given back": {},
+    "without a record at the entry": 0,
+    "done but cut short": 0
+   },
+   "each token, made too late by": {
+    "median_ms": 0.74,
+    "p95_ms": 1.97,
+    "most_ms": 49.67,
+    "count": 368187
+   },
+   "processor_seconds": 288.13,
+   "from_question_to_last_reply": {
+    "asked no home that was off": {
+     "rounds": 935,
+     "p50_ms": 69.3,
+     "p95_ms": 81.7
+    },
+    "asked a home that was off": {
+     "rounds": 606,
+     "p50_ms": 68.1,
+     "p95_ms": 75.0
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1073,
+      "predicted": 1073.0,
+      "low": 1073,
+      "high": 1073,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.9263746505125815,
+      "predicted": 0.9219711090400746,
+      "low": 0.9095992544268406,
+      "high": 0.9356943150046598,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.26095060577819196,
+      "predicted": 0.250358807082945,
+      "low": 0.22646784715750232,
+      "high": 0.2712022367194781,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.06337371854613234,
+      "predicted": 0.06673345759552655,
+      "low": 0.05591798695246971,
+      "high": 0.07735321528424977,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.009319664492078284,
+      "predicted": 0.010843429636533085,
+      "low": 0.007455731593662628,
+      "high": 0.013979496738117428,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.1733457595526562,
+      "predicted": 1.175335507921715,
+      "low": 1.1500465983224604,
+      "high": 1.1985088536812676,
+      "inside": true
+     },
+     "found_no_room_share": {
+      "measured": 0.16402609506057783,
+      "predicted": 0.16449207828518173,
+      "low": 0.1407269338303821,
+      "high": 0.18825722273998136,
+      "inside": true
+     },
+     "waited_mean_s": {
+      "measured": 0.29422139303482586,
+      "predicted": 0.27681568420970964,
+      "low": 0.23434302908723442,
+      "high": 0.32986960882645117,
+      "inside": true
+     },
+     "first_token_mean_s": {
+      "measured": 1.6348749253731338,
+      "predicted": 1.618878416857323,
+      "low": 1.5346497945860018,
+      "high": 1.6990534738980219,
+      "inside": true
+     },
+     "first_token_p50_s": {
+      "measured": 1.091700000000003,
+      "predicted": 1.0484887809292827,
+      "low": 0.955303920203562,
+      "high": 1.1565429359861241,
+      "inside": true
+     },
+     "first_token_p95_s": {
+      "measured": 4.8034999999999854,
+      "predicted": 4.624179236164951,
+      "low": 4.2091970197921,
+      "high": 5.126548038311967,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 13.726835964307073,
+      "predicted": 13.684281645802189,
+      "low": 13.406246330678096,
+      "high": 13.942510653841632,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.933441634747556,
+      "predicted": 8.250937382725745,
+      "low": 7.647595469426209,
+      "high": 8.862921726439877,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 18.839400000000012,
+      "predicted": 18.359367148411042,
+      "low": 17.68377440630735,
+      "high": 19.061538037274545,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 61.023799999999994,
+      "predicted": 61.662496255415455,
+      "low": 59.0335297612188,
+      "high": 64.89856807118912,
+      "inside": true
+     }
+    },
+    "before": {
+     "requests": {
+      "measured": 414,
+      "predicted": 414.0,
+      "low": 414,
+      "high": 414,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.9927536231884058,
+      "predicted": 0.9894565217391305,
+      "low": 0.9782608695652174,
+      "high": 0.9975845410628019,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.5217391304347826,
+      "predicted": 0.5273550724637681,
+      "low": 0.48792270531400966,
+      "high": 0.5676328502415459,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 6.038647342995169e-05,
+      "low": 0.0,
+      "high": 0.0024154589371980675,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.024154589371980676,
+      "predicted": 0.028103864734299516,
+      "low": 0.01932367149758454,
+      "high": 0.036231884057971016,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.0241545893719808,
+      "predicted": 1.0306280193236714,
+      "low": 1.0217391304347827,
+      "high": 1.041062801932367,
+      "inside": true
+     },
+     "found_no_room_share": {
+      "measured": 0.0,
+      "predicted": 0.0025241545893719807,
+      "low": 0.0,
+      "high": 0.00966183574879227,
+      "inside": true
+     },
+     "waited_mean_s": {
+      "measured": 0.07470893719806763,
+      "predicted": 0.06680402615479582,
+      "low": 0.061304347826083024,
+      "high": 0.0819323671497543,
+      "inside": true
+     },
+     "first_token_mean_s": {
+      "measured": 1.4453400966183574,
+      "predicted": 1.4708412170877958,
+      "low": 1.372572467568135,
+      "high": 1.5663002808616215,
+      "inside": true
+     },
+     "first_token_p50_s": {
+      "measured": 0.9388999999999896,
+      "predicted": 0.9593755734010585,
+      "low": 0.8801868006752329,
+      "high": 1.0474386256518926,
+      "inside": true
+     },
+     "first_token_p95_s": {
+      "measured": 4.118400000000008,
+      "predicted": 4.351746576493011,
+      "low": 3.7635928559749345,
+      "high": 5.412573220552986,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 16.235872071370895,
+      "predicted": 16.295198500217815,
+      "low": 15.879587828615113,
+      "high": 16.762787764385155,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 9.061109186365703,
+      "predicted": 8.708295569846754,
+      "low": 7.765548875150616,
+      "high": 9.718239515552076,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 17.153500000000008,
+      "predicted": 16.76615230969842,
+      "low": 15.9606846082184,
+      "high": 17.67551603232762,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 59.425400000000025,
+      "predicted": 58.00222309956786,
+      "low": 54.557900572341,
+      "high": 61.71083303379049,
+      "inside": true
+     }
+    },
+    "after": {
+     "requests": {
+      "measured": 659,
+      "predicted": 659.0,
+      "low": 659,
+      "high": 659,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.8846737481031867,
+      "predicted": 0.8795751138088012,
+      "low": 0.8603945371775418,
+      "high": 0.8998482549317147,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.09711684370257967,
+      "predicted": 0.07634294385432473,
+      "low": 0.05311077389984825,
+      "high": 0.10166919575113809,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.10318664643399089,
+      "predicted": 0.10861911987860395,
+      "low": 0.09104704097116843,
+      "high": 0.125948406676783,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.267071320182094,
+      "predicted": 1.2662443095599394,
+      "low": 1.2291350531107739,
+      "high": 1.3050075872534144,
+      "inside": true
+     },
+     "found_no_room_share": {
+      "measured": 0.26707132018209406,
+      "predicted": 0.2662443095599393,
+      "low": 0.2291350531107739,
+      "high": 0.30500758725341426,
+      "inside": true
+     },
+     "waited_mean_s": {
+      "measured": 0.44799153976311334,
+      "predicted": 0.42485430598515106,
+      "low": 0.35112605042012346,
+      "high": 0.5096885813148327,
+      "inside": true
+     },
+     "first_token_mean_s": {
+      "measured": 1.7676455160744493,
+      "predicted": 1.7232643692754348,
+      "low": 1.5877620576897347,
+      "high": 1.8410653868878202,
+      "inside": true
+     },
+     "first_token_p50_s": {
+      "measured": 1.226099999999974,
+      "predicted": 1.1495393160181395,
+      "low": 0.9743209124892473,
+      "high": 1.33655368839635,
+      "inside": true
+     },
+     "first_token_p95_s": {
+      "measured": 4.883699999999976,
+      "predicted": 4.801981026570524,
+      "low": 4.206677418281345,
+      "high": 5.650083452366687,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 12.407361359272583,
+      "predicted": 12.428611637262406,
+      "low": 12.151881906558614,
+      "high": 12.740062813412734,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.275372862859234,
+      "predicted": 8.020386669991959,
+      "low": 7.235315672714002,
+      "high": 8.738583327971499,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 19.819500000000062,
+      "predicted": 19.7028794661532,
+      "low": 18.893180166368893,
+      "high": 20.64275337524373,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 61.930000000000064,
+      "predicted": 63.61666749811567,
+      "low": 60.580559121905424,
+      "high": 66.869052258951,
+      "inside": true
+     }
+    }
+   }
+  },
+  "D2": {
+   "requests_jsonl_sha256": "0c7f95b19a7fa60ef4fb00fb6648b4be0d36f245a48ff8534411e47a551a95d5",
+   "speed": 1.0,
+   "off": [
+    {
+     "home": 8,
+     "t": 300.00193214416504
+    },
+    {
+     "home": 5,
+     "t": 300.0019726753235
+    },
+    {
+     "home": 2,
+     "t": 300.0019986629486
+    }
+   ],
+   "checks": {
+    "restarted": 14,
+    "restarted without a home going off": 0,
+    "answers with a sign of life over 50 % late": 0,
+    "requests answered twice at once": 0,
+    "places not given back": {},
+    "without a record at the entry": 0,
+    "done but cut short": 0
+   },
+   "each token, made too late by": {
+    "median_ms": 0.79,
+    "p95_ms": 2.33,
+    "most_ms": 34.43,
+    "count": 367382
+   },
+   "processor_seconds": 301.61,
+   "from_question_to_last_reply": {
+    "asked no home that was off": {
+     "rounds": 1486,
+     "p50_ms": 69.6,
+     "p95_ms": 85.7
+    },
+    "asked a home that was off": {
+     "rounds": 61,
+     "p50_ms": 1002.6,
+     "p95_ms": 1003.9
+    }
+   },
+   "figures": {
+    "all": {
+     "requests": {
+      "measured": 1073,
+      "predicted": 1073.0,
+      "low": 1073,
+      "high": 1073,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.9254426840633737,
+      "predicted": 0.925703634669152,
+      "low": 0.9142590866728798,
+      "high": 0.9375582479030755,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.22926374650512582,
+      "predicted": 0.2453215284249767,
+      "low": 0.2255358807082945,
+      "high": 0.2674743709226468,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.06523765144454799,
+      "predicted": 0.06263280521901211,
+      "low": 0.05312208760484623,
+      "high": 0.07362534948741846,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.0130475302889096,
+      "predicted": 0.010843429636533085,
+      "low": 0.007455731593662628,
+      "high": 0.013979496738117428,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.1789375582479031,
+      "predicted": 1.1548322460391425,
+      "low": 1.1342031686859273,
+      "high": 1.174277726001864,
+      "inside": false
+     },
+     "found_no_room_share": {
+      "measured": 0.16589002795899346,
+      "predicted": 0.14398881640260952,
+      "low": 0.12301957129543337,
+      "high": 0.16309412861137,
+      "inside": false
+     },
+     "waited_mean_s": {
+      "measured": 0.34025772681954136,
+      "predicted": 0.27724584307969596,
+      "low": 0.23712015888775823,
+      "high": 0.31934458788477826,
+      "inside": false
+     },
+     "first_token_mean_s": {
+      "measured": 1.7636650049850442,
+      "predicted": 1.607866822303737,
+      "low": 1.5244387789627878,
+      "high": 1.6949503562275843,
+      "inside": false
+     },
+     "first_token_p50_s": {
+      "measured": 1.1976999999999975,
+      "predicted": 1.0533081001134803,
+      "low": 0.9676649651892717,
+      "high": 1.1285199855803967,
+      "inside": false
+     },
+     "first_token_p95_s": {
+      "measured": 4.774400000000014,
+      "predicted": 4.5694185466919475,
+      "low": 4.142686418627022,
+      "high": 5.121027069366818,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 13.45983119980689,
+      "predicted": 13.548258943814346,
+      "low": 13.267574035751961,
+      "high": 13.818854708454577,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 8.157521855950577,
+      "predicted": 8.136223746046566,
+      "low": 7.547951676206654,
+      "high": 8.70167429407152,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 19.296300000000002,
+      "predicted": 18.514264445638243,
+      "low": 17.90087856865489,
+      "high": 19.190671514693378,
+      "inside": false
+     },
+     "answer_done_p95_s": {
+      "measured": 62.69890000000004,
+      "predicted": 62.51050158071235,
+      "low": 60.096224450367004,
+      "high": 65.27893220545593,
+      "inside": true
+     }
+    },
+    "before": {
+     "requests": {
+      "measured": 414,
+      "predicted": 414.0,
+      "low": 414,
+      "high": 414,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.9879227053140096,
+      "predicted": 0.9884782608695651,
+      "low": 0.9782608695652174,
+      "high": 0.9975845410628019,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.5048309178743962,
+      "predicted": 0.5373188405797101,
+      "low": 0.49516908212560384,
+      "high": 0.572463768115942,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.0,
+      "predicted": 6.038647342995169e-05,
+      "low": 0.0,
+      "high": 0.0024154589371980675,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.033816425120772944,
+      "predicted": 0.028103864734299516,
+      "low": 0.01932367149758454,
+      "high": 0.036231884057971016,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.036231884057971,
+      "predicted": 1.0306521739130434,
+      "low": 1.0217391304347827,
+      "high": 1.041062801932367,
+      "inside": true
+     },
+     "found_no_room_share": {
+      "measured": 0.0024154589371980675,
+      "predicted": 0.002548309178743961,
+      "low": 0.0,
+      "high": 0.00966183574879227,
+      "inside": true
+     },
+     "waited_mean_s": {
+      "measured": 0.08746376811594203,
+      "predicted": 0.0677392936098495,
+      "low": 0.061449275362314856,
+      "high": 0.08391304347825651,
+      "inside": false
+     },
+     "first_token_mean_s": {
+      "measured": 1.6488845410628021,
+      "predicted": 1.4888025725717045,
+      "low": 1.3867628109849377,
+      "high": 1.59576042307969,
+      "inside": false
+     },
+     "first_token_p50_s": {
+      "measured": 1.0711000000000013,
+      "predicted": 0.9593755734010585,
+      "low": 0.8801868006752329,
+      "high": 1.0474386256518926,
+      "inside": false
+     },
+     "first_token_p95_s": {
+      "measured": 5.3250999999999635,
+      "predicted": 4.393542202679205,
+      "low": 3.7635928559749345,
+      "high": 5.4238827514159595,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 16.06789557029414,
+      "predicted": 16.39954500640479,
+      "low": 15.980080784459293,
+      "high": 16.82461376119089,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 7.51036783761051,
+      "predicted": 8.50300543111223,
+      "low": 7.351882341745096,
+      "high": 9.633954074080377,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 17.175400000000025,
+      "predicted": 16.65764333301945,
+      "low": 15.814266615172016,
+      "high": 17.52800593814584,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 64.47370000000001,
+      "predicted": 58.67339710335357,
+      "low": 54.1656970890391,
+      "high": 63.47534171722913,
+      "inside": false
+     }
+    },
+    "after": {
+     "requests": {
+      "measured": 659,
+      "predicted": 659.0,
+      "low": 659,
+      "high": 659,
+      "inside": true
+     },
+     "good_share": {
+      "measured": 0.8861911987860395,
+      "predicted": 0.8862670713201821,
+      "low": 0.866464339908953,
+      "high": 0.9028831562974203,
+      "inside": true
+     },
+     "fast_share": {
+      "measured": 0.05614567526555387,
+      "predicted": 0.06188163884673748,
+      "low": 0.04400606980273141,
+      "high": 0.0834597875569044,
+      "inside": true
+     },
+     "left_share": {
+      "measured": 0.1062215477996965,
+      "predicted": 0.10194233687405159,
+      "low": 0.08649468892261002,
+      "high": 0.11987860394537178,
+      "inside": true
+     },
+     "restarted_share": {
+      "measured": 0.0,
+      "predicted": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "inside": true
+     },
+     "asks_mean": {
+      "measured": 1.2685887708649468,
+      "predicted": 1.232845220030349,
+      "low": 1.1987860394537178,
+      "high": 1.2640364188163884,
+      "inside": false
+     },
+     "found_no_room_share": {
+      "measured": 0.26858877086494687,
+      "predicted": 0.23284522003034902,
+      "low": 0.19878603945371776,
+      "high": 0.26403641881638845,
+      "inside": false
+     },
+     "waited_mean_s": {
+      "measured": 0.5179431239388794,
+      "predicted": 0.4238325768546474,
+      "low": 0.34908180300496505,
+      "high": 0.4970707070706616,
+      "inside": false
+     },
+     "first_token_mean_s": {
+      "measured": 1.8443426146010171,
+      "predicted": 1.6912334455074396,
+      "low": 1.578986087958646,
+      "high": 1.8412528016272254,
+      "inside": false
+     },
+     "first_token_p50_s": {
+      "measured": 1.3312999999999988,
+      "predicted": 1.1396086468288962,
+      "low": 0.9942887543891743,
+      "high": 1.272621379726104,
+      "inside": false
+     },
+     "first_token_p95_s": {
+      "measured": 4.724100000000021,
+      "predicted": 4.702350480595132,
+      "low": 4.158110919189426,
+      "high": 5.4212406127667805,
+      "inside": true
+     },
+     "tokens_per_s_p50": {
+      "measured": 12.190952722955307,
+      "predicted": 12.207427190061992,
+      "low": 11.979171656651008,
+      "high": 12.44604291589089,
+      "inside": true
+     },
+     "tokens_per_s_p5": {
+      "measured": 8.439824054491485,
+      "predicted": 7.9900860510735425,
+      "low": 7.3228770072956095,
+      "high": 8.622499786087985,
+      "inside": true
+     },
+     "answer_done_p50_s": {
+      "measured": 20.749400000000037,
+      "predicted": 20.086335130595202,
+      "low": 19.180178805206538,
+      "high": 21.049169192956242,
+      "inside": true
+     },
+     "answer_done_p95_s": {
+      "measured": 61.92520000000002,
+      "predicted": 64.51438843895902,
+      "low": 61.43211780722345,
+      "high": 68.08865957807302,
       "inside": true
      }
     }

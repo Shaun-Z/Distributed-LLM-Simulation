@@ -629,6 +629,27 @@ def test_a_mean_is_checked_against_its_runs(studies):
     assert "mean is 0.25 but its runs give 0.2" in warning
 
 
+def test_a_range_of_the_runs_holds_as_many_as_it_says(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    study["series"][0]["measured"] = "One run of the program."
+    runs = [{"seed": i, "status": "SUCCESS", "tpot_s": 0.01 * i} for i in range(1, 101)]
+    point = study["points"][0]
+    point.update(n_runs=100, n_success=100, n_failed=0, stochastic=True, runs=runs)
+
+    def warnings(low, high):
+        most = {"statistic": "runs", "level": 0.95, "low": low, "high": high}
+        point["metrics"] = {"tpot_s": {"n": 100, "mean": 0.505, "ci": [most]}}
+        write(study)
+        body = client.get("/api/studies/latency").json()
+        assert body["study"]["series"][0]["measured"] == "One run of the program."
+        return body["warnings"]
+
+    assert warnings(0.03, 0.98) == []
+    (message,) = warnings(0.4, 0.6)
+    assert "tpot_s should have 95% of its runs between 0.4 and 0.6 but has 21 of 100" in message
+
+
 def test_a_share_counts_unfinished_runs_as_misses(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)
@@ -692,6 +713,11 @@ def test_answers_come_from_the_index(studies):
     (root / "index.json").write_text(json.dumps(index))
     problem = client.get("/api/studies").json()["problems"][0]
     assert "basis" in problem["message"]
+    index["questions"][0]["explanations"][0]["basis"] = "program"
+    (root / "index.json").write_text(json.dumps(index))
+    body = client.get("/api/studies").json()
+    assert body["problems"] == []
+    assert body["index"]["questions"][0]["explanations"][0]["basis"] == "program"
 
 
 def test_directory_choice(tmp_path, monkeypatch):

@@ -44,6 +44,13 @@ These use `standin.py`, a model server without a model that takes the times of
 `experiments/home_times.json`, and `relay.py`, which delays every connection between two homes.
 Tests: `uv run pytest tests/integration/test_homes_program.py`.
 
+With a real model on the processor, three homes and at most 4 threads each:
+
+    python prototype/homes/real.py LLAMA_SERVER MODEL.gguf FOLDER
+
+Tried on 2026-12-24 with llama.cpp v1.2.0 (build b13368, llama-b13368-bin-ubuntu-x64.tar.gz) and
+Qwen2.5-0.5B-Instruct (qwen2.5-0.5b-instruct-q4_k_m.gguf from Qwen's page on Hugging Face).
+
 ## Before real homes
 
 - Encryption between homes (TLS with certificates that belong to a home).
@@ -62,4 +69,5 @@ Tests: `uv run pytest tests/integration/test_homes_program.py`.
 - A home with the same model could continue the text that is already shown instead of starting
   again, if its model server can.
 - A home that freezes, or loses power without closing its connections, is noticed only after 6 s
-  of silence, and costs everyone who asks it 1 s.
+  of silence. The first who ask it wait 1 s; then it is left out for 30 s (`leave_out_s`). Each
+  home learns this by itself.

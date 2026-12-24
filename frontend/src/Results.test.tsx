@@ -127,6 +127,7 @@ const catalog = (): StudyCatalog => ({
         explanations: [
           { text: "Every hop waits once.", basis: "simulation" },
           { text: "A lost device costs a rebuild.", basis: "calculation" },
+          { text: "A new answer comes after 5 s.", basis: "program" },
         ],
         evidence: [{ study: "latency", chart: "map" }],
         assumptions: ["No failures."],
@@ -200,6 +201,8 @@ describe("results page", () => {
     fireEvent.click(screen.getByText("Why is that?"));
     expect(why).toBeVisible();
     expect(why.parentElement).toHaveTextContent("Calculated, not simulated");
+    const measured = screen.getByText("A new answer comes after 5 s.");
+    expect(measured.parentElement).toHaveTextContent(/^Measured with our own program, on one computer/); // prettier-ignore
     expect(
       screen.getByText("Every hop waits once.").closest("aside"),
     ).toBeNull();
@@ -1519,6 +1522,45 @@ it("names a simulation of another kind and promises no page for its runs", async
   expect(within(panel).queryByText("Run details")).toBeNull();
   for (const name of ["Seed", "Outcome", "Command to repeat it"])
     expect(within(panel).getByRole("columnheader", { name })).toBeVisible();
+});
+
+it("tells the runs of a real program from the simulation that predicted them", async () => {
+  const { study: s, warnings } = study();
+  const [metric] = s.metrics;
+  const [first] = s.points;
+  const runs = [{ ...first.runs[0], run_id: null, run_dir: null, seed: null }];
+  const range = { statistic: "runs", level: 0.95, low: 0.02, high: 0.04 };
+  s.simulation = { name: "Request-level simulation", note: "Each request is one job." }; // prettier-ignore
+  s.series = [
+    { key: "told", label: "Predicted", role: "candidate" },
+    { key: "real", label: "Program", role: "candidate", measured: "One run of each list on one computer." }, // prettier-ignore
+  ];
+  s.metrics = [{ ...metric, key: "bad", label: "Not answered well", unit: "share", better: "lower" }]; // prettier-ignore
+  s.variables = [{ key: "list", label: "List", unit: "" }];
+  s.thresholds = [];
+  s.predictions = [];
+  s.points = [
+    { ...first, series: "told", x: { list: "Quiet" }, n_runs: 200, n_success: 200, n_failed: 0, stochastic: true, metrics: { bad: { n: 200, mean: 0.03, ci: [range] } }, runs }, // prettier-ignore
+    { ...first, series: "real", x: { list: "Quiet" }, n_runs: 1, n_success: 1, n_failed: 0, stochastic: false, metrics: { bad: { n: 1, p50: 0.025 } }, runs }, // prettier-ignore
+  ] as typeof s.points;
+  s.charts = [{ ...s.charts![0], kind: "line", x: "list", x_scale: "category", metric: "bad", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  const { container } = show(catalog(), { study: s, warnings });
+  fireEvent.click(await screen.findByText(/^All values in this chart/));
+  expect(container).toHaveTextContent("The dots of the simulation are means of 200 random runs; the bars hold 95% of the runs."); // prettier-ignore
+  expect(container).toHaveTextContent("Program, not simulated: One run of each list on one computer."); // prettier-ignore
+  const [, told, real] = screen.getAllByRole("row");
+  expect(told).toHaveTextContent("3%95% of runs 2% to 4%");
+  expect(real).toHaveTextContent("2.5%");
+  expect(real).not.toHaveTextContent("of runs");
+  fireEvent.click(within(told).getByRole("button", { name: "Runs" }));
+  let panel = screen.getByRole("region", { name: "Selected point" });
+  expect(panel).toHaveTextContent("mean of 200 runs95% of runs 2% to 4%");
+  expect(panel).toHaveTextContent("Request-level simulation: these runs have no page of their own."); // prettier-ignore
+  fireEvent.click(within(real).getByRole("button", { name: "Runs" }));
+  panel = screen.getByRole("region", { name: "Selected point" });
+  expect(panel).toHaveTextContent("A real program ran here");
+  expect(panel).not.toHaveTextContent("Request-level simulation");
+  expect(within(panel).queryByText("Run details")).toBeNull();
 });
 
 it("names what is the same in every row once, above the table of values", async () => {

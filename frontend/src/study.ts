@@ -32,6 +32,8 @@ export type SeriesInfo = {
   assumed?: string | null;
   /** The mark for it, where "assumed" would not say what is: "not tried here". */
   assumed_short?: string | null;
+  /** What was run, if its points are runs of a real program instead of simulated ones. */
+  measured?: string | null;
   /** Published pages about this way of working, such as a test of its program. */
   sources?: { title: string; url: string; note?: string | null }[];
 };
@@ -264,7 +266,10 @@ export type Question = {
   confidence: "high" | "medium" | "low" | "none";
   confidence_note?: string | null;
   /** Only a simulation has runs behind it; a calculation is marked on the page. */
-  explanations: { text: string; basis: "simulation" | "calculation" }[];
+  explanations: {
+    text: string;
+    basis: "simulation" | "calculation" | "program";
+  }[];
   evidence: { study: string; chart?: string | null; main?: boolean }[];
   assumptions: string[];
   limitations: string[];
@@ -446,7 +451,23 @@ export const shareOfRuns = (point: Point, metric: string) =>
   countsRuns(metric) ? intervalOfMean(point, metric) : null;
 /** Any other metric whose study wants its runs to be read by their mean. */
 export const meanOfRuns = (point: Point, metric: string) =>
-  countsRuns(metric) ? null : intervalOfMean(point, metric);
+  countsRuns(metric)
+    ? null
+    : (rangeOfRuns(point, metric) ?? intervalOfMean(point, metric));
+/**
+ * The range that holds most of the runs around their mean, if the study gives it. A single
+ * run is to be seen next to this one, not next to the much narrower interval of the mean.
+ */
+export function rangeOfRuns(point: Point, metric: string) {
+  const s = point.metrics[metric];
+  const range = s?.ci?.find((c) => c.statistic === "runs");
+  return point.stochastic && s?.p50 == null && s?.mean != null && range
+    ? range
+    : null;
+}
+/** "95% interval" of the mean, or "95% of runs". */
+export const intervalName = (i: Interval) =>
+  `${Math.round(i.level * 100)}% ${i.statistic === "runs" ? "of runs" : "interval"}`;
 
 export type Verdict = {
   state: "meets" | "misses" | "unknown";

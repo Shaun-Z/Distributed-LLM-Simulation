@@ -2259,6 +2259,8 @@ def index(available, status):
             # Homes that pass whole requests on: a simulation, request by request.
             *(("r7-homes", c) for c in ("limit", "cost", "habits", "finding", "at-once")),
             ("r7-homes", "fast"),
+            # The same simulation next to a small program that was run.
+            ("r7-homes", "program"),
             # One answer, whole in another home against split over homes: a calculation.
             ("r6-homes-share", "delay"),
         ],

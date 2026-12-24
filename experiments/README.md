@@ -161,4 +161,6 @@ uv run pytest -q tests/integration/test_homes_predict.py
 
 对照之后，`uv run python experiments/homes_chance.py chance`（约 2 分钟）考虑到同时比较了上百个量、每个清单只跑一次，判断超出范围的量是否超出偶然；`… replay` 让仿真按程序实际问过、发给过的户重放，看差别来自哪里。结果写在 `homes_program/chance.json`、`replay.json`。
 
+之后又跑了 S、第二次 C（目录名 `C2`）和带补救措施的 D（`D2`：不回话的户 30 s 内不再问）。`D2` 的预测另存为 `predictions-4.json`（`… homes_predict.py remedy`；`predictions-3.json` 数字相同，只是规则描述有一处不准）。`… homes_predict.py first` 把各版预测重算一遍，应全部相同。R7 研究里的图“程序对预测”由 `homes_program_chart.py` 生成（`homes_study.py` 调用）。
+
 `predictions-2.json` 是现在有效的预测：按小程序的消息顺序算（问、答、把请求发过去、可能被拒绝、死机要过一阵才发现，即 `homes_sim.py` 里默认关闭的 `one_way_s` 和 `frozen`）。`predictions.json` 是第一版，保留不改：问到即占位、关机立刻发现、3 户一天后回来、没有清单 D。两版在看到任何实测之前写成。

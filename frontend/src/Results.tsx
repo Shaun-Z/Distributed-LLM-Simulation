@@ -97,7 +97,9 @@ import {
   searched,
   sameWithin,
   sentences,
+  intervalName,
   meanOfRuns,
+  rangeOfRuns,
   shareOfRuns,
   sideways,
   standing,
@@ -933,9 +935,13 @@ function QuestionSection({
             <details className="why">
               <summary>Why is that?</summary>
               {q.explanations.map(({ text, basis }) =>
-                basis === "calculation" ? (
+                basis !== "simulation" ? (
                   <aside key={text}>
-                    <strong>Calculated, not simulated</strong>
+                    <strong>
+                      {basis === "program"
+                        ? "Measured with our own program, on one computer"
+                        : "Calculated, not simulated"}
+                    </strong>
                     <p>{text}</p>
                   </aside>
                 ) : (
@@ -1341,6 +1347,14 @@ function PointFigure({
     !!metric && points.some((p) => shareOfRuns(p, metric.key) !== null);
   const means =
     !!metric && points.some((p) => meanOfRuns(p, metric.key) !== null);
+  const ranges =
+    metric &&
+    points
+      .flatMap((p) => rangeOfRuns(p, metric.key) ?? [])
+      .map((r) => `${Math.round(r.level * 100)}%`)[0];
+  const measured = study.series.filter(
+    (s) => s.measured && points.some((p) => p.series === s.key),
+  );
   const few =
     !shares &&
     !means &&
@@ -1608,11 +1622,13 @@ function PointFigure({
           <>
             {shares
               ? `Each dot is the share of ${perPoint} random runs; the shaded box is its 95% confidence interval. `
-              : means
-                ? repeated.length
-                  ? `Dots are means of ${perPoint} random runs, with the lowest and highest run and the 95% interval of the mean. `
-                  : `Dots are means of ${perPoint} random runs; the bars reach from the lowest to the highest run. The shaded box is the 95% confidence interval of the mean; where none can be seen, it is smaller than the dot. `
-                : `Dots are medians of ${perPoint} random runs. `}
+              : ranges
+                ? `${measured.length ? "The dots of the simulation" : "Dots"} are means of ${perPoint} random runs; the bars hold ${ranges} of the runs. `
+                : means
+                  ? repeated.length
+                    ? `Dots are means of ${perPoint} random runs, with the lowest and highest run and the 95% interval of the mean. `
+                    : `Dots are means of ${perPoint} random runs; the bars reach from the lowest to the highest run. The shaded box is the 95% confidence interval of the mean; where none can be seen, it is smaller than the dot. `
+                  : `Dots are medians of ${perPoint} random runs. `}
             {chart.kind === "line" &&
               !shares &&
               !means &&
@@ -1631,6 +1647,11 @@ function PointFigure({
           ? `Point at a value to see which load it was reached with, or select it to see its ${opens}.`
           : `Select a point to see its ${opens}.`}
       </p>
+      {measured.map((s) => (
+        <p className="figure-note" key={s.key}>
+          <strong>{s.label}, not simulated:</strong> {s.measured}
+        </p>
+      ))}
       {method && !known(method.note) && (
         <p className="figure-note">
           <strong>{method.name}:</strong> {method.note}
@@ -2569,7 +2590,7 @@ function ValueTable({
                             {share
                               ? `${quantity(share.low, m.unit)} to ${quantity(share.high, m.unit)}`
                               : mean
-                                ? `${Math.round(mean.level * 100)}% interval ${quantity(mean.low, m.unit)} to ${quantity(mean.high, m.unit)}`
+                                ? `${intervalName(mean)} ${quantity(mean.low, m.unit)} to ${quantity(mean.high, m.unit)}`
                                 : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
                           </small>
                         )}
@@ -2770,8 +2791,9 @@ function PointPanel({
               <small>
                 {meanOfRuns(point, m.key)
                   ? `mean of ${s.n} runs`
-                  : `median · p95 ${quantity(s.p95, m.unit)}`}{" "}
-                · range {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
+                  : `median · p95 ${quantity(s.p95, m.unit)}`}
+                {(s.min != null || !rangeOfRuns(point, m.key)) &&
+                  ` · range ${quantity(s.min, m.unit)} to ${quantity(s.max, m.unit)}`}
               </small>
             )}
             {shareOfRuns(point, m.key) && (
@@ -2779,7 +2801,8 @@ function PointPanel({
             )}
             {s?.ci?.map((c) => (
               <small key={c.statistic}>
-                {c.statistic}: {Math.round(c.level * 100)}% interval{" "}
+                {c.statistic !== "runs" && `${c.statistic}: `}
+                {intervalName(c)}{" "}
                 {c.low === null ? "no lower bound" : quantity(c.low, m.unit)} to{" "}
                 {c.high === null ? "no upper bound" : quantity(c.high, m.unit)}
                 {c.method && ` (${c.method})`}
@@ -2917,6 +2940,7 @@ function PointPanel({
         metrics={ofRun}
         figure={figure}
         simulation={study.simulation}
+        measured={!!info?.measured}
       />
     </div>
   );
@@ -2931,6 +2955,7 @@ function RunTable({
   metrics,
   figure,
   simulation,
+  measured,
 }: {
   /** The runs of a point and of its other values, and what each belongs to. */
   rows: { run: Point["runs"][number]; point: Point; of: string }[];
@@ -2938,6 +2963,8 @@ function RunTable({
   /** The address of the chart, for the way back from a run. */
   figure: string;
   simulation: Study["simulation"];
+  /** Whether a real program ran, which no page of a run can show. */
+  measured: boolean;
 }) {
   const [shown, setShown] = useState(10);
   const first = rows[0]?.run;
@@ -2948,12 +2975,14 @@ function RunTable({
   const columns = metrics.filter(
     (m) => !parts || rows.some((r) => typeof r.run[m.key] === "number"),
   );
-  const pages = !simulation || rows.some((r) => r.run.run_id);
+  const pages = rows.some((r) => r.run.run_id) || (!simulation && !measured);
   return (
     <>
       {rows.length > 0 && !pages && (
         <p className="hint">
-          {simulation.name}: these runs have no page of their own.
+          {measured
+            ? "A real program ran here, so there is no page of a simulated run."
+            : `${simulation!.name}: these runs have no page of their own.`}
         </p>
       )}
       {rows.length > 0 && (

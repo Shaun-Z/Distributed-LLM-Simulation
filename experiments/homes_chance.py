@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from experiments import homes_compare as C  # noqa: E402
 from experiments import homes_predict as P  # noqa: E402
 from experiments import homes_sim as S  # noqa: E402
 
@@ -48,11 +49,12 @@ def measured():
 def draws(task):
     """The figures of the runs with the seeds of one block."""
     name, first = task
-    requests = P.read_run(name)["requests"]
+    listed, leave_out = C.what(name)
+    requests = P.read_run(listed)["requests"]
     out = []
     for seed in range(first, first + BLOCK):
-        records = P.simulate(name, seed, requests)
-        parts = P.parts_of(name)
+        records = P.simulate(listed, seed, requests, leave_out=leave_out)
+        parts = P.parts_of(listed)
         out.append({part: P.figures(records, *window) for part, window in parts.items()})
     return name, out
 
@@ -65,8 +67,35 @@ def two_sided(sorted_values, x, extra):
     return min(1.0, 2 * (min(above, below) + extra) / (len(sorted_values) + extra))
 
 
+def own_time(found):
+    """For each run, the time of its own that the program needed, which the simulation takes as
+    nought: for a request, how much later its first token came than in the replay (median of all
+    requests); for a round of asking, how much later than 60 ms the last reply came (median)."""
+    replayed = json.loads((P.FOLDER / "replay.json").read_text())["runs"]
+    out = {}
+    for name, run in found.items():
+        reply = run["from_question_to_last_reply"]["asked no home that was off"]["p50_ms"]
+        out[name] = {
+            "request_s": replayed[name]["first_token_of_each_request"]["all"]["later_s_p5_p50_p95"][
+                1
+            ],
+            "round_s": round(reply / 1000 - P.RTT_S, 4),
+        }
+    return out
+
+
+def without(own, key, value, asks):
+    """A measured figure with the program's own time taken off; rates and shares carry none."""
+    if key.startswith(("first_token", "answer_done")):
+        return value - own["request_s"]
+    if key == "waited_mean_s":
+        return value - own["round_s"] * asks
+    return value
+
+
 def chance(jobs):
     found = measured()
+    own = own_time(found)
     # Seeds that the prediction did not use.
     tasks = [(name, P.SEEDS + 1 + i) for name in found for i in range(0, DRAWS, BLOCK)]
     each = {name: [] for name in found}
@@ -76,7 +105,7 @@ def chance(jobs):
     order = random.Random(0)
     smallest = [1.0] * DRAWS  # of each simulated experiment
     outside = [0] * DRAWS
-    figures, fixed, count_outside = [], [], 0
+    figures, fixed, count_outside, count_outside_without = [], [], 0, 0
     for name, run in found.items():
         # The program drew anew for each list; so do the simulated experiments.
         shuffled = list(range(DRAWS))
@@ -93,15 +122,23 @@ def chance(jobs):
                         fixed.append(label)
                     continue
                 p = two_sided(ranked, f["measured"], 1)
-                figures.append(label | {"p": p})
+                off = without(own[name], key, f["measured"], those["asks_mean"]["measured"])
+                figures.append(
+                    label
+                    | {"p": p, "without_own_time": off, "p_without": two_sided(ranked, off, 1)}
+                )
                 low, high = P.quantile(ranked, 0.025), P.quantile(ranked, 0.975)
                 count_outside += not low - NOISE <= f["measured"] <= high + NOISE
+                count_outside_without += not low - NOISE <= off <= high + NOISE
                 for draw, x in enumerate(values):
                     smallest[draw] = min(smallest[draw], two_sided(ranked, x, 0))
                     outside[draw] += not low - NOISE <= x <= high + NOISE
     smallest.sort()
     for f in figures:
-        f["p_for_all_figures"] = (bisect_right(smallest, f["p"] + NOISE) + 1) / (DRAWS + 1)
+        for suffix, key in (("", "p"), ("_without", "p_without")):
+            f["p_for_all_figures" + suffix] = (bisect_right(smallest, f[key] + NOISE) + 1) / (
+                DRAWS + 1
+            )
     ordered = sorted(outside)
     return {
         "command": "uv run python experiments/homes_chance.py chance",
@@ -112,6 +149,12 @@ def chance(jobs):
             "simulated_mean": sum(outside) / DRAWS,
             "simulated_95th_percentile": ordered[int(0.95 * DRAWS)],
             "share_of_simulated_with_as_many": sum(x >= count_outside for x in outside) / DRAWS,
+        },
+        "own_time_of_the_program": own,
+        "outside_their_range_without_that_time": {
+            "measured": count_outside_without,
+            "share_of_simulated_with_as_many": sum(x >= count_outside_without for x in outside)
+            / DRAWS,
         },
         "figures_the_simulation_holds_fixed_that_differ": fixed,
         "figures": sorted(figures, key=lambda f: f["p"]),
@@ -160,7 +203,8 @@ def replaying(same_order):
 
 def replay_one(task):
     name, same_order, seed = task
-    requests = P.read_run(name)["requests"]
+    listed, leave_out = C.what(name)
+    requests = P.read_run(listed)["requests"]
     rows = (P.FOLDER / f"measured-{name}.jsonl").read_text().splitlines()
     kept = {row["id"]: row for row in map(json.loads, rows)}
     module = replaying(same_order)
@@ -170,11 +214,11 @@ def replay_one(task):
     assert len(module.ASKED) == len(requests)
     real, P.S = P.S, module
     try:
-        records = P.simulate(name, seed, requests)
+        records = P.simulate(listed, seed, requests, leave_out=leave_out)
     finally:
         P.S = real
     rounds = sum(module.rounds.values())
-    found = {part: P.figures(records, *window) for part, window in P.parts_of(name).items()}
+    found = {part: P.figures(records, *window) for part, window in P.parts_of(listed).items()}
     # to the first token, and from there to the last one
     first = {
         r["id"]: (r["first_token_s"] - r["t"], r["last_token_s"] - r["first_token_s"])
@@ -192,7 +236,7 @@ def request_by_request(name, replays):
     the program."""
     rows = (P.FOLDER / f"measured-{name}.jsonl").read_text().splitlines()
     out = {}
-    for part, (begin, end) in P.parts_of(name).items():
+    for part, (begin, end) in P.parts_of(C.what(name)[0]).items():
         later, beyond, longer = [], 0, []
         instead = [[0, 0] for _ in range(50)]  # over 1 s later, over 1 s earlier
         for row in map(json.loads, rows):
@@ -277,6 +321,14 @@ def main():
     (P.FOLDER / f"{args.part}.json").write_text(json.dumps(out, indent=1) + "\n")
     if args.part == "chance":
         print("figures", out["figures_compared"], "outside", out["outside_their_range"])
+        print("own time", out["own_time_of_the_program"])
+        print("outside without it", out["outside_their_range_without_that_time"])
+        for f in sorted(out["figures"], key=lambda f: f["p_without"])[:8]:
+            print(
+                f"  without: {f['run']} {f['part']:6} {f['figure']:22} {f['without_own_time']:8.3f}"
+                f" predicted {f['predicted']:8.3f} p {f['p_without']:.4f}"
+                f" all {f['p_for_all_figures_without']:.3f}"
+            )
         for f in out["figures_the_simulation_holds_fixed_that_differ"]:
             print("fixed in the simulation:", f["run"], f["figure"], f["measured"], f["predicted"])
         for f in out["figures"][:20]:

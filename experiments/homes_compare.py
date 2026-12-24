@@ -1,9 +1,10 @@
 """What the program that passes requests between homes did, next to what was predicted.
 
-    uv run python experiments/homes_compare.py FOLDER     # holds A/, B/, C/, D/, S/
+    uv run python experiments/homes_compare.py FOLDER     # holds A/, B/, C/, D/, S/, C2/, D2/
 
 Each of these folders is one run of `prototype/homes/measure.py run`, with requests.jsonl and
-summary.json. The figures are worked out by the same function as the prediction
+summary.json; C2 is list C a second time, D2 list D with the program that leaves homes that said
+nothing out for a while (predictions-4.json; the others are in predictions-2.json). The figures are worked out by the same function as the prediction
 (homes_predict.figures). One run of the program is one choice of the homes that were asked, so a
 figure is to be seen next to the range that held 95% of the predicted choices; with this many
 figures a few lie outside it by chance.
@@ -36,6 +37,8 @@ CHECKS = (
     "requests answered twice at once",
 )
 UNKNOWN = {"left": True, "restarts": 0, "asks": 0, "asks_in_vain": 0}
+# name of a run that is not the name of its list of requests
+LIST_OF_RUN = {"C2": "C", "D2": "D"}
 
 
 def sent_to(row):
@@ -97,9 +100,25 @@ def reply_ages(rows, off, at):
     }  # fmt: skip
 
 
-def compare(folder, prediction, into):
+def what(name):
+    """The list of requests of a run, and for how long silent homes were left out."""
+    return LIST_OF_RUN.get(name, name), P.LEAVE_OUT_S if name == "D2" else None
+
+
+def predictions():
+    """What was predicted for each run."""
+    out = json.loads((P.FOLDER / "predictions-2.json").read_text())["runs"]
+    out["C2"] = out["C"]
+    changed = P.FOLDER / "predictions-4.json"
+    if changed.exists():
+        out["D2"] = json.loads(changed.read_text())["runs"]["D"]
+    return out
+
+
+def compare(folder, predicted_of, into):
     out = {}
-    for name, predicted in prediction["runs"].items():
+    for name, predicted in predicted_of.items():
+        listed, _ = what(name)
         run = folder / name
         if not (run / "summary.json").exists():
             continue
@@ -107,7 +126,7 @@ def compare(folder, prediction, into):
         rows = [json.loads(line) for line in raw.splitlines()]
         summary = json.loads((run / "summary.json").read_text())
         found = records(rows)
-        assert [r["id"] for r in found] == [r["id"] for r in P.read_run(name)["requests"]]
+        assert [r["id"] for r in found] == [r["id"] for r in P.read_run(listed)["requests"]]
         out[name] = {
             "requests_jsonl_sha256": hashlib.sha256(raw.encode()).hexdigest(),
             "speed": summary["speed"],
@@ -121,11 +140,11 @@ def compare(folder, prediction, into):
             "each token, made too late by": summary["each token, made too late by"],
             "processor_seconds": sum(summary["processor_seconds"].values()),
             "from_question_to_last_reply": reply_ages(
-                rows, {event["home"] for event in predicted["off"]}, P.RUNS[name][3]
+                rows, {event["home"] for event in predicted["off"]}, P.RUNS[listed][3]
             ),
             "figures": {
                 part: next_to(P.figures(found, *window), predicted["figures"][part])
-                for part, window in P.parts_of(name).items()
+                for part, window in P.parts_of(listed).items()
             },
         }
         lines = "".join(json.dumps(r) + "\n" for r in found)
@@ -137,12 +156,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
-    saved = P.FOLDER / "predictions-2.json"
-    prediction = json.loads(saved.read_text())
     out = {
         "command": f"uv run python experiments/homes_compare.py {args.folder}",
-        "prediction_sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
-        "runs": compare(args.folder.resolve(), prediction, P.FOLDER),
+        "prediction_sha256": {
+            saved.name: hashlib.sha256(saved.read_bytes()).hexdigest()
+            for saved in sorted(P.FOLDER.glob("predictions-[24].json"))
+        },
+        "runs": compare(args.folder.resolve(), predictions(), P.FOLDER),
     }
     (P.FOLDER / "measured.json").write_text(json.dumps(out, indent=1) + "\n")
     for name, run in out["runs"].items():

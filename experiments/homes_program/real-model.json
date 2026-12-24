@@ -1,0 +1,225 @@
+{
+ "what": "Three homes with a real model on one computer. Shows that the program works and what time it adds; the speed of the answers says nothing about real homes.",
+ "written_by": "prototype/homes/real.py --count 60",
+ "date": "2026-12-24",
+ "program_sha256": {
+  "home.py": "0a5d3263538827f2e7347bed9971e51820de02ed9ec334a15d4de2cf1d2c3347",
+  "group.py": "927a5c4bb0f2b8254ce0fdb185f832b366a8c6c02937d0558d150387b55bbd43",
+  "relay.py": "72240a707274a566e0ddf4d204535aa4d86dfb4751c84b93837d16c7dbd57f26",
+  "measure.py": "1a8874bd67d08f8781e828f61939cd7bbda565a77301fe203bb32d92f26beec7",
+  "real.py": "07f9c5527f66e527db0542eaaedb2b2f0f819c4c903585c8458744bd5257c014"
+ },
+ "model_server": {
+  "version": "version: 1.2.0-dev (build 13368, commit 7b923e60a)",
+  "address": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz",
+  "sha256_of_the_archive": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
+ },
+ "model": {
+  "address": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+ },
+ "setting": {
+  "homes": 3,
+  "at_most_at_once": 1,
+  "threads_for_each_model_server": 4,
+  "one_way_delay_ms": 30.0,
+  "requests_on_each_way": 60,
+  "load_average_before_and_after": [
+   29,
+   57
+  ],
+  "processor_threads_of_the_computer": 64
+ },
+ "notes": [
+  "'outside the answering program and its model server': from sending to the first text, without the time between the arrival at the answering program and its first text. For 'passed on' it contains the simulated internet.",
+  "The difference of the medians is not a good measure of the program when the times of the model server itself vary much; compare 'first text'.",
+  "'first text s' of 'home is killed' and 'home is silent' is that of the first attempt; 'longest gap s' is the longest pause that the user saw. The line about the home that went off counts as one piece."
+ ],
+ "cost": {
+  "outside the answering program and its model server": {
+   "own home": {
+    "median_ms": 2.21,
+    "p95_ms": 3.02,
+    "most_ms": 3.24,
+    "count": 60
+   },
+   "passed on": {
+    "median_ms": 132.92,
+    "p95_ms": 138.12,
+    "most_ms": 151.05,
+    "count": 60
+   }
+  },
+  "first text": {
+   "own home": {
+    "median_ms": 132.76,
+    "p95_ms": 211.73,
+    "most_ms": 265.61,
+    "count": 60
+   },
+   "passed on": {
+    "median_ms": 271.49,
+    "p95_ms": 431.93,
+    "most_ms": 532.82,
+    "count": 60
+   },
+   "directly": {
+    "median_ms": 127.31,
+    "p95_ms": 203.13,
+    "most_ms": 267.14,
+    "count": 60
+   }
+  },
+  "time for each piece": {
+   "own home": {
+    "median_ms": 18.13,
+    "p95_ms": 25.85,
+    "most_ms": 37.33,
+    "count": 60
+   },
+   "passed on": {
+    "median_ms": 16.63,
+    "p95_ms": 28.08,
+    "most_ms": 32.57,
+    "count": 60
+   },
+   "directly": {
+    "median_ms": 18.1,
+    "p95_ms": 23.74,
+    "most_ms": 34.97,
+    "count": 60
+   }
+  },
+  "added until the first text, ms (difference of the medians)": {
+   "own home": 6.3,
+   "passed on": 146.5
+  },
+  "of which internet for passed on, ms": 120.0
+ },
+ "shown": {
+  "streamed by the own home": {
+   "status": 200,
+   "ended properly": true,
+   "pieces": 80,
+   "first text s": 0.205,
+   "last text s": 2.851,
+   "longest gap s": 0.087,
+   "outcome": "done",
+   "answered by": [
+    [
+     "a",
+     "done"
+    ]
+   ],
+   "asked": [],
+   "line about the home that went off": false
+  },
+  "own home busy": {
+   "status": 200,
+   "ended properly": true,
+   "pieces": 200,
+   "first text s": 0.255,
+   "last text s": 5.857,
+   "longest gap s": 0.123,
+   "outcome": "done",
+   "answered by": [
+    [
+     "a",
+     "done"
+    ]
+   ],
+   "asked": [],
+   "line about the home that went off": false
+  },
+  "passed on": {
+   "status": 200,
+   "ended properly": true,
+   "pieces": 7,
+   "first text s": 0.472,
+   "last text s": 0.753,
+   "longest gap s": 0.107,
+   "outcome": "done",
+   "answered by": [
+    [
+     "b",
+     "done"
+    ]
+   ],
+   "asked": [
+    [
+     "c",
+     "b"
+    ]
+   ],
+   "line about the home that went off": false
+  },
+  "home is killed": {
+   "status": 200,
+   "ended properly": true,
+   "pieces": 153,
+   "first text s": 0.467,
+   "last text s": 4.555,
+   "longest gap s": 0.303,
+   "outcome": "done",
+   "answered by": [
+    [
+     "b",
+     "lost: RemoteProtocolError"
+    ],
+    [
+     "c",
+     "done"
+    ]
+   ],
+   "asked": [
+    [
+     "b",
+     "c",
+     "a"
+    ],
+    [
+     "a",
+     "c"
+    ]
+   ],
+   "line about the home that went off": true,
+   "went off": [
+    "b"
+   ]
+  },
+  "home is silent": {
+   "status": 200,
+   "ended properly": true,
+   "pieces": 153,
+   "first text s": 0.166,
+   "last text s": 9.815,
+   "longest gap s": 6.006,
+   "outcome": "done",
+   "answered by": [
+    [
+     "c",
+     "lost: silent"
+    ],
+    [
+     "a",
+     "done"
+    ]
+   ],
+   "asked": [
+    [
+     "c",
+     "b",
+     "a"
+    ],
+    [
+     "a",
+     "b"
+    ]
+   ],
+   "line about the home that went off": true,
+   "went off": [
+    "c"
+   ]
+  }
+ }
+}

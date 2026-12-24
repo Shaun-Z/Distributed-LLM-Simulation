@@ -14,8 +14,10 @@ import {
 } from "./StudyCharts";
 import {
   coordinate,
+  intervalName,
   loadBehind,
   meanOfRuns,
+  rangeOfRuns,
   order,
   plural,
   quantity,
@@ -122,7 +124,7 @@ export function SideDots({
                 const around = spread(p, metric.key);
                 const words = (v: number | null) => quantity(v, metric.unit);
                 const more = mean
-                  ? ` mean (${words(mean.low)} to ${words(mean.high)}, ${Math.round(mean.level * 100)}% interval)`
+                  ? ` mean (${words(mean.low)} to ${words(mean.high)}, ${intervalName(mean)})`
                   : around
                     ? around.tail
                       ? ` median, ${words(around.high)} p95`
@@ -184,7 +186,10 @@ export function SideDots({
             data: own.map((p) => {
               const around = spread(p, metric.key);
               const ci =
-                meanOfRuns(p, metric.key) ??
+                // The bar itself shows the range of the runs.
+                (rangeOfRuns(p, metric.key)
+                  ? null
+                  : meanOfRuns(p, metric.key)) ??
                 p.metrics[metric.key]?.ci?.find((c) => c.statistic === "p95");
               return [
                 row(p),

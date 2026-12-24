@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments import homes_full as F  # noqa: E402
+from experiments import homes_program_chart as G  # noqa: E402
 from experiments import homes_runs as R  # noqa: E402
 from experiments import homes_sim as S  # noqa: E402
 
@@ -742,6 +743,7 @@ def build(runs_dir):
             "finding",
             finding_words,
         ),
+        G.chart(),
         cost_chart(records, full),
     ]
     series = [series_entry(k, label, role) for k, (_, label, role) in LIMIT_SERIES.items()]
@@ -751,6 +753,7 @@ def build(runs_dir):
     series.append(series_entry("usd_added", "Only what answering adds"))
     series.append(series_entry("usd_with_idle", "With the idle power"))
     series.append(series_entry("usd_alone", "One home alone, always on, with idle", "control"))
+    series += G.SERIES
     return {
         "schema_version": 1,
         "id": "r7-homes",
@@ -767,7 +770,8 @@ def build(runs_dir):
             "devices": ["mac_m5pro_64", "strix_128"],
         },
         "sample_unit": "independent simulated runs of 2 to 8 days, each with its own requests "
-        "and its own switching on and off (a point says how many days)",
+        "and its own switching on and off (a point says how many days); in the chart of the real "
+        "program, 200 runs of ten minutes with the same requests, next to one run of the program",
         "simulation": {
             "name": "Request-level simulation",
             "note": "Each home is simulated as one server, request by request. Its times to read "
@@ -788,6 +792,13 @@ def build(runs_dir):
             "96c7d79; the source checksum in it differs from today's. Of the sources only the web "
             "service differs from that commit, and three of its runs made again give the same "
             "times.",
+            "program_comparison": {
+                "command": "uv run python experiments/homes_compare.py FOLDER_WITH_THE_RUNS",
+                "files_sha256": {
+                    name: hashlib.sha256((ROOT / "experiments" / name).read_bytes()).hexdigest()
+                    for name in G.FILES
+                },
+            },
             "first_seed": full["first_seed"],
             "source_revision": full["source_revision"],
             "source_dirty": full["source_dirty"],
@@ -799,11 +810,13 @@ def build(runs_dir):
             {"key": "homes", "label": "Number of homes"},
             {"key": "habit", "label": "Habit of the homes"},
             {"key": "method", "label": "How a free home is found"},
+            {"key": "list", "label": "What happens in the run"},
         ],
         "metrics": [
             {"key": k, "label": label, "unit": unit, "better": better, "definition": text}
             for k, (label, unit, better, text) in METRICS.items()
-        ],
+        ]
+        + [G.METRIC],
         "series": series,
         "primary_baseline": "alone_on",
         "thresholds": [],
@@ -813,12 +826,14 @@ def build(runs_dir):
             {
                 "label": "Homes switch off",
                 "value": "each on its own, on 80% of the time (other shares where a chart says "
-                "so), 4 h at a time on average",
+                "so), 4 h at a time on average; in the chart of the real program all are on, except "
+                "the three that a row names",
             },
             {
                 "label": "Requests",
                 "value": "lengths and hours of the day from a public trace (BurstGPT), 231 days, "
-                "weekends included; one setting uses a flatter day",
+                "weekends included; one setting uses a flatter day; in the chart of the real program "
+                "a fixed rate, with lengths from the same trace",
             },
             {"label": "A person", "value": "asks 30 times a day"},
             {
@@ -834,14 +849,16 @@ def build(runs_dir):
             "about 5%. Times to read prompts longer than 8,000 tokens are extrapolated.",
             "Requests arrive independently of each other, at random moments (a Poisson process), "
             "at a rate that follows the hour of the day; each draws its prompt and answer length "
-            "from the trace, independently of the others.",
+            "from the trace, independently of the others. In the chart of the real program the "
+            "rate is fixed and all requests come from people without computers.",
             "A home alone that is 'always on' is simulated as on all the time.",
             "The curve of the hours is the average over all days of a public GPT service on "
             "Azure with over 3,000 users. It is not a record of people at home.",
             "In a group each household sends 30 requests a day itself, also while its own "
             "computers are off, and all other requests come from people without computers. A "
             "home alone sends all of its requests itself. A request answered by another home "
-            "takes 60 ms longer.",
+            "takes 60 ms longer. Where a home is found without a central list, or from an old "
+            "list, each round of asking takes another 60 ms.",
             "The flatter curve used as a check is the average hour of the day, in UTC, of one "
             "week of conversation requests of Microsoft's services (Azure LLM inference trace "
             "2024, CC BY 4.0, arXiv 2408.00741). Its busiest hour has 1.3 times the average, "
@@ -860,7 +877,10 @@ def build(runs_dir):
             "elsewhere and does not give up any more.",
         ],
         "limitations": [
-            "Nothing was run on real machines.",
+            "No figure here was measured with a model on real home computers. We found no program "
+            "by others that does this; our own small one, which passes requests between ten "
+            "homes, was run on one computer with a stand-in that answers with the times of the "
+            "simulation instead of a model.",
             "A limit is a step: the highest load tried that meets 95% and the lowest that does "
             "not, about 8 to 16% apart, judged by a 95% interval from resampling the runs. Some "
             "loads lie very close to the line: with another usual interval (Student's t), 3 homes "
@@ -870,9 +890,11 @@ def build(runs_dir):
             "the waiting longer.",
             "Privacy is not covered: the home that answers can read the request.",
             "Not simulated: memory limits for long requests, permanent failures, homes that join "
-            "or leave for good, payment or fairness between homes, and the batching scheduler of "
-            "a real program.",
-            "The connection between homes is taken to be set up and to add 60 ms; how homes "
+            "or leave for good (apart from the three that stay off in the chart of the real "
+            "program), payment or fairness between homes, and the batching scheduler of a real "
+            "program.",
+            "The connection between homes is taken to be set up. A passed request takes 60 ms "
+            "longer, and without a central list each round of asking takes 60 ms; how homes "
             "behind home routers reach each other is not simulated.",
             "Hardware cost is not included.",
         ],

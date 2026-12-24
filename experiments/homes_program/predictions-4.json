@@ -1,0 +1,450 @@
+{
+ "command": "uv run python experiments/homes_predict.py remedy",
+ "files_sha256": {
+  "homes_predict.py": "450498969e9c452faa710cfc9f1dacb5bb34621ee3227dc59ad82d5ecc658e14",
+  "homes_sim.py": "300a06eb5cb685c5bca5f9c32c0e33ad03477fdfff0c0cf8d7469a719d784b43",
+  "home_times.json": "68d970ab5b3241a0505cdc46936d23c9f37ff01c0a94f18c06c282b331237388",
+  "homes_program/run-D.json": "e1b4588ba7dabdc1a0b197b16a46b872a9553983453721a917aad66890c3850c"
+ },
+ "seeds_of_the_choice_of_homes": [
+  1,
+  200
+ ],
+ "how_the_program_differs_from_this": [
+  "The stand-in model server finishes a step before it reads a new prompt; here the reading starts at once. Up to one step (about 0.1 s) for a request.",
+  "A frozen home is given up 6 s after it froze; the program counts from its last sign of life, which may be up to 2 s earlier.",
+  "The time the programs and this computer need is nought here."
+ ],
+ "longest_time_of_a_request_s": 214.85343566284786,
+ "runs": {
+  "D": {
+   "setting": {
+    "run": "D",
+    "homes": 10,
+    "computers_of_a_home": "mac_tb5",
+    "at_most_at_once": 8,
+    "homes_asked": 3,
+    "tries": 2,
+    "retry_s": 2.0,
+    "give_up_s": 22.0,
+    "one_way_delay_s": 0.03,
+    "requests_an_hour_for_each_home": 800,
+    "counted_from_s": 120.0,
+    "arrivals_end_s": 600.0,
+    "off_means": "freeze"
+   },
+   "off": [
+    {
+     "t": 300.0,
+     "home": 2
+    },
+    {
+     "t": 300.0,
+     "home": 5
+    },
+    {
+     "t": 300.0,
+     "home": 8
+    }
+   ],
+   "figures": {
+    "all": {
+     "requests": {
+      "mean": 1073.0,
+      "low": 1073,
+      "high": 1073
+     },
+     "good_share": {
+      "mean": 0.925703634669152,
+      "low": 0.9142590866728798,
+      "high": 0.9375582479030755
+     },
+     "fast_share": {
+      "mean": 0.2453215284249767,
+      "low": 0.2255358807082945,
+      "high": 0.2674743709226468
+     },
+     "left_share": {
+      "mean": 0.06263280521901211,
+      "low": 0.05312208760484623,
+      "high": 0.07362534948741846
+     },
+     "restarted_share": {
+      "mean": 0.010843429636533085,
+      "low": 0.007455731593662628,
+      "high": 0.013979496738117428
+     },
+     "asks_mean": {
+      "mean": 1.1548322460391425,
+      "low": 1.1342031686859273,
+      "high": 1.174277726001864
+     },
+     "found_no_room_share": {
+      "mean": 0.14398881640260952,
+      "low": 0.12301957129543337,
+      "high": 0.16309412861137
+     },
+     "waited_mean_s": {
+      "mean": 0.27724584307969596,
+      "low": 0.23712015888775823,
+      "high": 0.31934458788477826
+     },
+     "first_token_mean_s": {
+      "mean": 1.607866822303737,
+      "low": 1.5244387789627878,
+      "high": 1.6949503562275843
+     },
+     "first_token_p50_s": {
+      "mean": 1.0533081001134803,
+      "low": 0.9676649651892717,
+      "high": 1.1285199855803967
+     },
+     "first_token_p95_s": {
+      "mean": 4.5694185466919475,
+      "low": 4.142686418627022,
+      "high": 5.121027069366818
+     },
+     "tokens_per_s_p50": {
+      "mean": 13.548258943814346,
+      "low": 13.267574035751961,
+      "high": 13.818854708454577
+     },
+     "tokens_per_s_p5": {
+      "mean": 8.136223746046566,
+      "low": 7.547951676206654,
+      "high": 8.70167429407152
+     },
+     "answer_done_p50_s": {
+      "mean": 18.514264445638243,
+      "low": 17.90087856865489,
+      "high": 19.190671514693378
+     },
+     "answer_done_p95_s": {
+      "mean": 62.51050158071235,
+      "low": 60.096224450367004,
+      "high": 65.27893220545593
+     }
+    },
+    "before": {
+     "requests": {
+      "mean": 414.0,
+      "low": 414,
+      "high": 414
+     },
+     "good_share": {
+      "mean": 0.9884782608695651,
+      "low": 0.9782608695652174,
+      "high": 0.9975845410628019
+     },
+     "fast_share": {
+      "mean": 0.5373188405797101,
+      "low": 0.49516908212560384,
+      "high": 0.572463768115942
+     },
+     "left_share": {
+      "mean": 6.038647342995169e-05,
+      "low": 0.0,
+      "high": 0.0024154589371980675
+     },
+     "restarted_share": {
+      "mean": 0.028103864734299516,
+      "low": 0.01932367149758454,
+      "high": 0.036231884057971016
+     },
+     "asks_mean": {
+      "mean": 1.0306521739130434,
+      "low": 1.0217391304347827,
+      "high": 1.041062801932367
+     },
+     "found_no_room_share": {
+      "mean": 0.002548309178743961,
+      "low": 0.0,
+      "high": 0.00966183574879227
+     },
+     "waited_mean_s": {
+      "mean": 0.0677392936098495,
+      "low": 0.061449275362314856,
+      "high": 0.08391304347825651
+     },
+     "first_token_mean_s": {
+      "mean": 1.4888025725717045,
+      "low": 1.3867628109849377,
+      "high": 1.59576042307969
+     },
+     "first_token_p50_s": {
+      "mean": 0.9593755734010585,
+      "low": 0.8801868006752329,
+      "high": 1.0474386256518926
+     },
+     "first_token_p95_s": {
+      "mean": 4.393542202679205,
+      "low": 3.7635928559749345,
+      "high": 5.4238827514159595
+     },
+     "tokens_per_s_p50": {
+      "mean": 16.39954500640479,
+      "low": 15.980080784459293,
+      "high": 16.82461376119089
+     },
+     "tokens_per_s_p5": {
+      "mean": 8.50300543111223,
+      "low": 7.351882341745096,
+      "high": 9.633954074080377
+     },
+     "answer_done_p50_s": {
+      "mean": 16.65764333301945,
+      "low": 15.814266615172016,
+      "high": 17.52800593814584
+     },
+     "answer_done_p95_s": {
+      "mean": 58.67339710335357,
+      "low": 54.1656970890391,
+      "high": 63.47534171722913
+     }
+    },
+    "after": {
+     "requests": {
+      "mean": 659.0,
+      "low": 659,
+      "high": 659
+     },
+     "good_share": {
+      "mean": 0.8862670713201821,
+      "low": 0.866464339908953,
+      "high": 0.9028831562974203
+     },
+     "fast_share": {
+      "mean": 0.06188163884673748,
+      "low": 0.04400606980273141,
+      "high": 0.0834597875569044
+     },
+     "left_share": {
+      "mean": 0.10194233687405159,
+      "low": 0.08649468892261002,
+      "high": 0.11987860394537178
+     },
+     "restarted_share": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+     },
+     "asks_mean": {
+      "mean": 1.232845220030349,
+      "low": 1.1987860394537178,
+      "high": 1.2640364188163884
+     },
+     "found_no_room_share": {
+      "mean": 0.23284522003034902,
+      "low": 0.19878603945371776,
+      "high": 0.26403641881638845
+     },
+     "waited_mean_s": {
+      "mean": 0.4238325768546474,
+      "low": 0.34908180300496505,
+      "high": 0.4970707070706616
+     },
+     "first_token_mean_s": {
+      "mean": 1.6912334455074396,
+      "low": 1.578986087958646,
+      "high": 1.8412528016272254
+     },
+     "first_token_p50_s": {
+      "mean": 1.1396086468288962,
+      "low": 0.9942887543891743,
+      "high": 1.272621379726104
+     },
+     "first_token_p95_s": {
+      "mean": 4.702350480595132,
+      "low": 4.158110919189426,
+      "high": 5.4212406127667805
+     },
+     "tokens_per_s_p50": {
+      "mean": 12.207427190061992,
+      "low": 11.979171656651008,
+      "high": 12.44604291589089
+     },
+     "tokens_per_s_p5": {
+      "mean": 7.9900860510735425,
+      "low": 7.3228770072956095,
+      "high": 8.622499786087985
+     },
+     "answer_done_p50_s": {
+      "mean": 20.086335130595202,
+      "low": 19.180178805206538,
+      "high": 21.049169192956242
+     },
+     "answer_done_p95_s": {
+      "mean": 64.51438843895902,
+      "low": 61.43211780722345,
+      "high": 68.08865957807302
+     }
+    }
+   },
+   "if_steps_take_longer": {
+    "1.02": {
+     "requests": {
+      "mean": 1073.0,
+      "low": 1073,
+      "high": 1073
+     },
+     "good_share": {
+      "mean": 0.9181733457595527,
+      "low": 0.9068033550792172,
+      "high": 0.9291705498602051
+     },
+     "fast_share": {
+      "mean": 0.20423578751164956,
+      "low": 0.18452935694315004,
+      "high": 0.22460391425908668
+     },
+     "left_share": {
+      "mean": 0.07015843429636533,
+      "low": 0.05964585274930102,
+      "high": 0.08014911463187326
+     },
+     "restarted_share": {
+      "mean": 0.011258154706430568,
+      "low": 0.008387698042870456,
+      "high": 0.013979496738117428
+     },
+     "asks_mean": {
+      "mean": 1.1694547996272133,
+      "low": 1.1435228331780056,
+      "high": 1.1966449207828518
+     },
+     "found_no_room_share": {
+      "mean": 0.15819664492078286,
+      "low": 0.13233923578751164,
+      "high": 0.18546132339235788
+     },
+     "waited_mean_s": {
+      "mean": 0.29296531621809235,
+      "low": 0.2421821821821552,
+      "high": 0.34851106639836216
+     },
+     "first_token_mean_s": {
+      "mean": 1.6198627351331947,
+      "low": 1.5224074414883075,
+      "high": 1.7224099132954727
+     },
+     "first_token_p50_s": {
+      "mean": 1.0705184200553877,
+      "low": 0.9676649651892717,
+      "high": 1.1840437070175653
+     },
+     "first_token_p95_s": {
+      "mean": 4.580699649322356,
+      "low": 4.184460791379081,
+      "high": 5.264213345896962
+     },
+     "tokens_per_s_p50": {
+      "mean": 13.130147087868727,
+      "low": 12.865143915271016,
+      "high": 13.355231049206969
+     },
+     "tokens_per_s_p5": {
+      "mean": 7.960151104406258,
+      "low": 7.431614624292517,
+      "high": 8.499119934156534
+     },
+     "answer_done_p50_s": {
+      "mean": 19.147482487949016,
+      "low": 18.400621080807866,
+      "high": 19.75109437702497
+     },
+     "answer_done_p95_s": {
+      "mean": 64.00208534185911,
+      "low": 61.607136861683045,
+      "high": 66.42713787425339
+     }
+    },
+    "1.05": {
+     "requests": {
+      "mean": 1073.0,
+      "low": 1073,
+      "high": 1073
+     },
+     "good_share": {
+      "mean": 0.9056150978564772,
+      "low": 0.8928238583410997,
+      "high": 0.9170549860205033
+     },
+     "fast_share": {
+      "mean": 0.14302889095992544,
+      "low": 0.12861136999068035,
+      "high": 0.1602982292637465
+     },
+     "left_share": {
+      "mean": 0.08243243243243244,
+      "low": 0.07269338303821063,
+      "high": 0.09506057781919851
+     },
+     "restarted_share": {
+      "mean": 0.011840633737185462,
+      "low": 0.009319664492078284,
+      "high": 0.014911463187325256
+     },
+     "asks_mean": {
+      "mean": 1.1937698042870457,
+      "low": 1.1714818266542404,
+      "high": 1.2218080149114632
+     },
+     "found_no_room_share": {
+      "mean": 0.1819291705498602,
+      "low": 0.15936626281453867,
+      "high": 0.2087604846225536
+     },
+     "waited_mean_s": {
+      "mean": 0.32120636989482293,
+      "low": 0.2739455095862492,
+      "high": 0.36610483042134906
+     },
+     "first_token_mean_s": {
+      "mean": 1.6325068160271572,
+      "low": 1.5412399195538904,
+      "high": 1.740120469654973
+     },
+     "first_token_p50_s": {
+      "mean": 1.08583028304089,
+      "low": 0.9857311078606585,
+      "high": 1.1859519369653526
+     },
+     "first_token_p95_s": {
+      "mean": 4.569581460113861,
+      "low": 4.240097264115036,
+      "high": 5.061414342235253
+     },
+     "tokens_per_s_p50": {
+      "mean": 12.551112834133248,
+      "low": 12.327159752165752,
+      "high": 12.794769194102884
+     },
+     "tokens_per_s_p5": {
+      "mean": 7.766612768057648,
+      "low": 7.244580986857809,
+      "high": 8.271661730546757
+     },
+     "answer_done_p50_s": {
+      "mean": 20.09082364349244,
+      "low": 19.390812320729538,
+      "high": 20.895337069664947
+     },
+     "answer_done_p95_s": {
+      "mean": 66.48901918108997,
+      "low": 63.72650443205366,
+      "high": 69.04198626994412
+     }
+    }
+   }
+  }
+ },
+ "remedy": {
+  "leave_out_s": 30.0,
+  "rule": [
+   "A home is left out after it did not reply to the question for room within 1 s, or after it was silent for 6 s while a request was with it. One that says it has no room, or whose connection fails at once, is not left out.",
+   "Left out: not drawn among the homes asked for 30 s from the last moment it was given up, or until it replies again. A round already under way still waits for it.",
+   "One list for the entry program, shared by all its requests.",
+   "With fewer than three others to draw, the three are filled up with homes that are left out, drawn at random."
+  ]
+ }
+}

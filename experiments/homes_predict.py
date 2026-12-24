@@ -3,7 +3,8 @@ list of requests that both read.
 
     uv run python experiments/homes_predict.py lists      # experiments/homes_program/run-*.json
     uv run python experiments/homes_predict.py predict    # .../predictions-2.json
-    uv run python experiments/homes_predict.py first      # are the first ones still the same?
+    uv run python experiments/homes_predict.py remedy     # .../predictions-4.json: D, changed
+    uv run python experiments/homes_predict.py first      # are the saved ones still the same?
 
 The list takes the place of the random stream of arrivals of homes_sim.py. Only the choice of
 the homes that are asked stays random; the range of a figure is over seeds of that choice. All
@@ -47,6 +48,18 @@ RUNS = {
     "S": (1270, 24, [], None),  # stress: can a program carry this many answers at once?
     "D": (800, 8, [2, 5, 8], 300.0),  # as C, but the homes say nothing, as after a power cut
 }
+# How long a home that said nothing is not asked again, in the runs of the changed program.
+LEAVE_OUT_S = 30.0
+RULE = [
+    "A home is left out after it did not reply to the question for room within 1 s, or after it "
+    "was silent for 6 s while a request was with it. One that says it has no room, or whose "
+    "connection fails at once, is not left out.",
+    "Left out: not drawn among the homes asked for 30 s from the last moment it was given up, "
+    "or until it replies again. A round already under way still waits for it.",
+    "One list for the entry program, shared by all its requests.",
+    "With fewer than three others to draw, the three are filled up with homes that are left "
+    "out, drawn at random.",
+]
 LIST_OF = {"D": "C"}  # the same requests
 FROZEN = {"D": (1.0, 6.0)}  # longest wait for "have you room"; silence until a home is given up
 # The longest a request is kept, in the time of the simulation, as in prototype/homes/measure.py.
@@ -183,9 +196,10 @@ def _fed(seed, requests, off):
         S.random, S.Request = real
 
 
-def simulate(name, seed, requests=None, slower_steps=1.0, first=False):
+def simulate(name, seed, requests=None, slower_steps=1.0, first=False, leave_out=None):
     """One record for each request of run ``name``, with the choice of homes of ``seed``.
-    ``first``: as in the first prediction, without the messages of the program."""
+    ``first``: as in the first prediction, without the messages of the program.
+    ``leave_out``: seconds for which a home that said nothing is not asked."""
     load, cap, off, off_at = RUNS[name]
     requests = read_run(name)["requests"] if requests is None else requests
     day = S.DAY
@@ -204,6 +218,7 @@ def simulate(name, seed, requests=None, slower_steps=1.0, first=False):
         rtt_s=RTT_S,
         one_way_s=0.0 if first else RTT_S / 2,
         frozen=None if first else FROZEN.get(name),
+        leave_out_s=leave_out,
         loading=True,
         # They stay off: for longer than anything is looked at.
         together=(off_at / 3600, len(off) / HOMES, 24.0 if first else 1e6) if off else None,
@@ -298,6 +313,7 @@ def spread(rows):
 
 
 def over_seeds(name, requests, parts, longest=None, **changes):
+    # changes: slower_steps, first, leave_out (see simulate)
     each = [simulate(name, seed, requests, **changes) for seed in range(1, SEEDS + 1)]
     if longest is not None:
         longest.append(
@@ -319,27 +335,29 @@ def parts_of(name):
 
 def one_prediction(task):
     """The figures of one run, with steps ``factor`` times as long."""
-    name, factor = task
+    name, factor, leave_out = task
     run = read_run(name)
     parts = parts_of(name) if factor == 1.0 else {"all": parts_of(name)["all"]}
     longest = []
-    found = over_seeds(name, run["requests"], parts, longest, slower_steps=factor)
+    found = over_seeds(
+        name, run["requests"], parts, longest, slower_steps=factor, leave_out=leave_out
+    )
     return found, longest[0]
 
 
-def predict(jobs):
-    tasks = [(name, factor) for name in RUNS for factor in (1.0, *SLOWER_STEPS)]
+def predict(jobs, names=tuple(RUNS), leave_out=None, command="predict"):
+    tasks = [(name, factor, leave_out) for name in names for factor in (1.0, *SLOWER_STEPS)]
     with ProcessPoolExecutor(jobs) as pool:
         found = dict(zip(tasks, pool.map(one_prediction, tasks, chunksize=1), strict=True))
     out = {
-        "command": "uv run python experiments/homes_predict.py predict",
+        "command": f"uv run python experiments/homes_predict.py {command}",
         "files_sha256": {
             name: hashlib.sha256((ROOT / "experiments" / name).read_bytes()).hexdigest()
             for name in (
                 "homes_predict.py",
                 "homes_sim.py",
                 "home_times.json",
-                *(f"homes_program/run-{name}.json" for name in RUNS),
+                *(f"homes_program/run-{name}.json" for name in names),
             )
         },
         "seeds_of_the_choice_of_homes": [1, SEEDS],
@@ -347,30 +365,40 @@ def predict(jobs):
         "longest_time_of_a_request_s": max(longest for _, longest in found.values()),
         "runs": {},
     }
-    for name in RUNS:
+    if leave_out is not None:
+        out["remedy"] = {"leave_out_s": leave_out, "rule": RULE}
+    for name in names:
         run = read_run(name)
         out["runs"][name] = {
             "setting": run["setting"],
             "off": run["off"],
-            "figures": found[name, 1.0][0],
+            "figures": found[name, 1.0, leave_out][0],
             "if_steps_take_longer": {
-                str(factor): found[name, factor][0]["all"] for factor in SLOWER_STEPS
+                str(factor): found[name, factor, leave_out][0]["all"] for factor in SLOWER_STEPS
             },
         }
     return out
 
 
 def first_again():
-    """Computes the first prediction again and says for each run whether it is the same."""
-    saved = json.loads((FOLDER / "predictions.json").read_text())["runs"]
-    for name, was in saved.items():
-        now = over_seeds(name, read_run(name)["requests"], parts_of(name), first=True)
-        print(name, "the same" if now == was["figures"] else "DIFFERENT")
+    """Computes each saved prediction again and says for each run whether it is the same."""
+    for saved in sorted(FOLDER.glob("predictions*.json")):
+        prediction = json.loads(saved.read_text())
+        leave_out = prediction.get("remedy", {}).get("leave_out_s")
+        for name, was in prediction["runs"].items():
+            now = over_seeds(
+                name,
+                read_run(name)["requests"],
+                parts_of(name),
+                first=saved.name == "predictions.json",
+                leave_out=leave_out,
+            )
+            print(saved.name, name, "the same" if now == was["figures"] else "DIFFERENT")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("part", choices=("lists", "predict", "first"))
+    parser.add_argument("part", choices=("lists", "predict", "remedy", "first"))
     parser.add_argument("--jobs", type=int, default=6)
     args = parser.parse_args()
     FOLDER.mkdir(exist_ok=True)
@@ -391,8 +419,12 @@ def main():
     if args.part == "first":
         first_again()
         return
-    out = predict(args.jobs)
-    target = FOLDER / "predictions-2.json"
+    if args.part == "remedy":  # list D with the program that leaves silent homes out
+        out = predict(args.jobs, ("D",), LEAVE_OUT_S, "remedy")
+        target = FOLDER / "predictions-4.json"
+    else:
+        out = predict(args.jobs)
+        target = FOLDER / "predictions-2.json"
     target.write_text(json.dumps(out, indent=1) + "\n")
     for name, run in out["runs"].items():
         for part, found in run["figures"].items():

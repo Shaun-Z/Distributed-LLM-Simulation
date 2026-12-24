@@ -147,6 +147,7 @@ def run(path, folder, speed=1.0):
         "ask_s": 1.0 / speed,
         "alive_s": 2.0 / speed,
         "silence_s": 6.0 / speed,
+        "leave_out_s": 30.0 / speed,
         "health_s": 2.0 / speed,
         "answer_s": 1800.0 / speed,  # LIMIT_S of experiments/homes_predict.py
         # High enough not to matter here:

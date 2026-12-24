@@ -52,6 +52,10 @@ class Lost(Exception):
     """The home that was answering is gone, or its model server is."""
 
 
+class Silent(Lost):
+    """The home said nothing for too long, as after a power cut."""
+
+
 class Full(Exception):
     """The home has no room any more."""
 
@@ -86,6 +90,7 @@ class Config:
     ask_s: float = 1.0  # longest wait for "do you have room"; a frozen home costs all of it
     alive_s: float = 2.0  # a home that is answering is never silent for longer
     silence_s: float = 6.0  # after this a silent home counts as gone
+    leave_out_s: float = 30.0  # a home that was silent is not asked for so long
     health_s: float = 2.0
     # Reading long prompts is silent too, also those of other requests before this one.
     first_token_s: float = 180.0  # longest wait for the first token of the model server
@@ -158,7 +163,10 @@ def read_secret(name, environ=os.environ):
         secret = value.strip()
     elif path := environ.get(f"{name}_FILE"):
         with os.fdopen(private_file(path, os.O_RDONLY)) as file:
-            secret = file.read(10_000).strip()
+            secret = file.read(10_001)
+        if len(secret) > 10_000:
+            raise ConfigError(f"the file of {name} is too long")
+        secret = secret.strip()
     else:
         raise ConfigError(f"set {name} or {name}_FILE")
     if len(secret) < 16 or not secret.isascii() or any(c.isspace() for c in secret):
@@ -223,6 +231,10 @@ def has_text(chunk):
     return False
 
 
+def _ends(chunk):
+    return any(choice.get("finish_reason") for choice in chunk["choices"])
+
+
 def line(data):
     return b"data: " + json.dumps(data, separators=(",", ":")).encode() + b"\n\n"
 
@@ -248,6 +260,7 @@ class Home:
         self.open = 0  # requests of its own users
         self.ready = False  # whether the model server answers
         self.others = {h["name"]: h["url"].rstrip("/") for h in config.homes}
+        self.silent = {}  # home: until when it is left out
         self.records = None
 
     @contextlib.asynccontextmanager
@@ -396,12 +409,26 @@ class Home:
                     told += piece
                     if len(told) > 1000 or reply.status_code != 200:
                         return None
+            self.silent.pop(name, None)
             told = json.loads(told)
             if told.get("room") is True and told.get("model") == self.c.model:
                 return max(0, int(told["load"]))
-        except (httpx.HTTPError, TimeoutError, ValueError, LookupError, TypeError, AttributeError):
+        except (TimeoutError, httpx.TimeoutException):
+            self._leave_out(name)
+        except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError):
             pass
         return None
+
+    def _leave_out(self, name):
+        self.silent[name] = time.monotonic() + self.c.leave_out_s
+
+    def _draw(self, names):
+        """The homes to ask next: those that were silent lately only if there are too few others."""
+        now = time.monotonic()
+        silent = [n for n in names if self.silent.get(n, 0) > now]
+        others = [n for n in names if n not in silent]
+        asked = self.rng.sample(others, min(self.c.ask, len(others)))
+        return asked + self.rng.sample(silent, min(self.c.ask - len(asked), len(silent)))
 
     async def _open_there(self, name, body, number):
         """The open stream of another home."""
@@ -415,6 +442,9 @@ class Home:
             reply = await self.homes.send(request, stream=True)
         except (httpx.ConnectError, httpx.ConnectTimeout):
             raise Full from None  # it never got the request
+        except httpx.TimeoutException:
+            self._leave_out(name)
+            raise Silent("no answer") from None
         except httpx.HTTPError as failure:
             raise Lost(type(failure).__name__) from None
         if reply.status_code != 200:
@@ -436,7 +466,10 @@ class Home:
                 yield event
                 if event == b"[DONE]":
                     return
-        except httpx.HTTPError as failure:  # broken, or silent for silence_s
+        except httpx.TimeoutException:
+            self._leave_out(attempt["home"])
+            raise Silent("silent") from None
+        except httpx.HTTPError as failure:
             raise Lost(type(failure).__name__) from None
         finally:
             await reply.aclose()
@@ -482,7 +515,7 @@ class Home:
             names = [n for n in (*self.others, *own_drawn) if n not in failed]
             if not names:
                 raise NoHome
-            asked = self.rng.sample(names, min(c.ask, len(names)))
+            asked = self._draw(names)
             tried = {"t": time.time(), "asked": asked, "room": {}, "refused": []}
             record["tries"].append(tried)
             away = [n for n in asked if n != c.name]
@@ -524,6 +557,7 @@ class Home:
             stream, attempt = await self.find(body, number, record, until, failed, again)
             record["answers"].append(attempt)
             attempt["end"] = "stopped"
+            whole = False  # a text, or a proper end of an answer without one
             try:
                 async with contextlib.aclosing(stream):
                     async for event in stream:
@@ -534,13 +568,14 @@ class Home:
                             yield None
                             continue
                         if event == b"[DONE]":
-                            if not attempt["chunks"]:
+                            if not whole:
                                 raise Lost("empty answer")
                             attempt["end"] = "done"
                             return
                         chunk = _parsed(event)
                         attempt["chunks"] += 1
                         attempt["last"] = time.time()
+                        whole = whole or has_text(chunk) or _ends(chunk)
                         if attempt["first"] is None and has_text(chunk):
                             attempt["first"] = attempt["last"]
                         yield "chunk", chunk
