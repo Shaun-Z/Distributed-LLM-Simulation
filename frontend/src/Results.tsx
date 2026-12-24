@@ -61,7 +61,8 @@ import {
   version,
   versions,
   causeIn,
-  comparedNames,
+  comparedName,
+  hasEngineRuns,
   hasTail,
   requestsAtOnce,
   overtaking,
@@ -93,8 +94,10 @@ import {
   nothingFound,
   rangeText,
   searchText,
+  searched,
   sameWithin,
   sentences,
+  meanOfRuns,
   shareOfRuns,
   sideways,
   standing,
@@ -102,6 +105,7 @@ import {
   required,
   typical,
   withOverrides,
+  wordedAs,
   type ChartInfo,
   type Coordinate,
   type Compared,
@@ -118,6 +122,7 @@ import {
   type StudyResponse,
   type Term,
   type Threshold,
+  type Variable,
   type Verdict,
   secondOf,
   unsettled,
@@ -719,7 +724,7 @@ type Shared = {
   /** What an earlier chart of the same question already says. */
   said?: Said;
 };
-type Said = { limits: string[]; predictions: boolean };
+type Said = { limits: string[]; predictions: boolean; notes: string[] };
 /** Lines and bars have the limits drawn with their names and values, so no sentence repeats them. */
 const namesLimits = (chart: ChartInfo) => chart.kind === "line";
 /** What a chart says about its limits, and whether it compares predictions with runs. */
@@ -743,6 +748,10 @@ const saidBy = (
       .some((points) =>
         drawn.some((m) => predictionGap(study, points, m.key) !== null),
       ),
+    // Every chart of such a study needs the method, so these texts would stand below each.
+    notes: study.simulation
+      ? [study.simulation.note, ...drawn.flatMap((m) => m.definition ?? [])]
+      : [],
   };
 };
 
@@ -800,6 +809,7 @@ function QuestionSection({
   const saidBefore = (i: number): Said => ({
     limits: says.slice(0, i).flatMap((x) => x.limits),
     predictions: says.slice(0, i).some((x) => x.predictions),
+    notes: says.slice(0, i).flatMap((x) => x.notes),
   });
   const links = (wanted: boolean) =>
     place.elsewhere
@@ -1289,6 +1299,15 @@ function PointFigure({
         (!namesLimits(chart) && !said?.limits.includes(text)),
     )
     .join(" ");
+  const method = points.some((p) => !p.basis) ? study.simulation : undefined;
+  // What an earlier chart of the question explained is folded, for those who come by a link.
+  const known = (text: string) => !!said?.notes.includes(text);
+  const repeated = [
+    ...[across, metric].flatMap((m) =>
+      m && m.definition ? [{ name: m.label, text: m.definition }] : [],
+    ),
+    ...(method ? [{ name: method.name, text: method.note }] : []),
+  ].filter((n) => known(n.text));
   const reading = [
     allLimits.length
       ? readingWithoutLimits(chart.reading ?? "", study.thresholds)
@@ -1320,8 +1339,11 @@ function PointFigure({
   });
   const shares =
     !!metric && points.some((p) => shareOfRuns(p, metric.key) !== null);
+  const means =
+    !!metric && points.some((p) => meanOfRuns(p, metric.key) !== null);
   const few =
     !shares &&
+    !means &&
     points.some(
       (p) => p.stochastic && metric && p.metrics[metric.key]?.p95 == null,
     );
@@ -1542,6 +1564,7 @@ function PointFigure({
               ))}
             </div>
             <LineStyles
+              splits={hasEngineRuns(study)}
               series={series.filter(
                 (s) =>
                   !beside.includes(s) &&
@@ -1569,7 +1592,8 @@ function PointFigure({
         {[across, metric].map(
           (m) =>
             m &&
-            m.definition && (
+            m.definition &&
+            !known(m.definition) && (
               <Fragment key={m.key}>
                 <strong>{m.label}:</strong> {m.definition}{" "}
               </Fragment>
@@ -1584,9 +1608,14 @@ function PointFigure({
           <>
             {shares
               ? `Each dot is the share of ${perPoint} random runs; the shaded box is its 95% confidence interval. `
-              : `Dots are medians of ${perPoint} random runs. `}
+              : means
+                ? repeated.length
+                  ? `Dots are means of ${perPoint} random runs, with the lowest and highest run and the 95% interval of the mean. `
+                  : `Dots are means of ${perPoint} random runs; the bars reach from the lowest to the highest run. The shaded box is the 95% confidence interval of the mean; where none can be seen, it is smaller than the dot. `
+                : `Dots are medians of ${perPoint} random runs. `}
             {chart.kind === "line" &&
               !shares &&
+              !means &&
               "Bars reach the 95th percentile (p95), to show how far runs vary. "}
             {interval &&
               "The shaded box is the confidence interval of the p95; where it reaches the edge of the chart, there are too few finished runs to bound it. "}
@@ -1602,6 +1631,23 @@ function PointFigure({
           ? `Point at a value to see which load it was reached with, or select it to see its ${opens}.`
           : `Select a point to see its ${opens}.`}
       </p>
+      {method && !known(method.note) && (
+        <p className="figure-note">
+          <strong>{method.name}:</strong> {method.note}
+        </p>
+      )}
+      {repeated.length > 0 && (
+        <details className="figure-note">
+          <summary>
+            Explained above: {listed(repeated.map((n) => `“${n.name}”`))}
+          </summary>
+          {repeated.map((n) => (
+            <p key={n.name}>
+              <strong>{n.name}:</strong> {n.text}
+            </p>
+          ))}
+        </details>
+      )}
       {chart.kind === "line" &&
         metric &&
         hidden(study, chart, points, metric.key).map((group) => {
@@ -1933,7 +1979,7 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
     /** Random runs have a median and a tail, and one can be ahead where the other is not. */
     const said = (by: Compared, text: string) =>
       own.some((p) => p.stochastic)
-        ? `${comparedNames[by]}: ${text}`
+        ? `${comparedName(by, own, metric.key)}: ${text}`
         : capital(text);
     return (
       <div className="versus" key={baseline.key}>
@@ -1942,10 +1988,10 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
             by === "p50" ? median : ratiosOf(key, baseline.key, metric.key, by);
           if (!ratios.length) return null;
           const { headline, range } = (
-            checked.length ? standingText : searchText
+            checked.length || !searched(metric) ? standingText : searchText
           )(
             ratios,
-            metric.unit,
+            wordedAs(metric),
             // The only baseline is marked as such, and its name would be half of the sentence.
             links && baselines.length === 1 ? "the baseline" : baseline.label,
             second,
@@ -1985,14 +2031,14 @@ function AtAGlance({ study, chart, points, thresholds, slots }: FigureProps) {
               [...ratios, ...second].every((r) => standing(r) === 0)
             )
               return null;
-            const text = standingText(ratios, m.unit, undefined, second);
+            const text = standingText(ratios, wordedAs(m), undefined, second);
             const worse = [...ratios, ...second].some((r) => standing(r) < 0);
             return (
               <small key={m.key + by} className={worse ? "tradeoff" : ""}>
                 {worse && <TriangleAlert size={12} aria-hidden />}
                 {m.label}
                 {own.some((p) => p.stochastic) &&
-                  `, ${comparedNames[by].toLowerCase()}`}
+                  `, ${comparedName(by, own, m.key).toLowerCase()}`}
                 : {counted(text.headline)}
                 {text.range && ` (${text.range})`}
               </small>
@@ -2276,12 +2322,16 @@ const found = (p: Point, m: Study["metrics"][number]) => {
 };
 const against = (
   ratios: number[],
-  unit: string,
+  metric: Study["metrics"][number],
   chosen: boolean,
   baseline: string,
   second: number[],
 ) => {
-  if (!chosen && !ratios.some((r, i) => unsettled(r, second[i])))
+  const unit = wordedAs(metric);
+  if (
+    !(chosen && searched(metric)) &&
+    !ratios.some((r, i) => unsettled(r, second[i]))
+  )
     return capital(rangeText(ratios, unit, baseline));
   const { headline, range } = searchText(ratios, unit, baseline, second);
   return capital(headline + (range && ` (${range})`));
@@ -2299,8 +2349,8 @@ const limitText = (threshold: Threshold, study: Study) =>
 const ways = (points: Point[], metric: { key: string }): Compared[] =>
   hasTail(points, metric.key) ? ["p50", "p95"] : ["p50"];
 /** "Median: " where a point has more than one value to compare by. */
-const named = (p: Point, by: Compared) =>
-  p.stochastic ? `${comparedNames[by]}: ` : "";
+const named = (p: Point, by: Compared, metric: string) =>
+  p.stochastic ? `${comparedName(by, [p], metric)}: ` : "";
 
 const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
 /** Whether every run of a point stopped because memory was too small. */
@@ -2350,18 +2400,30 @@ function ValueTable({
     curves,
     curveLooks(curves, theme, slots, !!chart.curves),
   );
-  const metrics = chartMetrics(study, chart, thresholds);
-  const left = study.metrics.length - metrics.length;
+  const listed = chartMetrics(study, chart, thresholds);
+  const left = study.metrics.length - listed.length;
   const loads = points.some((p) => loadBehind(p));
   const given = study.variables.filter((v) =>
     points.some((p) => p.x[v.key] !== undefined),
   );
+  // The other choices for a point follow it. They have no bar, only a line here.
+  const extra = useMemo(
+    () => new Map(points.map((p) => [p, otherSettings(p)])),
+    [points],
+  );
+  const all = points.flatMap((p) => [p, ...extra.get(p)!]);
   // With many variables the results would be out of sight, so what is the same everywhere
   // stands above, and the load tells the batches.
-  const same = given.filter(
-    (v) =>
-      chart.kind === "tradeoff" &&
-      new Set(points.flatMap((p) => p.x[v.key] ?? [])).size === 1,
+  const single = (v: Variable, among: Point[]) =>
+    new Set(among.flatMap((p) => p.x[v.key] ?? [])).size === 1;
+  const same = given.filter((v) =>
+    chart.kind === "tradeoff"
+      ? single(v, points)
+      : // Elsewhere a row without the variable says so in its column.
+        points.length > 1 &&
+        v.key !== chart.x &&
+        single(v, all) &&
+        all.every((p) => p.x[v.key] !== undefined),
   );
   const variables = given.filter(
     (v) =>
@@ -2374,11 +2436,6 @@ function ValueTable({
   );
   const parts = metric ? [] : study.breakdown_components;
   const checked = chosenByLimit(points, thresholds) ? [] : thresholds;
-  // The other choices for a point follow it. They have no bar, only a line here.
-  const extra = useMemo(
-    () => new Map(points.map((p) => [p, otherSettings(p)])),
-    [points],
-  );
   const sorted = [...points].sort((a, b) => {
     for (const v of variables) {
       const [x, y] = [a.x[v.key], b.x[v.key]];
@@ -2390,11 +2447,16 @@ function ValueTable({
     return 0;
   });
   const rows = sorted.flatMap((p) => [p, ...extra.get(p)!]);
+  // A figure that no row of this chart has belongs to other charts of the study.
+  const metrics = listed.filter(
+    (m) => m.key === metric || rows.some((p) => m.key in p.metrics),
+  );
   return (
     <>
       {left > 0 && (
         <p className="hint">
-          {same.length > 0 &&
+          {chart.kind === "tradeoff" &&
+            same.length > 0 &&
             `Every simulated setting: ${same
               .map((v) => {
                 const p = points.find((p) => p.x[v.key] !== undefined)!;
@@ -2402,6 +2464,15 @@ function ValueTable({
               })
               .join(", ")}. `}
           Select a setting to see its other {left} figures.
+        </p>
+      )}
+      {chart.kind !== "tradeoff" && same.length > 0 && (
+        <p className="hint">
+          The same in every row:{" "}
+          {same
+            .map((v) => `${v.label}: ${coordinate(points[0].x[v.key], v.unit)}`)
+            .join("; ")}
+          .
         </p>
       )}
       <TableWrap>
@@ -2486,6 +2557,7 @@ function ValueTable({
                   {metrics.map((m) => {
                     const s = p.metrics[m.key];
                     const share = shareOfRuns(p, m.key);
+                    const mean = meanOfRuns(p, m.key);
                     return (
                       <td key={m.key}>
                         {found(p, m)}
@@ -2496,7 +2568,9 @@ function ValueTable({
                           <small>
                             {share
                               ? `${quantity(share.low, m.unit)} to ${quantity(share.high, m.unit)}`
-                              : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
+                              : mean
+                                ? `${Math.round(mean.level * 100)}% interval ${quantity(mean.low, m.unit)} to ${quantity(mean.high, m.unit)}`
+                                : `p95 ${s?.p95 != null ? quantity(s.p95, m.unit) : "needs more runs"}`}
                           </small>
                         )}
                         {calculated(p, m.key) && (
@@ -2513,10 +2587,10 @@ function ValueTable({
                           return (
                             strongest && (
                               <small key={by}>
-                                {named(p, by)}
+                                {named(p, by, m.key)}
                                 {against(
                                   strongest.ratios,
-                                  m.unit,
+                                  m,
                                   !checked.length,
                                   strongest.baseline.label,
                                   strongest.second,
@@ -2638,7 +2712,13 @@ function PointPanel({
   }, [point]);
   const info = study.series.find((s) => s.key === point.series);
   const load = loadBehind(point);
-  const main = chartMetrics(study, chart, thresholds);
+  // A figure that this series has nowhere in the study belongs to others.
+  const listed = chartMetrics(study, chart, thresholds);
+  const main = listed.filter(
+    (m) =>
+      m.key in point.metrics ||
+      study.points.some((p) => p.series === point.series && m.key in p.metrics),
+  );
   const given = (m: Metric) => typical(point, m.key) !== null;
   // A figure that another name already gives, with the same value and unit, is left out.
   const rest = study.metrics.filter(
@@ -2653,9 +2733,9 @@ function PointPanel({
           typical(point, o.key) === typical(point, m.key),
       ),
   );
-  const missing = study.metrics.filter((m) => !main.includes(m) && !given(m));
+  const missing = study.metrics.filter((m) => !listed.includes(m) && !given(m));
   const repeated =
-    study.metrics.length - main.length - rest.length - missing.length;
+    study.metrics.length - listed.length - rest.length - missing.length;
   // A run has its own figures only; those on slower devices come from another run.
   const ofRun = main.filter(
     (m) => ![chart.slow?.x, chart.slow?.metric].includes(m.key),
@@ -2688,8 +2768,10 @@ function PointPanel({
             )}
             {point.stochastic && s && !shareOfRuns(point, m.key) && (
               <small>
-                median · p95 {quantity(s.p95, m.unit)} · range{" "}
-                {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
+                {meanOfRuns(point, m.key)
+                  ? `mean of ${s.n} runs`
+                  : `median · p95 ${quantity(s.p95, m.unit)}`}{" "}
+                · range {quantity(s.min, m.unit)} to {quantity(s.max, m.unit)}
               </small>
             )}
             {shareOfRuns(point, m.key) && (
@@ -2706,10 +2788,10 @@ function PointPanel({
             {ways([point], m).flatMap((by) =>
               againstBaselines(study, point, m.key, points, by).map((c) => (
                 <small key={by + c.baseline.key}>
-                  {named(point, by)}
+                  {named(point, by, m.key)}
                   {against(
                     c.ratios,
-                    m.unit,
+                    m,
                     chosenByLimit(points, thresholds),
                     c.baseline.label,
                     c.second,
@@ -2834,6 +2916,7 @@ function PointPanel({
         ]}
         metrics={ofRun}
         figure={figure}
+        simulation={study.simulation}
       />
     </div>
   );
@@ -2847,12 +2930,14 @@ function RunTable({
   rows,
   metrics,
   figure,
+  simulation,
 }: {
   /** The runs of a point and of its other values, and what each belongs to. */
   rows: { run: Point["runs"][number]; point: Point; of: string }[];
   metrics: Metric[];
   /** The address of the chart, for the way back from a run. */
   figure: string;
+  simulation: Study["simulation"];
 }) {
   const [shown, setShown] = useState(10);
   const first = rows[0]?.run;
@@ -2863,8 +2948,14 @@ function RunTable({
   const columns = metrics.filter(
     (m) => !parts || rows.some((r) => typeof r.run[m.key] === "number"),
   );
+  const pages = !simulation || rows.some((r) => r.run.run_id);
   return (
     <>
+      {rows.length > 0 && !pages && (
+        <p className="hint">
+          {simulation.name}: these runs have no page of their own.
+        </p>
+      )}
       {rows.length > 0 && (
         <TableWrap>
           <table className="values">
@@ -2878,7 +2969,7 @@ function RunTable({
                     {m.label}
                   </th>
                 ))}
-                <th scope="col">Run details</th>
+                {pages && <th scope="col">Run details</th>}
                 <th scope="col">Command to repeat it</th>
               </tr>
             </thead>
@@ -2900,19 +2991,21 @@ function RunTable({
                       )}
                     </td>
                   ))}
-                  <td>
-                    {r.run_id ? (
-                      <Link
-                        className="text-link"
-                        to={"/runs/" + r.run_id}
-                        state={{ from: figure }}
-                      >
-                        Open run <ArrowUpRight size={14} />
-                      </Link>
-                    ) : (
-                      <span className="muted">Not stored here</span>
-                    )}
-                  </td>
+                  {pages && (
+                    <td>
+                      {r.run_id ? (
+                        <Link
+                          className="text-link"
+                          to={"/runs/" + r.run_id}
+                          state={{ from: figure }}
+                        >
+                          Open run <ArrowUpRight size={14} />
+                        </Link>
+                      ) : (
+                        <span className="muted">Not stored here</span>
+                      )}
+                    </td>
+                  )}
                   <td>
                     {r.command ? <Command value={r.command} /> : "Not recorded"}
                   </td>

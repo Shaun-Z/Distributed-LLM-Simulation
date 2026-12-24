@@ -323,6 +323,13 @@ class HardwareBasis(Entry):
     devices: list[str] = Field(default_factory=list)
 
 
+class OwnSimulation(Entry):
+    """Names the method if the runs of a study do not come from the engine of this project."""
+
+    name: str = Field(min_length=1)
+    note: str = Field(min_length=1)
+
+
 class Study(Entry):
     schema_version: Literal[1]
     id: str
@@ -337,6 +344,7 @@ class Study(Entry):
     # Keys in links.json of the links between the computers that the runs use.
     links: list[str] = Field(default_factory=list)
     sample_unit: str | None = None
+    simulation: OwnSimulation | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
     variables: list[Variable]
     metrics: list[Metric]
@@ -863,6 +871,7 @@ def check_point(point, better=None):
             continue
         expected = {
             "n": len(values),
+            "mean": math.fsum(values) / len(values),
             "min": min(values),
             "max": max(values),
             "p05": nearest_rank(values, 0.05),

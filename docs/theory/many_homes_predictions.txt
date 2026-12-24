@@ -1,0 +1,98 @@
+Predictions for R7, written before any result of the request-level simulation was seen.
+Inputs agreed with experimenter (messages 1340 and 1344); times from home_times.json.
+Prompt 0.946 s; ms for one token of each of n: 1: 23.6, 2: 31.5, 4: 45.9, 5: 52.3, 8: 71.7, 16: 104.9, 24: 126.7, 32: 142.1, 64: 176.7, 96: 199.9
+One user asks 14.14 times an hour. Shares are of the requests of outside users.
+Errors to expect, from my own small simulation (--check): share that left within 1 point or 3 standard errors; slower than 5 token/s: too high, up to 1.7 times, when the homes are nearly full; slower than 16: too high by up to 10 points between 1% and 50%.
+
+== THE PILOT ==
+A. one request at a time, 80% on, answers exponential with mean 12.73 s
+  100 users: 0.86% left, mean wait 1.75 s, slowest 5% of the answers 41 s, 0.088% again
+  130 users: 3.74% left, mean wait 4.97 s, slowest 5% of the answers 45 s, 0.088% again
+  160 users: 10.47% left, mean wait 9.90 s, slowest 5% of the answers 50 s, 0.088% again
+C. as A, 95% on in the 6 hours, 30 requests of each user in them, homes ask 4 times as much
+  300 users: 0.31% left, mean wait 1.87 s
+  372 users: 1.84% left, mean wait 5.00 s
+  450 users: 7.19% left, mean wait 10.40 s
+B. several at once, 80% on; formula, then my own simulation of 32 x 60 h (standard error; all requests)
+  at most 96 at once, 130 users: good 100.0%, 16 token/s 99.5%; 0.0% left, 0.0% below 5, 0.5% below 16 token/s, wait 1.0 s, 0.10% again, 1.1 in a home
+      my simulation: good 99.97% (0.00%); 16 token/s 99.70% (0.04%); left 0.00% (0.00%); again 0.10% (0.00%)
+  at most 96 at once, 260 users: good 99.8%, 16 token/s 76.5%; 0.0% left, 0.2% below 5, 23.5% below 16 token/s, wait 1.0 s, 0.19% again, 3.9 in a home
+      my simulation: good 99.81% (0.03%); 16 token/s 83.65% (0.66%); left 0.00% (0.00%); again 0.17% (0.00%)
+  at most 96 at once, 520 users: good 83.4%, 16 token/s 0.0%; 0.0% left, 16.6% below 5, 100.0% below 16 token/s, wait 1.2 s, 0.56% again, 22.8 in a home
+      my simulation: good 83.23% (0.71%); 16 token/s 0.25% (0.00%); left 0.07% (0.03%); again 0.57% (0.01%)
+  at most 24 at once, 130 users: good 100.0%, 16 token/s 99.5%; 0.0% left, 0.0% below 5, 0.5% below 16 token/s, wait 1.0 s, 0.10% again, 1.1 in a home
+      my simulation: good 99.97% (0.00%); 16 token/s 99.70% (0.04%); left 0.00% (0.00%); again 0.10% (0.00%)
+  at most 24 at once, 260 users: good 99.9%, 16 token/s 76.5%; 0.0% left, 0.1% below 5, 23.5% below 16 token/s, wait 1.1 s, 0.19% again, 3.8 in a home
+      my simulation: good 99.84% (0.02%); 16 token/s 83.68% (0.67%); left 0.02% (0.01%); again 0.18% (0.01%)
+  at most 24 at once, 520 users: good 92.6%, 16 token/s 0.0%; 4.1% left, 3.4% below 5, 95.9% below 16 token/s, wait 6.1 s, 0.48% again, 19.2 in a home
+      my simulation: good 93.44% (0.25%); 16 token/s 0.24% (0.00%); left 4.10% (0.21%); again 0.50% (0.01%)
+
+== BEYOND THE PILOT ==
+
+One home, always n requests: requests/s, users like a household, mean token/s of each
+   1: 0.078, 20, 39.2
+   2: 0.114, 29, 28.4
+   4: 0.150, 38, 18.7
+   5: 0.162, 41, 16.2
+   8: 0.184, 47, 11.5
+  16: 0.237, 60, 7.4
+  24: 0.279, 71, 5.8
+  31: 0.312, 79, 5.0
+  32: 0.316, 80, 4.9
+  64: 0.430, 110, 3.4
+  96: 0.504, 128, 2.6
+
+B. ten homes, at most 24 at once
+  on 80%, 100 users: 0.0% left, 0.0% below 5, 0.2% below 16 token/s, wait 1.0 s, 0.10% again, 0.8 in a home
+  on 80%, 300 users: 0.1% left, 0.2% below 5, 47.0% below 16 token/s, wait 1.1 s, 0.23% again, 5.5 in a home
+  on 80%, 500 users: 3.1% left, 2.9% below 5, 96.9% below 16 token/s, wait 5.2 s, 0.47% again, 18.1 in a home
+  on 80%, 600 users: 9.8% left, 5.2% below 5, 90.2% below 16 token/s, wait 12.1 s, 0.47% again, 22.6 in a home
+  on 80%, 700 users: 20.0% left, 5.9% below 5, 80.0% below 16 token/s, wait 19.5 s, 0.39% again, 24.0 in a home
+  on 80%, 800 users: 29.8% left, 5.2% below 5, 70.2% below 16 token/s, wait 21.9 s, 0.30% again, 24.0 in a home
+  on 100%, 100 users: 0.0% left, 0.0% below 5, 0.1% below 16 token/s, wait 1.0 s, 0.00% again, 0.6 in a home
+  on 100%, 300 users: 0.0% left, 0.0% below 5, 3.3% below 16 token/s, wait 1.0 s, 0.00% again, 2.7 in a home
+  on 100%, 500 users: 0.0% left, 0.3% below 5, 100.0% below 16 token/s, wait 1.1 s, 0.00% again, 10.2 in a home
+  on 100%, 600 users: 0.0% left, 1.3% below 5, 100.0% below 16 token/s, wait 1.1 s, 0.00% again, 16.7 in a home
+  on 100%, 700 users: 1.1% left, 7.0% below 5, 98.9% below 16 token/s, wait 9.1 s, 0.00% again, 23.6 in a home
+  on 100%, 800 users: 12.3% left, 6.5% below 5, 87.7% below 16 token/s, wait 20.6 s, 0.00% again, 24.0 in a home
+
+Most users with at most 5% failing: good enough / 16 token/s, at most 24 at once / 16 token/s, at most 5 at once
+    3 homes: on 100% 198 / 81 / 86; on 80% 109 / 33 / 41; on 62% 0 / 0 / 0
+   10 homes: on 100% 672 / 311 / 313; on 80% 484 / 200 / 216; on 62% 331 / 125 / 143
+   30 homes: on 100% 2024 / 976 / 976; on 80% 1556 / 716 / 730; on 62% 1152 / 506 / 528
+  100 homes: on 100% 6720 / 3312 / 3312; on 80% 5328 / 2576 / 2576; on 62% 4064 / 1920 / 1936
+
+Together off, ten homes that were all on: part off, requests cut off, share that leaves until the homes return, line at once
+  300 users, 10%: 3 cut, 0% leaves, line 0
+  300 users, 30%: 8 cut, 0% leaves, line 0
+  300 users, 50%: 13 cut, 0% leaves, line 0
+  300 users, 80%: 22 cut, 53% leaves, line 0
+  300 users: nobody leaves up to 57% off, 5% leave at 59%
+  500 users, 10%: 10 cut, 0% leaves, line 0
+  500 users, 30%: 31 cut, 2% leaves, line 0
+  500 users, 50%: 51 cut, 30% leaves, line 0
+  500 users, 80%: 82 cut, 72% leaves, line 54
+  500 users: nobody leaves up to 29% off, 5% leave at 32%
+
+No center: smallest number of homes to ask for at most 5% failures (one try / a second try 2 s later)
+  on 95%, of these full: 0% 2 / 1, 25% 3 / 2, 50% 5 / 3, 75% 12 / 6, 90% 31 / 16
+  on 80%, of these full: 0% 2 / 1, 25% 4 / 2, 50% 6 / 3, 75% 14 / 7, 90% 36 / 18
+  on 62%, of these full: 0% 4 / 2, 25% 5 / 3, 50% 9 / 5, 75% 18 / 9, 90% 47 / 24
+  on 50%, of these full: 0% 5 / 3, 25% 7 / 4, 50% 11 / 6, 75% 23 / 12, 90% 59 / 30
+  users for each home, very many homes, good enough, asking 1, 2, 3, 5, 10 homes
+  on 80%,  1 rounds: 0, 43, 46, 47, 50
+  on 80%, 11 rounds: 47, 47, 47, 48, 51
+  on 62%,  1 rounds: 0, 0, 0, 30, 31
+  on 62%, 11 rounds: 30, 30, 30, 30, 32
+
+Old list, further tries of a request (60 ms each), 10 free places per request/s:
+  1 s: 0.01 to 0.01, 5 s: 0.06 to 0.07, 10 s: 0.10 to 0.15, 30 s: 0.21 to 0.85
+
+D. one day, several at once, ASSUMED cosine from 0.4 to 1.6 of the mean: failing (left or below 5 token/s) over the day / in the worst hour
+  100 users: 0.0% / 0.0%
+  300 users: 1.9% / 5.0%
+  500 users: 18.4% / 35.4%
+  600 users: 27.1% / 46.0%
+  700 users: 34.4% / 53.6%
+  800 users: 40.4% / 59.4%
+  gain in users at the peak from time zones, very many homes: 4 zones next to each other 1.02, 0, 6 and 9 h 1.19, 0 and 12 h 1.60, 0, 8 and 16 h 1.60

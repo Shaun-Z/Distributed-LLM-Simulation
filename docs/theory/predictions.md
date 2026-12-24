@@ -1447,6 +1447,8 @@ R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 �
 
 ### 19.6 另一种做法：每家放一整个模型，家与家之间只转发整个请求
 
+（页面只用本节的「一个人的回答时间」。能服务多少人的数，这里多数按一次只答一个计，而且是十家合计；以 19.11 和 R7 的仿真为准，两者不能直接比较。）
+
 脚本 `whole_requests.py`（计算，不是仿真；`--check` 与独立的小模拟核对；`--json` 给页面）。提示 1000 个 token，回答 500 个，上行 100 Mbit/s。每家有 4×Mac mini M5 Pro（Thunderbolt 5 直接内存访问，张量切分），或 2×Strix Halo（USB4，llama.cpp 按层切分）。
 
 **一个人的回答时间**（秒；括号内是慢设备：生成慢 1.5 倍，读提示慢 1.7 倍（Mac）或 6.9 倍（Strix Halo），与 R5、R6 相同。第一版对提示也只用 1.5 倍，已更正；不带括号的数没有变）：
@@ -1498,7 +1500,9 @@ R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 �
 
 ### 19.8 有人关机时，转发整个请求还行不行
 
-脚本 `homes_off.py`（计算，不是仿真器运行；`--check` 用独立的逐请求小模拟核对，约 25 s）。预测存在 `homes_off_predictions.txt`，给页面的同一份数据在 `homes_off.json`。机器、请求和时延与 19.6 相同（4×Mac mini M5 Pro，回答 12.7 s；慢设备 17.9 s；切分到四家、单向 30 ms 时 91 s 和 106 s）。
+（本节的数已不在页面上，由 R7 的仿真代替：这里每家一次只答一个请求，那里最多 24 个。公式本身已由 R7 的试点核对，见 19.11 第 7 点。）
+
+脚本 `homes_off.py`（计算，不是仿真器运行；`--check` 用独立的逐请求小模拟核对，约 25 s）。预测存在 `homes_off_predictions.txt`，同一份数据在 `homes_off.json`。机器、请求和时延与 19.6 相同（4×Mac mini M5 Pro，回答 12.7 s；慢设备 17.9 s；切分到四家、单向 30 ms 时 91 s 和 106 s）。
 
 **结论**：建议仍然成立，但有两个条件。第一，要有约十个或更多的家庭；三家不够。第二，等 22 s 还没有空闲家庭的请求必须转去别处（例如 API），不能一直排着。十家各开机 80% 的时间时，能服务的外部用户从 170 降到 130；如果没有人离开，从 161 降到 82 – 99。固定的四家切分一个模型，在同样条件下只有 41% 的时间能工作。最坏的情况是外部用户提问时大多数家庭正好关机：十家在这段时间只有 35% 开机时，人数从 396 降到 53。
 
@@ -1524,7 +1528,7 @@ R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 �
 | 62% | 0（0） | 90（85） | 314（314） | 53 / 42 / 35 |
 | 50% | 0（0） | 60（55） | 247（248） | 27 / 18 / 9 |
 
-页面上现在的 161 是没有人离开时的数；允许离开后同一条件给出 170，两列要各自比较。「没有人离开」差得多，是因为开机的家庭太少时请求会堆积，之后要很久才清完：十家 80%、130 个用户时，35% – 37% 的请求等待超过 22 s，平均等 55 – 172 s。
+19.6 的 161 是没有人离开时的数；允许离开后同一条件给出 170，两列要各自比较。「没有人离开」差得多，是因为开机的家庭太少时请求会堆积，之后要很久才清完：十家 80%、130 个用户时，35% – 37% 的请求等待超过 22 s，平均等 55 – 172 s。
 
 **2. 与切分在四家相比**
 
@@ -1567,7 +1571,7 @@ R1 若用 Q4_K_M 并计入输出层，一台 M5 Pro 是 0.150 s，慢 9%；R2 �
 
 **没有做的**：各家同时关机（停电、同一时区、节假日；只有第 3 点近似地包括）；开机后装入模型的时间；各家自己的请求优先；一家同时答几个请求；2×Strix Halo；关机前把正在写的回答答完（会消除几乎所有的从头开始）；切分重组所需的时间，以及切分能同时服务多少人。
 
-**界面用的说明**（不含公式）：
+**界面用的说明**（不含公式；已不在页面上）：
 
 > Homes switch off, and passing whole requests still works, if about ten homes or more take part. If each of ten homes is on 80% of the time, they can serve 130 outside users who each ask as much as one home, instead of 170. An answer rarely has to start again: about once in 1,100 answers if homes stay on for 4 hours at a time. A model split over four fixed homes works only while all four are on, which is 41% of the time, and with the same 4-hour stretches 1 in 40 of its answers is cut off. Two things matter most: how many homes are on in the hours when people ask, and that a request goes elsewhere if no home is free within 22 seconds. Without that second rule, requests pile up and ten homes serve only 82 to 99 users. These are calculations. Homes are assumed to switch off independently of each other; old measurements of volunteers' computers found them on 62% to 81% of the time.
 
@@ -1735,3 +1739,83 @@ vLLM 自己要多少：一份公开日志（NVIDIA 论坛 375602，vLLM 0.23，R
 **给页面的说明（英文）**: "vLLM has been measured on two small computers that share this very model. The network cost little: about 2 ms for each message over an ordinary network connection. The two computers did not overlap perfectly, because one has to wait while the other reads a new prompt; they delivered roughly 80 percent of the ideal. From these measurements we estimate about 11 tokens per second for each of 36 users on eight RTX 4090 desktops (7 to 18), after a wait of about 4 seconds (2 to 6). The wait is short mainly because the computers work on several groups of requests at once. With 143 users at a time, the full cost comes out close to the cheapest API price, so it cannot be told which is lower; and it is likely, but not certain, that so many requests fit into the memory of these cards, and only with vLLM 0.35 or later. Nobody has measured eight such desktops."
 
 **没有做的**：没有 RTX 上 Qwen3-235B 或任何跨机器 vLLM 的实测；vLLM 自己占用的显存只有一份公开日志，没有同样模型和请求数的数字；读提示的 1.5 倍来自另一个模型在 Spark 上的比，不是 RTX 4090 的实测；没有查 vLLM 能否在这些卡上装载这个 4 位文件。
+
+### 19.11 很多家庭互相转发整个请求，一家同时回答几个（R7，盲测）
+
+脚本 `many_homes.py`（计算；`--check` 用我自己的逐请求小仿真核对，约 40 s）。锁定的预测是 `many_homes_predictions.txt`，在看到 experimenter 的任何结果之前写下。每一步的时间取自 `experiments/home_times.json`（引擎运行）。每家 4×Mac mini M5 Pro，Thunderbolt 5。
+
+**结论**
+- 一家最多同时回答 24 个时，十家各开机 80% 的时间能服务约 480 个用户（每人每小时 14 个请求，合每小时约 6800 个），至多 5% 不合格。一次只答一个时是 130 个。以上是请求全天均匀时；按公开的一天曲线、以最忙的一小时为准（lead 的决定），约 196 个（仿真约 208 个），以全天为准约 255 个。
+- 要 16 token/s，只能约 200 个。一家同时有 5 个请求时，每人就降到约 16 token/s；31 个时降到约 5。
+- **每家的上限很重要**。上限 96（公式 19.6 的旧值）时没有人离开，但 520 个用户里 17% 的请求慢于 5 token/s；上限 24 时不合格的是 7%。
+- 决定结果的是「能用的家数 × 每家的吞吐」对「高峰的请求率」。十家全开、500 个用户时，同时关掉 29% 以内没有人会因此一直找不到家。
+- 不需要中心：开机 80% 时，随机问 2 家就够，前提是开着的家大多没有满；问不到就 2 s 后再问，问 1 家也够。
+
+**符号**。$P$：读一个提示的秒数（0.946）；$t(n)$：$n$ 个请求各得一个 token 的一步；$G=499.5$：第一个之后的 token 平均数；$N$：每家上限；$\lambda$：总请求率；$k$：开着的家数；$a$：开机比例；$v$：要求的速度。
+
+**1. 一家的吞吐和速度**（均值**已证明**，Little 定律；前提是一直有 $n$ 个请求，提示逐个读，读时别人都停）
+$$r(n)=\frac{n}{nP+G\,t(n)},\qquad \text{速度}=\frac{1-r(n)P}{t(n)}$$
+极限：$P\to0$ 时速度是 $1/t(n)$；$n=1$ 时 $r=1/(P+Gt(1))$，即 19.6 的一次一个。
+
+**慢于 $v$ 的比例**：长度 $L$ 的回答要做 $w=(L-1)t(n)$ 秒，每来一个新提示停 $P$ 秒。停 $m$ 次的概率是 $\lambda_h w(\lambda_h(w+mP))^{m-1}e^{-\lambda_h(w+mP)}/m!$（$n$ 不变、提示为 Poisson 时**已证明**）；用在这里是**近似**，因为 $n$ 会变，而且满的家只在有人离开后才来新提示。偏差：几乎满时**高估**，最多 1.7 倍。短回答最容易不合格，因为一次停顿占的比例大。
+
+**2. $k$ 家开着**（**近似**）：请求总去人最少的家，所以各家至多差一个；总数是生灭过程。都满时排队，等 22 s 离开，与 19.8 相同，只是服务率换成 $k\,r(N)$。再对 $k\sim\mathrm{Bin}(c,a)$ 平均。离开的比例与小仿真相差 1 个百分点或 3 个标准误差以内；慢于 16 的比例在 1% – 50% 之间最多高估 10 个百分点。所以「480 个用户」和「200 个用户」都略偏悲观。
+
+至多 5% 不合格的用户数（上限 24 时合格 / 上限 5 时 16 token/s）：
+
+| 家数 | 开机 100% | 80% | 62% |
+|---|---|---|---|
+| 3 | 198 / 86 | 109 / 41 | 0 / 0 |
+| 10 | 672 / 313 | 484 / 216 | 331 / 143 |
+| 30 | 2024 / 976 | 1556 / 730 | 1152 / 528 |
+| 100 | 6720 / 3312 | 5328 / 2576 | 4064 / 1936 |
+
+每家分到的用户数从 3 家的 36 增加到 30 家的 52、100 家的 53（80%）。所以约 30 家之后，再多的家几乎只是按比例增加。
+
+**3. 一起关机**（流体极限，家很多时**已证明**；家少时偏乐观）。$K$ 家开着，其中 $q$ 同时关掉，关掉期间离开的比例
+$$\max\Bigl(0,\;1-\frac{(1-q)K\,r(N)}{\lambda}\Bigr),\qquad q^*=1-\frac{\lambda}{K\,r(N)}$$
+$q<q^*$ 时没有人因此离开（$\lambda$ 里各家自己的请求也随 $q$ 减少，脚本已计入）。十家：300 个用户 $q^*=57\%$，500 个用户 29%；500 个用户、关一半，离开 30%（小仿真 28%）。另外被打断的请求有 $qKn$ 个（500 个用户关一半约 51 个），它们几乎都会低于 5 token/s（**猜想**，没有单独核对）。家回来之后，排队最多是 22 s 的请求，清完约需 $22\lambda/(K r(N)-\lambda)$，500 个用户约 1 分钟（**近似**）。如果没有 22 s 的规则，关掉 $T$ 秒之后要再等 $T(\lambda-\lambda')/(\lambda_{\max}-\lambda)$，其中 $\lambda'$、$\lambda_{\max}$ 是关机期间和之后的能力，上例关 1 小时要再等约三刻钟。
+
+**4. 没有中心**。随机问 $d$ 家，其中开着的家有 $b$ 已满，全部落空的概率
+$$\bigl(1-a(1-b)\bigr)^d,\qquad d_{\min}=\Bigl\lceil\frac{\ln 0.05}{\ln(1-a(1-b))}\Bigr\rceil$$
+家很多且各自独立时**已证明**；有限家数时略偏悲观（不重复抽取），但十家时 $b$ 的波动使实际落空更多（小仿真 11.5% 对 10.1%）。隔 2 s 重问一次相当于 $d$ 加倍（**近似**）。
+
+| 开机 | 都不满 | 一半满 | 九成满 |
+|---|---|---|---|
+| 95% | 2 | 5 | 31 |
+| 80% | 2 | 6 | 36 |
+| 62% | 4 | 9 | 47 |
+| 50% | 5 | 11 | 59 |
+
+所以随机问的代价在没有满的时候很小，接近满时很大。家很多、开机 80% 时，每家能服务的用户从完美名单的 53 降到问 2 家的 43，再问时 47（平均场，**近似**，偏悲观）。
+
+**旧名单**：名单每 $s$ 秒更新一次，每秒 $\lambda$ 个请求从 $F$ 个空位里随机选，$x=\lambda s/F$。多试的次数在 $\frac{x}{2(1+x)}$ 和 $\frac{-\ln(1-x)}{x}-1$ 之间（**近似的上下界**）。每次多试只花一次往返（60 ms），所以 $x<0.5$ 时几乎没有代价；$x\ge1$ 时名单在更新前就用完了。注意：若所有人都按旧名单去「人最少的那家」，$s$ 秒内的请求会挤到同一家（**没有计算**），所以应当从名单里随机选。
+
+**5. 时区**（家很多时**已证明**）：各时区人数和家数相同，高峰能多服务的用户是 $\max_h f(h)/\max_h \bar f(h)$，$f$ 是一天的请求曲线，$\bar f$ 是各时区移位后的平均。上限是高峰与平均之比。对假设的余弦曲线（0.4 – 1.6）：相邻四个时区 1.02 倍，0、6、9 小时 1.19 倍，相隔 12 小时 1.6 倍。对公开的曲线（BurstGPT，一个公开服务的请求记录，231 天的平均，包括周末，高峰是平均的 2.4 倍，由 experimenter 提供）：相邻四个时区 1.15 倍，0、6、9 小时 1.31 倍，相隔 12 小时 1.54 倍，三个相隔 8 小时的时区 2.11 倍。跨一个大陆的好处因此有限，但曲线越尖越大。家少时增益更大一些，因为合起来的家也更多。
+
+**6. 一天的曲线**（`--day`，约 3 分钟；锁定在 `many_homes_day_predictions.txt`，同样在看到结果之前写下）。每个小时单独按第 2 点计算（**近似**，前提是队列几分钟内就稳定）。十家开机 80%、上限 24、所有人在同一时区：全天至多 5% 不合格时能服务约 255 个用户，要求最忙的一小时也至多 5% 时约 196 个，而请求全天均匀时是 484 个。300 个用户时全天 9.6% 不合格，最忙的一小时 29%（我自己的小仿真：全天 8.3%）。
+
+**7. 与试点比较**（experimenter 的逐请求仿真，每种 32 个 seed，`runs/studies/r7-homes/pilot.json`；锁定的文件没有改）。离开的比例在全部情形下相差不到 1.4 个百分点（上限 24 时不到 0.7），A 和 6 小时窗口的情形几乎相同。
+
+| 十家，80% | 预测 | 试点 |
+|---|---|---|
+| 一次一个，130 个用户，离开 | 3.74% | 3.78% |
+| 上限 24，520 个用户，合格 | 92.6% | 93.3% |
+| 上限 96，520 个用户，合格 | 83.4% | 83.6% |
+| 上限 24，800 个用户，离开 | 29.8% | 30.3% |
+| 一天的曲线，300 个用户，最忙的一小时不合格 | 29.5% | 27.1% |
+
+三处差别，原因都在公式这边：
+- **从头开始的比例偏低**（800 个用户 0.30% 对 0.59%）：是我的错误。我把「离开」扣了两次，而且按所有请求计，对方按已回答的计。正确的是 $W/m$，$W=N/r(N)$ 是一次回答的停留时间：上限 24 时 0.60%（试点 0.59 – 0.61%），上限 96 时 1.32%（1.33%）。对用户数没有影响。
+- **慢于 5 的比例偏高**：满的家只有在别人答完之后才来新提示，读提示时又没有人会答完，所以停顿次数比假设的更均匀。改正后（`--corrected`，**已证明**，前提是家一直满）没有被打断的回答里是 3.9%，试点是 3.88 – 3.94%。被打断的回答几乎全都太慢，因此第 3 点的猜想与试点一致。
+- **慢于 16 的比例偏高**（300 个用户 47% 对 36%，超出我写的 10 个百分点）：公式让一次回答按平均频率被新提示打断，但新请求总去更空的家。我自己的仿真里，8 家时正在进行的回答只遇到平均频率的 76%（260 个用户）和 84%（300 个），只有一家时约为 1，这时公式是准的。代入这个实测的比值后，每家的平均请求数是 4.34（仿真 4.35），慢的比例在 21% – 31% 之间（仿真 24%）。这个比值是测出来的，没有推导。
+
+所以用户数略偏悲观：试点里 500 个用户时不合格 5.4%，5% 的界线约在 494 个（插值），预测是 484 个。最忙一小时的界线预测是 196 个；补跑的 180、200、220 个用户（`runs/studies/r7-homes/theory.json`）合格 98.2%、96.3%、93.1%，插值约 208 个，按 95% 区间约 203 – 213 个。
+
+**可检验的预测**：(a) 用户数从 260 增到 520，上限 24 比上限 96 的合格比例高约 9 个百分点，而 130 和 260 时两者相同；(b) 合格比例随同时关掉的比例 $q$ 先不变，过了 $q^*$ 后直线下降；(c) 相邻时区几乎没有增益。
+
+**没有做的**：按公开数据的回答长度；家庭用户自己的一天曲线；开机后装入模型的时间；各家自己的请求优先；慢设备、以太网和 Strix Halo；旧名单加「人最少」的规则；家很少时的时区增益。
+
+**界面用的说明**（不含公式）：
+
+> A home can answer several people at once, and this matters more than anything else in this question. If each home takes at most 24 requests at a time, ten homes that are on 80% of the time can serve about 480 people who each ask 14 times an hour, instead of 130 with one request at a time. If they ask mostly at the same hours, as in the public request record of one AI service, ten homes can serve only about 200 people if the busiest hour has to work as well. Each of them then gets at least 5 tokens per second. For the speed of a data center, 16 tokens per second, a home can take only about 5 at a time, and ten homes serve about 200 people. It is better to send a request elsewhere than to squeeze it in: without a limit nobody is turned away, but more answers become too slow. No central list is needed as long as most homes have room: asking two homes at random is enough. These are calculations, not measurements.

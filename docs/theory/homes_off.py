@@ -2,7 +2,7 @@
 homes; predictions.md, 19.8. A calculation, not a simulator run.
 
     uv run python docs/theory/homes_off.py              # the tables
-    uv run python docs/theory/homes_off.py --json FILE  # the same for the page
+    uv run python docs/theory/homes_off.py --json FILE  # the same as data
     uv run python docs/theory/homes_off.py --check      # against a small simulation, about a minute
 """
 

@@ -223,6 +223,8 @@ export type Study = {
   /** Keys in links.json of the links between the computers that its runs use. */
   links?: string[];
   sample_unit?: string | null;
+  /** The method, if its runs do not come from the engine: they have no page of their own. */
+  simulation?: { name: string; note: string } | null;
   provenance: Record<string, unknown>;
   variables: Variable[];
   metrics: Metric[];
@@ -300,7 +302,16 @@ export const plural = (unit: string) =>
 /** Three significant digits: enough to compare, short enough to read in a chart. */
 export function quantity(value: unknown, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "N/A";
-  if (unit === "share") return `${digits(value * 100)}%`;
+  if (unit === "share") {
+    const percent = value * 100;
+    // Closer to none or to all than this, more digits would only look exact.
+    if (percent > 0 && percent < 0.01) return "<0.01%";
+    if (percent < 100 && percent > 99.99) return ">99.99%";
+    // Nearly all is not all: 99.988% must not read as 100%.
+    return percent < 100 && Number(percent.toPrecision(3)) === 100
+      ? `${Number(percent.toFixed(Math.floor(-Math.log10(2 * (100 - percent))) + 1))}%`
+      : `${digits(percent)}%`;
+  }
   if (unit === "×") return digits(value) + unit;
   if (unit !== "s")
     // "1 token/s", but "1.5 tokens/s".
@@ -364,10 +375,15 @@ export function typical(point: Point, metric: string): number | null {
 
 /** What two results are compared by: the middle of the runs, or the slow end of them. */
 export type Compared = "p50" | "p95";
-export const comparedNames: Record<Compared, string> = {
+const comparedNames: Record<Compared, string> = {
   p50: "Median",
   p95: "95th percentile",
 };
+/** What the first of them is called: some studies give the mean of the runs instead. */
+export const comparedName = (by: Compared, points: Point[], metric: string) =>
+  by === "p50" && points.some((p) => meanOfRuns(p, metric))
+    ? "Mean"
+    : comparedNames[by];
 /** The value a comparison uses. A single run without chance is its own median and tail. */
 const compared = (point: Point, metric: string, by: Compared) =>
   by === "p95" && point.stochastic
@@ -376,6 +392,26 @@ const compared = (point: Point, metric: string, by: Compared) =>
 /** Whether a chart shows a tail next to the median, so that each needs its own comparison. */
 export const hasTail = (points: Point[], metric: string) =>
   points.some((p) => p.stochastic && p.metrics[metric]?.p95 != null);
+
+/**
+ * How far each label moves up so that none lies on another, in pixels. They keep the order of
+ * their lines, and the lowest stays level with its own.
+ */
+export function stacked(labels: { at: number; size: number }[]) {
+  const moves = labels.map(() => 0);
+  const order = labels.map((_, i) => i).sort((a, b) => labels[a].at - labels[b].at); // prettier-ignore
+  order.slice(1).forEach((i, k) => {
+    const below = order[k];
+    const least =
+      labels[below].at + moves[below] + (labels[below].size + labels[i].size) / 2; // prettier-ignore
+    moves[i] = Math.max(0, least - labels[i].at);
+  });
+  return moves;
+}
+
+/** Only the engine splits models; other simulations and formulas can be about anything. */
+export const hasEngineRuns = (study: Study) =>
+  !study.simulation && study.points.some((p) => p.n_runs > 0);
 
 /** A value that was worked out from the results, so there is no run that produced it. */
 export const calculated = (point: Point, metric: string) =>
@@ -398,12 +434,19 @@ export function liftOver(
   return distance;
 }
 
-/** A share of the runs has an interval, but no median and no tail. */
-export function shareOfRuns(point: Point, metric: string) {
+/** The interval of a mean that a study gives instead of a median. */
+function intervalOfMean(point: Point, metric: string) {
   const s = point.metrics[metric];
   if (!point.stochastic || s?.p50 != null || s?.mean == null) return null;
   return s.ci?.find((c) => c.statistic === "mean") ?? null;
 }
+const countsRuns = (metric: string) => metric.startsWith("within_");
+/** A share of the runs has an interval, but no median and no tail. */
+export const shareOfRuns = (point: Point, metric: string) =>
+  countsRuns(metric) ? intervalOfMean(point, metric) : null;
+/** Any other metric whose study wants its runs to be read by their mean. */
+export const meanOfRuns = (point: Point, metric: string) =>
+  countsRuns(metric) ? null : intervalOfMean(point, metric);
 
 export type Verdict = {
   state: "meets" | "misses" | "unknown";
@@ -951,6 +994,15 @@ const words = (unit: string) =>
     : ["USD", "kWh"].includes(unit)
       ? ["higher", "lower"]
       : ["lower", "higher"];
+/**
+ * The unit whose words fit a metric: a share of failures is better where it is lower, as a
+ * cost is, though its unit does not tell.
+ */
+export const wordedAs = ({ unit, better }: Pick<Metric, "unit" | "better">) =>
+  better === "lower" && unit === "share" ? "USD" : unit;
+/** Zero stands for a search that found nothing only where a speed was searched for. */
+export const searched = ({ unit, better }: Pick<Metric, "unit" | "better">) =>
+  better === "higher" && unit !== "share";
 /** "faster", or "faster than one desktop": the baseline named after the word it belongs to. */
 const beside = (side: number, unit: string, than?: string) =>
   side === 0
@@ -1374,8 +1426,8 @@ export function overtaking(
       slower.x && [Math.min(x[0], slower.x[0]), Math.max(x[1], slower.x[1])];
   }
   const than = study.series.find((s) => s.key === baseline)?.label ?? baseline;
-  const first = beside(ends[0], metric.unit, than);
-  const then = beside(ends[1], metric.unit);
+  const first = beside(ends[0], wordedAs(metric), than);
+  const then = beside(ends[1], wordedAs(metric));
   const at = (value: number) => coordinate(value, variable.unit);
   return x === null
     ? {
@@ -1816,6 +1868,31 @@ export const drawnAsBars = (chart: ChartInfo, points: Point[]) =>
   chart.y_scale !== "log" &&
   points.every((p) => !p.stochastic);
 /**
+ * Random runs keep their dots. With many named settings these get a row each, because their
+ * names would overlap below the plot. Whatever only the upright chart can draw keeps it.
+ */
+export const dotsSideways = (
+  study: Study,
+  chart: ChartInfo,
+  points: Point[],
+  thresholds: Threshold[],
+) =>
+  chart.kind === "line" &&
+  chart.y_scale !== "log" &&
+  points.length > 0 &&
+  !drawnAsBars(chart, points) &&
+  points.every(
+    (p) =>
+      typeof p.x[chart.x] === "string" &&
+      !shareOfRuns(p, chart.metric!) &&
+      !withoutResult(p),
+  ) &&
+  new Set(points.map((p) => p.x[chart.x])).size > 5 &&
+  !thresholds.some((t) => t.limits.some((l) => l.metric === chart.metric)) &&
+  !study.predictions.some(
+    (p) => p.metric === chart.metric && fits(p.x, chart.where),
+  );
+/**
  * The delay of a run is stored as one number. A study may name the software time in it, and
  * the delay of the network; both are given only if they add up to that number.
  */
@@ -1868,8 +1945,9 @@ export function hidden(
   points: Point[],
   metric: string,
 ): string[][] {
-  // Bars stand side by side.
-  if (drawnAsBars(chart, points)) return [];
+  // Bars stand side by side, and dots in rows one below the other.
+  if (drawnAsBars(chart, points) || dotsSideways(study, chart, points, []))
+    return [];
   const onAxis = points.filter((p) => !offAxis(study, chart, p));
   const keys = study.series
     .map((s) => s.key)

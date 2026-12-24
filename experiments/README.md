@@ -117,8 +117,23 @@ uv run python experiments/batches_in_flight.py check   # 每类重跑一条记�
 
 R2、Q4、R5 里几张靠同时多批得到的图另加一句说明，重建这些研究后运行 `uv run python experiments/note_several_batches.py`。
 
-把整个请求转给别的家（`r6-homes-share`）只有计算、没有仿真运行，数值取自 theorist 的 `docs/theory/whole_requests.json`；一个请求的几个速度取自主研究的 `results/r6-home/study.json`（所以要先生成主研究）；“每天问 30 次、本户请求也集中在同一时段”的人数和等待时间用 `whole_requests.py` 的函数另算：
+一个请求整个转给别的家、和把模型切分在几家相比，回答要多久（`r6-homes-share`，页面上在问题 R7 下）：只有计算、没有仿真运行，数值取自 theorist 的 `docs/theory/whole_requests.json`；一个请求的几个速度取自主研究的 `results/r6-home/study.json`（所以要先生成主研究）。能服务多少人由下面的 r7 仿真回答，这里不再给出。
 
 ```bash
 uv run python experiments/homes_share_study.py --no-index   # 写 results/r6-homes-share/study.json；不带 --no-index 时同时重写 results/index.json
 ```
+
+## 很多家庭互相转发整个请求（r7）
+
+这一研究不由仿真器引擎运行，而是按请求的事件仿真（`homes_sim.py`）：每户是一台服务器，读提示和生成 token 的时间来自引擎运行（`home_times.json`）。请求长度和一天各小时的请求比例取自公开记录 BurstGPT（全部 231 天的平均，含周末），另用 Azure 2024 的一周作对照。
+
+```bash
+uv run python experiments/home_times.py                       # 引擎给出的读提示和每步时间（约 1 分钟）
+python3 -I experiments/request_traces.py                      # 下载并汇总两份公开记录（只保存计数和长度样本）
+nice -n 10 uv run python experiments/homes_full.py --jobs 24  # 全部运行；情形清单写到 homes_cases.json
+uv run python experiments/homes_study.py                      # 写 results/r7-homes/study.json
+uv run python experiments/homes_runs.py one CASE SEED         # 重做页面上的某一次运行，并与保存的记录比较
+uv run pytest -q tests/integration/test_homes_simulation.py
+```
+
+每次运行只保存汇总计数（不保存单个请求），在 `runs/studies/r7-homes/records-<代码校验值>/`；决定结果的三个文件（`homes_sim.py`、`home_times.json`、`request_traces.json`）在运行期间不能改。磁盘剩余低于 40 GB 时停止。

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from "vitest";
 import {
+  againstBaselines,
   type ChartInfo,
   chartPoints,
   drawnAsBars,
@@ -10,7 +11,11 @@ import {
   type Question,
   seriesLooks,
   type Study,
+  rangeText,
+  standing,
+  typical,
   versions,
+  wordedAs,
 } from "./study";
 import { markers, outline } from "./StudyCharts";
 
@@ -73,4 +78,39 @@ describe("looks in the committed studies", () => {
     for (const look of Object.values(looks))
       expect(markers[look.marker]).toBeDefined();
   });
+});
+
+describe("comparisons in the committed studies", () => {
+  // The page says "higher" or "slower" from the unit and from which side is the better one.
+  it.each(studies.map((study) => [study.id, study] as const))(
+    "%s: the word fits the two values",
+    (_, study) => {
+      const baselines = study.series
+        .filter((s) => s.role === "baseline")
+        .map((s) => s.key);
+      const bases = study.points.filter((p) => baselines.includes(p.series));
+      const wrong = new Set<string>();
+      for (const point of study.points)
+        for (const base of bases.filter((b) =>
+          Object.entries(b.x).every(([k, v]) => (point.x[k] ?? v) === v),
+        ))
+          for (const m of study.metrics) {
+            const [found] = againstBaselines(study, point, m.key, [base]);
+            const [own, other] = [typical(point, m.key), typical(base, m.key)];
+            if (!found || own === null || other === null) continue;
+            const words = rangeText(found.ratios, wordedAs(m));
+            const [more, less] =
+              m.unit === "s" ? ["slower", "faster"] : ["higher", "lower"];
+            const expected =
+              standing(found.ratio) === 0
+                ? "about the same"
+                : own > other
+                  ? more
+                  : less;
+            if (!words.includes(expected))
+              wrong.add(`${m.key}: ${own} against ${other} is "${words}"`);
+          }
+      expect([...wrong]).toEqual([]);
+    },
+  );
 });

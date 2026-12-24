@@ -30,12 +30,14 @@ import {
   sentences,
   seriesLooks,
   shareOfRuns,
+  stacked,
   ratioText,
   standing,
   standingText,
   swapped,
   shareInterval,
   withOverrides,
+  wordedAs,
   withMark,
   type ChartInfo,
   type Point,
@@ -700,12 +702,21 @@ describe("number wording", () => {
       0,
     ]);
   });
+  it("moves labels of close lines apart and leaves the others", () => {
+    const size = 15;
+    expect(stacked([{ at: 20, size }, { at: 90, size }])).toEqual([0, 0]); // prettier-ignore
+    // The upper of two close lines gives way, and pushes the next one if need be.
+    expect(stacked([{ at: 26, size }, { at: 20, size }, { at: 40, size: 30 }])).toEqual([9, 0, 17.5]); // prettier-ignore
+  });
   it("knows a share of runs from too few runs for a tail", () => {
     const at = (metrics: object) =>
       point({ stochastic: true, n_runs: 300, metrics } as Partial<Point>);
     const interval = { statistic: "mean", level: 0.95, low: 0.4, high: 0.6 };
     expect(
-      shareOfRuns(at({ ok: { n: 300, mean: 0.5, ci: [interval] } }), "ok"),
+      shareOfRuns(
+        at({ within_ok: { n: 300, mean: 0.5, ci: [interval] } }),
+        "within_ok",
+      ),
     ).toEqual(interval);
     expect(
       shareOfRuns(
@@ -714,6 +725,15 @@ describe("number wording", () => {
       ),
     ).toBeNull();
     expect(quantity(0.505, "share")).toBe("50.5%");
+    // Nearly all of them is not all of them.
+    expect(quantity(0.99988, "share")).toBe("99.99%");
+    expect(quantity(0.9995, "share")).toBe("99.95%");
+    expect(quantity(0.999994, "share")).toBe(">99.99%");
+    // Nor is hardly any of them none, and more digits would only look exact.
+    expect(quantity(0.000000093, "share")).toBe("<0.01%");
+    expect(quantity(0.000124, "share")).toBe("0.0124%");
+    expect(quantity(0, "share")).toBe("0%");
+    expect(quantity(1, "share")).toBe("100%");
   });
   it("gives the same devices one color, and a pattern inside one chart", () => {
     const study = (id: string, series: object[]) =>
@@ -976,6 +996,28 @@ describe("number wording", () => {
     // A ratio above 1 is always the better side, and a better cost is a lower one.
     expect(standingText([2], "USD").headline).toBe("2× lower");
     expect(standingText([0.5], "kWh").headline).toBe("2× higher");
+  });
+  it("calls a larger share of failures higher, though it is the worse one", () => {
+    const share = (better: "lower" | "higher", value: number) => {
+      const metric = { key: "left", label: "Left", unit: "share", better };
+      const at = (series: string, p50: number) =>
+        point({ series, x: {}, metrics: { left: { n: 1, p50 } } });
+      const study = {
+        metrics: [metric],
+        series: [
+          { key: "two", label: "Two", role: "candidate" },
+          { key: "one", label: "One", role: "baseline" },
+        ],
+        points: [at("two", value), at("one", 0.01)],
+      } as unknown as Study;
+      const [{ ratios }] = againstBaselines(study, study.points[0], "left");
+      return rangeText(ratios, wordedAs(metric), "One");
+    };
+    for (const better of ["lower", "higher"] as const) {
+      expect(share(better, 0.05)).toBe("5× higher than One");
+      expect(share(better, 0.002)).toBe("5× lower than One");
+      expect(share(better, 0)).toBe("lower than One (one of them is zero)");
+    }
   });
   it("names the baseline so that it cannot be taken for the faster one", () => {
     const b = "1 desktop, GPU + CPU";

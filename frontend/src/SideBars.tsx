@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { EChartsOption } from "echarts";
 import { Chart } from "./Charts";
+import { SideDots } from "./SideDots";
 import {
   hatch,
   outline,
@@ -18,6 +19,7 @@ import {
   chartGaps,
   coordinate,
   cutOff,
+  dotsSideways,
   fits,
   gapWords,
   loadBehind,
@@ -41,6 +43,8 @@ import { palettes, useTheme } from "./theme";
 export function SettingsChart(props: ChartProps) {
   const { study, chart, points, thresholds } = props;
   const narrow = useNarrow();
+  if (dotsSideways(study, chart, points, thresholds))
+    return <SideDots {...props} />;
   return sideways(study, chart, points, thresholds, narrow) ? (
     <SideBars {...props} />
   ) : (
@@ -371,8 +375,10 @@ function SideBars({
         axisLabel: {
           color: palette.text,
           interval: 0,
-          width: left - 14,
-          overflow: "break",
+          // A phone gets its line breaks above. Breaking again would split short names.
+          ...(narrow && longName <= 8
+            ? {}
+            : { width: left - 14, overflow: "break" as const }),
         },
       },
       series: [

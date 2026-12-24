@@ -1,0 +1,3508 @@
+{
+ "command": "uv run python experiments/home_times.py",
+ "source_revision": "96c7d79a025384637a3bb229fe8e7c1de997df1b",
+ "source_dirty": true,
+ "source_sha256": "c5a55c1a68efeaef23a5baca056842053f8476de6eb69c9dc0fdcbd221906aba",
+ "homes": {
+  "mac_tb5": {
+   "computers": "m5pro",
+   "link": "tb5_rdma",
+   "program": "mlx",
+   "split": "tensor"
+  },
+  "mac_eth": {
+   "computers": "m5pro",
+   "link": "eth1",
+   "program": "mlx",
+   "split": "layers"
+  },
+  "strix2": {
+   "computers": "strix2",
+   "link": "usb4_tcp",
+   "program": "llama.cpp",
+   "split": "layers"
+  }
+ },
+ "rows": [
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.02361585769222546,
+   "busy_s": 0.07598167716889503,
+   "peak_memory_share": 0.6027038342186383,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "e7c65282737334ecb533c5a4dc25ffb72c6a7ee2a6bfb9e33de3de9824923364",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.03145043315434887,
+   "busy_s": 0.10485582541755023,
+   "peak_memory_share": 0.6040417371051652,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "cfaaf5a09d713239acc6d9e3a4920e1a788348622ca4649b9c4119f2bad3daa1",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.04585120646539309,
+   "busy_s": 0.15753061146138236,
+   "peak_memory_share": 0.6067175428782191,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "1b2875ba16ff66b0ef61abaf0f7ce7f20a106399044d745ada0ad6c60bacabee",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.07172309384066566,
+   "busy_s": 0.24500056096163636,
+   "peak_memory_share": 0.6120691544243267,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "6c3005770772751161ebf322054d4442a0c42a47f4e9e5fe6a8c9605b3568f85",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.10494526384292646,
+   "busy_s": 0.36803262656999003,
+   "peak_memory_share": 0.6227723775165421,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "76cf45940f600cd30bd57dc07d130ac5ee4f211dbc871441b9676d957f3453cf",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.12672485180650694,
+   "busy_s": 0.4452943640209508,
+   "peak_memory_share": 0.6334756006087575,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "2226430778600618b61117334d1b49f1e1326a409fc8aab0fe9f75a670bae544",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.14209124358609504,
+   "busy_s": 0.4969033167412853,
+   "peak_memory_share": 0.644178823700973,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "6e1c07ff39dad2229dc3c3d7731b4a9926ee2d53042e657e005f8a64af980f13",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 0.16249757746745974,
+   "busy_s": 0.5588154234600218,
+   "peak_memory_share": 0.6655852698854038,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "034307c8c566d14aa552b718b80ac3d65c6ef243897bad61bcb26f1cc323d3ce",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 0.17670533587793535,
+   "busy_s": 0.5959332283058885,
+   "peak_memory_share": 0.6869917160698346,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "a2c319983b1d2408f7dca545aa2e4f7111d8bf2173e3271c491338a219be9b99",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 0.19992063726676967,
+   "busy_s": 0.6493679762477811,
+   "peak_memory_share": 0.7298046084386962,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "6e2cf2b56a089c678062be7601be096b7c8df1fbe3ff8a99695fae44c61689bb",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 0.22169069956373022,
+   "busy_s": 0.6970217678649249,
+   "peak_memory_share": 0.7726175008075578,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "6da9249ccd4374f4125a2033db307b0e3e5d778315e34febdd0c1ea3fd23b33d",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.10296276587269082,
+   "busy_s": 0.36010263469030956,
+   "peak_memory_share": 0.6098977742450578,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "ee93fd886e05cff3b6aa8c09e4931ff6538422400bdc3d2ca2a66cdaa8ea4836",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.10957109243994356,
+   "busy_s": 0.38653594095271515,
+   "peak_memory_share": 0.652813118483339,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "8175484724e63341d5f498fe4006897950150e6e69985de20ea9a06206ffb4f9",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 0.20401925496321238,
+   "busy_s": 0.6300322198528439,
+   "peak_memory_share": 0.601500178022044,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "7487ef3a80b0bf56a18914f6cecd25325b8b59511b770ee09d42ffaeccb67c2b",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 0.4701776683187754,
+   "busy_s": 1.2326370732750855,
+   "peak_memory_share": 0.6019025093742779,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "71f9182a45e2c50b2371e559573cb2a01695a111d01b8ed7400884207f8b876d",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 0.9456024754605098,
+   "busy_s": 2.5182979018420095,
+   "peak_memory_share": 0.6024389511772564,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "32d7c6134c785bd7f9e50fe7ca295f0323b06e07423843f9a4ead9988cd84a30",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 1.9604010257822646,
+   "busy_s": 5.345415303129002,
+   "peak_memory_share": 0.6035118347832135,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "6f16985234e9e627196934ff822917c5d6678a379e24a843a0d7d1f09e7acf6b",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 4.245793870578894,
+   "busy_s": 12.022833082315604,
+   "peak_memory_share": 0.6056576019951275,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "f6b1c9f13d8da7c22984ff4772698fd19f61f810cd712199fe7e529a014c4d70",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 9.83976253678476,
+   "busy_s": 29.47040054713868,
+   "peak_memory_share": 0.6099491364189557,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "47c0439f24a00290c123ddd4e8cfa596dee028609d0feeac39094b31cd10cfd1",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": false,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 3.734205595922936,
+   "busy_s": 9.976479983691787,
+   "peak_memory_share": 0.6056580107126918,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "7b8f7fc7fad44e1802510dd229b067f4c1283bac8be682d7d844727808f9776e",
+    "workload": "2caa3b6e02c3a5fc6ab612d82b7debd560167e0e136796889fcaa04e97195879",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.033113567338346944,
+   "busy_s": 0.11397251575338097,
+   "peak_memory_share": 0.6027038342186383,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "22686cb462c70e32d3c6911cd368d697770bab72a65b9f86b0b266b4e5823a1e",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.044557411331445806,
+   "busy_s": 0.157283738125938,
+   "peak_memory_share": 0.6040417371051652,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "2b245f9d6a24761ba3ee2754f15b10d24cc42e8d08772856554dc7761551b234",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.06554253289792844,
+   "busy_s": 0.23629591719152376,
+   "peak_memory_share": 0.6067175428782191,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "a9e7c8fed5d425a7865ccb79caded630ec06cba25ac706c96fead10e34b373cd",
+    "placement": "d163758cead8d5b9f09a32cbcc269218f00246ba821f7dbdc4e848f0ec5e9958"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.10234816396088142,
+   "busy_s": 0.3675008414424994,
+   "peak_memory_share": 0.6120691544243267,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "df2baa5856d5050079649a9457eb17c3c62f8d7f6f2f190fad6076410279a1f6",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.15094934216399114,
+   "busy_s": 0.5520489398542487,
+   "peak_memory_share": 0.6227723775165421,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "ac7a8bed6793066dddc92b4d4e8693c18ff534c440d19b435d831e7b4ca19156",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.18238664731069587,
+   "busy_s": 0.6679415460323632,
+   "peak_memory_share": 0.6334756006087575,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "1743ab25539d84da7dfdde2bcc4e84fee0b346397e9bb1c57ddea879844c7fbb",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.2042041581780918,
+   "busy_s": 0.7453549751092723,
+   "peak_memory_share": 0.644178823700973,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "0df81fe5e133828daf246b9ae083b6468d39cbd831e25c88f2dd32e985e4d5f2",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 0.23234950540280153,
+   "busy_s": 0.8382231351907024,
+   "peak_memory_share": 0.6655852698854038,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "7e87de80a99d1da179feb3e024f476340dad845f3490005fba32a4a7484e1e55",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 0.2511969894147459,
+   "busy_s": 0.8938998424531306,
+   "peak_memory_share": 0.6869917160698346,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "645e084f5c6ce1dee8074a87115dc136b2c8b8793d946f58b92fc25886e11331",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 0.28109163429471806,
+   "busy_s": 0.9740519643595746,
+   "peak_memory_share": 0.7298046084386962,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "f2131470967eaf3ac9440bffa726b16a3e45f3ca8b60c548870e0bcbb541fc16",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 0.308818420542476,
+   "busy_s": 1.045532651779908,
+   "peak_memory_share": 0.7726175008075578,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "81918e76b7b8baf34b05023bab5df0764c2aef64273cd7f14f35593a116c85b0",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.14797559520921855,
+   "busy_s": 0.5401539520351584,
+   "peak_memory_share": 0.6098977742450578,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "4cd6efdb1ebc0f13fcdf8f0ed654f47e603fb903b5fee63a1dbf3168307fe467",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.15788808505969953,
+   "busy_s": 0.579803911431739,
+   "peak_memory_share": 0.652813118483339,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "a9d347bc2c5d89be3633e471ca2fe6c2d3128b35787cbc929be5a113d5e40111",
+    "placement": "0bbb3b1dc7f6328a5b900da3ec8cfb04d0fb9692ad37a634db44a91fd834f61c"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 0.3130133794746972,
+   "busy_s": 1.066008717898783,
+   "peak_memory_share": 0.601500178022044,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "994f1edcb729c04870ee7b28d8ee9cc3c85bc2d7bab1bc94ee33405922ead6e6",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 0.6846276425663504,
+   "busy_s": 2.090436970265385,
+   "peak_memory_share": 0.6019025093742779,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "8a27b9fc13f7213f02936e4119e7a67e1dc46adc79125450afe31b81ce170d1f",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 1.3850430947030143,
+   "busy_s": 4.276060378812027,
+   "peak_memory_share": 0.6024389511772564,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "d4514f99b8fa22f7ffe2b9b7919599c0dfe37be989b1570fdd8865ac426cd5f9",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 2.8945871902542595,
+   "busy_s": 9.082159961017082,
+   "peak_memory_share": 0.6035118347832135,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "28bfe3f4b34cecffdc8e58c9b1ae47807ed84730d1adbca5853e49097d0a81e3",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 6.348528146404255,
+   "busy_s": 20.433770185616883,
+   "peak_memory_share": 0.6056576019951275,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "ed1a2d18bda33eab86a59c76a1a6cfe315bb0ee591cd0a9c509dc9b09fa81664",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 14.995821118958427,
+   "busy_s": 50.09463487583327,
+   "peak_memory_share": 0.6099491364189557,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "087d1962fe7ccc99d38a3d8fe8de6b7a973d4a3bc0888437c39d6d44ed8f5619",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_tb5",
+   "slow": true,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 5.478828079491203,
+   "busy_s": 16.95496991796473,
+   "peak_memory_share": 0.6056580107126918,
+   "setting": {
+    "group": "m5pro",
+    "link": "tb5_rdma",
+    "program": "mlx",
+    "split": "tensor",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "51025c999061718006fb0eb87606a92a3e40217bd45865876fbaf39a60e55efa",
+    "workload": "2df8ad59ac0750daa70865420405174c27a02e3ad165bd5cbf4150aa195cf3ef",
+    "placement": "517548d670295dbe0f7a0cd8dfd9b5cd75ad4837763527e26a438c9f3361b939"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.052559939389303256,
+   "busy_s": 0.0515071478999416,
+   "peak_memory_share": 0.6067279577255249,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "ce76f8e3b0f2c1cf4c3fdf6ad3f2266ec541e3228369643aee6ad4442a70c16f",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.08134665577729017,
+   "busy_s": 0.08008467279856646,
+   "peak_memory_share": 0.6080870798655919,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "fee4e59d9748eab5c658061037383302c5a0e5dd57f8de39a34461a4900b3f15",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.1338465781000271,
+   "busy_s": 0.13216621214257573,
+   "peak_memory_share": 0.6108053241457257,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "3c8d88ee9767e9b9c9002137a0bde66bef89460e00848794c93acc31074f93be",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.22134743880109387,
+   "busy_s": 0.21883030688620142,
+   "peak_memory_share": 0.6162418127059937,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "0aa5de047f0ef4df1b6aa4ff2e829bf26197d1f2359d1c521957408492392997",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.3440606901023564,
+   "busy_s": 0.33987002627256757,
+   "peak_memory_share": 0.6271147898265294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "621eeef3abb12c582b97f04de8148a28e2e94dfbacc341593c71058cb0af1ed6",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.421003612280046,
+   "busy_s": 0.4151394165353395,
+   "peak_memory_share": 0.637987766947065,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "2360b602f8ab3b2681c64dafa69007c5b8925519ed90a2c13909b25cf60b1e58",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.47063448790773776,
+   "busy_s": 0.46309676024815616,
+   "peak_memory_share": 0.6488607440676007,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "fa59fe9ef634b746ea0bc9e1b528ccf8c7c062168ddcf4860e415b4f29f3ff80",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 0.5275758659777594,
+   "busy_s": 0.5166910744882856,
+   "peak_memory_share": 0.6706066983086723,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "1bbbc72e9984433fcbb55c448f63bb316cf3cb9a483c6380e7343e01c45e7ac4",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 0.559722940555865,
+   "busy_s": 0.545491085236641,
+   "peak_memory_share": 0.6923526525497437,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "0215d382360b9b8de5135d9c976db8c62e8368cde9dfe084588bcb7b98494522",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 0.6032162299084973,
+   "busy_s": 0.5822902469296025,
+   "peak_memory_share": 0.7358445610318866,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "e622a6336d8668b1fa19b8440ba4bc5c35351613a738ea149e2501917e368e28",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 0.6409285638937945,
+   "busy_s": 0.6133084532553994,
+   "peak_memory_share": 0.7793364695140294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "d3c8f429391651d82847b6f7296aa476bdcb40d2bddc17a6a148d28b46ae68e2",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.33613069822407526,
+   "busy_s": 0.33194003439428643,
+   "peak_memory_share": 0.614035827772958,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "b8225a9a56782e6ea0969ab815cf3da712f3cec39402f3c83275461998f35572",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.36256400448520054,
+   "busy_s": 0.3583733406552838,
+   "peak_memory_share": 0.6576323679515294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "e96fbe4eb530cfa14faf380cbc869e107478d40c761f634949cfe97f29852a23",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 0.5340948354810778,
+   "busy_s": 0.5071065205874606,
+   "peak_memory_share": 0.605505211012704,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "0ec08fb96972df97953b980743f43491ebf12593c5fef85a50a33778790dcd15",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 1.311448899782281,
+   "busy_s": 1.2060265423354724,
+   "peak_memory_share": 0.6059139285768781,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "55f8de7bc887c12c66102af87b383aee7a2cc31e285320e189f5488e6177f3f9",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 2.700942936847729,
+   "busy_s": 2.490941855996665,
+   "peak_memory_share": 0.6064588853291103,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "e5610425c4ebc2273b9fb90d8c58e759c1e5fa1f319176e9f9bc285c5f283ce6",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 5.735726755131754,
+   "busy_s": 5.316568227472178,
+   "peak_memory_share": 0.6075487988335746,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "a69f8833097fa5c706dfbac8357526b932fc61a3ad2b8c7d7cfbcae3ae486ca1",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 12.828477368312317,
+   "busy_s": 11.991003947035717,
+   "peak_memory_share": 0.6097286258425031,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "91b85ce3fc8d8a276ec580a9a969e15eea583674cad1624c6ad292713baf1c88",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 31.106710501123473,
+   "busy_s": 29.43260729261283,
+   "peak_memory_share": 0.6140882798603603,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "7057a647100a19fa62503db53ab6d5fce9f97352e1bc4f2038c534a41bc2d10c",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": false,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 10.782318243715931,
+   "busy_s": 9.944844720311671,
+   "peak_memory_share": 0.6097290345600673,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "acc2702f27aa6b11f1e5e9bb8f8bbf6e24ca981669bcb1c0da668fed669f174e",
+    "workload": "713295566e6cf3ea0a554ffaf0ecee9bb24e953c170dbd2319c3c7b995029602",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.07831351333927761,
+   "busy_s": 0.07726072184991417,
+   "peak_memory_share": 0.6067279577255249,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "ffa90b346c6f0d9e48f1bdea342d6438143a6597e03dde5753768b3da08f3a04",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.12138899217658006,
+   "busy_s": 0.12012700919784924,
+   "peak_memory_share": 0.6080870798655919,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "ea541448106ed20f518ee61741ca8e1af484b27b55def86c6c217dcd2f404e64",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.1999296841713143,
+   "busy_s": 0.19824931821386294,
+   "peak_memory_share": 0.6108053241457257,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "a580cc5684bdbfa22dca5f514a14a3c3e124533eaa7852f38fea379f8f999bf2",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.33076259224422433,
+   "busy_s": 0.3282454603293177,
+   "peak_memory_share": 0.6162418127059937,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "8df635c3946b3e1a23872f2f50114314e822d497ab74468c07971b07d6bbd44c",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.513995703238697,
+   "busy_s": 0.5098050394088798,
+   "peak_memory_share": 0.6271147898265294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "ebff9c8f8644138de05d640ff696bd14b9f9bee09e3a568f70b30e60b8b68f25",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.6285733205477513,
+   "busy_s": 0.6227091248029453,
+   "peak_memory_share": 0.637987766947065,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "73b45d23c0acd0e88ac246b6953cd2c86f164d637512b58b22e39ac2a0ee3e03",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.702182868031894,
+   "busy_s": 0.6946451403721987,
+   "peak_memory_share": 0.6488607440676007,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "09411d53becd5d58da40356e7dd4b4e70856ac24ae54f78147666ab299a0856e",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 0.7859214032220478,
+   "busy_s": 0.7750366117324887,
+   "peak_memory_share": 0.6706066983086723,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "a630d83acdecb54fc8c474d44b32d94794b729082c0ea8e5b7d04a9561fbeaf6",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 0.8324684831743951,
+   "busy_s": 0.8182366278550575,
+   "peak_memory_share": 0.6923526525497437,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "000fe8dd2b290823c96f4d854c268e55a280d2e91ef2bf928515edf16fc38971",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 0.8943613533732844,
+   "busy_s": 0.8734353703944464,
+   "peak_memory_share": 0.7358445610318866,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "efaaeb5cf92e4268970390accfc49419dafab114d5aa5292fa49f8738e66abe8",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 0.9475827905214942,
+   "busy_s": 0.9199626798830991,
+   "peak_memory_share": 0.7793364695140294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "880764ccc999ab26055e84f791566bc93487554378e4475a196ca2871b115570",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.5021007154212302,
+   "busy_s": 0.4979100515914414,
+   "peak_memory_share": 0.614035827772958,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "fb0b9bac5f339b65172005907b45e49e3d4a7de983666a957a29e9d5fe605212",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.5417506748127607,
+   "busy_s": 0.537560010982844,
+   "peak_memory_share": 0.6576323679515294,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "7bbfbb66f1e785a1182f52eacad491a7463de55a4eda8dcb74ced6c575893cd5",
+    "placement": "ce443f27118ad288e63704b4c86cb634e9adb3e303229df738e1fc28e430a959"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 0.8878078863174003,
+   "busy_s": 0.860819571423783,
+   "peak_memory_share": 0.605505211012704,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "4a7fac5d8c8b98ea5887d6034a39a2bea287c840c0cd852920eb2a5f22c47b8d",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 2.154405965838757,
+   "busy_s": 2.048983608391948,
+   "peak_memory_share": 0.6059139285768781,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "d79fe99fff86d009bf14a5e479d8aa9d04146bc8f65ec4a5b166b8a3c2c9957b",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 4.443340722467096,
+   "busy_s": 4.233339641616031,
+   "peak_memory_share": 0.6064588853291103,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "b50c46c738f7f5942b2ed3db7da81c2bb0e915943519604a8333a1ba77a232b1",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 9.456063000783926,
+   "busy_s": 9.036904473124348,
+   "peak_memory_share": 0.6075487988335746,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "81c9aaf5193b38225cfe74ee5413a905fe9df8d4b1827ab71ff8cfcf5e98c212",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 21.22091861765902,
+   "busy_s": 20.383445196382418,
+   "peak_memory_share": 0.6097286258425031,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "34b9e0ce7d011ac8530f495fb63e46ffbfe6cac157182db50999d9e8286f8620",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 51.70827409237412,
+   "busy_s": 50.03417088386347,
+   "peak_memory_share": 0.6140882798603603,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "c565dcf18da212865e7466c901c3a9b0822348c3fc9b9dc7be8036f0ee76edf1",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "mac_eth",
+   "slow": true,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 17.742448034355817,
+   "busy_s": 16.904974510951554,
+   "peak_memory_share": 0.6097290345600673,
+   "setting": {
+    "group": "m5pro",
+    "link": "eth1",
+    "program": "mlx",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "3f6cd211d965d7b7f4ba06c3d3802a7a142856fa789955560f956fee51e1da01",
+    "workload": "4ed7227352d555fc5209666840c59cd11a2dc12d1886b5de09139a17c07a3ab5",
+    "placement": "24774e9562bc6a9570bd9e1494e4965d023424bbae47ad9395a9b7b71334cc7d"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.08848215257664549,
+   "busy_s": 0.07407486724331136,
+   "peak_memory_share": 0.6031139958988536,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "184300d497754911194346ef953228e08f6a41805ed83b7001df61c5db6b8825",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.127210963640211,
+   "busy_s": 0.11279639297354471,
+   "peak_memory_share": 0.6042158538644964,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "31954c91802bfb6547e61b81aeec1b74411b6f590d4d83d2568417d847a7a18d",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.19779416027898122,
+   "busy_s": 0.1833650189456435,
+   "peak_memory_share": 0.6064195697957819,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "5d3acd34a39f19f0f3526f74ec3dc37af373e68f6d63118159055e35ef507bc0",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.31525005520300464,
+   "busy_s": 0.30079177253633826,
+   "peak_memory_share": 0.6108270016583529,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "eeab8499489eb89c9826e41433a9c6c50fd756162f8dd6f854681bf78bf1ce40",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.47931283529293545,
+   "busy_s": 0.46479626995959755,
+   "peak_memory_share": 0.6196964578195052,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "232b8e6796875ffc4d1ef8864653d73c7a5cecadcf4c666f94e3f8b61de1773d",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.581358453885187,
+   "busy_s": 0.5667836058851776,
+   "peak_memory_share": 0.6292071223258973,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "8a95e67d8610b1385986488bfc31e005447829fe3249589270915ff13626724a",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.6463972247193404,
+   "busy_s": 0.631764094052631,
+   "peak_memory_share": 0.6387177868322893,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "fbc2829772552ea74ccd6d70cee72b6fb4640c1c9c7b859b53007ea191fce4cd",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 0.7191321719875532,
+   "busy_s": 0.7043824759875008,
+   "peak_memory_share": 0.6577391158450734,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "74896d7b19b9e2b123c5fcc28ade11f68efcc05bfc78cd5c80dd2938aa5983cf",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 0.7582717234326424,
+   "busy_s": 0.743405462099247,
+   "peak_memory_share": 0.6767604448578575,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "58319ff0d7e45263dbd52129981972c808e2410723bc7049f35098a01ee569c5",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 0.8083664040900089,
+   "busy_s": 0.7932670120899274,
+   "peak_memory_share": 0.7148031028834256,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "44d1f1569a5a826ac3010d2fd16fc6f8920defdddccbfc9f88fee443aece5607",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 0.8506280966636268,
+   "busy_s": 0.8352955739968593,
+   "peak_memory_share": 0.7528457609089938,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "823d2ec259dd55ab6f905bbb0d7b022bae1ea93589244ed0061513b28f6b0924",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.4685679794789812,
+   "busy_s": 0.4540514141456433,
+   "peak_memory_share": 0.6090300711718473,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "bc80991dba74e6b04ecd4cb0a616d2cebba2319c4a31d5b462a0b295f229c1f5",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.5043841655255328,
+   "busy_s": 0.48986760019216646,
+   "peak_memory_share": 0.6463993386788802,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "8aa0dfdb51f74d2567b295349ec8d4e3cac0cab6e318ad74d4e60976252c1593",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 0.7067059734955073,
+   "busy_s": 0.6913957477177295,
+   "peak_memory_share": 0.6021226774562489,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "59d4669925b9b6d9f4e66ecb23562735f2ac4498e87af6cfaa8126109918e10a",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 1.6373031206196447,
+   "busy_s": 1.6192622281752,
+   "peak_memory_share": 0.6024542960253629,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "0dffc9c38700645dbbbf9911bce253b85a4663970d26027b00afc1ff0afdde05",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 3.3614536160214086,
+   "busy_s": 3.339771834688075,
+   "peak_memory_share": 0.6028964541175149,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "47c67027a49b08fb6dc919951d9c35eaaf43d7f45c41c96415ab400112511518",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 7.152266701156322,
+   "busy_s": 7.123303142045211,
+   "peak_memory_share": 0.6037807703018189,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "4143f83f7af6374cde202f8684fb30c637cdcc472b640985e3c543726f193fc9",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 16.1039412487517,
+   "busy_s": 16.06041413408503,
+   "peak_memory_share": 0.6055494026704268,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "1f4a057e3f34813efc5c3308d16b7fec54577348152121484689b15eaf9de755",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 39.48748385324464,
+   "busy_s": 39.41482962746686,
+   "peak_memory_share": 0.6090866674076427,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "9b51d58a54d31d7724ca1f5c84a6a0434c2f586e33c97ffdb9e5be83991f8f91",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": false,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 13.364121312839421,
+   "busy_s": 13.320594187506087,
+   "peak_memory_share": 0.6055494026704268,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": false,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "767d1a0841c1c5048690a8f4cc80e45a17b2f0693fd10cecacb771fc3fe3ab05",
+    "workload": "a989de309969fc77f9634ed66fcac11029fa4adac14f3b1ee8853a2f5ca21f35",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 1,
+   "tokens": 1250,
+   "seconds": 0.12551958619830828,
+   "busy_s": 0.11111230086497059,
+   "peak_memory_share": 0.6031139958988536,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "a8d9d4030d5fbb2d2d42deeef8288aabda3a33f447c9beac48541b5bf558ad4c",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 2,
+   "tokens": 1250,
+   "seconds": 0.1836091601269807,
+   "busy_s": 0.1691945894603144,
+   "peak_memory_share": 0.6042158538644964,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 2,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "07b8ea12eee8c529869be43c4617220750ffa2229045c0c19c3dec85091e5244",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 4,
+   "tokens": 1250,
+   "seconds": 0.2894766697517994,
+   "busy_s": 0.2750475284184617,
+   "peak_memory_share": 0.6064195697957819,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "f8cb5d3c129c64e2e96ad03548f7358d99b17d0662ab6062c9f6dcd6b679fbad",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 8,
+   "tokens": 1250,
+   "seconds": 0.4656459414712657,
+   "busy_s": 0.4511876588045567,
+   "peak_memory_share": 0.6108270016583529,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 8,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "86b9e184f791bd015082ae2848927f4185a0db9d80cf257d6feda32d849704b1",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 1250,
+   "seconds": 0.7117109702728612,
+   "busy_s": 0.6971944049394665,
+   "peak_memory_share": 0.6196964578195052,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "b11a95637c678d677c3c28c9bdb087e32ced46ee69146e6847ad18b95864ffdd",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 24,
+   "tokens": 1250,
+   "seconds": 0.8647502568279464,
+   "busy_s": 0.8501754088278943,
+   "peak_memory_share": 0.6292071223258973,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 24,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "cbf1c35f3c03bfc770c529fcd4bf3d10f3f5434692ddeea03175ac4e70ab4c43",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 32,
+   "tokens": 1250,
+   "seconds": 0.9622792717457855,
+   "busy_s": 0.9476461410790193,
+   "peak_memory_share": 0.6387177868322893,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 32,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "2b26db455be6093231bdcf330796dd72ca690c716dc39faad375abeaf2add5f0",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 48,
+   "tokens": 1250,
+   "seconds": 1.0713234099815736,
+   "busy_s": 1.0565737139814928,
+   "peak_memory_share": 0.6577391158450734,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 48,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "cf40fd96abbb11a62ee0bc70c8b79c6e41afa831aee0b2ad40872540947735ce",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 64,
+   "tokens": 1250,
+   "seconds": 1.129974454482408,
+   "busy_s": 1.1151081931488989,
+   "peak_memory_share": 0.6767604448578575,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 64,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "0d8c288c454ba16ccbb4358b02013d7521b0b1483a101e30de16a8120567843b",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 96,
+   "tokens": 1250,
+   "seconds": 1.2049999101349158,
+   "busy_s": 1.1899005181347775,
+   "peak_memory_share": 0.7148031028834256,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 96,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "b5a74d9b175c767034504838a28733b61ac62fd0159401bce4f6dc57735ab919",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 128,
+   "tokens": 1250,
+   "seconds": 1.268275883662227,
+   "busy_s": 1.252943360995232,
+   "peak_memory_share": 0.7528457609089938,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 128,
+    "prompt": 1246,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "831cc51bd44d4caaec858b594f20b023c5fb99d4a634dcf3b68808b76a8d8fca",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 500,
+   "seconds": 0.6955936865518595,
+   "busy_s": 0.6810771212184932,
+   "peak_memory_share": 0.6090300711718473,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 496,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "438c9cf7e18d667a6c51e6efb08f5f495883966aa5423ad2e06c1542157a7326",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "step",
+   "batch": 16,
+   "tokens": 3000,
+   "seconds": 0.7493179656219127,
+   "busy_s": 0.7348014002884611,
+   "peak_memory_share": 0.6463993386788802,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "mid",
+    "groups": 1,
+    "batch": 16,
+    "prompt": 2996,
+    "tail": 9,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "8daf36f65f106b61e5ddedcb82f3f99bbdc1d2f6984e020091806c1c6fbb27dd",
+    "placement": "7ecabc59a02c237c08b19fcb0fbb749e58e42fac96082e008e1480348c7ab6a3"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 125,
+   "seconds": 4.71665321278693,
+   "busy_s": 4.701342987009152,
+   "peak_memory_share": 0.6021226774562489,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 125,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "c598af11687228cde7b415e95aa4a85c356acc677e6f51703659c8da8e1b9d28",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 500,
+   "seconds": 11.121662594610122,
+   "busy_s": 11.103621702165677,
+   "peak_memory_share": 0.6024542960253629,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 500,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "e873c5d0f1281ffa214087d391cc81593e254ae224e69df3dfb176cf19155ee3",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 1000,
+   "seconds": 22.99681976843785,
+   "busy_s": 22.975137987104514,
+   "peak_memory_share": 0.6028964541175149,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "035645dea57c92a09271823aff14482083b50eac69021929782f37a2a891888e",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 2000,
+   "seconds": 49.110467566979864,
+   "busy_s": 49.08150400786875,
+   "peak_memory_share": 0.6037807703018189,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 2000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "6a2f7abda90473bcf0f4b8a8dd06ee3fcfddcc9788d43c70e2294305d0487b8e",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 4000,
+   "seconds": 110.79109696761017,
+   "busy_s": 110.74756985294351,
+   "peak_memory_share": 0.6055494026704268,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 4000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "d9385edbb0657ce3e6c179259b1d76375e221e5c240c81c58a0767b3b8b6ecfc",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 1,
+   "tokens": 8000,
+   "seconds": 271.96569098305594,
+   "busy_s": 271.8930367572781,
+   "peak_memory_share": 0.6090866674076427,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 1,
+    "prompt": 8000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "84a89da9ce60368864edfb3a4b93bae4726c8a45fde1ac203af51ea21b174903",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  },
+  {
+   "home": "strix2",
+   "slow": true,
+   "what": "prompt",
+   "batch": 4,
+   "tokens": 1000,
+   "seconds": 91.88633934688218,
+   "busy_s": 91.84281222154885,
+   "peak_memory_share": 0.6055494026704268,
+   "setting": {
+    "group": "strix2",
+    "link": "usb4_tcp",
+    "program": "llama.cpp",
+    "split": "layers",
+    "kind": "prompt",
+    "groups": 1,
+    "batch": 4,
+    "prompt": 1000,
+    "tail": 2,
+    "slow": true,
+    "case": "main",
+    "seed": null
+   },
+   "digests": {
+    "hardware": "e36571937dd80826d5c599f0d3440af85e6d2c99b2512a5db4076fe0b30bc389",
+    "workload": "f6f62e6d476968f2fbac7d58271106709afdb5b96218c80f99f095876c3a50f4",
+    "placement": "5bdba7641b2978344289fe1a9e7f8ce63d522d6039162b5c0fc0c0ec2b7cd3a1"
+   }
+  }
+ ]
+}

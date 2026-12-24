@@ -599,6 +599,36 @@ def test_unfinished_runs_may_rank_as_slowest_and_leave_an_interval_open(studies)
     assert body["study"]["points"][0]["metrics"]["tpot_s"]["ci"][0]["high"] is None
 
 
+def test_runs_of_another_simulation_name_their_method(studies):
+    client, _, write = studies
+    write(STUDY)
+    assert client.get("/api/studies/latency").json()["study"]["simulation"] is None
+    study = copy.deepcopy(STUDY)
+    for run in study["points"][0]["runs"]:
+        del run["run_dir"]
+    method = {"name": "Request-level simulation", "note": "Each request is one job."}
+    write(study | {"simulation": method})
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    assert body["study"]["simulation"] == method
+    assert [r["run_id"] for r in body["study"]["points"][0]["runs"]] == [None] * 3
+    write(study | {"simulation": {"name": "Request-level simulation"}})
+    assert client.get("/api/studies/latency").status_code != 200
+
+
+def test_a_mean_is_checked_against_its_runs(studies):
+    client, _, write = studies
+    study = copy.deepcopy(STUDY)
+    summary = study["points"][0]["metrics"]["tpot_s"]
+    summary.update(p50=None, mean=0.2)
+    write(study)
+    assert client.get("/api/studies/latency").json()["warnings"] == []
+    summary["mean"] = 0.25
+    write(study)
+    (warning,) = client.get("/api/studies/latency").json()["warnings"]
+    assert "mean is 0.25 but its runs give 0.2" in warning
+
+
 def test_a_share_counts_unfinished_runs_as_misses(studies):
     client, _, write = studies
     study = copy.deepcopy(STUDY)

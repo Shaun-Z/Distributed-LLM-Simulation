@@ -715,6 +715,25 @@ describe("results page", () => {
     expect(table).toHaveTextContent("2× lower than the baseline");
     expect(table).not.toHaveTextContent("Quick enough");
   });
+  it("says of a share of failures which one is higher, also in charts without limits", async () => {
+    const { study: s, warnings } = study();
+    const stat = (v: number) => ({ mean: v, p50: v, min: v, max: v, n: 1 });
+    const at = (series: string, load: number, left: number) => ({ ...s.points[0], series, stochastic: false, x: { load }, metrics: { left: stat(left) } }) as unknown as (typeof s.points)[number]; // prettier-ignore
+    s.variables = [{ key: "load", label: "Load", unit: "" }];
+    s.metrics = [{ key: "left", label: "Found no home", unit: "share", better: "lower" }]; // prettier-ignore
+    s.series = [{ key: "a", label: "Alone", role: "baseline" }, { key: "b", label: "Shared", role: "candidate" }] as typeof s.series; // prettier-ignore
+    s.points = [at("a", 1, 0.01), at("b", 1, 0.05), at("a", 2, 0.01), at("b", 2, 0)]; // prettier-ignore
+    s.predictions = [];
+    s.thresholds = [];
+    s.charts = [{ ...s.charts[0], kind: "line", x: "load", metric: "left", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+    const { container } = show(catalog(), { study: s, warnings });
+    await screen.findByRole("img");
+    expect(container).toHaveTextContent("5× higher than Alone");
+    expect(container).toHaveTextContent(
+      "Lower than Alone (one of them is zero)",
+    );
+    expect(container).not.toHaveTextContent("a load within the limits");
+  });
   /** Two ways over three links and two loads; only one link has a value of both. */
   const byLink = () => {
     // Bars of calculated points have a pattern, which needs a canvas.
@@ -880,14 +899,14 @@ describe("results page", () => {
     const response = study();
     const s = response.study;
     const share = (mean: number) => ({
-      within: {
+      within_interactive: {
         n: 4,
         mean,
         ci: [{ statistic: "mean", level: 0.95, low: 0, high: 1 }],
       },
     });
     s.metrics.push({
-      key: "within",
+      key: "within_interactive",
       label: "Passing",
       unit: "share",
       better: "higher",
@@ -895,7 +914,7 @@ describe("results page", () => {
     s.charts[0] = {
       ...s.charts[0],
       kind: "line",
-      metric: "within",
+      metric: "within_interactive",
       y: null,
       where: { rate: 100 },
     };
@@ -927,6 +946,18 @@ describe("results page", () => {
     expect(screen.queryByText(/against the baseline/)).toBeNull();
     expect(screen.getByText("Rate: 100 Mbit/s.")).toBeVisible();
     expect(screen.getByText(/the share of 4 random runs/)).toBeVisible();
+  });
+  it("leaves out figures that no point of a chart has", async () => {
+    const response = study();
+    response.study.metrics.push({ key: "cost", label: "Cost of other charts", unit: "USD", better: "lower" }); // prettier-ignore
+    show(catalog(), response);
+    fireEvent.click((await screen.findAllByText(/^All values in/))[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Runs/ })[0]);
+    expect(
+      screen.getByRole("region", { name: "Selected point" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Cost of other charts")).toBeNull();
+    expect(screen.queryByText(/^Other figures of this setting/)).toBeNull();
   });
   it("explains the names of the limits before they are used", async () => {
     show(catalog(), study());
@@ -1463,4 +1494,120 @@ it("says from how many runs points are put together, and promises none for measu
       /each point is a single run, or put together from two runs, and has no spread. Select a point to see its runs/,
     ),
   ).toBeVisible();
+});
+
+it("names a simulation of another kind and promises no page for its runs", async () => {
+  const { study: s, warnings } = study();
+  s.charts = [{ ...s.charts![0], kind: "line", where: {}, series: null }];
+  const runs = s.points[0].runs.map((r) => ({ ...r, run_id: null, run_dir: null })); // prettier-ignore
+  s.points = [{ ...s.points[0], runs }];
+  const open = async () => {
+    fireEvent.click(await screen.findByText(/^All values in this chart/));
+    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+    return screen.getByRole("region", { name: "Selected point" });
+  };
+  const { unmount } = show(catalog(), { study: s, warnings });
+  expect(await open()).toHaveTextContent("Not stored here");
+  expect(screen.queryByText(/no page of their own/)).toBeNull();
+  unmount();
+  s.simulation = { name: "Request-level simulation", note: "Each request is one job." }; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  const panel = await open();
+  expect(screen.getByText("Request-level simulation:").closest("p")).toHaveTextContent("Request-level simulation: Each request is one job."); // prettier-ignore
+  expect(panel).toHaveTextContent("Request-level simulation: these runs have no page of their own."); // prettier-ignore
+  expect(panel).not.toHaveTextContent("Not stored here");
+  expect(within(panel).queryByText("Run details")).toBeNull();
+  for (const name of ["Seed", "Outcome", "Command to repeat it"])
+    expect(within(panel).getByRole("columnheader", { name })).toBeVisible();
+});
+
+it("names what is the same in every row once, above the table of values", async () => {
+  const { study: s, warnings } = study();
+  const at = (load: number, x: object) => ({ ...s.points[0], x: { load, ...x } }); // prettier-ignore
+  s.variables = [
+    { key: "load", label: "Load", unit: "" },
+    { key: "delay", label: "Delay", unit: "ms" },
+    { key: "place", label: "Place", unit: "" },
+  ];
+  s.predictions = [];
+  s.charts = [{ ...s.charts![0], kind: "line", x: "load", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  const open = async () => {
+    fireEvent.click(await screen.findByText(/^All values in this chart/));
+    const table = document.querySelector<HTMLElement>("table.values")!;
+    return (name: string) => within(table).queryByRole("columnheader", { name }); // prettier-ignore
+  };
+  // A row without a place has "any" in its column, so that column stays.
+  s.points = [at(1, { delay: 20, place: "Home" }), at(2, { delay: 20 })];
+  const { unmount } = show(catalog(), { study: s, warnings });
+  let column = await open();
+  expect(
+    screen.getByText("The same in every row: Delay: 20 ms."),
+  ).toBeVisible();
+  expect(column("Delay")).toBeNull();
+  expect(column("Load")).toBeVisible();
+  expect(column("Place")).toBeVisible();
+  unmount();
+  // Another choice for a point is a row too, and may be of another setting.
+  s.points[0].other_settings = [{ label: "Farther", x: { load: 1, delay: 90 }, metrics: s.points[0].metrics }] as unknown as (typeof s.points)[number]["other_settings"]; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  column = await open();
+  expect(column("Delay")).toBeVisible();
+  expect(screen.queryByText(/The same in every row/)).toBeNull();
+});
+
+it("explains the method and a metric at the first chart and folds them at the next", async () => {
+  const { study: s, warnings } = study();
+  s.simulation = { name: "Request-level simulation", note: "One job each." };
+  const chart = { ...s.charts![0], kind: "line", where: {}, series: null } as (typeof s.charts)[number]; // prettier-ignore
+  s.charts = ["one", "two"].map((id) => ({ ...chart, id, title: id }));
+  s.metrics = s.metrics.map((m) => m.key === chart.metric ? { ...m, definition: "Time for each token." } : m); // prettier-ignore
+  const index = catalog();
+  index.index!.questions[0].evidence = ["one", "two"].map((chart) => ({ study: s.id, chart, main: true })); // prettier-ignore
+  show(index, { study: s, warnings });
+  const [first, second] = await screen.findAllByText(/One job each\./);
+  expect(first).toBeVisible();
+  expect(first.closest("details")).toBeNull();
+  const folded = second.closest("details")!;
+  expect(folded).toHaveTextContent(/^Explained above: “.+” and “Request-level simulation”/); // prettier-ignore
+  expect(folded).toHaveTextContent("Time for each token.");
+  expect(folded.open).toBe(false);
+  expect(screen.getAllByText(/Time for each token\./)).toHaveLength(2);
+});
+
+it("shows the mean of random runs with its interval where a study gives no median", async () => {
+  const { study: s, warnings } = study();
+  s.charts = [{ ...s.charts![0], kind: "line", metric: "good", where: {}, series: null }]; // prettier-ignore
+  s.metrics = [{ key: "good", label: "Answered", unit: "share", better: "higher" }]; // prettier-ignore
+  s.thresholds = [];
+  s.simulation = { name: "Request-level simulation", note: "One job each." };
+  s.predictions = [];
+  const good = { n: 4, mean: 0.94, p50: null, p95: null, min: 0.9, max: 0.97, ci: [{ statistic: "mean", level: 0.95, low: 0.93, high: 0.96 }] }; // prettier-ignore
+  const runs = Array.from({ length: 4 }, (_, seed) => ({ seed, status: "SUCCESS" })); // prettier-ignore
+  s.points = [{ ...s.points[0], n_runs: 4, n_success: 4, n_failed: 0, stochastic: true, metrics: { good }, runs }] as unknown as typeof s.points; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  expect(await screen.findByText(/Dots are means of 4 random runs/)).toHaveTextContent("95% confidence interval of the mean"); // prettier-ignore
+  expect(screen.queryByText(/medians|Hollow dots|Needed/)).toBeNull();
+  fireEvent.click(screen.getByText(/^All values in this chart/));
+  expect(screen.getByText("95% interval 93% to 96%")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Runs" }));
+  expect(screen.getByRole("region", { name: "Selected point" })).toHaveTextContent("mean of 4 runs · range 90% to 97%"); // prettier-ignore
+  // The whole range is drawn, not only the side of a tail that is the better one here.
+  const spread = drawn.option.series.find((x: any) => x.name?.endsWith(" spread")); // prettier-ignore
+  expect(spread.data[0].slice(1, 3)).toEqual([0.9, 0.97]);
+  expect(spread.data[0].slice(5, 7)).toEqual([0.93, 0.96]);
+});
+
+it("speaks of machines that share a model only for runs of the engine", async () => {
+  const { study: s, warnings } = study();
+  s.charts = [{ ...s.charts![0], kind: "line", where: {}, series: null }];
+  s.series = s.series.map((x, i) => ({ ...x, role: i ? "baseline" : "candidate" })) as typeof s.series; // prettier-ignore
+  s.points = s.series.map((x) => ({ ...s.points[0], series: x.key }));
+  const { container, unmount } = show(catalog(), { study: s, warnings });
+  await screen.findByText(/^All values in this chart/);
+  expect(container.querySelector(".line-styles")).toHaveTextContent("solid: machines that share one model"); // prettier-ignore
+  unmount();
+  s.points = s.points.map((p) => ({ ...p, basis: "calculated", stochastic: false, n_runs: 0, n_success: 0, n_failed: 0, runs: [] })); // prettier-ignore
+  const next = show(catalog(), { study: s, warnings });
+  await screen.findByText(/^All values in this chart/);
+  expect(next.container.querySelector(".line-styles")).toHaveTextContent("solid: the options compared; dashed: the baseline."); // prettier-ignore
 });

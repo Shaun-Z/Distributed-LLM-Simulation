@@ -14,6 +14,8 @@ import {
   chartGaps,
   chosen,
   cutOff,
+  dotsSideways,
+  hidden,
   withoutResult,
   otherSettings,
   rangeWords,
@@ -150,6 +152,26 @@ describe("bars on their side", () => {
       sideways(study, chart, at("Thunderbolt 5, as a network"), [], false),
     ).toBe(true);
     expect(sideways(study, chart, at(..."abcdef"), [], false)).toBe(true);
+  });
+  it("gives dots of random runs a row each if there are many names", () => {
+    const line = { ...chart, kind: "line" } as ChartInfo;
+    const all = { ...study, series: [{ key: "a" }, { key: "b" }], predictions: [] } as unknown as Study; // prettier-ignore
+    const random = (...names: string[]) =>
+      at(...names).map((p) => ({ ...p, n_runs: 32, stochastic: true, metrics: { speed: { n: 32, mean: 1, min: 1, max: 1 } } }) as unknown as Point); // prettier-ignore
+    const many = random(..."abcdef");
+    expect(dotsSideways(all, line, many, [])).toBe(true);
+    expect(dotsSideways(all, line, random(..."abcde"), [])).toBe(false);
+    // Limits, points without a place on the axis and bars belong to the other charts.
+    expect(dotsSideways(all, line, many, limit)).toBe(false);
+    expect(dotsSideways(all, line, [...many, { ...many[0], x: {} }], [])).toBe(false); // prettier-ignore
+    expect(dotsSideways(all, line, at(..."abcdef"), [])).toBe(false);
+    // Equal dots hide each other on one place, not in rows of their own.
+    const both = (points: Point[]) => [
+      ...points,
+      ...points.map((p) => ({ ...p, series: "b" })),
+    ];
+    expect(hidden(all, line, both(random(..."abcde")), "speed")).toEqual([["a", "b"]]); // prettier-ignore
+    expect(hidden(all, line, both(many), "speed")).toEqual([]);
   });
 });
 

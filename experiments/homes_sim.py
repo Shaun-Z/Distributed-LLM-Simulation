@@ -1,0 +1,689 @@
+"""A simulation, request by request, of homes that each hold the whole model and pass whole
+requests to one another (R7).
+
+It is not the engine: a home is one server whose times come from engine runs
+(experiments/home_times.json, made by experiments/home_times.py). Requests in progress in a
+home all gain one token in each step, a step takes as long as the engine found for that many
+requests, and reading a new prompt stops the steps of its home. Nothing inside a home is
+simulated, and the internet only as a round trip for a request answered elsewhere.
+
+Requests arrive until the end of the counted days. After that, homes keep switching as before
+until the last request has been answered or has left, so that none is dropped from the counts.
+Time on and computing are counted only within the counted days.
+"""
+
+from __future__ import annotations
+
+import heapq
+import json
+import math
+import random
+from bisect import bisect_left
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+TIMES = Path(__file__).resolve().parent / "home_times.json"
+TRACES = Path(__file__).resolve().parent / "request_traces.json"
+FIRST_S, RATE, FAST = 30.0, 5.0, 16.0  # good: first token within FIRST_S, then RATE tokens/s
+DAY = 86400.0
+READ_MEMORY_S = 60.0  # how long back a home looks at the time it spent reading prompts
+MODEL_GIB, SSD_GBPS = 132, 3.0  # read again by each computer when a home comes back
+COMPUTERS = {"mac_tb5": 4, "mac_eth": 4, "strix2": 2}
+
+
+def interpolate(points, x):
+    """Linear between measured points; beyond the last, with its last slope."""
+    xs = [p[0] for p in points]
+    i = min(max(bisect_left(xs, x), 1), len(xs) - 1)
+    (x0, y0), (x1, y1) = points[i - 1], points[i]
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
+class Home:
+    """The times of one kind of home."""
+
+    def __init__(self, kind, slow=False, times=None, load_s=None):
+        data = times or json.loads(TIMES.read_text())
+        rows = [r for r in data["rows"] if r["home"] == kind and r["slow"] == slow]
+        step = {r["batch"]: r for r in rows if r["what"] == "step" and r["tokens"] == 1250}
+        prompt = {r["tokens"]: r for r in rows if r["what"] == "prompt" and r["batch"] == 1}
+        self.kind, self.slow = kind, slow
+        self.most_measured = max(step)
+        self._step = [(b, step[b]["seconds"]) for b in sorted(step)]
+        self._busy = [(b, step[b]["busy_s"]) for b in sorted(step)]
+        self._prompt = [(0, 0.0), *((n, prompt[n]["seconds"]) for n in sorted(prompt))]
+        self._prompt_busy = [(0, 0.0), *((n, prompt[n]["busy_s"]) for n in sorted(prompt))]
+        self.step_s = [0.0] + [interpolate(self._step, b) for b in range(1, self.most_measured + 1)]
+        self.busy_s = [0.0] + [interpolate(self._busy, b) for b in range(1, self.most_measured + 1)]
+        # Reading the model again; the SSD_GBPS behind the usual figure is assumed.
+        self.load_s = MODEL_GIB * 2**30 / (COMPUTERS[kind] * SSD_GBPS * 1e9)
+        if load_s is not None:
+            self.load_s = load_s
+
+    def prompt_s(self, tokens):
+        return interpolate(self._prompt, tokens)
+
+    def prompt_busy_s(self, tokens):
+        return interpolate(self._prompt_busy, tokens)
+
+    def most_at(self, rate=RATE):
+        """Most requests in progress at which a step still gives ``rate`` tokens/s."""
+        found = [b for b in range(1, self.most_measured + 1) if self.step_s[b] <= 1 / rate]
+        return max(found, default=1)
+
+
+@dataclass(frozen=True)
+class Setting:
+    homes: int = 10
+    cap: int = 1  # requests a home answers at once
+    # None, or a speed in tokens/s that replaces ``cap`` by a rule: a home takes one more request
+    # only while the speed it expects with it, less the recent time spent reading, is this or more.
+    rule_rate: float | None = None
+    # "formula": no prompt and a service time drawn at random; else the lengths of requests:
+    # "fixed" (1000 and 500), "exponential" (1000 and a random answer), "trace" (a sample).
+    lengths: str = "formula"
+    service_s: float = 12.73  # mean, for "formula"
+    on: float = 0.8  # share of the time a home is on
+    on_hours: float = 4.0  # how long it stays on at a time
+    outsiders: int = 130  # users without computers
+    # Requests per day of each outside user and of each household.
+    outside_per_day: float = 0.05 * DAY / 12.73
+    home_per_day: float = 0.05 * DAY / 12.73
+    own_asks_when_off: bool = False  # whether a household still asks while its computers are off
+    give_up_s: float = 22.0
+    rtt_s: float = 0.06  # added to a request answered by another home
+    find: str = "central"  # "central", "stale", "random" or "alone"
+    stale_s: float = 5.0  # age of the list
+    ask: int = 3  # homes asked at a time without a center
+    retry_s: float = 2.0
+    # None, or how many times homes are asked without a center before a new request leaves.
+    tries: int | None = None
+    own_first: bool = False
+    loading: bool = False  # whether a home that comes back loads the model first
+    # None, or two shares of the homes on: in the window of the day and outside it. Requests of
+    # outside users and households then all fall in the window.
+    window: tuple | None = None
+    window_h: float = 6.0
+    day_shape: tuple | None = None  # share of a day's requests in each hour
+    on_shape: tuple | None = None  # share of homes on in each hour
+    zones: tuple = (0,)  # hours by which the days of the homes are shifted, taken in turn
+    # None, or (hour of day, share of homes, hours off): homes that go off together each day,
+    # whether they were on or not; afterwards each is on or off as it would have been.
+    together: tuple | None = None
+    days: float = 10.0
+    warmup_days: float = 0.5
+
+
+class Request:
+    __slots__ = (
+        "arrival", "owner", "prompt", "answer", "work", "since", "first", "finish", "state",
+        "home", "restarts", "counted", "tried", "zone", "queued", "asks",
+    )  # fmt: skip
+
+    def __init__(self, arrival, owner, prompt, answer, work, counted):
+        self.arrival, self.owner, self.prompt, self.answer = arrival, owner, prompt, answer
+        self.work, self.counted = work, counted  # steps after the first token; in the window
+        self.since, self.first, self.finish = arrival, None, None
+        self.state, self.home, self.restarts = "waiting", None, 0
+        self.tried, self.zone, self.queued, self.asks = set(), 0, 0.0, 0
+
+
+class Server:
+    __slots__ = (
+        "i", "on", "ready", "steps", "at", "active", "reading", "read_end", "version", "zone",
+        "own_line", "period", "turn", "on_from", "shown", "read_share", "wanted", "held",
+    )  # fmt: skip
+
+    def __init__(self, i, zone):
+        self.i, self.zone = i, zone
+        self.on = self.ready = True
+        # What the home would do by itself, and how many common cuts hold it off.
+        self.wanted, self.held = True, 0
+        self.steps = self.at = 0.0  # token steps done, and when they were last counted
+        self.active, self.reading = [], deque()  # heap of (step target, order, request)
+        self.read_end = None
+        # Marks of the events still meant: the next answer, the reading and loading, the switch.
+        self.version = self.period = self.turn = 0
+        self.on_from = self.read_share = 0.0
+        self.own_line = deque()
+        self.shown = deque()  # (time, has room, requests): what an old list still shows
+
+    @property
+    def load(self):
+        return len(self.active) + len(self.reading)
+
+
+def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None):
+    """Totals of one run. ``sample``: pairs of prompt and answer tokens, for "trace"."""
+    s = setting
+    if s.find == "alone" and s.outsiders > 0 and s.outside_per_day > 0:
+        raise ValueError("alone: a user without computers has no home to ask; set outsiders=0")
+    end_counted = (s.warmup_days + s.days) * DAY
+    start_counted = s.warmup_days * DAY
+    order = 0
+    events = []  # (time, order, kind, what, version)
+
+    def push(time, kind, what, version=0):
+        nonlocal order
+        order += 1
+        heapq.heappush(events, (time, order, kind, what, version))
+
+    # One random stream per source, so that two ways of finding a home see the same requests
+    # and the same switching.
+    def stream(*name):
+        return random.Random(f"{seed}:{':'.join(map(str, name))}")
+
+    choice = stream("choice")
+    now = 0.0
+    servers = [Server(i, s.zones[i % len(s.zones)]) for i in range(s.homes)]
+    switching = [stream("switch", i) for i in range(s.homes)]
+    line = deque()  # requests that wait for any home, in the order of the central list
+    # Of every request, and again of the outside users' only: asked, left without an answer,
+    # answered after more than FIRST_S, answered below RATE and below FAST tokens/s, and the
+    # two verdicts.
+    kinds = ("asked", "left", "late", "slow", "not_fast", "good", "fast")
+    totals = {f"{who}{kind}": 0 for who in ("", "outside_") for kind in kinds}
+    totals |= {"answer_tokens": 0, "busy_s": 0.0, "on_s": 0.0, "load_s": 0.0}
+    open_requests = 0  # asked and neither answered nor left
+    for who in ("", "outside_"):
+        # Of the answered: how many, how many started again, and sums of the seconds waited
+        # for a home and waited for the first token.
+        totals |= {f"{who}served": 0, f"{who}restarted": 0, f"{who}wait_s": 0.0}
+        totals[f"{who}first_token_sum_s"] = 0.0
+    ttfts, rates, answers = [], [], []  # answers: seconds from asking to the last token
+    # By the hour of the clock that all homes share: asked, good, fast, left, slow, not fast.
+    by_hour = [[0] * 6 for _ in range(24)]
+    outside_by_hour = [[0] * 6 for _ in range(24)]
+
+    def hour_of(time, zone=0):
+        return int(((time / 3600) + zone) % 24)
+
+    def in_window(time, zone=0):
+        return ((time / 3600) + zone) % 24 < s.window_h
+
+    def on_share(time, server):
+        if s.window:
+            return s.window[0] if in_window(time, server.zone) else s.window[1]
+        if s.on_shape:
+            return s.on_shape[hour_of(time, server.zone)]
+        return s.on
+
+    def stretch(server, time):
+        """Seconds until the home would switch again, for the share of this time of day."""
+        share = on_share(time, server)
+        if share >= 1:
+            return math.inf if server.wanted else 1.0
+        if share <= 0:
+            return 1.0 if server.wanted else math.inf
+        mean_on = s.on_hours * 3600
+        mean = mean_on if server.wanted else mean_on * (1 - share) / share
+        return switching[server.i].expovariate(1 / mean)
+
+    def rate_at(time, per_day, zone):
+        if s.window:
+            return per_day / (s.window_h * 3600) if in_window(time, zone) else 0.0
+        if s.day_shape:
+            return per_day * s.day_shape[hour_of(time, zone)] / 3600
+        return per_day / DAY
+
+    def peak_rate(per_day):
+        if s.window:
+            return per_day / (s.window_h * 3600)
+        if s.day_shape:
+            return per_day * max(s.day_shape) / 3600
+        return per_day / DAY
+
+    def draw(rng):
+        """(prompt tokens, answer tokens, steps after the first token)."""
+        if s.lengths == "formula":
+            return 0, 0, rng.expovariate(1 / s.service_s)
+        if s.lengths == "trace":
+            prompt, answer = sample[rng.randrange(len(sample))]
+        else:
+            prompt = 1000
+            answer = 500 if s.lengths == "fixed" else max(1, math.ceil(rng.expovariate(1 / 500)))
+        return prompt, answer, float(answer - 1)
+
+    # Sources of requests: the households, then the outside users as one stream for each zone.
+    sources = []
+    if s.home_per_day > 0:
+        sources += [(i, s.home_per_day, servers[i].zone, stream("home", i)) for i in range(s.homes)]
+    if s.outsiders > 0:
+        for z, zone in enumerate(s.zones):
+            here = len(range(z, s.outsiders, len(s.zones)))
+            if here:
+                sources.append((None, s.outside_per_day * here, zone, stream("outside", z)))
+
+    def next_arrival(k, time):
+        owner, per_day, zone, rng = sources[k]
+        peak = peak_rate(per_day)
+        while True:  # thinning gives the rate of each time of day
+            time += rng.expovariate(peak)
+            if time >= end_counted:
+                return
+            if rng.random() * peak <= rate_at(time, per_day, zone):
+                push(time, "arrival", k)
+                return
+
+    for k in range(len(sources)):
+        next_arrival(k, 0.0)
+    for server in servers:
+        server.wanted = switching[server.i].random() < on_share(0.0, server)
+        server.on = server.ready = server.wanted
+        if math.isfinite(first := stretch(server, 0.0)):
+            push(first, "switch", server, 0)
+        if s.find == "stale":
+            server.shown.append((-math.inf, server.ready, 0))
+    # The hours of a home's day at which the share of homes on changes.
+    changes = ()
+    if s.window:
+        changes = (0.0, s.window_h) if s.window[0] != s.window[1] else ()
+    elif s.on_shape:
+        changes = tuple(h for h in range(24) if s.on_shape[h] != s.on_shape[h - 1])
+    for zone in set(s.zones):
+        for hour in changes:
+            push(((hour - zone) % 24) * 3600 or DAY, "edge", zone)
+    if s.together:
+        push(s.together[0] * 3600, "together", None)
+    busy_at = {}  # computing seconds at the start and at the end of the counted days
+
+    home = home or (None if s.lengths == "formula" else Home("mac_tb5"))
+
+    def step_s(b):
+        return 1.0 if s.lengths == "formula" else home.step_s[b]
+
+    def read_s(request):
+        return 0.0 if s.lengths == "formula" else home.prompt_s(request.prompt)
+
+    def counted(begin, end):
+        return max(0.0, min(end, end_counted) - max(begin, start_counted))
+
+    def count_steps(server, now):
+        """Brings the steps of a home up to ``now``; before its requests change."""
+        server.read_share = read_share(server, now)
+        totals["load_s"] += server.load * counted(server.at, now)
+        if server.read_end is None and server.active:
+            b = len(server.active)
+            done = (now - server.at) / step_s(b)
+            server.steps += done
+            if s.lengths != "formula":
+                totals["busy_s"] += done * home.busy_s[b]
+        server.at = now
+
+    def read_share(server, now):
+        """Share of the recent time in which the home was reading prompts."""
+        kept = math.exp(-(now - server.at) / READ_MEMORY_S)
+        return server.read_share * kept + (server.read_end is not None) * (1 - kept)
+
+    def show(server, now):
+        """Notes what a list made now would say of a home."""
+        if s.find == "stale":
+            server.shown.append((now, free(server), server.load))
+
+    def seen(server, then):
+        """(has room, requests) of a home as they were at ``then``."""
+        while len(server.shown) > 1 and server.shown[1][0] <= then:
+            server.shown.popleft()
+        time_, room, load = server.shown[0]
+        return room, load
+
+    def plan(server, now):
+        """When the next answer of a home will be complete."""
+        server.version += 1
+        if server.read_end is None and server.active:
+            left = max(0.0, server.active[0][0] - server.steps)
+            push(now + left * step_s(len(server.active)), "complete", server, server.version)
+
+    def joins(server, request, now):
+        """The prompt has been read: the request takes part in the steps from now on."""
+        nonlocal order
+        if request.first is None:
+            request.first = now
+        order += 1
+        heapq.heappush(server.active, (server.steps + request.work, order, request))
+
+    def read_next(server, now):
+        while server.reading:
+            seconds = read_s(server.reading[0])
+            if seconds > 0:
+                server.read_end = now + seconds
+                push(server.read_end, "read", server, server.period)
+                return
+            joins(server, server.reading.popleft(), now)
+        server.read_end = None
+
+    def give(server, request, now):
+        """A home takes a request."""
+        count_steps(server, now)
+        request.state, request.home = "running", server.i
+        request.queued += now - request.since
+        server.reading.append(request)
+        if s.lengths != "formula" and request.counted:
+            totals["busy_s"] += home.prompt_busy_s(request.prompt)
+        if server.read_end is None:
+            read_next(server, now)
+        plan(server, now)
+        show(server, now)
+
+    def free(server):
+        if not server.ready:
+            return False
+        if s.rule_rate is None:
+            return server.load < s.cap
+        if server.load == 0:  # an empty home always takes a request
+            return True
+        if server.load >= home.most_measured:
+            return False
+        return (1 - read_share(server, now)) / step_s(server.load + 1) >= s.rule_rate
+
+    def fill(server, now):
+        """A home with room takes what waits for it: its own requests first if so set."""
+        while free(server):
+            waiting = None
+            for queue in (server.own_line, line):
+                while queue and queue[0].state != "waiting":
+                    queue.popleft()
+                if queue:
+                    waiting = queue.popleft()
+                    break
+            if waiting is None:
+                return
+            give(server, waiting, now)
+
+    def least_loaded(candidates):
+        lowest = min(x.load for x in candidates)
+        return choice.choice([x for x in candidates if x.load == lowest])
+
+    def emptiest():
+        """The homes with room that hold the fewest requests."""
+        if s.rule_rate is not None:
+            candidates = [x for x in servers if free(x)]
+            if not candidates:
+                return candidates
+            lowest = min(x.load for x in candidates)
+            return [x for x in candidates if x.load == lowest]
+        found, lowest = [], s.cap  # the same in one pass, which matters with many homes
+        for x in servers:
+            if x.ready:
+                load = len(x.active) + len(x.reading)
+                if load < lowest:
+                    found, lowest = [x], load
+                elif load == lowest and found:
+                    found.append(x)
+        return found
+
+    def seek(request, now):
+        """One attempt to find a home for a waiting request."""
+        own = servers[request.owner] if request.owner is not None else None
+        if s.find == "alone":
+            if free(own):
+                give(own, request, now)
+            else:
+                own.own_line.append(request)
+            return
+        if own is not None and s.own_first:
+            if free(own):
+                give(own, request, now)
+                return
+        if s.find == "central":
+            candidates = emptiest()
+            if candidates:
+                give(choice.choice(candidates), request, now)
+            elif own is not None and s.own_first:
+                own.own_line.append(request)
+                line.appendleft(request)
+            else:
+                line.append(request)
+        elif s.find == "stale":
+            # The homes with room on the list, those with the fewest requests first.
+            shown = [(seen(x, now - s.stale_s), x.i) for x in servers if x.i not in request.tried]
+            names = [(load, choice.random(), i) for (room, load), i in shown if room]
+            if names:
+                i = min(names)[2]
+                request.tried.add(i)
+                push(now + s.rtt_s, "answer", (request, [i]))
+            else:
+                request.tried = set()
+                push(now + s.retry_s, "retry", request)
+        else:  # no center: ask a few homes chosen at random
+            asked = choice.sample(range(s.homes), min(s.ask, s.homes))
+            push(now + s.rtt_s, "answer", (request, asked))
+
+    def stop(server, now):
+        """A home goes off: what it was answering starts again elsewhere."""
+        count_steps(server, now)
+        lost = [r for _, _, r in server.active] + list(server.reading)
+        server.active, server.reading = [], deque()
+        server.read_end = None
+        server.version += 1
+        server.period += 1
+        server.on = server.ready = False
+        totals["on_s"] += counted(server.on_from, now)
+        # They wait again, the oldest first and before all others.
+        lost.sort(key=lambda r: r.arrival)
+        show(server, now)
+        # An answer that had begun is not given up: the limit counts until the first start.
+        for request in lost:
+            request.restarts += 1
+            request.state, request.since = "waiting", now
+        if s.find == "central":
+            line.extendleft(reversed(lost))
+            for other in servers:
+                fill(other, now)
+        elif s.find == "alone":
+            server.own_line.extendleft(reversed(lost))
+        else:
+            for request in lost:
+                request.tried = set()
+                seek(request, now)
+
+    def start(server, now):
+        server.on, server.at, server.on_from = True, now, now
+        server.period += 1
+        if s.loading and s.lengths != "formula":
+            server.ready = False
+            push(now + home.load_s, "ready", server, server.period)
+        else:
+            server.ready = True
+            fill(server, now)
+        show(server, now)
+
+    def apply(server, now):
+        """Switches a home to what it would do by itself, unless a common cut holds it off."""
+        on = server.wanted and not server.held
+        if on and not server.on:
+            start(server, now)
+        elif server.on and not on:
+            stop(server, now)
+
+    def outcome(request, now):
+        """Counts a request that is done: answered in full, or given up."""
+        nonlocal open_requests
+        open_requests -= 1
+        if not request.counted:
+            return
+        outside = request.owner is None
+        hour = hour_of(request.arrival)
+        whose = ("", "outside_") if outside else ("",)
+        flags = {"asked": True}
+        if request.finish is None:
+            flags["left"] = True
+        else:
+            away = s.rtt_s if request.home != request.owner else 0.0
+            wait = request.first + away - request.arrival
+            if s.lengths == "formula" or request.answer < 2:
+                rate = math.inf
+            else:  # the time lost by starting again is part of it
+                rate = (request.answer - 1) / (request.finish - request.first)
+            ttfts.append(wait)
+            rates.append(rate)
+            flags |= {"late": wait > FIRST_S, "slow": rate < RATE, "not_fast": rate < FAST}
+            flags |= {
+                "good": wait <= FIRST_S and rate >= RATE,
+                "fast": wait <= FIRST_S and rate >= FAST,
+            }
+            answers.append(request.finish + away - request.arrival)
+            for who in whose:
+                totals[f"{who}served"] += 1
+                totals[f"{who}restarted"] += request.restarts > 0
+                totals[f"{who}wait_s"] += request.queued
+                totals[f"{who}first_token_sum_s"] += wait
+            totals["answer_tokens"] += request.answer
+        for kind, is_so in flags.items():
+            for who in whose:
+                totals[f"{who}{kind}"] += is_so
+        for table in (by_hour, outside_by_hour) if outside else (by_hour,):
+            for i, kind in enumerate(("asked", "good", "fast", "left", "slow", "not_fast")):
+                table[hour][i] += flags.get(kind, False)
+
+    while events:
+        now, _, kind, what, version = heapq.heappop(events)
+        for edge in (start_counted, end_counted):
+            if edge not in busy_at and now >= edge:
+                for server in servers:
+                    count_steps(server, edge)
+                busy_at[edge] = totals["busy_s"]
+        if now >= end_counted and not open_requests:
+            break
+        if now >= end_counted + 30 * DAY:
+            raise RuntimeError(f"{open_requests} requests are still open 30 days after the end")
+        if kind == "arrival":
+            owner, _, _, rng = sources[what]
+            prompt, answer, work = draw(rng)
+            next_arrival(what, now)
+            if owner is not None and not s.own_asks_when_off and not servers[owner].on:
+                continue
+            request = Request(now, owner, prompt, answer, work, now >= start_counted)
+            request.zone = sources[what][2]
+            open_requests += 1
+            push(now + s.give_up_s, "give_up", request, 0)
+            seek(request, now)
+        elif kind == "complete":
+            server = what
+            if version != server.version:
+                continue
+            count_steps(server, now)
+            server.steps = max(server.steps, server.active[0][0])
+            while server.active and server.active[0][0] <= server.steps + 1e-9:
+                _, _, request = heapq.heappop(server.active)
+                request.state, request.finish = "done", now
+                outcome(request, now)
+            plan(server, now)
+            show(server, now)
+            fill(server, now)
+        elif kind == "read":
+            server = what
+            if version != server.period or server.read_end is None or now < server.read_end:
+                continue
+            count_steps(server, now)
+            joins(server, server.reading.popleft(), now)
+            read_next(server, now)
+            plan(server, now)
+        elif kind == "give_up":
+            request = what
+            if request.state == "waiting" and request.restarts == version:
+                request.state = "left"
+                outcome(request, now)
+        elif kind == "answer":
+            request, asked = what
+            if request.state != "waiting":
+                continue
+            own = servers[request.owner] if request.owner is not None else None
+            candidates = [servers[i] for i in asked if free(servers[i])]
+            if own is not None and s.own_first and free(own):
+                give(own, request, now)
+            elif candidates:
+                give(least_loaded(candidates), request, now)
+            elif s.find == "stale":
+                seek(request, now)
+            else:
+                request.asks += 1
+                if s.tries and request.asks >= s.tries and not request.restarts:
+                    request.state = "left"
+                    outcome(request, now)
+                else:
+                    push(now + s.retry_s, "retry", request)
+        elif kind == "retry":
+            if what.state == "waiting":
+                seek(what, now)
+        elif kind == "switch":
+            server = what
+            if version != server.turn:
+                continue
+            server.wanted = not server.wanted
+            apply(server, now)
+            if math.isfinite(following := stretch(server, now)):
+                push(now + following, "switch", server, server.turn)
+        elif kind == "edge":
+            # Only as many homes switch as the change of the share needs, so that the share
+            # holds from now on; the others keep their state.
+            for server in servers:
+                if server.zone != what:
+                    continue
+                old, new = on_share(now - 1, server), on_share(now + 1, server)
+                if new > old and not server.wanted:
+                    server.wanted = switching[server.i].random() < (new - old) / (1 - old)
+                elif new < old and server.wanted:
+                    server.wanted = switching[server.i].random() >= (old - new) / old
+                server.turn += 1  # the switch planned with the old share is off
+                apply(server, now)
+                if math.isfinite(following := stretch(server, now + 1)):
+                    push(now + following, "switch", server, server.turn)
+            push(now + DAY, "edge", what)
+        elif kind == "together":
+            _, share, hours = s.together
+            hit = stream("together", int(now // DAY)).sample(range(s.homes), round(share * s.homes))
+            for i in hit:
+                servers[i].held += 1
+                apply(servers[i], now)
+            push(now + hours * 3600, "release", hit)
+            push(now + DAY, "together", None)
+        elif kind == "release":
+            for i in what:
+                servers[i].held -= 1
+                apply(servers[i], now)
+        elif kind == "ready":
+            server = what
+            if version == server.period and server.on:
+                server.ready = True
+                fill(server, now)
+                show(server, now)
+
+    if open_requests:
+        raise RuntimeError(f"{open_requests} requests were neither answered nor left")
+    for server in servers:
+        if server.on:
+            totals["on_s"] += counted(server.on_from, math.inf)
+        if end_counted not in busy_at:
+            count_steps(server, end_counted)
+    totals["busy_s"] = busy_at.get(end_counted, totals["busy_s"]) - busy_at.get(start_counted, 0.0)
+    ttfts.sort()
+    rates.sort()
+    answers.sort()
+
+    def quantile(values, q):
+        return values[min(len(values) - 1, int(q * len(values)))] if values else None
+
+    totals |= {
+        "first_token_p50_s": quantile(ttfts, 0.5),
+        "first_token_p95_s": quantile(ttfts, 0.95),
+        # A request of one answer token has no speed: it counts as fast enough.
+        "rate_p5": quantile([r for r in rates if math.isfinite(r)], 0.05),
+        "rate_p50": quantile([r for r in rates if math.isfinite(r)], 0.5),
+        "answer_p95_s": quantile(answers, 0.95),
+        "by_hour": by_hour,
+        "outside_by_hour": outside_by_hour,
+    }
+    return totals
+
+
+def run_one(setting: Setting, seed: int, kind: dict):
+    """Totals of one run; ``kind``: {"kind", "slow"} of the homes, and "load_s" if it is not
+    the usual one."""
+    sample = times = None
+    if setting.lengths == "trace":
+        sample = json.loads(TRACES.read_text())["sample_of_prompt_and_answer_tokens"]
+    if setting.lengths != "formula":
+        times = Home(kind["kind"], kind["slow"], load_s=kind.get("load_s"))
+    return simulate(setting, seed, times, sample)

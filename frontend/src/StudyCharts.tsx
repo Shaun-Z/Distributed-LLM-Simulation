@@ -31,6 +31,8 @@ import {
   seriesColors,
   separateCases,
   withoutResult,
+  meanOfRuns,
+  stacked,
   shareOfRuns,
   typical,
   withMark,
@@ -94,7 +96,7 @@ export function hatch(color: string, surface: string, outlined: boolean) {
 export const shortName = (line: ReferenceLine) =>
   line.label.replace(/ \([^)]*\)/g, "");
 /** The name of a line level with it, and what each side means above and below. */
-const besideLine = (line: ReferenceLine) => {
+const besideLine = (line: ReferenceLine, name: string) => {
   const lines = (text: string) => wrapped(text, 20).split("\n");
   const up = line.above ? lines(`↑ ${line.above}`) : [];
   const down = line.below ? lines(`↓ ${line.below}`) : [];
@@ -103,7 +105,7 @@ const besideLine = (line: ReferenceLine) => {
   return [
     ...blank(down.length - up.length),
     ...up,
-    shortName(line),
+    ...lines(name),
     ...down,
     ...blank(up.length - down.length),
   ].join("\n");
@@ -123,15 +125,18 @@ export const markers = [
 export function LineStyles({
   series,
   slots,
+  splits = true,
 }: {
   series: Pick<SeriesInfo, "key" | "label" | "role" | "dashed">[];
   slots: Record<string, Look>;
+  /** Whether the solid lines are machines that share a model, as in the runs of the engine. */
+  splits?: boolean;
 }) {
   // A line that its study marks as dashed is no baseline; its name says what it is.
   const marked = series.filter((s) => s.dashed && s.role !== "baseline");
   const means = {
-    solid: "machines that share one model",
-    dashed: "a baseline, which does not share",
+    solid: splits ? "machines that share one model" : "the options compared",
+    dashed: splits ? "a baseline, which does not share" : "the baseline",
     dashdot: "a control or a reference",
   };
   const used = Object.entries(means).filter(([stroke]) =>
@@ -248,19 +253,24 @@ export function useNarrow() {
   }, []);
   return narrow;
 }
-/** The range drawn around a dot: the tail when there is one, otherwise all there is. */
-function spread(point: Point, metric: string) {
+/**
+ * The range drawn around a dot: the tail when there is one, otherwise all there is. Around a
+ * mean it is always all runs, because a tail would show one side only.
+ */
+export function spread(point: Point, metric: string) {
   const s = point.metrics[metric];
   const middle = typical(point, metric);
   if (!point.stochastic || !s || middle === null) return null;
-  if (s.p95 != null)
+  const mean = !!meanOfRuns(point, metric);
+  if (s.p95 != null && !mean)
     return { low: middle, high: s.p95, tail: true, label: "95% of runs" };
   if (s.min != null && s.max != null)
     return {
       low: s.min,
       high: s.max,
       tail: false,
-      label: "fastest–slowest run",
+      mean,
+      label: mean ? "lowest–highest run" : "fastest–slowest run",
     };
   return null;
 }
@@ -342,7 +352,8 @@ export function SweepChart({
         .sort((a, b) => at(a.x[chart.x]) - at(b.x[chart.x]));
       const shift =
         spreading.length > 1 && spreading.includes(key)
-          ? (spreading.indexOf(key) - (spreading.length - 1) / 2) * 12
+          ? // Twelve pixels in all, or a point would stand too far from its place.
+            (spreading.indexOf(key) / (spreading.length - 1) - 0.5) * 12
           : 0;
       const beside = !!flat && offAxis(study, chart, flat);
       if (flat) {
@@ -433,6 +444,7 @@ export function SweepChart({
           continue;
         }
         const share = shareOfRuns(p, metric.key);
+        const mean = meanOfRuns(p, metric.key);
         drawn.push(value, ...(range ? [range.low, range.high] : []));
         note(
           p.x[chart.x],
@@ -440,13 +452,15 @@ export function SweepChart({
           (withoutResult(p)
             ? "none within the limits"
             : quantity(value, metric.unit)) +
-            (range
-              ? range.tail
-                ? ` median, ${quantity(range.high, metric.unit)} p95,`
-                : ` median (${quantity(range.low, metric.unit)}–${quantity(range.high, metric.unit)}, too few runs for a p95),`
-              : share
-                ? ` (${quantity(share.low, metric.unit)} to ${quantity(share.high, metric.unit)}, ${Math.round(share.level * 100)}% interval),`
-                : "") +
+            (mean
+              ? ` mean (${quantity(mean.low, metric.unit)} to ${quantity(mean.high, metric.unit)}, ${Math.round(mean.level * 100)}% interval),`
+              : range
+                ? range.tail
+                  ? ` median, ${quantity(range.high, metric.unit)} p95,`
+                  : ` median (${quantity(range.low, metric.unit)}–${quantity(range.high, metric.unit)}, too few runs for a p95),`
+                : share
+                  ? ` (${quantity(share.low, metric.unit)} to ${quantity(share.high, metric.unit)}, ${Math.round(share.level * 100)}% interval),`
+                  : "") +
             (p.n_failed ? ` ${p.n_failed} of ${p.n_runs} unfinished,` : ""),
           loadBehind(p),
         );
@@ -471,7 +485,8 @@ export function SweepChart({
             const few =
               p.stochastic &&
               p.metrics[metric.key]?.p95 == null &&
-              !shareOfRuns(p, metric.key);
+              !shareOfRuns(p, metric.key) &&
+              !meanOfRuns(p, metric.key);
             return {
               value: [at(p.x[chart.x]), typical(p, metric.key)],
               point: p,
@@ -532,7 +547,10 @@ export function SweepChart({
           }),
         });
       const ranged = visible.filter(
-        (p) => spread(p, metric.key) ?? shareOfRuns(p, metric.key),
+        (p) =>
+          spread(p, metric.key) ??
+          shareOfRuns(p, metric.key) ??
+          meanOfRuns(p, metric.key),
       );
       if (ranged.length)
         lines.push({
@@ -544,13 +562,16 @@ export function SweepChart({
             const share = shareOfRuns(p, metric.key);
             const middle = typical(p, metric.key)!;
             // A share has only its interval, so there is no bar to draw.
-            const range = spread(p, metric.key) ?? {
+            const mean = meanOfRuns(p, metric.key);
+            const around = spread(p, metric.key);
+            const range = around ?? {
               low: middle,
               high: middle,
               tail: true,
             };
             const ci =
               share ??
+              mean ??
               p.metrics[metric.key]?.ci?.find((c) => c.statistic === "p95");
             if (ci)
               drawn.push(
@@ -564,7 +585,8 @@ export function SweepChart({
               ci ? 1 : 0,
               ci?.low ?? NaN,
               ci?.high ?? NaN,
-              share ? 1 : 0,
+              share || !around ? 1 : 0,
+              mean ? 1 : 0,
             ];
           }),
           encode: { x: 0, y: [1, 2] },
@@ -578,7 +600,7 @@ export function SweepChart({
               style: {
                 stroke: ink,
                 lineWidth: 2,
-                lineDash: api.value(3) ? undefined : [3, 3],
+                lineDash: api.value(3) || api.value(8) ? undefined : [3, 3],
               },
             });
             const c = x + shift;
@@ -730,8 +752,23 @@ export function SweepChart({
         }
     const labelled = [...line.keys()];
     const deeper = 15 * Math.max(0, last.size - 1);
+    const title = wrapped(
+      metric.label + (log ? " (log scale)" : ""),
+      narrow ? 42 : 120,
+    );
+    const height = 360;
+    const margin = {
+      top: 20 + 14 * title.split("\n").length,
+      bottom: (narrow ? 70 : 52) + deeper,
+    };
     /** Whether points lie where a label would stand: at one end, above or below a line. */
-    const crowded = (y: number, right: boolean, above: boolean) =>
+    const crowded = (
+      y: number,
+      right: boolean,
+      above: boolean,
+      /** How much of the width counts, from that end. */
+      share = 0.5,
+    ) =>
       points.some((p) => {
         const x = p.x[chart.x];
         const v = typical(p, metric.key);
@@ -743,31 +780,121 @@ export function SweepChart({
           ? Math.log(v / y) / Math.log(range[1] / range[0])
           : (v - y) / (Math.max(...all) || 1);
         const away = above ? up : -up;
-        return along > 0.5 === right && away > -0.02 && away < 0.1;
+        const near = right ? along > 1 - share : along <= share;
+        return near && away > -0.02 && away < 0.1;
       });
+    const plot = height - margin.top - margin.bottom;
+    const ceiling = all.length ? Math.max(...all) * 1.1 : 1;
+    const level = (y: number) =>
+      range
+        ? (Math.log(y / range[0]) / Math.log(range[1] / range[0])) * plot
+        : (y / ceiling) * plot;
+    // Below the lowest lines there may be no room for their names above the axis.
+    const lowest = [
+      ...inside.map((l) => l.value),
+      ...references.map((l) => l.y),
+    ];
+    const under = (y: number) =>
+      level(y) >= 15 * lowest.filter((v) => level(v) <= level(y) + 15).length;
+    /** The part of the width of a phone that a name takes. */
+    const nameShare = (name: string) => (name.length * 5.8 + 12) / 215;
     // Beside the plot, or on the line itself where the plot takes the whole width.
-    const onLine = (y: number) => ({
-      position: !narrow
+    const standing = (y: number, name: string) =>
+      !narrow
         ? ("end" as const)
         : !crowded(y, true, true)
           ? ("insideEndTop" as const)
           : !crowded(y, false, true)
             ? ("insideStartTop" as const)
-            : !crowded(y, true, false)
+            : under(y) && !crowded(y, true, false)
               ? ("insideEndBottom" as const)
-              : !crowded(y, false, false)
+              : under(y) && !crowded(y, false, false)
                 ? ("insideStartBottom" as const)
-                : ("insideEndTop" as const),
+                : // Neither half is free, but the room for the name itself may be.
+                  !crowded(y, true, true, nameShare(name))
+                  ? ("insideEndTop" as const)
+                  : !crowded(y, false, true, nameShare(name))
+                    ? ("insideStartTop" as const)
+                    : ("insideEndTop" as const);
+    /** The legend has the whole name; what follows a comma goes if the rest tells them apart. */
+    const starts = references.map((l) => shortName(l).split(",")[0]);
+    const nameOf = (i: number) =>
+      new Set(starts).size === starts.length
+        ? starts[i]
+        : shortName(references[i]);
+    const words = [
+      ...inside.map((l) => {
+        // A line break may stand before the value but not inside it.
+        const value =
+          `${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`.replaceAll(
+            " ",
+            "\u00a0",
+          );
+        const name = `${l.label} ${value}`;
+        return { y: l.value, text: narrow ? name : wrapped(name, 20) };
+      }),
+      ...references.map((l, i) => ({
+        y: l.y,
+        // What each side means is in the legend.
+        text: narrow ? nameOf(i) : besideLine(l, nameOf(i)),
+      })),
+    ].map((l) => ({ ...l, position: standing(l.y, l.text) }));
+    // The names of close lines stand one above the other, or one could be read as the other's.
+    const groups: (typeof words)[] = [];
+    for (const l of [...words].sort((a, b) => b.y - a.y)) {
+      const above = groups.at(-1)?.at(-1);
+      if (above && level(above.y) - level(l.y) < 15) {
+        l.position = above.position;
+        groups.at(-1)!.push(l);
+      } else groups.push([l]);
+    }
+    // Labels in the same place of their lines keep clear of each other and, where they stand
+    // on the lines, of all lines of their group.
+    const moves = new Map<(typeof words)[number], number>();
+    for (const position of new Set(words.map((l) => l.position))) {
+      const up = position.endsWith("Bottom") ? -1 : 1;
+      const own = groups.filter((g) => g[0].position === position).flat();
+      const from = own.map((l) => {
+        const ends = narrow ? groups.find((g) => g.includes(l))! : [l];
+        return Math.max(...ends.map((o) => up * level(o.y)));
+      });
+      stacked(
+        own.map((l, i) => ({
+          // Lines in the same place keep their order.
+          at: from[i] + (up * level(l.y)) / 1e6,
+          size: 15 * l.text.split("\n").length,
+        })),
+      ).forEach((move, i) => {
+        const away = Math.round(from[i] - up * level(own[i].y) + move);
+        if (away) moves.set(own[i], -up * away);
+      });
+    }
+    const labelOf = (i: number) => ({
+      // Where points cover every place, the legend is enough to name a single line.
+      show: !(
+        narrow &&
+        words.length === 1 &&
+        [true, false].every(
+          (right) =>
+            crowded(words[i].y, right, true, nameShare(words[i].text)) &&
+            (crowded(words[i].y, right, false) || !under(words[i].y)),
+        )
+      ),
+      position: words[i].position,
+      ...(moves.has(words[i]) ? { offset: [0, moves.get(words[i])!] } : {}),
+      formatter: () => words[i].text,
       color: palette.text,
-      fontSize: narrow ? 11 : 12,
+      // Between points there is little room, and one of them would hide the last letter.
+      fontSize: !narrow
+        ? 12
+        : words[i].position === "insideStartTop" &&
+            crowded(words[i].y, false, true)
+          ? 10
+          : 11,
       distance: narrow ? 2 : 10,
       textBorderColor: surface,
       textBorderWidth: 3,
     });
-    const title = wrapped(
-      metric.label + (log ? " (log scale)" : ""),
-      narrow ? 42 : 120,
-    );
     const option: EChartsOption = {
       animation: false,
       backgroundColor: "transparent",
@@ -775,8 +902,7 @@ export function SweepChart({
       grid: {
         left: 70,
         right: narrow || !(inside.length + references.length) ? 20 : 150,
-        top: 20 + 14 * title.split("\n").length,
-        bottom: (narrow ? 70 : 52) + deeper,
+        ...margin,
       },
       tooltip: {
         trigger: "axis",
@@ -862,7 +988,7 @@ export function SweepChart({
       },
       series: [
         ...lines,
-        ...inside.map((l) => ({
+        ...inside.map((l, i) => ({
           name: l.label,
           type: "line",
           // An empty series is dropped together with its line, so this one has a value
@@ -878,23 +1004,10 @@ export function SweepChart({
             precision: 20,
             data: [{ yAxis: l.value }],
             lineStyle: { color: palette.text, width: 1.5, type: [6, 4] },
-            label: {
-              show: true,
-              ...onLine(l.value),
-              formatter: () => {
-                // A line break may stand before the value but not inside it.
-                const value =
-                  `${l.upper ? "≤" : "≥"} ${quantity(l.value, metric.unit)}`.replaceAll(
-                    " ",
-                    "\u00a0",
-                  );
-                const name = `${l.label} ${value}`;
-                return narrow ? name : wrapped(name, 20);
-              },
-            },
+            label: labelOf(i),
           },
         })),
-        ...references.map((l) => ({
+        ...references.map((l, i) => ({
           name: l.label,
           type: "line",
           data: [[at(xs[0]), l.y]],
@@ -911,20 +1024,14 @@ export function SweepChart({
             data: [{ yAxis: l.y }],
             // Solid: dashes are limits and dots are predictions.
             lineStyle: { color: palette.text, width: 2, type: "solid" },
-            label: {
-              show: true,
-              ...onLine(l.y),
-              lineHeight: 15,
-              // What each side means is in the legend.
-              formatter: () => (narrow ? shortName(l) : besideLine(l)),
-            },
+            label: { ...labelOf(inside.length + i), lineHeight: 15 },
           },
         })),
       ],
     } as EChartsOption;
     return {
       option,
-      height: 360,
+      height,
       hidden: limits.filter((l) => !inside.includes(l)),
     };
   }, [study, chart, points, thresholds, slots, selected, theme, narrow]);

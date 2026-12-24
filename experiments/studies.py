@@ -2214,6 +2214,12 @@ def index(available, status):
     assumed = "Sensitivity analysis, assumed devices"
     questions = [
         (
+            "R7",
+            "Homes help each other",
+            "If homes answer each other's requests, how many homes and how much use does it "
+            "take to be as good as an API?",
+        ),
+        (
             "R6",
             "In one home",
             "How much does the link between the computers change what sharing a model can do?",
@@ -2249,6 +2255,13 @@ def index(available, status):
         ("Q5", "Instability", "How much do network swings and departing devices cost?"),
     ]
     charts = {
+        "R7": [
+            # Homes that pass whole requests on: a simulation, request by request.
+            *(("r7-homes", c) for c in ("limit", "cost", "habits", "finding", "at-once")),
+            ("r7-homes", "fast"),
+            # One answer, whole in another home against split over homes: a calculation.
+            ("r6-homes-share", "delay"),
+        ],
         "R6": [
             *(
                 ("r6-home", c)
@@ -2266,11 +2279,6 @@ def index(available, status):
                     "speed-several",
                 )
             ),
-            # Whole requests passed between homes: a calculation.
-            ("r6-homes-share", "delay"),
-            ("r6-homes-share", "guests"),
-            ("r6-homes-share", "time-on"),
-            ("r6-homes-share", "guests-kinds"),
             # A published measurement of two small computers beside our simulation of them.
             ("r6-measured", "total"),
             ("r6-measured", "one-step"),
@@ -2444,6 +2452,7 @@ def index(available, status):
         ("R4", "r4-moe-qwen3", "all-at-30"),
         ("R5", "r5-many-users", "cost-prompts"),
         ("R5", "r5-many-users", "hardware-prompts"),
+        *(("R7", "r7-homes", c) for c in ("limit", "cost", "habits")),
         ("R6", "r6-home", "speed-one"),
         ("R6", "r6-home", "speed-many"),
         ("R6", "r6-home", "cost-3y"),
@@ -2470,7 +2479,7 @@ def index(available, status):
                 "label": label,
                 "question": text,
                 # A group puts a heading over its first question and the ones after it.
-                **({"group": real} if qid == "R6" else {}),
+                **({"group": real} if qid == "R7" else {}),
                 **({"group": assumed} if qid == "Q1" else {}),
                 "answer": None,
                 "outcome": "open",
@@ -2489,6 +2498,28 @@ def index(available, status):
             for qid, label, text in questions
         ],
         "glossary": [
+            {
+                "term": "Busiest hour",
+                "questions": ["R7"],
+                "name": "The hour of the day with the most requests",
+                "definition": "Requests do not come evenly over the day. A group of homes is "
+                "called large enough for a load only if it still does well in this hour.",
+            },
+            {
+                "term": "Answered well enough",
+                "questions": ["R7"],
+                "name": "First token within 30 s, then at least 5 tokens/s",
+                "definition": "A request that finds no home and leaves does not count as "
+                "answered well enough.",
+            },
+            {
+                "term": "Request-level simulation",
+                "questions": ["R7"],
+                "name": "Requests and homes are simulated, not the inside of a computer",
+                "definition": "Each home is one server. How long it takes to read a prompt and "
+                "to make a token, for the number of requests it has, comes from runs of this "
+                "project's simulator.",
+            },
             {
                 "term": "Small device",
                 "questions": ["Q1", "Q2", "Q3", "Q4", "Q5"],
