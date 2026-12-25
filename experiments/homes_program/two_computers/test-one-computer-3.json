@@ -1,0 +1,98 @@
+{
+ "times": {
+  "answered here": {
+   "until the first text, without the model server": {
+    "median_ms": 5.5,
+    "p95_ms": 6.75,
+    "most_ms": 21.57,
+    "count": 40
+   },
+   "round trips in it": 0,
+   "without these round trips, median ms": 5.5,
+   "first request, ms": 5.5
+  },
+  "first to second": {
+   "until the first text, without the model server": {
+    "median_ms": 5.97,
+    "p95_ms": 11.76,
+    "most_ms": 11.9,
+    "count": 40
+   },
+   "round trips in it": 2,
+   "without these round trips, median ms": 5.57,
+   "first request, ms": 13.2
+  },
+  "second to first": {
+   "until the first text, without the model server": {
+    "median_ms": 5.45,
+    "p95_ms": 11.52,
+    "most_ms": 11.82,
+    "count": 40
+   },
+   "round trips in it": 3,
+   "without these round trips, median ms": 4.85,
+   "first request, ms": 6.4
+  }
+ },
+ "long answer": {
+  "first to second": {
+   "pieces": 400,
+   "ended properly": true,
+   "between two": {
+    "median_ms": 24.21,
+    "p95_ms": 24.66,
+    "most_ms": 26.0,
+    "count": 399
+   },
+   "pauses over 0.2 s": 0,
+   "later than the fastest piece": {
+    "median_ms": 0.58,
+    "p95_ms": 0.76,
+    "most_ms": 1.02,
+    "count": 400
+   }
+  },
+  "second to first": {
+   "pieces": 400,
+   "ended properly": true,
+   "between two": {
+    "median_ms": 24.23,
+    "p95_ms": 24.57,
+    "most_ms": 25.55,
+    "count": 399
+   },
+   "pauses over 0.2 s": 0,
+   "later than the fastest piece": {
+    "median_ms": 0.67,
+    "p95_ms": 0.76,
+    "most_ms": 1.24,
+    "count": 400
+   }
+  }
+ },
+ "own home full": {
+  "answered here": {
+   "first": 41,
+   "second": 0
+  },
+  "first to second": {
+   "first": 0,
+   "second": 41
+  }
+ },
+ "round trip between the computers": {
+  "question and answer, other computer": {
+   "median_ms": 1.6,
+   "p95_ms": 2.68,
+   "most_ms": 3.0,
+   "count": 123
+  },
+  "question and answer, this computer": {
+   "median_ms": 1.41,
+   "p95_ms": 2.77,
+   "most_ms": 3.1,
+   "count": 123
+  },
+  "difference of the medians, ms": 0.2
+ }
+}

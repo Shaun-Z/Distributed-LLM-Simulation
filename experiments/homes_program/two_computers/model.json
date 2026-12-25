@@ -1,0 +1,26 @@
+{
+ "first home full, answered by the second": {
+  "first text, s": 0.128,
+  "pieces": 60,
+  "ended properly": true,
+  "between two": {
+   "median_ms": 9.93,
+   "p95_ms": 10.18,
+   "most_ms": 12.41,
+   "count": 59
+  },
+  "pauses over 0.2 s": 0
+ },
+ "second home full, answered by the first": {
+  "first text, s": 0.064,
+  "pieces": 60,
+  "ended properly": true,
+  "between two": {
+   "median_ms": 11.7,
+   "p95_ms": 18.82,
+   "most_ms": 21.33,
+   "count": 59
+  },
+  "pauses over 0.2 s": 0
+ }
+}

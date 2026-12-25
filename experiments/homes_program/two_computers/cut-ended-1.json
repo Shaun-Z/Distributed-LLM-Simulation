@@ -1,0 +1,19 @@
+{
+ "pieces before": 85,
+ "from the last text until it was noticed, s": 0.013,
+ "from the last text until new text, s": 0.037,
+ "answered by": [
+  [
+   "second",
+   "lost: RemoteProtocolError"
+  ],
+  [
+   "first",
+   "stopped"
+  ]
+ ],
+ "started again": 1,
+ "connected again": true,
+ "again after, s": 3.1,
+ "passed on again": true
+}
