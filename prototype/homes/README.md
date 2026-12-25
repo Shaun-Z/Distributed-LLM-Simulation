@@ -11,14 +11,56 @@ its own logs.
 
 ## Start
 
-    export HOMES_SECRET_FILE=~/homes-secret      # the same in all homes, asked between homes
     export HOMES_USER_KEY_FILE=~/homes-user-key  # the API key of this home's own users
     uv run --extra web python prototype/homes/home.py prototype/homes/example.json
 
-Both need at least 16 characters, must differ, and their files must be readable by you only
-(`chmod 600`). The configuration must not be changeable by others (`chmod 644`), because it says
-where the secret is sent. `HOMES_SECRET` and `HOMES_USER_KEY` work too; the command line does not. If the
-model server needs a key, put it in `HOMES_SERVER_KEY`. All settings are in the class `Config`.
+Secrets are read from files only, and each file must be readable by you only (`chmod 600`). They
+need at least 16 characters and must all differ. The configuration must not be changeable by
+others (`chmod 644`), because it says where the secrets are sent. If the model server needs a key,
+put it in a file and its path in `HOMES_SERVER_KEY_FILE`. All settings are in the class `Config`.
+
+## A secret for each pair of homes
+
+Every two homes share a secret that no third one knows. It tells the home that is asked who is
+asking; a name that a home gives itself has no effect. Each home lists the others in `homes`, with
+a `secret_file` for each (a relative path starts at the configuration). A home listed without
+`url` may ask here but is never asked.
+
+To add a home N:
+
+1. N and each other home make a secret for the two of them (`openssl rand -hex 32`) and hand it
+   over in a way they trust, for example in person. Both save it with mode 600.
+2. N gives its Yggstack address and key to the others, and gets their addresses and those of the
+   homes that pass data on. Each home adds N to `homes`; N lists them.
+3. The homes that pass data on for the group add N's key to Yggstack's `AllowedPublicKeys` and
+   start Yggstack again.
+4. All start `home.py` again. Answers that are being given there start again at another home.
+
+To remove a home:
+
+1. Each other home deletes its entry in `homes` and the secret file, and starts `home.py` again.
+   Until then the removed home can still ask that one home. No other secret changes.
+2. The homes that pass data on delete its key from `AllowedPublicKeys` and start Yggstack again.
+3. With forwarded ports instead of `socks_port`: delete the port of the removed home before
+   giving it to another one, or the new secret goes to the removed home.
+
+A secret is sent with every question. If the address of B in the settings of A is wrong and leads
+to M, then M has the secret of A and B, and can pretend to be one to the other until they make a
+new one. An address of Yggstack is made from the key of the home, so only a mistake in the own
+settings can cause this. The administrator of a computer can read the secrets of that home.
+
+## Between houses
+
+With `"socks_port": 1080` the program reaches the others through Yggstack, started with
+`-socks 127.0.0.1:1080`, and the urls are Yggstack addresses: `"http://[200:...]:18700"`. Yggstack
+encrypts from home to home; homes that only pass data on cannot read it. For the way in, each home
+starts it with `-remote-tcp 18700:127.0.0.1:8801`. See `../home_routers`.
+
+Yggstack's SOCKS port has no password. Every program on this computer, also of its other users,
+can use it to reach any address in the Yggstack network as if it were this home. There it finds
+the port 18700 of the other homes, which refuses it without a secret, and whatever else they offer
+in that network. So use a computer that only you use. While Yggstack is not running, another
+program could listen on this port and would get the secrets that home.py sends.
 
 ## What it does
 
@@ -29,8 +71,8 @@ model server needs a key, put it in `HOMES_SERVER_KEY`. All settings are in the 
   shown, the user sees a line that says so, and then a complete new answer. With tools or a fixed
   format the answer ends with an error instead, because the line would break the format.
 - Every request leaves one line in `records`: times, homes asked, who answered, outcome. No text.
-- It works on this computer only: any address other than 127.0.0.1 stops it, because there is no
-  encryption yet.
+- It has no encryption of its own. So it listens on 127.0.0.1 only, and other homes must be there
+  too or, with `socks_port`, in the encrypted network of Yggstack.
 - If the model server of the own home fails, or says nothing for `first_token_s` or
   `next_token_s`, the request goes to another home too.
 - Limits: size and arrival time of a request, length and time of an answer, open requests.
@@ -53,12 +95,10 @@ Qwen2.5-0.5B-Instruct (qwen2.5-0.5b-instruct-q4_k_m.gguf from Qwen's page on Hug
 
 ## Before real homes
 
-- Encryption between homes (TLS with certificates that belong to a home).
-- A secret for each home instead of one for the group, which can be withdrawn. Today homes cannot
-  be told apart, and one that leaves keeps the secret until all others change it.
-- Limits for each home and each user. Today one of them can take all places.
+- Limits for each home and each user. Today one of them can take all places. The records say
+  which home asked (`asker`), so a limit for each home has something to count.
 - Checks whether a home runs the model it claims and answers honestly.
-- Finding homes (the list is a file), reaching a home behind a router, accounts, payment.
+- Finding homes (the list is a file), accounts, payment.
 - Other programs of the same user on this computer can read the secrets.
 - Limits on open connections and wrong secrets: another program on this computer can use up the
   connections.
@@ -69,5 +109,5 @@ Qwen2.5-0.5B-Instruct (qwen2.5-0.5b-instruct-q4_k_m.gguf from Qwen's page on Hug
 - A home with the same model could continue the text that is already shown instead of starting
   again, if its model server can.
 - A home that freezes, or loses power without closing its connections, is noticed only after 6 s
-  of silence. The first who ask it wait 1 s; then it is left out for 30 s (`leave_out_s`). Each
-  home learns this by itself.
+  of silence. The first who ask it wait 2 s (`ask_s`; it was 1 s until 2026-12-25); then it is
+  left out for 30 s (`leave_out_s`). Each home learns this by itself.

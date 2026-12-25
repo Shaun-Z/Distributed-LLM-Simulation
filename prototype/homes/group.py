@@ -40,7 +40,8 @@ class Group:
         self.folder, self.names = Path(folder), list(names)
         self.programs = [*names, *(["entry"] if entry else [])]
         self.delay_ms, self.speed, self.settings = delay_ms, speed, settings
-        self.secret, self.user_key = secrets.token_hex(16), secrets.token_hex(16)
+        self.user_key = self._secret_file("user.key")
+        self.secrets = {}
         self.processes = {}
         ports = free_ports(len(self.programs) + 2 * len(self.names))
         self.port = dict(zip(self.programs, ports, strict=False))
@@ -66,6 +67,19 @@ class Group:
     def __exit__(self, *_):
         self.stop()
 
+    def _secret_file(self, file):
+        path = self.folder / file
+        path.touch(mode=0o600)
+        path.write_text(secret := secrets.token_hex(16))
+        return secret
+
+    def secret(self, name, other="watch"):
+        """That of a pair of homes. "watch" is not a home: this class asks as it."""
+        pair = "-".join(sorted((name, other)))
+        if pair not in self.secrets:
+            self.secrets[pair] = self._secret_file(f"{pair}.secret")
+        return self.secrets[pair]
+
     def _start(self, key, arguments, env=None):
         with open(self.folder / f"{key}.log", "ab") as out:
             self.processes[key] = subprocess.Popen(
@@ -80,11 +94,14 @@ class Group:
         self._start(f"server-{name}", ["standin.py", port, "--speed", str(self.speed)])
 
     def start_home(self, name):
-        others = [
-            {"name": n, "url": f"http://127.0.0.1:{self.relay_port[n]}"}
-            for n in self.names
-            if n != name
-        ]
+        others = []
+        for other in [*self.programs, "watch"]:
+            if other != name:
+                self.secret(name, other)
+                file = "-".join(sorted((name, other))) + ".secret"
+                others.append({"name": other, "secret_file": file})
+                if other in self.names:  # the rest may ask but is not asked
+                    others[-1]["url"] = f"http://127.0.0.1:{self.relay_port[other]}"
         config = {
             "name": name,
             "port": self.port[name],
@@ -101,7 +118,7 @@ class Group:
         path = self.folder / f"{name}.json"
         path.write_text(json.dumps(config))
         path.chmod(0o600)
-        env = {"HOMES_SECRET": self.secret, "HOMES_USER_KEY": self.user_key}
+        env = {"HOMES_USER_KEY_FILE": str(self.folder / "user.key")}
         self._start(name, ["home.py", str(path)], env)
 
     def wait_ready(self, name, limit_s=30):
@@ -135,7 +152,7 @@ class Group:
     def room(self, name):
         reply = httpx.get(
             f"http://127.0.0.1:{self.port[name]}/homes/room",
-            headers={"authorization": f"Bearer {self.secret}"},
+            headers={"authorization": f"Bearer {self.secret(name)}"},
             trust_env=False,
         )
         return reply.json()

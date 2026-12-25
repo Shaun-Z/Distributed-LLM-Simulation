@@ -4,7 +4,7 @@
     trial.py members                  newcomers, strangers, lost helpers, no reachable home
     trial.py start one|both           seconds until two homes find each other, 8 separate groups
     trial.py queue                    12 connections at the same moment
-    trial.py homes WAY DELAY LOSS     times of the homes program (../homes/home.py, unchanged)
+    trial.py homes WAY DELAY LOSS     times of the homes program (../homes/home.py)
     trial.py cut WAY WHAT             an interruption during an answer
     trial.py crowd                    a home with 24 answers goes off; all look for a new home
 
@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -39,6 +40,7 @@ import second  # noqa: E402
 
 FIRST, SECOND, HELPER, HELPER_2 = 11, 12, 21, 22
 OFFERED = 18700  # port of a homes program in the Yggstack network
+SOCKS_PORT = 1080
 MARK = "a-text-to-look-for"
 
 # Answers every connection.
@@ -331,6 +333,14 @@ def queue(args, folder):
     return out | {"internet": internet.end()}
 
 
+def through_socks(config, others):
+    """The settings of the first home with the addresses of the others in Yggstack's network."""
+    homes = [
+        h | {"url": f"http://[{others[h['name']].address}]:{OFFERED}"} for h in config["homes"]
+    ]
+    return config | {"homes": homes, "socks_port": SOCKS_PORT}
+
+
 class TwoHomes:
     """The homes program in two homes: the user and first.py in the first one."""
 
@@ -351,20 +361,27 @@ class TwoHomes:
         for helper in self.helpers:
             helper.start()
         two.start([(OFFERED, second.SECOND_PORT)], [(second.FIRST_PORT, one, OFFERED)])
-        one.start([(OFFERED, second.FIRST_PORT)], [(second.SECOND_PORT, two, OFFERED)])
+        one.start(
+            [(OFFERED, second.FIRST_PORT)], [(second.SECOND_PORT, two, OFFERED)], socks=SOCKS_PORT
+        )
         self.links = [one, two]
         self.b.start([*python(KNOCK), second.FIRST_PORT])
         self.test = self.folder / "test"
         first.prepare(self.test)
         there = self.test / "homes-two"
-        if args.ask_s:  # a setting of home.py; second.py has no option for it
-            text = (there / "second.py").read_text()
-            line = '        "most_at_once": 1,\n'
-            assert text.count(line) == 1
-            changed = text.replace(line, f'{line}        "ask_s": {args.ask_s},\n')
-            (there / "second.py").write_text(changed)
-            usual = second.settings
-            second.settings = lambda *a, **more: usual(*a, **more) | {"ask_s": args.ask_s}
+        # A setting of home.py; second.py has no option for it.
+        text = (there / "second.py").read_text()
+        line = '        "most_at_once": 1,\n'
+        assert text.count(line) == 1
+        changed = text.replace(line, f'{line}        "ask_s": {args.ask_s},\n')
+        (there / "second.py").write_text(changed)
+        usual = second.settings
+
+        def settings(*given, **more):
+            config = usual(*given, **more) | {"ask_s": args.ask_s}
+            return config if args.port else through_socks(config, {"second": two})
+
+        second.settings = settings
         self.program = self.b.start(
             [sys.executable, "-I", "-B", there / "second.py"],
             stdout=open(self.folder / "second.txt", "wb"),  # noqa: SIM115
@@ -506,6 +523,7 @@ def crowd(args, folder):
     one.start(
         [(OFFERED, second.FIRST_PORT)],
         [(port, ygg[name], OFFERED) for name, port in others.items()],
+        socks=SOCKS_PORT,
     )
     test_folder = Path(folder) / "test"
     first.prepare(test_folder)
@@ -519,6 +537,7 @@ def crowd(args, folder):
         (there / name).write_text(text.replace(old, new))
     for name in rest:
         shutil.copytree(there, Path(folder) / name)
+        (Path(folder) / name / "homes.secret").write_text(secrets.token_hex(32))
 
     def start_home(name):
         rest[name].start(
@@ -531,8 +550,16 @@ def crowd(args, folder):
     usual = second.settings
 
     def settings(*given, **more):
-        homes = [{"name": n, "url": f"http://127.0.0.1:{port}"} for n, port in others.items()]
-        return usual(*given, **more) | {"homes": homes, "ask_s": args.ask_s}
+        homes = [
+            {
+                "name": n,
+                "url": f"http://127.0.0.1:{port}",
+                "secret_file": str(Path(folder) / n / "homes.secret"),
+            }
+            for n, port in others.items()
+        ]
+        config = usual(*given, **more) | {"homes": homes, "ask_s": args.ask_s}
+        return config if args.port else through_socks(config, ygg)
 
     second.settings = settings
     outside = open("/proc/thread-self/ns/net")  # noqa: SIM115
@@ -619,7 +646,9 @@ def main():
         commands.choices[name].add_argument("way", choices=("helper", "direct"))
     for name in ("homes", "cut", "crowd"):
         text = "ask_s of home.py: longest wait for the question whether a home has room"
-        commands.choices[name].add_argument("--ask-s", type=float, default=3, help=text)
+        commands.choices[name].add_argument("--ask-s", type=float, default=2, help=text)
+        text = "ask through a forwarded port, not through Yggstack's SOCKS port"
+        commands.choices[name].add_argument("--port", action="store_true", help=text)
     sub = commands.choices["homes"]
     sub.add_argument("delay", type=float)
     sub.add_argument("loss", type=float)

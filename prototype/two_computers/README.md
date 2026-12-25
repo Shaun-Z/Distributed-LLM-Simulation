@@ -23,6 +23,9 @@ It takes about 12 minutes, writes the results to OUT, and
 
 `--model` downloads 0.5 GB into the folder and takes 0.7 GB of disk and of memory.
 
+The saved results were made with the programs of commit 40764a1. Since then home.py has a secret
+for each pair of homes. `first.py test` was repeated with it, with both homes on one computer.
+
 ## Good to know
 
 - Not `ssh -N` for the connection: without a command the SSH server holds small packets back, and
@@ -30,7 +33,7 @@ It takes about 12 minutes, writes the results to OUT, and
 - Only times and outcomes are kept, here. The clocks may differ: every time is a difference on one
   clock, and `steady.py` sends along how long it took itself.
 - Other users of either server can reach the two ports but need a secret. While SSH is not
-  connected, one of them could listen on 18702 here or 18701 there and catch the secrets. They are
+  connected, one of them could listen on 18702 here or 18701 there and catch the secret of the two homes. They are
   made for one test and open nothing else.
 - `start.sh` alone needs Python 3.11.4 or newer, or `uv` on the PATH. It should also work on a Mac
   with an Apple processor; this has not been tried.

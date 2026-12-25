@@ -37,7 +37,7 @@
           "basis": "program"
         },
         {
-          "text": "Where our test with home routers failed: when a home with 24 answers goes off, all its users look for a new home at the same moment. Our program normally waits 1 s for a reply; with homes 60 ms apart at most 6 of 24 then found one within 40 s. With a wait of 3 s all 24 did, the last after up to 29 s, but with homes 120 ms apart only 10 of 24. Bad lines also stop it: with 1 of 100 data packets lost a home still completed all of its 24 answers, with 5 of 100 lost it completed none (one try each, homes 100 ms apart).",
+          "text": "Where our test with home routers failed, and what we changed: when a home with 24 answers goes off, all its users look for a new home at the same moment. In the first version they had to wait in line for a connection: with homes 120 ms apart only 10 of 24 had new text within 40 s. Now the connections are opened side by side, and all 24 had new text within 9 s, with homes 60 ms and 120 ms apart (three runs each). Bad lines stop it, tried only with the first version: with 1 of 100 data packets lost a home still completed all of its 24 answers, with 5 of 100 lost it completed none (one try each, homes 100 ms apart).",
           "basis": "program"
         },
         {

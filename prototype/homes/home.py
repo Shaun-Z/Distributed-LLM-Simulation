@@ -24,6 +24,7 @@ import uuid
 from dataclasses import dataclass, fields
 from urllib.parse import urlsplit
 
+import httpcore
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request
@@ -41,6 +42,7 @@ PASSED_ON = (
 )  # fmt: skip
 MESSAGE_FIELDS = ("role", "content", "name", "tool_calls", "tool_call_id")
 ONLY_HERE = "without encryption this version works on this computer only (127.0.0.1)"
+YGGDRASIL = ipaddress.ip_network("200::/7")  # addresses that are made from the key of a home
 LINE_BYTES = 1_000_000  # longest line taken from another server
 
 
@@ -77,7 +79,10 @@ class Config:
     name: str
     port: int
     model: str  # the name under which the group offers its model
-    homes: tuple = ()  # the others: {"name": ..., "url": ...}
+    # The others: {"name": ..., "secret_file": ..., "url": ...}. The secret belongs to this pair of
+    # homes only. One without "url" may ask here but is never asked.
+    homes: tuple = ()
+    socks_port: int | None = None  # Yggstack's on this computer; "url" is then in its network
     listen: str = "127.0.0.1"
     model_server: str | None = None  # None: only passes requests on
     server_model: str | None = None  # the model's name there, if it is another one
@@ -87,7 +92,7 @@ class Config:
     rounds: int = 2
     retry_s: float = 2.0
     give_up_s: float = 22.0
-    ask_s: float = 1.0  # longest wait for "do you have room"; a frozen home costs all of it
+    ask_s: float = 2.0  # longest wait for "do you have room"; a frozen home costs all of it
     alive_s: float = 2.0  # a home that is answering is never silent for longer
     silence_s: float = 6.0  # after this a silent home counts as gone
     leave_out_s: float = 30.0  # a home that was silent is not asked for so long
@@ -106,7 +111,7 @@ class Config:
 
     @classmethod
     def load(cls, path):
-        # Who can change the list of homes can have the secret and the requests sent to them.
+        # Who can change the list of homes can have the secrets and the requests sent to them.
         with os.fdopen(private_file(path, os.O_RDONLY, may_read=True)) as file:
             data = json.load(file)
         unknown = set(data) - {f.name for f in fields(cls)}
@@ -114,20 +119,42 @@ class Config:
             raise ConfigError(f"unknown settings: {', '.join(sorted(unknown))}")
         config = cls(**{**data, "homes": tuple(data.get("homes", ()))})
         config.check()
+        for home in config.homes:  # from the folder of the configuration, wherever this runs
+            home["secret_file"] = os.path.join(os.path.dirname(path), home["secret_file"])
         return config
 
     def check(self):
         if not _loopback(self.listen):
             raise ConfigError(f"cannot listen on {self.listen}: {ONLY_HERE}")
+        for name in ("port", "socks_port"):  # numbers, so always ports of this computer
+            value = getattr(self, name)
+            if value is None and name == "socks_port":
+                continue
+            if type(value) is not int or not 1 <= value <= 65535:
+                raise ConfigError(f"{name} must be a number from 1 to 65535")
+        for h in self.homes:
+            if not isinstance(h, dict) or set(h) - {"url"} != {"name", "secret_file"}:
+                raise ConfigError("a home has a name, a secret_file, and a url if it can be asked")
+            if not all(isinstance(value, str) and value for value in h.values()):
+                raise ConfigError("name, secret_file and url of a home must be texts")
         names = [self.name, *(h["name"] for h in self.homes)]
         if len(set(names)) != len(names):
             raise ConfigError("every home needs a name of its own")
-        for url in [h["url"] for h in self.homes] + [self.model_server] * bool(self.model_server):
-            parts = urlsplit(url)
-            if parts.scheme != "http" or not parts.hostname or parts.username:
-                raise ConfigError(f"not a usable address: {parts.scheme}://{parts.hostname}")
-            if not _loopback(parts.hostname):
-                raise ConfigError(f"cannot use {parts.hostname}: {ONLY_HERE}")
+        # A secret must not go to another home, so no address may stand for two.
+        host = f"[{self.listen}]" if ":" in self.listen else self.listen
+        used = {_address(f"http://{host}:{self.port}")}
+        if self.model_server:
+            used.add(_address(self.model_server))
+        if self.socks_port in {port for _, port in used}:
+            raise ConfigError("socks_port is the port of another program")
+        for h in self.homes:
+            if "url" in h:
+                if urlsplit(h["url"]).path.strip("/"):
+                    raise ConfigError(f"the url of {h['name']} must be an address and a port only")
+                address = _address(h["url"], in_yggdrasil=self.socks_port is not None)
+                if address in used:
+                    raise ConfigError(f"the address of {h['name']} is used twice")
+                used.add(address)
         for f in fields(self):
             value = getattr(self, f.name)
             if f.name.endswith("_s") and not 0 < value < float("inf"):
@@ -136,6 +163,30 @@ class Config:
                 raise ConfigError(f"{f.name} must be at least 1")
         if self.silence_s < 2 * self.alive_s:
             raise ConfigError("silence_s must be at least twice alive_s")
+
+
+def _address(url, in_yggdrasil=False):
+    """(address, port) of a server on this computer, or of a home in the Yggdrasil network."""
+    parts = urlsplit(url)
+    if parts.scheme != "http" or "@" in parts.netloc or not parts.hostname:
+        raise ConfigError(f"not a usable address: {parts.scheme}://{parts.hostname}")
+    if parts.query or parts.fragment:
+        raise ConfigError(f"not a usable address: {parts.scheme}://{parts.hostname}")
+    if not in_yggdrasil and not _loopback(parts.hostname):
+        raise ConfigError(f"cannot use {parts.hostname}: {ONLY_HERE}")
+    try:
+        port = 80 if parts.port is None else parts.port
+    except ValueError:
+        port = 0
+    if not port:
+        raise ConfigError(f"the port of {parts.hostname} must be from 1 to 65535")
+    try:
+        address = ipaddress.ip_address(parts.hostname)
+    except ValueError:
+        address = None
+    if in_yggdrasil and (address is None or "%" in parts.hostname or address not in YGGDRASIL):
+        raise ConfigError(f"{parts.hostname} is not an address of Yggstack")
+    return getattr(address, "ipv4_mapped", None) or address, port
 
 
 def _loopback(host):
@@ -157,21 +208,69 @@ def private_file(path, flags, may_read=False):
     return number
 
 
-def read_secret(name, environ=os.environ):
-    """The secret in the variable ``name``, or in the file that ``name``_FILE points to."""
-    if value := environ.get(name):
-        secret = value.strip()
-    elif path := environ.get(f"{name}_FILE"):
-        with os.fdopen(private_file(path, os.O_RDONLY)) as file:
-            secret = file.read(10_001)
-        if len(secret) > 10_000:
-            raise ConfigError(f"the file of {name} is too long")
-        secret = secret.strip()
-    else:
-        raise ConfigError(f"set {name} or {name}_FILE")
-    if len(secret) < 16 or not secret.isascii() or any(c.isspace() for c in secret):
-        raise ConfigError(f"{name} must be at least 16 plain characters without spaces")
-    return secret
+def read_secret(path, least=16):
+    """The secret in a file. A message about it never holds a part of it."""
+    with os.fdopen(private_file(path, os.O_RDONLY), "rb") as file:
+        secret = file.read(10_001).strip()
+    if not least <= len(secret) <= 10_000 or not all(33 <= c <= 126 for c in secret):
+        raise ConfigError(f"{path} must hold {least} or more plain characters without spaces")
+    return secret.decode()
+
+
+# --------------------------------------------------------------------------------------
+# Yggstack's SOCKS port
+# --------------------------------------------------------------------------------------
+
+
+class SocksBackend(httpcore.AnyIOBackend):
+    """Opens connections to Yggdrasil addresses through a SOCKS port of this computer.
+
+    That of httpx has no time limit for the opening and keeps what it could not open.
+    """
+
+    def __init__(self, port):
+        self.port = port
+
+    async def connect_tcp(self, host, port, timeout=None, **more):
+        stream = await super().connect_tcp("127.0.0.1", self.port, timeout, **more)
+
+        async def take(count):
+            held = b""
+            while len(held) < count:
+                if not (piece := await stream.read(count - len(held))):
+                    raise httpcore.ConnectError("the SOCKS port closed the connection")
+                held += piece
+            return held
+
+        try:
+            async with asyncio.timeout(timeout):
+                # RFC 1928: version 5, no password; then "connect" to an IPv6 address.
+                await stream.write(b"\5\1\0")
+                if await take(2) == b"\5\0":
+                    address = ipaddress.IPv6Address(host).packed + port.to_bytes(2, "big")
+                    await stream.write(b"\5\1\0\4" + address)
+                    version, reply, _, kind = await take(4)
+                    if (version, reply) == (5, 0) and kind in (1, 4):
+                        await take(6 if kind == 1 else 18)  # an address that says nothing here
+                        return stream
+            raise httpcore.ConnectError("the SOCKS port opened no connection")
+        except BaseException as failure:
+            await stream.aclose()
+            if isinstance(failure, TimeoutError):
+                raise httpcore.ConnectTimeout from None
+            if isinstance(failure, httpcore.NetworkError):
+                raise httpcore.ConnectError from None
+            raise
+
+
+class ThroughSocks(httpx.AsyncHTTPTransport):
+    def __init__(self, port, limits):
+        super().__init__()
+        self._pool = httpcore.AsyncConnectionPool(
+            max_connections=limits.max_connections,
+            keepalive_expiry=limits.keepalive_expiry,
+            network_backend=SocksBackend(port),
+        )
 
 
 # --------------------------------------------------------------------------------------
@@ -249,18 +348,21 @@ def error(status, message, headers=None):
 
 
 class Home:
-    def __init__(self, config, secret, user_key, server_key=None, rng=None):
-        if hmac.compare_digest(secret, user_key):
-            raise ConfigError("the homes' secret and the users' key must differ")
+    def __init__(self, config, secrets, user_key, server_key=None, rng=None):
+        """``secrets``: name of another home: the secret of this pair of homes."""
+        known = [*secrets.values(), user_key, *([server_key] if server_key else [])]
+        if len(set(known)) != len(known):
+            raise ConfigError("every home, the users and the model server need different secrets")
         self.c = config
-        self._secret, self._user_key, self._server_key = secret, user_key, server_key
+        self._secrets, self._user_key, self._server_key = secrets, user_key, server_key
         self.rng = rng or random.SystemRandom()
         self.load = 0  # requests this home is answering
-        self.working = set()  # numbers of the requests from other homes among them
+        self.working = set()  # (home, number) of the requests from other homes among them
         self.open = 0  # requests of its own users
         self.ready = False  # whether the model server answers
-        self.others = {h["name"]: h["url"].rstrip("/") for h in config.homes}
+        self.others = {h["name"]: h["url"].rstrip("/") for h in config.homes if "url" in h}
         self.silent = {}  # home: until when it is left out
+        self.refused_by = set()  # homes that do not accept the secret, already in the log
         self.records = None
 
     @contextlib.asynccontextmanager
@@ -269,13 +371,16 @@ class Home:
         # Connections stay open, so that a later request needs no new handshake.
         limits = httpx.Limits(max_connections=None, keepalive_expiry=600)
         common = dict(limits=limits, trust_env=False, follow_redirects=False)
+        through = ThroughSocks(c.socks_port, limits) if c.socks_port is not None else None
         wait = httpx.Timeout(c.silence_s, connect=c.ask_s)
         server_wait = httpx.Timeout(c.answer_s, connect=c.ask_s)
         if c.records:
             flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
             self.records = os.fdopen(private_file(c.records, flags), "a")
         async with (
-            httpx.AsyncClient(timeout=wait, headers=self._bearer(self._secret), **common) as homes,
+            httpx.AsyncClient(
+                timeout=wait, headers=self._bearer(None), transport=through, **common
+            ) as homes,
             httpx.AsyncClient(
                 timeout=server_wait, headers=self._bearer(self._server_key), **common
             ) as server,
@@ -397,14 +502,29 @@ class Home:
 
     # ---- finding a home -------------------------------------------------------------
 
+    def who_asks(self, authorization):
+        """The home that this secret belongs to, or None. A name it gives itself has no effect."""
+        found = None
+        for name, secret in self._secrets.items():  # always all, so that the time tells nothing
+            if hmac.compare_digest(authorization, f"Bearer {secret}".encode()):
+                found = name
+        return found
+
     async def _ask(self, name):
         """(requests in progress) of a home with room, or None."""
         try:
             told = b""
             async with (
                 asyncio.timeout(self.c.ask_s),
-                self.homes.stream("GET", f"{self.others[name]}/homes/room") as reply,
+                self.homes.stream(
+                    "GET",
+                    f"{self.others[name]}/homes/room",
+                    headers=self._bearer(self._secrets[name]),
+                ) as reply,
             ):
+                if reply.status_code == 401 and name not in self.refused_by:
+                    self.refused_by.add(name)
+                    log.warning("%s does not accept the secret of this pair of homes", name)
                 async for piece in reply.aiter_raw():
                     told += piece
                     if len(told) > 1000 or reply.status_code != 200:
@@ -436,7 +556,7 @@ class Home:
             "POST",
             f"{self.others[name]}/homes/answer",
             json=body,
-            headers={"x-homes-request": number},
+            headers=self._bearer(self._secrets[name]) | {"x-homes-request": number},
         )
         try:
             reply = await self.homes.send(request, stream=True)
@@ -682,36 +802,39 @@ def make_app(home):
         except (ValueError, RecursionError):
             raise Refused(400, "the request is not JSON") from None
 
-    def allowed(request, key):
-        given = request.headers.get("authorization", "").encode("latin-1", "replace")
-        return hmac.compare_digest(given, f"Bearer {key}".encode())
+    def given(request):
+        return request.headers.get("authorization", "").encode("latin-1", "replace")
+
+    def is_user(request):
+        return hmac.compare_digest(given(request), f"Bearer {home._user_key}".encode())
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=home.running)
 
     @app.get("/homes/room")
     async def room(request: Request):
-        if not allowed(request, home._secret):
-            return error(401, "wrong secret")
+        if not home.who_asks(given(request)):
+            return error(401, "not allowed")
         return {"room": home.has_room(), "load": home.load, "model": c.model}
 
     @app.post("/homes/answer")
     async def answer(request: Request):
-        if not allowed(request, home._secret):
-            return error(401, "wrong secret")
+        asker = home.who_asks(given(request))
+        if not asker:
+            return error(401, "not allowed")
         number = request.headers.get("x-homes-request", "")
         if not re.fullmatch("[0-9a-f]{32}", number):
             return error(400, "request number missing")
-        if number in home.working:
+        if (asker, number) in home.working:
             return error(409, "this request is being answered already")
         if not home.has_room():
             return error(429, "no room")
         home.load += 1  # held while the rest of the request arrives
-        home.working.add(number)
-        record = {"id": number, "kind": "home", "home": c.name}
+        home.working.add((asker, number))
+        record = {"id": number, "kind": "home", "home": c.name, "asker": asker}
 
         async def release():
             home.load -= 1
-            home.working.discard(number)
+            home.working.discard((asker, number))
             home.write(record)
 
         try:
@@ -725,21 +848,21 @@ def make_app(home):
 
     @app.get("/v1/models")
     async def models(request: Request):
-        if not allowed(request, home._user_key):
-            return error(401, "wrong key")
+        if not is_user(request):
+            return error(401, "not allowed")
         return {"object": "list", "data": [{"id": c.model, "object": "model", "owned_by": "homes"}]}
 
     @app.post("/v1/chat/completions")
     async def chat(request: Request):
-        if not allowed(request, home._user_key):
-            return error(401, "wrong key")
+        if not is_user(request):
+            return error(401, "not allowed")
         if home.open >= c.most_open:
             return error(429, "too many open requests")
         home.open += 1
         number = uuid.uuid4().hex
         record = {"id": number, "kind": "user", "home": c.name, "t": time.time()}
         record |= {"outcome": "user gone", "restarts": 0, "tries": [], "answers": []}
-        given = {"x-homes-request": number}
+        numbered = {"x-homes-request": number}
         source = None
 
         def finish():
@@ -755,7 +878,7 @@ def make_app(home):
                 reply = await _until_gone(_whole(source, number, c.model), request)
                 record["outcome"] = "done" if reply else "user gone"
                 finish()
-                return JSONResponse(reply, headers=given) if reply else error(499, "user gone")
+                return JSONResponse(reply, headers=numbered) if reply else error(499, "user gone")
             first = await _until_gone(anext(source), request)
         except BaseException as failure:
             if source:
@@ -768,12 +891,12 @@ def make_app(home):
                 record["outcome"] = "failed"
             finish()
             if isinstance(failure, NoHome):
-                return error(503, "no home has room, please try again later", given)
+                return error(503, "no home has room, please try again later", numbered)
             if isinstance(failure, Refused):
-                return error(failure.status, failure.message, given)
+                return error(failure.status, failure.message, numbered)
             if isinstance(failure, Exception):
                 log.error("request %s failed: %s", number, type(failure).__name__)
-                return error(500, "the answer could not be completed", given)
+                return error(500, "the answer could not be completed", numbered)
             raise
 
         async def lines():
@@ -812,7 +935,7 @@ def make_app(home):
             finally:
                 finish()
 
-        return Stream(lines(), c.answer_s + c.silence_s, release, given)
+        return Stream(lines(), c.answer_s + c.silence_s, release, numbered)
 
     return app
 
@@ -920,15 +1043,21 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
+        for name in ("HOMES_SECRET", "HOMES_USER_KEY", "HOMES_SERVER_KEY"):
+            if name in os.environ:
+                raise ConfigError(f"{name} is not used any more: secrets are read from files only")
         config = Config.load(args.config)
+        server_key = os.environ.get("HOMES_SERVER_KEY_FILE")
         home = Home(
             config,
-            read_secret("HOMES_SECRET"),
-            read_secret("HOMES_USER_KEY"),
-            os.environ.get("HOMES_SERVER_KEY"),
+            {h["name"]: read_secret(h["secret_file"]) for h in config.homes},
+            read_secret(os.environ["HOMES_USER_KEY_FILE"]),
+            read_secret(server_key, least=1) if server_key else None,
         )
-    except (ConfigError, OSError, ValueError, TypeError, KeyError) as failure:
+    except (ConfigError, OSError, ValueError, TypeError) as failure:
         sys.exit(f"home: {failure}")
+    except KeyError as failure:
+        sys.exit(f"home: {failure} is missing")
     uvicorn.run(
         make_app(home),
         host=config.listen,

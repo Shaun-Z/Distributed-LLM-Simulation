@@ -7,7 +7,7 @@
   "most_at_once": 2,
   "records": "home-1.jsonl",
   "homes": [
-    {"name": "home-2", "url": "http://127.0.0.1:8802"},
-    {"name": "home-3", "url": "http://127.0.0.1:8803"}
+    {"name": "home-2", "secret_file": "home-2.secret", "url": "http://127.0.0.1:8802"},
+    {"name": "home-3", "secret_file": "home-3.secret", "url": "http://127.0.0.1:8803"}
   ]
 }

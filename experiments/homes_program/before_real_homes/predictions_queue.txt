@@ -1,0 +1,21 @@
+Prediction by sim-engineer for the cures of the queue (trial.py crowd), saved before any run.
+Setting as before: 24 answers in one home, it goes off, two other homes have room, one helper.
+Times in seconds after the event; it is noticed after 6.0 to 6.1 s. R = 0.24 s (60 ms), 0.48 s
+(120 ms) is one round trip. A request that waits longer than 6 s (silence_s) for the first sign
+of the other home is given up there.  ask_s = 2 s everywhere.
+
+shared question, 60 ms:   6.1 + 2R for one question, then about 12 requests wait in each queue,
+                          one R each. All 24 have new text, the last after 9 to 12 s.
+shared question, 120 ms:  the queue of 12 takes 5.8 s, close to the 6 s. 18 to 24 of 24 within
+                          14 s; not all 24 in every run, so it misses the goal.
+SOCKS, 60 ms:             no queue: 6.1 + 2R + 2R. All 24, the last after 7 to 10 s (in the
+                          earlier test of 12 connections one came 2 s late).
+SOCKS, 120 ms:            all 24, the last after 8 to 12 s.
+both, 60 and 120 ms:      as SOCKS alone, with fewer connections.
+
+Second part, saved before the runs with the final home.py (SOCKS alone, own code for the SOCKS
+port, a secret for each pair of homes, ask_s = 2 s, which is now the default):
+crowd 60 ms and 120 ms:   as SOCKS above; the last after 7 to 10 s and 8 to 12 s.
+crowd 60 ms, 1 % loss:    all 24, the last after 7 to 15 s.
+homes helper 60 ms:       first text as before through a port, about 0.73 s.
+cut restart-second:       the user sees nothing for 6.0 to 6.6 s; completed, started again once.

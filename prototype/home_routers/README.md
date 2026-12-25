@@ -1,7 +1,7 @@
 # Homes behind home routers
 
 Can homes that sit behind ordinary home routers answer each other's requests? This folder has a
-simulated network with home routers, and runs the homes program (`../homes/home.py`, unchanged) in
+simulated network with home routers, and runs the homes program (`../homes/home.py`) in
 it. The homes are connected by existing software: Yggstack 1.0.7, and Nebula 1.12.0 to compare.
 
     python links.py L                        # gets both programs, checks their sha256
@@ -27,27 +27,33 @@ only kernel modules that are already loaded and stop otherwise. They wait while 
 
 - `GroupPassword` in its settings is ignored, without a message. Only `AllowedPublicKeys` of the
   helpers keeps strangers out, and every helper needs it.
-- A forwarded port opens connections one after another, one round trip each.
+- A forwarded port opens connections one after another, one round trip each. Its SOCKS port opens
+  them side by side.
 - Sometimes two homes did not find each other when only one of them asked. The scripts let both
   ask at the start. The cause is not known.
 
-## Which value for `ask_s`
+## Forwarded ports or the SOCKS port
 
-Use `"ask_s": 3` in the settings of every home in a group that uses a helper. It is the longest
-wait for the question whether a home has room; the default of home.py stays 1 s. Over a helper a
-new connection takes one round trip in Yggstack's queue and the question another one: 0.48 s at
-60 ms between homes, 0.96 s at 120 ms. When a home with 24 answers went off at 60 ms, 0 to 6 of 24
-users had new text within 40 s with 1 s, and all 24 within 14 to 29 s with 3 s (three runs each).
-At 120 ms 3 s are not enough either: 10 of 24. The price: a frozen home costs 3 s instead of 1 s.
+Use Yggstack's SOCKS port (`socks_port` of home.py) and `ask_s` 2 s, the default. When a home with
+24 answers goes off, 24 users look for a new home at the same moment. Time until the last of them
+has new text, everything over a helper, three runs each:
+
+| between homes | forwarded ports, `ask_s` 3 s | SOCKS port, `ask_s` 2 s |
+|---|---|---|
+| 60 ms | 14.2 s, 14.4 s, 29.0 s | 7.3 s, 7.0 s, 8.4 s |
+| 120 ms | 10 of 24, 10 of 24, 10 of 24 within 40 s | 8.1 s, 8.0 s, 8.7 s |
+| 60 ms, 1 % loss | not measured | 7.4 s, 8.1 s, 7.9 s |
+
+With forwarded ports each question and each request waits in the queue of its port. The scripts
+use the SOCKS port; `--port` uses forwarded ports as before.
 
 ## For later, not built
 
-- One question for all: requests that ask the same home at the same moment share one question
-  (a few lines in home.py). The requests themselves would still open one connection each.
-- Yggstack's SOCKS way in opens connections side by side. It needs about ten lines in home.py
-  (a proxy setting, and the group's addresses allowed) and the package `socksio`.
 - Where between 1 % and 5 % loss a full home stops working; more than two homes at 5 %.
 - Why two homes sometimes do not find each other when only one asks.
 - Real home routers.
 
-Results: `experiments/homes_program/home_routers/`.
+The results in `home_routers/` were made with the programs of commit 648b16c, with forwarded ports.
+
+Results: `experiments/homes_program/home_routers/`, and for the SOCKS port
+`experiments/homes_program/before_real_homes/`.

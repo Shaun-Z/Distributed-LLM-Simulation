@@ -69,14 +69,20 @@ def any_port():
         return s.getsockname()[1]
 
 
-def settings(name, port, other, other_port, server_port, **more):
+def settings(name, port, other, other_port, server_port, secret_file, **more):
     """The configuration of one of the two homes."""
     return {
         "name": name,
         "port": port,
         "model": MODEL_NAME,
         "model_server": f"http://127.0.0.1:{server_port}",
-        "homes": [{"name": other, "url": f"http://127.0.0.1:{other_port}"}],
+        "homes": [
+            {
+                "name": other,
+                "url": f"http://127.0.0.1:{other_port}",
+                "secret_file": str(secret_file),
+            }
+        ],
         "most_at_once": 1,
         # Long answers, so that there is time to cut the connection.
         "most_answer_tokens": 30_000,
@@ -98,7 +104,7 @@ class Home:
 
     def __init__(self, folder, program, config, server_command, secrets):
         self.folder, self.config, self.processes = Path(folder), config, []
-        self.secret = Path(secrets["HOMES_SECRET_FILE"]).read_text().strip()
+        self.secret = Path(config["homes"][0]["secret_file"]).read_text().strip()
         path = self.folder / "config.json"
         path.write_text(json.dumps(config))
         path.chmod(0o600)
@@ -216,11 +222,9 @@ def main():
             command = llama(*fetch_llama(), port)
         else:
             command = [sys.executable, "-I", str(HERE / "steady.py"), str(port)]
-        config = settings("second", SECOND_PORT, "first", FIRST_PORT, port)
-        secrets = {
-            "HOMES_SECRET_FILE": str(HERE / "homes.secret"),
-            "HOMES_USER_KEY_FILE": str(HERE / "user.secret"),
-        }
+        secret = HERE / "homes.secret"
+        config = settings("second", SECOND_PORT, "first", FIRST_PORT, port, secret)
+        secrets = {"HOMES_USER_KEY_FILE": str(HERE / "user.secret")}
         with Home(HERE, HERE / "home.py", config, command, secrets) as home:
             say("READY.")
             say("Ctrl-C stops this home.")

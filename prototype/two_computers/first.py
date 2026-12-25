@@ -82,13 +82,11 @@ class Test:
             "second",
             second.SECOND_PORT,
             port,
+            there.resolve() / "homes.secret",
             records=str(here / "records.jsonl"),
             alive_s=ALIVE_S,
         )
-        given = {
-            "HOMES_SECRET_FILE": str(there / "homes.secret"),
-            "HOMES_USER_KEY_FILE": str(key),
-        }
+        given = {"HOMES_USER_KEY_FILE": str(key)}
         if not second.is_free(second.FIRST_PORT):
             sys.exit(f"port {second.FIRST_PORT} is in use on this computer")
         self.home = second.Home(here, PROGRAM, config, command, given)

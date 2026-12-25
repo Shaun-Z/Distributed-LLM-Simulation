@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import json
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -110,7 +111,7 @@ def test_own_home_first_then_another_and_no_text_in_records(tmp_path):
         written = "".join(
             p.read_text() for p in tmp_path.iterdir() if p.suffix in (".jsonl", ".log")
         )
-        for secret in ("secretword", "w1 ", g.secret, g.user_key):
+        for secret in ("secretword", "w1 ", *g.secrets.values(), g.user_key):
             assert secret not in written
         assert (tmp_path / "a.jsonl").stat().st_mode & 0o077 == 0
 
@@ -188,7 +189,7 @@ def test_wrong_secret_bad_requests_and_limits(tmp_path):
     with Group(tmp_path, ["a"], speed=50, **limits, **FAST) as g:
 
         async def go():
-            async with g.user("a") as user, g.user("a", key=g.secret) as home:
+            async with g.user("a") as user, g.user("a", key=g.secret("a")) as home:
                 number = {"x-homes-request": "0" * 32}
                 got = {
                     "user key at a home's door": await user.post("/homes/answer", json=body()),
@@ -236,14 +237,44 @@ def test_wrong_secret_bad_requests_and_limits(tmp_path):
         assert now["load"] == 0
 
 
+B = {"name": "b", "secret_file": "b", "url": "http://127.0.0.1:80"}
+
+
 def test_settings_that_are_refused(tmp_path):
     good = {"name": "a", "port": 1, "model": "m"}
     for bad in (
         {"listen": "0.0.0.0"},
         {"listen": "localhost"},
-        {"homes": [{"name": "b", "url": "https://192.0.2.1:443"}]},
-        {"homes": [{"name": "b", "url": "http://192.0.2.1:80"}]},
-        {"homes": [{"name": "a", "url": "http://127.0.0.1:80"}]},
+        {"homes": [B | {"url": "https://192.0.2.1:443"}]},
+        {"homes": [B | {"url": "http://192.0.2.1:80"}]},
+        {"homes": [B | {"name": "a"}]},
+        {"homes": [B | {"secret": "in a file that others may read"}]},
+        {"homes": [{"name": "b", "url": "http://127.0.0.1:80"}]},  # no secret
+        {"homes": [B | {"secret_file": ""}]},
+        {"homes": [B | {"url": ""}]},
+        {"homes": [B | {"url": "http://x:y@127.0.0.1:80"}]},
+        {"homes": [B | {"url": "http://127.0.0.1:80/path"}]},
+        {"homes": [B | {"url": "http://127.0.0.1:80?x"}]},
+        {"homes": [B, B | {"name": "c"}]},  # the secret of one would go to the other
+        {"homes": [B, B | {"name": "c", "url": "http://127.0.0.1/"}]},
+        {"homes": [B | {"url": "http://127.0.0.1:1"}]},  # this home itself
+        {"homes": [B], "model_server": B["url"]},
+        {"homes": [B | {"url": "http://[200::1]:80"}]},  # only with socks_port
+        {"homes": [B], "socks_port": 1080},
+        {"homes": [B | {"url": "http://[2001:db8::1]:80"}], "socks_port": 1080},
+        {"homes": [B | {"url": "http://example.org:80"}], "socks_port": 1080},
+        {"socks_port": "192.0.2.1:1080"},  # not on this computer
+        {"socks_port": "1080"},
+        {"socks_port": 0},
+        {"socks_port": 70000},
+        {"socks_port": True},
+        {"socks_port": 1},  # that of this home
+        {"port": 0},
+        {"homes": [B | {"url": "http://127.0.0.1:0"}]},
+        {"homes": [B | {"url": "http://127.0.0.1:99999"}]},
+        {"homes": [B | {"url": "http://[200::1%eth0]:80"}], "socks_port": 1080},
+        {"listen": "::1", "homes": [B | {"url": "http://[::1]:1"}]},
+        {"homes": [B | {"url": "http://192.0.2.1:80"}], "socks_port": 1080},
         {"model_server": "http://example.org"},
         {"silence_s": 1},
         {"secret": "x"},
@@ -253,6 +284,15 @@ def test_settings_that_are_refused(tmp_path):
         path.chmod(0o600)
         with pytest.raises(H.ConfigError):
             H.Config.load(path)
+    for right in (
+        {"homes": [B, {"name": "c", "secret_file": "/x/c"}]},  # c may ask, is not asked
+        {"homes": [B | {"url": "http://[200::1]:80"}], "socks_port": 1080},
+        {"homes": [B], "listen": "::1"},
+    ):
+        path.write_text(json.dumps(good | right))
+        homes = H.Config.load(path).homes
+        assert homes[0]["secret_file"] == str(tmp_path / "b") and len(homes) == len(right["homes"])
+    assert homes[-1]["name"] == "b"
     path.write_text(json.dumps(good))
     path.chmod(0o664)  # others could change where the secret is sent
     with pytest.raises(H.ConfigError):
@@ -260,23 +300,46 @@ def test_settings_that_are_refused(tmp_path):
     path.chmod(0o644)
     config = H.Config.load(path)
     assert config.listen == "127.0.0.1"
-    with pytest.raises(H.ConfigError):
-        H.Home(config, "x" * 16, "x" * 16)
+    x, y, z = "x" * 16, "y" * 16, "z" * 16
+    for same in (({"b": x}, x), ({"b": x, "c": x}, y), ({"b": x}, y, x), ({"b": x}, y, y)):
+        with pytest.raises(H.ConfigError):
+            H.Home(config, *same)
+    H.Home(config, {"b": x, "c": y}, z)
     file = tmp_path / "secret"
     file.write_text("y" * 20 + "\n")
     file.chmod(0o644)
     with pytest.raises(H.ConfigError):
-        H.read_secret("S", {"S_FILE": str(file)})
-    (tmp_path / "link").symlink_to(file)
+        H.read_secret(file)
     file.chmod(0o600)
+    assert H.read_secret(file) == "y" * 20
+    (tmp_path / "link").symlink_to(file)
     with pytest.raises(OSError):
-        H.read_secret("S", {"S_FILE": str(tmp_path / "link")})
-    assert H.read_secret("S", {"S_FILE": str(file)}) == "y" * 20
-    with pytest.raises(H.ConfigError):
-        H.read_secret("S", {"S": "short"})
-    file.write_text("y" * 10_001)
-    with pytest.raises(H.ConfigError):
-        H.read_secret("S", {"S_FILE": str(file)})
+        H.read_secret(tmp_path / "link")
+    for wrong in (
+        b"short",
+        b"y" * 10_001,
+        b"visible y y y y y y",
+        b"visible\0" * 3,
+        b"visible\xff" * 3,
+    ):
+        file.write_bytes(wrong)
+        with pytest.raises(H.ConfigError) as failure:
+            H.read_secret(file)
+        assert "visible" not in str(failure.value) and "\\x" not in str(failure.value)
+
+
+def test_a_secret_in_the_environment_is_refused_and_not_shown(tmp_path):
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"name": "a", "port": 1, "model": "m"}))
+    path.chmod(0o600)
+    for name in ("HOMES_SECRET", "HOMES_USER_KEY", "HOMES_SERVER_KEY"):
+        done = subprocess.run(
+            [sys.executable, PROGRAM / "home.py", path],
+            env={name: "visible-visible-visible"},
+            capture_output=True,
+            text=True,
+        )
+        assert done.returncode == 1 and name in done.stderr and "visible" not in done.stderr
 
 
 def test_own_model_server_fails_and_a_frozen_home_stops_its_work(tmp_path):
@@ -374,9 +437,10 @@ class Played:
 
     def __init__(self, play, server=None, **settings):
         others = tuple({"name": n, "url": f"http://127.0.0.1:{i}"} for i, n in enumerate("xyz", 1))
+        others += ({"name": "s"},)  # may ask, is not asked
         settings = {"model_server": "http://127.0.0.1:9", "retry_s": 0.01, **settings}
         config = H.Config(name="a", port=8, model="m", homes=others, **settings)
-        self.home = H.Home(config, "s" * 16, "u" * 16)
+        self.home = H.Home(config, {n: n * 16 for n in "xyzs"}, "u" * 16)
         self.app = H.make_app(self.home)
         self.seen = []
 
@@ -390,8 +454,7 @@ class Played:
         self.net = httpx.MockTransport(there)
 
     async def __aenter__(self):
-        key = H.Home._bearer(self.home._secret)
-        self.home.homes = httpx.AsyncClient(transport=self.net, headers=key)
+        self.home.homes = httpx.AsyncClient(transport=self.net)
         self.home.server = httpx.AsyncClient(transport=self.net)
         return self
 
@@ -497,7 +560,8 @@ def test_one_home_at_a_time_and_never_the_same_home_twice():
     status, seen = asyncio.run(go())
     given = [name for name, path, _ in seen if path == "/homes/answer"]
     assert status == 503 and given == ["x", "y", "z", "x", "z"]  # y only once; two rounds
-    assert all(h["authorization"] == "Bearer " + "s" * 16 for _, _, h in seen)
+    # Each home sees the secret of its own pair and no other one.
+    assert all(h["authorization"] == "Bearer " + name * 16 for name, _, h in seen)
     assert all("u" * 16 not in str(h) for _, _, h in seen)
 
 
@@ -648,10 +712,189 @@ def test_records_of_others_are_not_written_to(tmp_path):
 
     async def go():
         config = H.Config(name="a", port=8, model="m", records=str(path))
-        async with H.Home(config, "s" * 16, "u" * 16).running():
+        async with H.Home(config, {}, "u" * 16).running():
             pass
 
     with pytest.raises(H.ConfigError):
         asyncio.run(go())
     path.chmod(0o600)
     asyncio.run(go())
+
+
+# ---- who is asking -----------------------------------------------------------------------
+
+
+def test_a_home_is_known_by_its_secret_and_can_be_shut_out(tmp_path):
+    """c calls itself b. Then a and b take c off their lists; nothing else changes."""
+    with Group(tmp_path, ["a", "b", "c"], speed=20, most_at_once=1, **FAST) as g:
+        number = {"x-homes-request": "0" * 32}
+
+        async def ask_as(key, path="/homes/room", headers=()):
+            async with g.user("a", key=key) as home:
+                if path == "/homes/room":
+                    return await home.get(path)
+                return await home.post(path, json=body(3), headers=dict(headers))
+
+        async def refusals():
+            keys = {
+                "wrong": "w" * 32,
+                "of another pair": g.secret("b", "c"),
+                "of the users": g.user_key,
+                "of c": g.secret("a", "c"),
+            }
+            replies = {k: await ask_as(v) for k, v in keys.items()}
+            async with g.user("a") as user:
+                replies["none"] = await user.get("/homes/room", headers={"authorization": ""})
+            posts = [await ask_as(v, "/homes/answer", number) for v in keys.values()]
+            return {k: (r.status_code, r.text) for k, r in replies.items()}, posts
+
+        async def as_b():
+            return await ask_as(g.secret("a", "c"), "/homes/answer", number | {"x-homes-name": "b"})
+
+        assert asyncio.run(as_b()).status_code == 200
+        (record,) = records(g, "a", 1)
+        assert record["asker"] == "c"
+
+        for name in ("a", "b"):  # c off the lists, and only that
+            path = tmp_path / f"{name}.json"
+            config = json.loads(path.read_text())
+            config["homes"] = [h for h in config["homes"] if h["name"] != "c"]
+            path.write_text(json.dumps(config))
+            g.processes[name].kill()
+            g.processes[name].wait()
+            home_env = {"HOMES_USER_KEY_FILE": str(tmp_path / "user.key")}
+            g._start(name, ["home.py", str(path)], home_env)
+            g.wait_ready(name)
+
+        told, posts = asyncio.run(refusals())
+        assert set(told.values()) == {(401, told["none"][1])}  # all the same
+        assert {(r.status_code, r.text) for r in posts} == {told["none"]}
+
+        async def go():
+            async with g.user("a") as of_a, g.user("c") as of_c:
+                long = asyncio.create_task(ask(of_a, body(400)))
+                long_c = asyncio.create_task(ask(of_c, body(3000)))
+                await asyncio.sleep(0.15)
+                passed = await ask(of_a, body(5))  # a and b still help each other
+                alone = await ask(of_c, body(5))
+                long_c.cancel()
+                await asyncio.gather(long_c, return_exceptions=True)
+                return passed, alone, await long
+
+        passed, alone, long = asyncio.run(go())
+        assert passed == (200, words(5), True, []) and alone[0] == 503
+        assert long == (200, words(400), True, [])
+        assert [r["asker"] for r in records(g, "b", 1)] == ["a"]
+        logs = "".join(p.read_text() for p in tmp_path.iterdir() if p.suffix in (".jsonl", ".log"))
+        assert (tmp_path / "c.log").read_text().count("does not accept the secret") == 2
+        assert not [x for x in (*g.secrets.values(), g.user_key, "w" * 32) if x in logs]
+
+
+def test_a_member_cannot_block_the_number_of_another():
+    async def go():
+        go_on = asyncio.Event()
+
+        async def server(request):
+            await go_on.wait()
+            return stream(GOOD, b"[DONE]")
+
+        async with Played(None, server, most_at_once=3) as p:
+            p.home.ready = True
+            calls = [asyncio.create_task(p.call("/homes/answer", body(5), n * 16)) for n in "xy"]
+            await asyncio.sleep(0.05)
+            working = set(p.home.working)
+            go_on.set()
+            return working, [(await c)[0]["status"] for c in calls], p.home.load
+
+    assert asyncio.run(go()) == ({("x", "0" * 32), ("y", "0" * 32)}, [200, 200], 0)
+
+
+# ---- through a SOCKS port, as of Yggstack --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        "works",
+        "refuses",
+        "never answers",
+        "never connects",
+        "ends",
+        "is not SOCKS",
+        "cuts",
+        "breaks",
+    ],
+)
+def test_a_request_through_a_socks_port(how):
+    asked, here = [], set()
+
+    async def gone():
+        return not here
+
+    async def serve(reader, writer):
+        here.add(writer)
+        with contextlib.suppress(OSError, asyncio.IncompleteReadError):
+            await play(reader, writer)
+        here.discard(writer)
+        writer.close()
+
+    async def play(reader, writer):
+        """A SOCKS port behind which every address is the same home, with room."""
+        if how == "ends":
+            return
+        await reader.readexactly(3)
+        if how == "never answers":
+            await reader.read()  # until the other side has enough
+            return
+        if how == "is not SOCKS":
+            writer.write(b"HTTP/1.1 400 Bad Request\r\n\r\n")
+            await reader.read()
+            return
+        writer.write(b"\5\0")
+        asked.append(await reader.readexactly(22))  # version, connect, 0, IPv6, address, port
+        reply = {
+            "never connects": b"",
+            "refuses": b"\5\5\0\1" + bytes(6),
+            "breaks": b"\5\0\0\7" + bytes(6),  # no such kind of address
+            "cuts": b"\5\0\0\1\0",
+        }.get(how, b"\5\0\0\1" + bytes(6))
+        writer.write(reply)
+        if how == "cuts":
+            writer.write_eof()
+        if how != "works":
+            await reader.read()
+            return
+        while head := await reader.readuntil(b"\r\n\r\n"):
+            content = b'{"room":true,"load":0,"model":"m"}'
+            if head.startswith(b"POST"):
+                size = int(head.lower().split(b"content-length: ")[1].split(b"\r\n")[0])
+                await reader.readexactly(size)
+                content = b"data: " + GOOD + b"\n\ndata: [DONE]\n\n"
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(content))
+            writer.write(content)
+
+    async def go():
+        async with await asyncio.start_server(serve, "127.0.0.1", 0) as socks:
+            port = socks.sockets[0].getsockname()[1]
+            others = ({"name": "x", "url": "http://[200::7]:18700"},)
+            settings = {"homes": others, "socks_port": port, "ask_s": 0.3, "retry_s": 0.05}
+            home = H.Home(H.Config(name="a", port=8, model="m", **settings), {"x": "x" * 16}, "u")
+            async with home.running():
+                start = time.monotonic()
+                there = await home._ask("x")
+                try:
+                    await home._open_there("x", {}, "0" * 32)
+                    then = "open"
+                except (H.Full, H.Lost) as failure:
+                    then = type(failure).__name__
+                took = time.monotonic() - start
+                if how != "works":  # nothing of the attempts is kept
+                    await until(gone, 1)
+                return there, then, took, "x" in home.silent
+
+    there, then, took, left_out = asyncio.run(go())
+    # "Full": the home never got the request, so it may be asked again.
+    assert (there, then) == ((0, "open") if how == "works" else (None, "Full"))
+    assert left_out == how.startswith("never") and took < 1
+    if asked:
+        assert asked[0][4:20] == bytes([2] + [0] * 14 + [7]) and asked[0][20:] == b"\x49\x0c"
