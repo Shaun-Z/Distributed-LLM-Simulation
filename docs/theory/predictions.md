@@ -1819,3 +1819,114 @@ $$\bigl(1-a(1-b)\bigr)^d,\qquad d_{\min}=\Bigl\lceil\frac{\ln 0.05}{\ln(1-a(1-b)
 **界面用的说明**（不含公式）：
 
 > A home can answer several people at once, and this matters more than anything else in this question. If each home takes at most 24 requests at a time, ten homes that are on 80% of the time can serve about 480 people who each ask 14 times an hour, instead of 130 with one request at a time. If they ask mostly at the same hours, as in the public request record of one AI service, ten homes can serve only about 200 people if the busiest hour has to work as well. Each of them then gets at least 5 tokens per second. For the speed of a data center, 16 tokens per second, a home can take only about 5 at a time, and ten homes serve about 200 people. It is better to send a request elsewhere than to squeeze it in: without a limit nobody is turned away, but more answers become too slow. No central list is needed as long as most homes have room: asking two homes at random is enough. These are calculations, not measurements.
+
+### 19.12 家在路由器后面，彼此不一定连得上（R7，仅第 1 – 4 点是盲测）
+
+脚本 `home_routers.py`。第 1 – 4 点的预测锁定在 `home_routers_predictions.txt`，写下之后才看到 sim-engineer 的连接表；第 5 点在选定 Yggstack 之后补算（`home_routers_helpers_predictions.txt`），那时已经看过他们没有时延的试跑；第 6 点更晚（`home_routers_owners_predictions.txt`），写在 experimenter 用自己的仿真重复之前。公开数据的来源见下表；没有自己测量。
+
+**结论**：决定结果的不是「多少对能连上」，而是「难连的家」占多少，以及有没有一家从外面连得到、一直开着、肯转发的。没有转发时，十家里只要有一家难连、一家可直达，最忙一小时合格的比例在任何负载下都低于 95%。有一个一直开着的转发者，R7 的结果不变。转发只有文字，普通家庭的上行带宽够用。
+
+**三类家**（用户自己的路由器也按同样比例分类，这是**假设**）：$o$ 从外面连得到；$n$ 普通（对所有目的地用同一个外部端口）；$h$ 难连（每个目的地换端口）。规则：有一方是 $o$，或双方都是 $n$，就能直接连。能直接连的对数
+$$p = 1-h^2-2h(1-o-h)$$
+规则来自 Tailscale 文档的表，是**近似**：ProbeLab 对普通一类实测只有 83% 成功，对换端口一类有 40%（作者自己存疑）。
+
+**1. 负载很低时仍然失败的比例**（在上述规则和独立开关机下**已证明**）。十家，每家开着的概率 $a=0.8$，随机问 3 家，2 s 后再问 3 家。能连到的 $m$ 家里开着 $J\sim\mathrm{Bin}(m,a)$ 家：
+$$F_m=\mathbb E\left[\left(\binom{10-J}{3}\Big/\binom{10}{3}\right)^{2}\right]$$
+按用户类别平均。这个比例不会因为负载降低而消失。同样的 $p$，若每一对各自碰运气，失败少得多：1 家可直达、2 家难连时 $p=0.68$，按家分类 12.1%，按对独立 2.1%。原因是难连的用户只能去 $o$ 的那一家，重问也没用。
+
+**2. 没有转发时的上限**（家很多，按平均量**已证明**）：难连用户的请求只能由 $o$ 类承担，所以每家每小时的请求数不超过 $490\min(1,\,o/h)$，不管用什么办法找家。$o=10\%,h=20\%$ 时是 245，低于 R7 的 310。
+
+**3. 十家的结果**（我自己的逐请求小仿真，负载取最忙一小时的，按一天平均的每家每小时请求数标注；误差约 ±1 个百分点）：
+
+| 十家中（可直达 / 难连） | 180 直接连 | 180 有转发 | 310 直接连 | 310 有转发 | 降到 95% 的负载：直接 / 转发 |
+|---|---|---|---|---|---|
+| 都能连 | 99.4% | – | 96.6% | – | 325 / – |
+| 1 / 1 | 93.4% | 97.2% | 89.9% | 94.3% | 30 以下 / 292 |
+| 1 / 2 | 87.2% | 95.4% | 84.0% | 92.5% | 30 以下 / 210 |
+| 2 / 2 | 92.4% | 98.6% | 88.5% | 95.7% | 30 以下 / 318 |
+| 3 / 2 | 95.8% | 99.2% | 91.5% | 97.8% | 233 / 333 |
+| 3 / 5 | 86.2% | 98.9% | 72.9% | 97.8% | 30 以下 / 333 |
+| 1 / 2，转发者一直开着 | – | 99.4% | – | 96.6% | – / 325 |
+
+核对：都能连时 310 得 96.6%，R7 已发表的「问 3 家，再问一次」是 96.7%。每对各自碰运气时，$p$ 降到 0.7 仍几乎不变，0.6 时界线降到 245，0.5 时任何负载都不合格。
+
+只有一家转发、而它 20% 的时间关着，难连的用户就约有 20% 失败。所以要么三家以上能转发，要么转发者一直开着；转发不需要那四台 Mac，一台小电脑就够（**判断**，没有测）。请求若知道哪些家连得到、只问这些，低负载时有帮助（1 / 2 时 88.0% 变 95.9%），高负载时没有。
+
+**4. 转发多少字节**（**估计**，没有测量；按最贵的情形：每个 token 一个包，每个包都有确认）：一段文字在线路上 418 字节，确认 167 字节。1000 token 的提示加 279 token 的回答（R7 请求记录的平均值），去 62 kB、回 126 kB。转发者每个字节收一次、发一次。一家的请求全部经它转发，310 次/小时：平均上行 0.13 Mbit/s，最忙一小时 0.31，24 个请求同时在写时 0.89，每月 42 GB。用一半上行，5 Mbit/s 能在最坏时刻供约 3 家，20 Mbit/s 约 11 家，37.6 Mbit/s（德国中位数）约 21 家。
+
+**5. 选定 Yggstack 之后：两家都不是可直达的，数据就全部经过转发者**。这时难连和普通没有区别，只有可直达的家数 $k$ 重要（`--helpers`）。
+
+- **没有转发者开着的时间**是 $(1-a)^k$（各家独立时**已证明**）。开机 80% 时 $k=1,2,3$ 为 20%、4%、0.8%，每次平均 60、30、20 分钟；开机 62% 时 38%、14%、5.5%，低于 1% 要 5 家。这段时间里只有自己家和可直达的家能回答。各家若在夜里一起关，实际更差（没有算）。
+- **十家合格的比例**（180 / 310 次每小时，小仿真；请求随机问十家，不先问自己家，提问者与各家同样分类，更正和分开的数见第 6 点）：$k=1$ 为 81.6% / 80.0%，$k=2$ 为 96.3% / 93.9%，$k=3$ 为 98.8% / 97.3%。
+- **转发者的上行**（**估计**，所有请求都转给别家，每段文字在线路上 495 字节，其中网络自己的 100 字节是**假设**）：310 次/小时，最忙一小时和最坏时刻，3 家 0.4 / 1.2 Mbit/s，10 家 3.1 / 9.2，30 家 11 / 32，100 家 39 / 113。各家只拿出一半上行，37.6 Mbit/s 时同时要开着的转发者：10 家以内 1 个，30 家 1 – 2 个，100 家 3 – 7 个；20 Mbit/s 时 1、2 – 4、4 – 12 个。
+- **凑不凑得齐**：若可直达的只有 8%，十家里至少有三家的概率是 4%，至少一家 57%。所以小组必须自己安排：开一个端口，或者放一台一直开着、从外面连得到的小电脑。
+- **多出的时延**（**预测**；实测 0.36 s，见第 7 点）：单程 60 ms 时，到第一个字多 0.24 s，要新建连接时 0.48 s；对 30 s 的界线可以忽略，写字的速度不变。
+- **丢包**：每家到转发者只有一条 TCP 连接，丢包 1% 时约为 $\frac{\text{段长}}{\text{往返}}\sqrt{3/(2q)}$（Mathis 1997，**近似**）：单程 60 ms 约 1.2 Mbit/s，满的家要写 0.75；单程 100 ms 约 0.7，不够。这时文字会变慢。
+
+**6. 自己有家的人和没有家的人要分开**（`--owners`）。第 5 点里每个请求都随机问十家，只适合没有这种电脑的人。`home.py` 默认自己家先答（`own_first`），只有自己家关着或满了才需要转发者。这里两种人都不能从外面连到。各家独立开关、开机 80%；自己家关着的主人仍能从别的设备提问（**假设**：程序得在一台一直开着的小设备上，否则自己家关着时全部失败，至少 20%）。
+
+负载很低时失败的比例（**已证明**，前提同上；$F_{o,c}$ 是有 $o$ 家可直达、$c$ 家不可直达时，至少一家可直达的开着、但问两轮都落空，或者没有可直达的开着的概率）：没有家的人 $F_{k,10-k}\approx(1-a)^k$；主人平均
+$$\frac{(1-a)\left[k\,F_{k-1,10-k}+(10-k)\,F_{k,9-k}\right]}{10}\approx(1-a)^{k+1}+\frac{k}{10}\,a(1-a)^{k}$$
+第二项是因为转发者关着时，它的主人自己家也关着。
+
+| 转发者 | 主人：低负载失败 | 主人合格 30 / 180 / 310 | 没有家的人：低负载失败 | 合格 30 / 180 / 310 |
+|---|---|---|---|---|
+| 十家中的 1 家 | 5.6%（其他九家的主人 4.0%） | 94.2 / 93.4 / 91.2% | 20.0% | 79.9 / 79.6 / 77.7% |
+| 2 家 | 1.4% | 98.6 / 97.8 / 94.8% | 4.0% | 95.9 / 95.5 / 93.3% |
+| 3 家 | 0.4% | 99.6 / 98.9 / 95.4% | 0.8% | 99.1 / 98.6 / 96.3% |
+| 另有一台一直开着 | 0.0% | 99.9 / 99.3 / 95.5% | 0.1% | 99.9 / 99.4 / 96.6% |
+
+表里两种人各跑一次，负载全部来自其中一种。R7 的混合（每家自己一天 30 次，其余来自没有家的人）另见 `home_routers_mixed_predictions.txt`，在 experimenter 问清定义之后、看到其结果之前写下：主人在 1、2、3 家和一直开着时，310 次/小时合格 93.1、95.0、96.5、96.7%；没有家的人 78.2、92.5、95.6、96.1%。没有算的：转发者关掉时，正经它传送的回答会中断，这里让它继续写完；估计影响不到 0.5 个百分点（一次回答不到一分钟，转发者平均 4 小时关一次）。
+
+误差约 ±0.5 个百分点。经过转发者的请求：主人 9 – 20%，没有家的人 69 – 100%（锁定的文件里主人是 8 – 18%，偏低：这一列没有像合格比例那样改正，我的 16 次运行里家开着的时间碰巧是 81 – 82% 而不是 80%；低负载的精确值是主人 12.4、11.8、9.2、20.0%，没有家的人 70.0、76.0、69.2、100.0%，experimenter 的仿真与此相差不到 0.3 个百分点）；所以第 5 点的带宽对主人高估了好几倍。
+
+**转发者不独立地关**：不管怎样相关，没有转发者的时间不超过一家关着的时间 $1-a$（**已证明**，因为「全关」包含于「第一家关」），一起关时取到，再多几家也没用：80% 时 20%，62% 时 38%。损失多少请求还要看是哪些时间：每天 23 – 7 点全关，按 BurstGPT 的一天曲线是 9.6% 的请求。没有家的人这部分全部失败；主人失败 1.9%（自己家仍独立地关 20%）到 9.6%（自己家那时也关）。同样每天关 4.8 小时，在请求最少的钟点是 1.4%，在最多的钟点是 42%。
+
+**7. 与 sim-engineer 的测量比较**（`experiments/homes_program/home_routers/results.json`；reviewer 已核对数字）。
+
+- **字节**：每段文字进出转发者各约 680 字节（含确认），预测 761，高 12%。其中约 40 字节是因为我按 IPv6、他们用 IPv4。第 5 点的速率因此略偏大，不改。24 个回答同时写时也没有合并成更少的包；真模型一步同时写给所有用户，没有测。
+- **多出的时延**：60 ms 时 0.36 s，在预测的 0.24 – 0.48 s 之内：每个问题新建一条连接，所以是 $4+2=6$ 个单程。
+- **排队**（没有预测到，事后解释）：Yggstack 的端口转发一条接一条地建连接，每条一个往返。经转发者的往返是 $4w$（$w$ 是单程），第 $j$ 条在 $4w(j+1)$ 得到回答。$w=60$ ms 时 12 条同时来，公式是 0.48、0.72、…、3.12 s，实测 0.49、0.73、…、3.15 s。`home.py` 等「有没有位子」最多 1 s，所以 60 ms 时同时来的只有前 3 条来得及，120 ms 时只有 1 条（0.96 s），一有丢包就超时。超时的家还会被当成没有响应，30 s 内不再优先问它。平时同时来的问题很少；一家关掉、它的请求一起重新找家时才会碰到。等 3 s 时，60 ms 可容 11 条，120 ms 可容 5 条。
+
+**给下一次测量的预测**（在测量之前写下）：一家 24 个回答同时写，每段间隔 127 ms，单程 100 ms。一条 TCP 连接在丢包 1% 时约 0.71 Mbit/s，5% 时 0.32；需要约 0.67（每段约 440 字节，**估计**）。所以 1% 时平均速度至少是正常的 95%，但停顿变多；5% 时明显变慢，是正常的 45% – 85%（积压时一条流的几段会合并，所以不到一半是下限；**近似**）。
+
+**丢包的结果**（sim-engineer，各一次，reviewer 已核对数字）。1%：24 个回答全部完成，速度 99 – 101%，与预测相符，每个回答停顿超过 0.5 s 的中位数是 1 次。5%：一个也没有完成。只有 13 个开始，断开之前速度是正常的 53 – 69%；数字落在 45 – 85% 里，但预测是对 24 个同时写说的，**不能算相符**：13 个合起来只有满负荷的约三分之一，低于预测的下限。公式不计超时重发，丢包多时偏乐观；而且我没有预测到停顿 6 s 后 `home.py` 会把对方当成已断开。所以单程 100 ms、满的家，1% 可用，5% 不可用，界线在中间，没有测。有丢包时几段会合并成一个包（每段 591 字节，没有丢包时 702），与预测的方向一致。
+
+**8. 与 experimenter 的独立仿真比较**（`experiments/homes_program/helpers.json`，比较时 sha256 开头 367d6450，后来加了参考情形，现在是 d035ca10；他们按文字定义写的，保存之后双方才看对方的数）。第 6 点的 48 个数，最忙一小时合格的比例最多差 1.1 个百分点，其余 47 个在 0.7 以内。
+
+| 310 次/小时，R7 的混合 | 主人：预测 / 仿真 [95% 区间] | 没有家的人：预测 / 仿真 |
+|---|---|---|
+| 1 家 | 93.1 / 92.5 [92.2, 92.8] | 78.2 / 77.7 [76.8, 78.6] |
+| 2 家 | 95.0 / 96.1 [95.9, 96.3] | 92.5 / 92.9 [92.5, 93.4] |
+| 3 家 | 96.5 / 96.9 [96.6, 97.1] | 95.6 / 96.0 [95.6, 96.3] |
+| 另有一台一直开着 | 96.7 / 97.2 [96.9, 97.5] | 96.1 / 96.8 [96.5, 97.1] |
+
+- 差得最多的是 2 家时的主人（−1.1）。这个数我自己的误差是 ±0.8，主人的请求只占 0.4%；48 次比较里有一次这样的偏差不意外，所以不另找原因。
+- 低负载的公式：62%、3 家时主人 3.4%、没有家的人 6.1%，仿真 3.3 – 3.4% 和 6.1 – 6.2%。
+- 夜里 23 – 7 点全关：没有家的人全天失败 10.4%，其中 9.6 是夜里的。主人中，转发者那三家 10.4%，其他七家 2.1 – 2.2%，平均 4.6%。第 6 点的 1.9% 和 9.6% 只算夜里的部分，两种情形都对得上。
+- 转发者关掉时被切断的回答不到 0.07%，我估计的是不到 0.5 个百分点。
+- 62%、310 次/小时时最忙一小时只有约 80 – 84% 合格。原因主要不是转发者：失败的只有 4 – 7%，其余是开着的家不够、写得太慢或太晚。
+
+结论不变：一家转发、只在 80% 的时间开着时，主人在任何负载都略低于 95%，没有家的人约 80%；三家，或一台一直开着的，两种人到 310 次/小时都在 95% 以上。
+
+**公开数据**（2026-12-24 读取）：
+
+| 数量 | 值 | 来源、时间、对象 |
+|---|---|---|
+| 直接连成功 | 70% ± 7.1% | Trautwein 等，arXiv 2604.12484；2022 年 12 月，IPFS，212 个志愿者客户端；只算走到打洞这一步的 |
+| 同，按类别 | 普通 82.9%，换端口 39.7% | ProbeLab，2026-08-03，3,669 和 536 个 IPFS 节点；按其表合计 59% |
+| 从外面连得到 | 8.3% | 同上，43,684 个节点；不是家庭样本 |
+| 换端口 | 已确认 3.9%，另有 42.5% 分不清 | 同上 |
+| 家用路由器换端口 | 不到 2% 的测试 | Richter 等，IMC 2016，2015 年 10 月 |
+| 运营商共用地址 | 17 – 18% 的家庭运营商；约 2% 的线路 | Richter 等；Revelio 2016，5,121 条线路 |
+| 家庭上行中位数 | 德国 37.6，美国 57.5 Mbit/s | Ookla，2026 年 5 月，经 ISPreview |
+
+没有找到：近年家庭线路里共用地址的比例；只算家庭的 IPv6 比例；建立连接要多久。厂商说的「超过 90%」没有公布数据，不作为依据。
+
+**可检验的预测**：(a) 没有转发时，合格比例随难连的家数下降，低负载时 1 家可直达、难连 1、2、3 家为 94.0%、88.0%、81.4%；(b) 损失几乎全部落在难连的用户身上（180 时 1 / 2：38.5% 对 99%）；(c) 有三家可转发时，难连的从 2 家增到 5 家没有差别；(d) 十家全部经转发时，可直达的从 1 家增到 3 家，180 次/小时的合格比例从 82% 升到 99%；(e) 单程 60 ms 时，经转发到第一个字多 0.24 s，与负载无关；(f) 丢包 1%、单程 100 ms 时，满的家写不到 24 × 7.9 token/s，60 ms 时可以。
+
+**没有做的**：经转发多出的一段时延（约几十毫秒，对 30 s 可忽略）；转发者断线后的重连；慢设备的 180 次/小时（这里的 180 是快设备的低负载）；只有路由器种类以外的原因（公司防火墙）。
+
+**界面用的说明**（不含公式）：
+
+> Homes sit behind routers, and many routers do not let two homes connect directly. The program we chose does not try: homes that cannot be reached from outside send their data through one that can, a helper. Because the data is only text, this costs little. For ten homes at their limit the helper sends about 3 Mbit/s in the busiest hour and at most about 9 even if every question goes to another home, and the first word comes about a third of a second later than directly (0.36 s in the simulated network with 60 ms between homes). What matters is that a helper is on. If the only one is a home that is on 80 percent of the time, people without such computers get no answer to about one request in five, because they need the helper for almost everything. People who own such a home ask it first and need the helper only while it is off or full: about one request in twenty fails for them, if the device that takes their questions stays on when the large computers are off. With three helping homes both kinds lose less than one request in a hundred this way when the homes are not busy. This assumes that homes switch off independently of each other. If all helpers go off at night, from 23 to 7, more helpers do not help: about 10 percent of the day's requests are asked in those hours, and people without a home get no answer to any of them. Of the owners' requests, about 5 in a hundred over the whole day then fail, most of them those of the helping homes' own people. One small computer that is always on avoids this. Few homes can be reached from outside without preparation: 8 percent in a measurement of computers in a peer-to-peer network, which are not typical homes. So a group has to arrange it. Except for the added time, which comes from a test in a simulated network, these are calculations, not measurements.

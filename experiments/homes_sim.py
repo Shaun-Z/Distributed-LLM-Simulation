@@ -7,6 +7,12 @@ home all gain one token in each step, a step takes as long as the engine found f
 requests, and reading a new prompt stops the steps of its home. Nothing inside a home is
 simulated, and the internet only as a round trip for a request answered elsewhere.
 
+With ``reachable`` set, only some homes can be reached from outside (the others sit behind a home
+router) and these are also the helpers: two homes that are not reachable send everything through
+one that is. A person without computers is not reachable either, so while no helper is on they
+reach no home, and a household reaches only its own. ``relay`` adds one more helper that is always
+on and answers nothing. Passing through a helper adds no time here.
+
 Requests arrive until the end of the counted days. After that, homes keep switching as before
 until the last request has been answered or has left, so that none is dropped from the counts.
 Time on and computing are counted only within the counted days.
@@ -128,6 +134,17 @@ class Setting:
     # this long from the last moment it was given up, or until it replies again. All requests
     # share this, as they enter through one program.
     leave_out_s: float | None = None
+    # None: every home reaches every other. Else how many homes (the first ones) can be reached
+    # from outside; they are the helpers, ordinary homes that answer too. For "random" only, and
+    # without one_way_s. A user and a home reach each other if the home is the user's own or at
+    # least one helper is on. With ``own_first`` the three homes are then drawn among the others.
+    # When the last helper goes off, answers on their way to another home's
+    # user stop; they start again only at the user's own home if it is on, else they count as not
+    # answered.
+    reachable: int | None = None
+    reachable_on: float | None = None  # share of the time the helpers are on; None: ``on``
+    together_reachable: bool = False  # ``together`` takes its share of the helpers only
+    relay: bool = False  # one more helper, always on, that answers nothing
 
 
 class Request:
@@ -180,6 +197,13 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         raise ValueError("frozen homes need one_way_s")
     if s.leave_out_s is not None and not s.frozen:
         raise ValueError("leave_out_s: only homes that say nothing are left out")
+    if s.reachable is not None:
+        if s.find != "random" or s.one_way_s:
+            raise ValueError("reachable: only for homes asked at random, without one_way_s")
+        if not 0 <= s.reachable <= s.homes:
+            raise ValueError("reachable: between 0 and the number of homes")
+    elif s.reachable_on is not None or s.together_reachable or s.relay:
+        raise ValueError("reachable_on, together_reachable and relay need reachable")
     left_out = {}  # home -> until when it is not drawn
     end_counted = (s.warmup_days + s.days) * DAY
     start_counted = s.warmup_days * DAY
@@ -225,6 +249,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         return ((time / 3600) + zone) % 24 < s.window_h
 
     def on_share(time, server):
+        if s.reachable_on is not None and server.i < s.reachable:
+            return s.reachable_on
         if s.window:
             return s.window[0] if in_window(time, server.zone) else s.window[1]
         if s.on_shape:
@@ -297,6 +323,17 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             push(first, "switch", server, 0)
         if s.find == "stale":
             server.shown.append((-math.inf, server.ready, 0))
+    # With ``reachable``: counted answers stopped as the last helper went off; the counted time
+    # without a helper, and since when there is none; answers that pass through a helper, as
+    # neither the asking side nor the answering home is one; and the requests of the households
+    # that are helpers. Without it, the totals have no such figures.
+    no_helper_from = None
+    if s.reachable is not None:
+        totals |= {"cut": 0, "no_helper_s": 0.0, "relayed": 0}
+        totals |= {"helper_owner_asked": 0, "helper_owner_left": 0}
+        limited = not s.relay and s.reachable < s.homes
+        if limited and not any(x.on for x in servers[: s.reachable]):
+            no_helper_from = 0.0
     # The hours of a home's day at which the share of homes on changes.
     changes = ()
     if s.window:
@@ -435,9 +472,43 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                     found.append(x)
         return found
 
+    def connected():
+        """Whether every user reaches every home: none needs a helper, or one is on."""
+        if s.reachable is None or s.relay or s.reachable == s.homes:
+            return True
+        return any(x.on for x in servers[: s.reachable])
+
+    def has_way(request):
+        """Whether any home that is on can be reached from where the request comes."""
+        return connected() or (request.owner is not None and servers[request.owner].on)
+
+    def cut(server, now):
+        """Takes from a home the answers to others: no helper is left to carry them."""
+        gone = [r for _, _, r in server.active if r.owner != server.i]
+        gone += [r for r in server.reading if r.owner != server.i]
+        if not gone:
+            return gone
+        count_steps(server, now)
+        head_goes = bool(server.reading) and server.reading[0].owner != server.i
+        server.active = [entry for entry in server.active if entry[2].owner == server.i]
+        heapq.heapify(server.active)
+        server.reading = deque(r for r in server.reading if r.owner == server.i)
+        if head_goes:
+            server.period += 1  # the end of that reading is off
+            server.read_end = None
+            read_next(server, now)
+        plan(server, now)
+        show(server, now)
+        return gone
+
     def seek(request, now):
         """One attempt to find a home for a waiting request."""
         own = servers[request.owner] if request.owner is not None else None
+        # An answer that had begun fails if there is no way left to start it again.
+        if request.restarts and not has_way(request):
+            request.state = "left"
+            outcome(request, now)
+            return
         if s.find == "alone":
             if free(own):
                 give(own, request, now)
@@ -484,7 +555,10 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             wait = s.frozen[0] if silent else 2 * s.one_way_s
             push(now + wait, "replies", (request, room, silent))
         else:  # no center: ask a few homes chosen at random
-            asked = choice.sample(range(s.homes), min(s.ask, s.homes))
+            among = range(s.homes)
+            if own is not None and s.own_first and s.reachable is not None:
+                among = [i for i in among if i != own.i]
+            asked = choice.sample(among, min(s.ask, len(among)))
             push(now + s.rtt_s, "answer", (request, asked))
 
     def no_home(request, now):
@@ -509,6 +583,14 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         # They wait again, the oldest first and before all others.
         lost.sort(key=lambda r: r.arrival)
         show(server, now)
+        if s.reachable is not None and server.i < s.reachable and not connected():
+            nonlocal no_helper_from
+            no_helper_from = now
+            for other in servers:
+                carried = cut(other, now)
+                totals["cut"] += sum(r.counted for r in carried)
+                lost += carried
+            lost.sort(key=lambda r: r.arrival)
         if s.one_way_s:  # who sent them notices it later
             for request in lost:
                 request.state = "lost"
@@ -534,6 +616,10 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 seek(request, now)
 
     def start(server, now):
+        nonlocal no_helper_from
+        if no_helper_from is not None and server.i < s.reachable:
+            totals["no_helper_s"] += counted(no_helper_from, now)
+            no_helper_from = None
         server.on, server.at, server.on_from = True, now, now
         server.period += 1
         if s.loading and s.lengths != "formula":
@@ -559,6 +645,12 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         if not request.counted:
             return
         outside = request.owner is None
+        if s.reachable is not None:
+            helper_owner = not outside and request.owner < s.reachable
+            totals["helper_owner_asked"] += helper_owner
+            totals["helper_owner_left"] += helper_owner and request.finish is None
+            if request.finish is not None and request.home != request.owner:
+                totals["relayed"] += not helper_owner and request.home >= s.reachable
         hour = hour_of(request.arrival)
         whose = ("", "outside_") if outside else ("",)
         flags = {"asked": True}
@@ -646,6 +738,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 continue
             own = servers[request.owner] if request.owner is not None else None
             candidates = [servers[i] for i in asked if free(servers[i])]
+            if s.reachable is not None and not connected():
+                candidates = [x for x in candidates if x.i == request.owner]
             if own is not None and s.own_first and free(own):
                 give(own, request, now)
             elif candidates:
@@ -727,7 +821,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             push(now + DAY, "edge", what)
         elif kind == "together":
             _, share, hours = s.together
-            hit = stream("together", int(now // DAY)).sample(range(s.homes), round(share * s.homes))
+            of = s.reachable if s.together_reachable else s.homes
+            hit = stream("together", int(now // DAY)).sample(range(of), round(share * of))
             for i in hit:
                 servers[i].held += 1
                 apply(servers[i], now)
@@ -746,6 +841,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
 
     if open_requests:
         raise RuntimeError(f"{open_requests} requests were neither answered nor left")
+    if no_helper_from is not None:
+        totals["no_helper_s"] += counted(no_helper_from, math.inf)
     for server in servers:
         if server.on:
             totals["on_s"] += counted(server.on_from, math.inf)

@@ -1,0 +1,29 @@
+Ten homes, on 80% of the time, off independently of each other. Every home but the own
+one needs a helper that is on. Light load: share that finds nobody (formula). Then share
+answered well enough in the busiest hour at 30, 180, 310 requests per hour and home
+
+own home first
+helper: 1 of the ten homes     5.6%    94.2%   93.4%   91.2%   half width up to 0.5 points, through a helper 11%; owners of the other homes 4.0%
+helper: 2 of the ten homes     1.4%    98.6%   97.8%   94.8%   half width up to 0.3 points, through a helper 10%; owners of the other homes 0.8%
+helper: 3 of the ten homes     0.4%    99.6%   98.9%   95.4%   half width up to 0.4 points, through a helper 8%; owners of the other homes 0.2%
+helper: one more, always on    0.0%    99.9%   99.3%   95.5%   half width up to 0.5 points, through a helper 18%
+
+people without a home
+helper: 1 of the ten homes    20.0%    79.9%   79.6%   77.7%   half width up to 0.3 points, through a helper 71%
+helper: 2 of the ten homes     4.0%    95.9%   95.5%   93.3%   half width up to 0.3 points, through a helper 77%
+helper: 3 of the ten homes     0.8%    99.1%   98.6%   96.3%   half width up to 0.4 points, through a helper 69%
+helper: one more, always on    0.1%    99.9%   99.4%   96.6%   half width up to 0.4 points, through a helper 100%
+
+Formula for homes on 62%: helpers 1, 2, 3, always
+owner      16.9%    7.5%    3.4%    0.4%
+visitor    38.3%   15.0%    6.1%    0.9%
+
+No helper on: share of the time if helpers go off independently, and the most it can
+be however they go off together (PROVEN: not above the time one of them is off)
+on 62%: 1, 2, 3 helpers  38.0%  14.4%   5.5%; bound 38% for any number
+on 80%: 1, 2, 3 helpers  20.0%   4.0%   0.8%; bound 20% for any number
+
+All helpers off from 23 to 7 every day: 9.6% of the day's requests are asked then
+  people without a home: all of these fail; owners: 1.9% if their own home is off 20% of that time, 9.6% if it is off then too
+  off 4.8 h a day (20%), in the hours with the fewest requests: 1.4%
+  off 4.8 h a day (20%), in the hours with the most requests: 41.8%

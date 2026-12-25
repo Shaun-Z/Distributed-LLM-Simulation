@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments import homes_compare as C  # noqa: E402
+from experiments import homes_full as F  # noqa: E402
 from experiments import homes_predict as P  # noqa: E402
 
 KEY = "not_good"
@@ -175,23 +176,33 @@ def points():
     return out, inside, len(out) // 2
 
 
-def chart():
-    """(points, chart), as the other parts of the study."""
+def chart(limit):
+    """(points, chart), as the other parts of the study. ``limit``: the highest load that ten
+    homes meet over a day, which this chart's loads go beyond."""
     found, inside, runs = points()
+    busiest = F.round2(limit * 24 * max(F.BURST))
+    bad = [p["metrics"][KEY]["mean"] for p in found if p["series"] == "program_run"]
     own = json.loads((P.FOLDER / "chance.json").read_text())["own_time_of_the_program"]
     times = [run["request_s"] for run in own.values()]
     reading = (
         "Lower is better. Each row is ten minutes of requests to ten homes of four Mac mini each; "
         "requests an hour are for each home, and a home takes at most 8 at once unless the row "
-        "says otherwise. Every prediction was saved before its run. This tests the program and "
+        "says otherwise. The limit of about "
+        f"{limit} given elsewhere is a day’s average, with about {busiest} an hour in its busiest "
+        "hour and some homes off; here the rate stays the same and all ten are on unless a row "
+        "stops three, so higher loads work. In the program’s runs "
+        f"{100 * min(bad):.1f} to {max(bad):.1%} are not answered well, the same as the "
+        f"{100 * (1 - max(bad)):.0f} to {1 - min(bad):.0%} answered well enough in the text above. "
+        "Every prediction was saved before its run. This tests the program and "
         "its way of finding homes, not the speed of real computers. Only this share is drawn: "
         f"the program also needs {min(times):.2f} to {max(times):.2f} s of its own for a "
         "request, which the simulation does not count."
     )
     if any(point["x"]["list"] == LISTS["D2"] for point in found):
         reading += (
-            " “Left out”: a home that kept silent is not asked again for 30 s. These ten homes "
-            "share one entry program; real homes would each have to learn this, and gain less."
+            " “Left out”: a home that kept silent is not asked again for 30 s. Here one program "
+            "sends all requests and notes it once; real homes would each have to find out, and "
+            "gain less."
         )
     title = (
         f"In all {runs} test runs the real program stays within the predicted range"

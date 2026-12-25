@@ -114,3 +114,70 @@ def test_one_request_at_a_time_agrees_with_the_queueing_formula():
     )
     totals = S.simulate(setting, 1)
     assert totals["left"] / totals["asked"] == pytest.approx(expected, rel=0.1)
+
+
+HELPER_FIGURES = ("cut", "no_helper_s", "relayed", "helper_owner_asked", "helper_owner_left")
+
+
+def test_every_home_reachable_is_the_same_as_no_limit():
+    """Households that try their own home first aside, who then draw among the other homes."""
+    changes = {"find": "random", "tries": 2, "home_per_day": 0.0}
+    plain = S.run_one(few(**changes), 5, MAC)
+    limited = S.run_one(few(**changes, reachable=3), 5, MAC)
+    assert plain == {k: v for k, v in limited.items() if k not in HELPER_FIGURES}
+    assert limited["cut"] == limited["relayed"] == 0
+
+
+def test_an_extra_helper_that_is_always_on_changes_only_what_passes_through():
+    changes = {"find": "random", "tries": 2, "own_first": True}
+    every = S.run_one(few(**changes, reachable=3), 5, MAC)
+    extra = S.run_one(few(**changes, reachable=0, relay=True), 5, MAC)
+    assert {k: v for k, v in every.items() if k not in HELPER_FIGURES} == {
+        k: v for k, v in extra.items() if k not in HELPER_FIGURES
+    }
+    assert extra["no_helper_s"] == extra["cut"] == 0
+    assert every["relayed"] == 0 < extra["relayed"] < extra["served"]
+
+
+def test_without_a_helper_only_households_are_answered_and_by_their_own_home():
+    totals = S.run_one(few(find="random", tries=2, own_first=True, reachable=0), 5, MAC)
+    assert totals["outside_served"] == 0 < totals["outside_asked"] == totals["outside_left"]
+    assert 0 < totals["served"] < totals["asked"] - totals["outside_asked"]
+    assert totals["no_helper_s"] == pytest.approx(0.3 * 86400)
+
+
+def test_a_helper_that_goes_off_ends_the_answers_it_carries():
+    setting = few(
+        find="random",
+        tries=2,
+        own_first=True,
+        reachable=1,
+        on=1.0,
+        together=(1, 1.0, 2.0),
+        together_reachable=True,
+        days=1.0,
+    )
+    totals = S.run_one(setting, 5, MAC)
+    assert totals["no_helper_s"] == pytest.approx(7200)
+    assert totals["on_s"] == pytest.approx(3 * 86400 - 7200)  # only the helper goes off
+    assert totals["cut"] > 0
+    asked, good, _, left = totals["outside_by_hour"][1][:4]
+    assert good == 0 and left == asked > 0
+    assert totals["asked"] == totals["served"] + totals["left"]
+
+
+@pytest.mark.parametrize("on", [0.3, 0.8])
+def test_the_time_without_a_helper_follows_the_time_the_helpers_are_on(on):
+    setting = few(find="random", tries=2, reachable=2, reachable_on=on, days=20.0, outsiders=2)
+    totals = S.run_one(setting, 5, MAC)
+    assert totals["no_helper_s"] / (20 * 86400) == pytest.approx((1 - on) ** 2, abs=0.03)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"reachable": 1}, {"reachable": 4, "find": "random"}, {"reachable_on": 1.0, "find": "random"}],
+    ids=["center", "too-many", "no-reachable"],
+)
+def test_a_limit_on_who_is_reachable_needs_homes_asked_at_random(changes):
+    with pytest.raises(ValueError, match="reachable"):
+        S.run_one(few(**changes), 1, MAC)

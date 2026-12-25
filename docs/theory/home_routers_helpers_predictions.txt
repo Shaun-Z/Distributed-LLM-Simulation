@@ -1,0 +1,47 @@
+one piece of an answer 495 bytes on the line, its confirmation 266 (assumed)
+
+Sent by all helpers together, Mbit/s; one open home; every request goes to another home
+homes   180/h busiest   310/h busiest   worst moment
+    3             0.2             0.4            1.2
+   10             1.8             3.1            9.2
+   30             6.4            11.0           32.3
+  100            22.4            38.5          113.0
+
+Helpers that must be on at the same time if each gives half of its upload rate:
+at 310/h in the busiest hour / at the worst moment
+homes     10.0 up     20.0 up     37.6 up     57.5 up
+    3       1 / 1       1 / 1       1 / 1       1 / 1
+   10       1 / 2       1 / 1       1 / 1       1 / 1
+   30       3 / 7       2 / 4       1 / 2       1 / 2
+  100      8 / 23      4 / 12       3 / 7       2 / 4
+
+Share of the time without any helper on (homes independent), and its mean length
+open homes        1        2        3        4        5        6
+on 62%       38.00%   14.44%    5.49%    2.09%    0.79%    0.30%
+on 80%       20.00%    4.00%    0.80%    0.16%    0.03%    0.01%
+on 81%       19.00%    3.61%    0.69%    0.13%    0.02%    0.00%
+minutes          60       30       20       15       12       10   (on 80%)
+
+Chance that a group has at least 1 / at least 3 open homes
+open 8%   3: 22% / 0%   10: 57% / 4%   30: 92% / 43%   100: 100% / 99%
+open 20%   3: 49% / 1%   10: 89% / 32%   30: 100% / 96%   100: 100% / 100%
+open 40%   3: 78% / 6%   10: 99% / 83%   30: 100% / 100%   100: 100% / 100%
+
+Ten homes, all others need a helper: share found nobody at light load (formula), and
+answered well enough in the busiest hour at 30, 180, 310 requests per hour (simulation)
+1 open   18.0%    82.0%   81.6%   80.0%   half width up to 0.3 points, passed on 65%
+2 open    3.2%    96.7%   96.3%   93.9%   half width up to 0.2 points, passed on 61%
+3 open    0.6%    99.4%   98.8%   97.3%   half width up to 0.4 points, passed on 48%
+4 open    0.1%    99.8%   99.4%   96.6%   half width up to 0.4 points, passed on 36%
+
+Added until the first token by the way over a helper, if each part takes as long as
+the direct way: 4 one-way trips more (question, reply, request, first piece), and 2 for
+every connection that has to be opened first
+  20 ms one way: 0.08 s, with two new connections 0.16 s
+  60 ms one way: 0.24 s, with two new connections 0.48 s
+  100 ms one way: 0.40 s, with two new connections 0.80 s
+
+One TCP connection between a home and its helper with 1% loss, against the 0.75 Mbit/s that a full home writes
+  20 ms one way: about 3.53 Mbit/s
+  60 ms one way: about 1.18 Mbit/s
+  100 ms one way: about 0.71 Mbit/s

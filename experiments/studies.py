@@ -2257,8 +2257,8 @@ def index(available, status):
     charts = {
         "R7": [
             # Homes that pass whole requests on: a simulation, request by request.
-            *(("r7-homes", c) for c in ("limit", "cost", "habits", "finding", "at-once")),
-            ("r7-homes", "fast"),
+            *(("r7-homes", c) for c in ("limit", "cost", "habits", "finding", "reachable")),
+            *(("r7-homes", c) for c in ("at-once", "fast")),
             # The same simulation next to a small program that was run.
             ("r7-homes", "program"),
             # One answer, whole in another home against split over homes: a calculation.

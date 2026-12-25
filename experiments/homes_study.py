@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments import homes_full as F  # noqa: E402
+from experiments import homes_helpers_chart as H  # noqa: E402
 from experiments import homes_program_chart as G  # noqa: E402
 from experiments import homes_runs as R  # noqa: E402
 from experiments import homes_sim as S  # noqa: E402
@@ -743,7 +744,8 @@ def build(runs_dir):
             "finding",
             finding_words,
         ),
-        G.chart(),
+        H.chart(runs_dir),
+        G.chart(full["limits"]["mac_tb5-h10"]["yes"]),
         cost_chart(records, full),
     ]
     series = [series_entry(k, label, role) for k, (_, label, role) in LIMIT_SERIES.items()]
@@ -753,7 +755,7 @@ def build(runs_dir):
     series.append(series_entry("usd_added", "Only what answering adds"))
     series.append(series_entry("usd_with_idle", "With the idle power"))
     series.append(series_entry("usd_alone", "One home alone, always on, with idle", "control"))
-    series += G.SERIES
+    series += G.SERIES + H.SERIES
     return {
         "schema_version": 1,
         "id": "r7-homes",
@@ -792,6 +794,14 @@ def build(runs_dir):
             "96c7d79; the source checksum in it differs from today's. Of the sources only the web "
             "service differs from that commit, and three of its runs made again give the same "
             "times.",
+            "reachable_homes": {
+                "command": "uv run python experiments/homes_helpers.py",
+                "code_sha256": H.saved()["code_sha256"],
+                "files_sha256": {
+                    name: hashlib.sha256((ROOT / "experiments" / name).read_bytes()).hexdigest()
+                    for name in H.FILES
+                },
+            },
             "program_comparison": {
                 "command": "uv run python experiments/homes_compare.py FOLDER_WITH_THE_RUNS",
                 "files_sha256": {
@@ -811,6 +821,7 @@ def build(runs_dir):
             {"key": "habit", "label": "Habit of the homes"},
             {"key": "method", "label": "How a free home is found"},
             {"key": "list", "label": "What happens in the run"},
+            H.VARIABLE,
         ],
         "metrics": [
             {"key": k, "label": label, "unit": unit, "better": better, "definition": text}
@@ -875,6 +886,7 @@ def build(runs_dir):
             "Halo) before it answers; the 3 GB/s behind this is assumed.",
             "A home that switches off loses what it is writing; the answer starts again "
             "elsewhere and does not give up any more.",
+            H.ASSUMPTION,
         ],
         "limitations": [
             "No figure here was measured with a model on real home computers. We found no program "
@@ -894,8 +906,14 @@ def build(runs_dir):
             "program), payment or fairness between homes, and the batching scheduler of a real "
             "program.",
             "The connection between homes is taken to be set up. A passed request takes 60 ms "
-            "longer, and without a central list each round of asking takes 60 ms; how homes "
-            "behind home routers reach each other is not simulated.",
+            "longer, and without a central list each round of asking takes 60 ms. How homes "
+            "behind home routers reach each other is simulated only as far as the chart of homes "
+            "that can be reached from outside says: passing data through a home costs no time "
+            "or computing there, and another reachable home takes over at once. Neither quite "
+            "held in our test with simulated home routers: at 60 ms between homes, passing "
+            "through added 0.36 s before the first text, and when the reachable home in use "
+            "was lost, some answers stood still for 6 s and were then started again. Nothing was "
+            "measured between real homes.",
             "Hardware cost is not included.",
         ],
         "charts": [c for _, c in parts],
