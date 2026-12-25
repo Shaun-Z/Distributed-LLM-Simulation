@@ -1,0 +1,14 @@
+Prediction by sim-engineer for trial.py crowd, saved before any run of it.
+24 answers run in one home; it goes off; all 24 look for a new home at the same moment; two other
+homes with room for 24 each; everything over one helper. Times are seconds after the event.
+A new connection takes one round trip R in Yggstack's queue of its port (R = 0.24 s at 60 ms,
+0.48 s at 120 ms). Questions that were given up stay in the queue and still take their R.
+Each round asks both homes, then waits 2 s.
+
+ask_s = 1 s, 60 ms:   3 to 6 of 24 have new text within 8 s. Each later round adds more questions
+                      (24 x 0.24 = 5.8 s of work every 3 s) than the queue can do, so most of the
+                      others have none within 40 s.
+ask_s = 3 s, 60 ms:   11 to 20 of 24 within 10 s, all 24 within 20 s.
+ask_s = 1 s, 120 ms:  0 to 2 of 24 within 40 s.
+ask_s = 3 s, 120 ms:  5 to 10 within 10 s; the queue also grows (11.5 s of work every 5 s), so
+                      not all 24 within 40 s.

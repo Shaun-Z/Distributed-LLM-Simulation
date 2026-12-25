@@ -1,0 +1,30 @@
+Predictions by sim-engineer for pieces c and d, saved before those runs.
+Known before: trials without delay (reports #1643, #1646) and ONE pilot of piece c
+(helper, 60 ms, 1 % loss, 3 requests per path: 732 ms first to second, 1106 ms second to first).
+d = set delay, one way between two homes. Way over a helper = two such ways.
+
+c. Time until the first text, without the model server
+   round trip R = 2d direct, 4d over the helper
+   first to second:  3 R + 10 ms
+   second to first:  4 R + 10 ms (its user sits in the first home, one round trip more)
+   d = 60 ms: direct 370 and 490 ms, helper 730 and 970 ms
+   The way over the helper adds 3 x 2d (first to second): 120 / 360 / 720 ms for d = 20 / 60 / 120.
+   The program and Yggstack themselves add about 10 ms, whatever the delay.
+   1 % loss: medians within 10 %, but single requests one round trip to 1 s later.
+   Long answers complete in all runs.
+
+d. An event after 100 of 1000 pieces; d = 60 ms, no loss; five runs each
+   way     event           user sees nothing   started again   second home computes on for
+   helper  restart-second  6.0 to 6.3 s        3 to 5 of 5     6 to 10 s
+   helper  restart-first   6.0 to 6.3 s        3 to 5 of 5     6 to 10 s
+   helper  move-second     2 to 4 s            0 of 5          (goes on for the user)
+   helper  move-first      2 to 4 s            0 of 5          (goes on for the user)
+   helper  helper-lost     3 to 6.3 s          1 to 4 of 5     6 to 10 s where started again
+   direct  restart-second  6.0 to 6.3 s        3 to 5 of 5     6 to 10 s
+   direct  restart-first   6.0 to 6.3 s        3 to 5 of 5     6 to 10 s
+   direct  move-first      2 to 4 s            0 of 5          (goes on for the user)
+   direct  move-second     6.0 to 6.3 s        5 of 5          until its answer ends, about 21 s
+           (the first home knows only the old address, so the link never comes back)
+   Every answer is completed. Nobody waits longer than 6.5 s.
+   Yggstack's own wait between attempts instead of 5 s: the same in these cases, because the
+   interruptions are short.
