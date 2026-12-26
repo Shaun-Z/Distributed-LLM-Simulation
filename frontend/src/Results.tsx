@@ -40,6 +40,7 @@ import {
 import {
   againstBaselines,
   answeredOtherwise,
+  answerParts,
   chartPoints,
   figureId,
   layout,
@@ -79,7 +80,8 @@ import {
   withoutResult,
   drawnAsLine,
   hidden,
-  gapWords,
+  fromAllRuns,
+  gapText,
   judge,
   loadBehind,
   loadsOf,
@@ -209,22 +211,30 @@ function Answer({
   terms: Term[];
   heading?: boolean;
 }) {
-  const [first, rest] = sentences(text);
+  const { first, groups } = answerParts(text);
   const Lead = heading ? "h2" : "p";
+  const Heading = heading ? "h3" : "h2";
   return (
     <>
       <Lead className={answerClass(first)}>
         <Explained text={first} terms={terms} />
       </Lead>
-      {rest.length > 0 && (
-        <ul className="answer-rest">
-          {rest.map((sentence) => (
-            <li key={sentence}>
-              <Explained text={together(sentence)} terms={terms} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {groups.map((group, i) => (
+        <div className="answer-group" key={i}>
+          {group.heading && (
+            <Heading>
+              <Explained text={group.heading} terms={terms} />
+            </Heading>
+          )}
+          <ul className="answer-rest">
+            {group.sentences.map((sentence) => (
+              <li key={sentence}>
+                <Explained text={together(sentence)} terms={terms} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }
@@ -1347,6 +1357,8 @@ function PointFigure({
     !!metric && points.some((p) => shareOfRuns(p, metric.key) !== null);
   const means =
     !!metric && points.some((p) => meanOfRuns(p, metric.key) !== null);
+  const together =
+    means && points.every((p) => !p.stochastic || fromAllRuns(p, metric.key));
   const ranges =
     metric &&
     points
@@ -1541,6 +1553,12 @@ function PointFigure({
                   )}
                 </span>
               ))}
+              {chart.range && (
+                <span>
+                  <i className="works" />
+                  {chart.range.label}
+                </span>
+              )}
               {striped && striped.length > 0 && (
                 <span>
                   <i className="striped" />
@@ -1624,11 +1642,13 @@ function PointFigure({
               ? `Each dot is the share of ${perPoint} random runs; the shaded box is its 95% confidence interval. `
               : ranges
                 ? `${measured.length ? "The dots of the simulation" : "Dots"} are means of ${perPoint} random runs; the bars hold ${ranges} of the runs. `
-                : means
-                  ? repeated.length
-                    ? `Dots are means of ${perPoint} random runs, with the lowest and highest run and the 95% interval of the mean. `
-                    : `Dots are means of ${perPoint} random runs; the bars reach from the lowest to the highest run. The shaded box is the 95% confidence interval of the mean; where none can be seen, it is smaller than the dot. `
-                  : `Dots are medians of ${perPoint} random runs. `}
+                : together
+                  ? `Each dot is one value found from ${perPoint} random runs together; ${chart.range ? "point at a row to see the 95% confidence intervals. " : "the shaded box is its 95% confidence interval. Where none can be seen, it is smaller than the dot. "}`
+                  : means
+                    ? repeated.length
+                      ? `Dots are means of ${perPoint} random runs, with the lowest and highest run and the 95% interval of the mean. `
+                      : `Dots are means of ${perPoint} random runs; the bars reach from the lowest to the highest run. The shaded box is the 95% confidence interval of the mean; where none can be seen, it is smaller than the dot. `
+                    : `Dots are medians of ${perPoint} random runs. `}
             {chart.kind === "line" &&
               !shares &&
               !means &&
@@ -1737,24 +1757,30 @@ function PointFigure({
       )}
       {(["impossible", "not_run"] as const).map((why) => {
         const own = gaps.filter((g) => g.why === why);
-        return [...new Set(own.map((g) => g.reason))].map((reason) => (
-          <details className="figure-note" key={why + reason}>
-            <summary>
-              <strong>{capital(gapWords[why])}:</strong>{" "}
-              {study.series
-                .flatMap((s) => {
-                  const at = own.filter(
-                    (g) => g.series === s.key && g.reason === reason,
-                  );
-                  return at.length
-                    ? `${s.label} (${listed(at.map((g) => coordinate(g.x[chart.x], study.variables.find((v) => v.key === chart.x)?.unit)))})`
-                    : [];
-                })
-                .join("; ")}
-            </summary>
-            {reason}
-          </details>
-        ));
+        const said = (g: (typeof own)[number]) => `${gapText(g)}: ${g.reason}`;
+        return [...new Map(own.map((g) => [said(g), g])).values()].map(
+          (one) => (
+            <details className="figure-note" key={why + said(one)}>
+              <summary>
+                <strong>{capital(gapText(one))}:</strong>{" "}
+                {study.series
+                  .flatMap((s) => {
+                    const at = own.filter(
+                      (g) => g.series === s.key && said(g) === said(one),
+                    );
+                    if (!at.length) return [];
+                    const places = listed(at.map((g) => coordinate(g.x[chart.x], study.variables.find((v) => v.key === chart.x)?.unit))); // prettier-ignore
+                    // No brackets inside brackets.
+                    return places.includes("(")
+                      ? `${s.label}: ${places}`
+                      : `${s.label} (${places})`;
+                  })
+                  .join("; ")}
+              </summary>
+              {one.reason}
+            </details>
+          ),
+        );
       })}
       {selected && (
         <PointPanel
@@ -2759,7 +2785,9 @@ function PointPanel({
     study.metrics.length - listed.length - rest.length - missing.length;
   // A run has its own figures only; those on slower devices come from another run.
   const ofRun = main.filter(
-    (m) => ![chart.slow?.x, chart.slow?.metric].includes(m.key),
+    (m) =>
+      ![chart.slow?.x, chart.slow?.metric].includes(m.key) &&
+      !fromAllRuns(point, m.key),
   );
   // The other values of the setting, each read like a point of its own.
   const others = (point.also ?? []).map((v) => ({
@@ -2789,10 +2817,13 @@ function PointPanel({
             )}
             {point.stochastic && s && !shareOfRuns(point, m.key) && (
               <small>
-                {meanOfRuns(point, m.key)
-                  ? `mean of ${s.n} runs`
-                  : `median · p95 ${quantity(s.p95, m.unit)}`}
-                {(s.min != null || !rangeOfRuns(point, m.key)) &&
+                {fromAllRuns(point, m.key)
+                  ? `found from ${s.n} runs together`
+                  : meanOfRuns(point, m.key)
+                    ? `mean of ${s.n} runs`
+                    : `median · p95 ${quantity(s.p95, m.unit)}`}
+                {(s.min != null ||
+                  !(rangeOfRuns(point, m.key) || fromAllRuns(point, m.key))) &&
                   ` · range ${quantity(s.min, m.unit)} to ${quantity(s.max, m.unit)}`}
               </small>
             )}
@@ -2801,7 +2832,9 @@ function PointPanel({
             )}
             {s?.ci?.map((c) => (
               <small key={c.statistic}>
-                {c.statistic !== "runs" && `${c.statistic}: `}
+                {c.statistic !== "runs" &&
+                  !fromAllRuns(point, m.key) &&
+                  `${c.statistic}: `}
                 {intervalName(c)}{" "}
                 {c.low === null ? "no lower bound" : quantity(c.low, m.unit)} to{" "}
                 {c.high === null ? "no upper bound" : quantity(c.high, m.unit)}

@@ -14,7 +14,8 @@ import {
   drawnAsBars,
   drawnAsLine,
   fits,
-  gapWords,
+  fromAllRuns,
+  gapText,
   judge,
   liftOver,
   loadBehind,
@@ -32,6 +33,7 @@ import {
   separateCases,
   withoutResult,
   intervalName,
+  intervalWords,
   meanOfRuns,
   rangeOfRuns,
   stacked,
@@ -74,9 +76,11 @@ export const wrapped = (name: string, width: number) =>
     const line = text.slice(text.lastIndexOf("\n") + 1);
     return text + (line.length + word.length < width ? " " : "\n") + word;
   });
-/** A number stays on one line with its unit. */
+/** A number stays on one line with its unit, and a short remark such as "(on 80%)" in one piece. */
 export const kept = (name: string) =>
-  name.replace(/(\d) (?=\S*(bit|GB|ms))/g, "$1\u00a0");
+  name
+    .replace(/(\d) (?=\S*(bit|GB|ms))/g, "$1\u00a0")
+    .replace(/(\(\w{1,3}) (?=\d+%\))/g, "$1\u00a0");
 /** Stripes for a value that is assumed or not from one run; an outlined series keeps its empty look. */
 export function hatch(color: string, surface: string, outlined: boolean) {
   const image = document.createElement("canvas");
@@ -242,8 +246,8 @@ export function PointMark({
     </svg>
   );
 }
-export function useNarrow() {
-  const query = "(max-width: 700px)";
+export function useNarrow(below = 700) {
+  const query = `(max-width: ${below}px)`;
   const [narrow, setNarrow] = useState(
     () => window.matchMedia?.(query).matches ?? false,
   );
@@ -464,7 +468,7 @@ export function SweepChart({
             ? "none within the limits"
             : quantity(value, metric.unit)) +
             (mean
-              ? ` mean (${quantity(mean.low, metric.unit)} to ${quantity(mean.high, metric.unit)}, ${intervalName(mean)}),`
+              ? `${fromAllRuns(p, metric.key) ? "" : " mean"} (${intervalWords(mean, metric.unit)}, ${intervalName(mean)}),`
               : range
                 ? range.tail
                   ? ` median, ${quantity(range.high, metric.unit)} p95,`
@@ -1280,7 +1284,7 @@ function groupsOf(
       const word = points.some(at)
         ? "time not split up"
         : gap
-          ? gapWords[gap.why]
+          ? gapText(gap)
           : "no data";
       return study.gaps?.length ? [{ name: s.label, word }] : [];
     }),

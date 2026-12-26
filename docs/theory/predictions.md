@@ -1930,3 +1930,61 @@ $$\frac{(1-a)\left[k\,F_{k-1,10-k}+(10-k)\,F_{k,9-k}\right]}{10}\approx(1-a)^{k+
 **界面用的说明**（不含公式）：
 
 > Homes sit behind routers, and many routers do not let two homes connect directly. The program we chose does not try: homes that cannot be reached from outside send their data through one that can, a helper. Because the data is only text, this costs little. For ten homes at their limit the helper sends about 3 Mbit/s in the busiest hour and at most about 9 even if every question goes to another home, and the first word comes about a third of a second later than directly (0.36 s in the simulated network with 60 ms between homes). What matters is that a helper is on. If the only one is a home that is on 80 percent of the time, people without such computers get no answer to about one request in five, because they need the helper for almost everything. People who own such a home ask it first and need the helper only while it is off or full: about one request in twenty fails for them, if the device that takes their questions stays on when the large computers are off. With three helping homes both kinds lose less than one request in a hundred this way when the homes are not busy. This assumes that homes switch off independently of each other. If all helpers go off at night, from 23 to 7, more helpers do not help: about 10 percent of the day's requests are asked in those hours, and people without a home get no answer to any of them. Of the owners' requests, about 5 in a hundred over the whole day then fail, most of them those of the helping homes' own people. One small computer that is always on avoids this. Few homes can be reached from outside without preparation: 8 percent in a measurement of computers in a peer-to-peer network, which are not typical homes. So a group has to arrange it. Except for the added time, which comes from a test in a simulated network, these are calculations, not measurements.
+
+### 19.13 真实家庭的所有问题同时出现（R7，盲测）
+
+脚本 `all_problems.py`（我自己的逐请求小仿真，只算最忙的一小时；`--compare` 与保存的结果比较）。预测锁定在 `all_problems_predictions.txt`（sha256 e5d490cc）和 `all_problems_added.txt`（434729fa），都写在看到 experimenter 的任何结果之前。「通常」这一级是在我看过自己第一次计算之后定的（改得较轻），较重的版本保留为单独一级「较差的晚上」；此后各级没有再改。
+
+**结论**（十家，另有一台一直开着的小电脑；每家每小时的请求数，全天平均）
+
+| 级别 | 比最便宜的 API 省电费，从 | 95% 合格，到：预测 / 仿真 [95% 区间] | 16 token/s，到：仿真 |
+|---|---|---|---|
+| 轻 | 52 | 404 / 412 [406, 419] | 213 |
+| 通常 | 31 | 97 / 99 [94, 105] | 40 |
+| 较差的晚上 | 27 | 55 / 52 [46, 58] | 16 |
+| 严重 | 没有意义 | 任何负载都不到 / 同 | 任何负载都不到 |
+
+- 方案在「通常」下仍成立，但一家只能承担没有这些问题时（346）的约三成；加上被略去的小问题约为 86（预测 89）。
+- **没有转发者时，降低负载没有用**。由普通家庭转发时，「较差的晚上」在试过的任何负载都到不了 95%。$k$ 家转发、各家独立开着的比例为 $a$ 时，没有入口的时间是 $(1-a)^k$（**已证明**），三家、60% 时是 6.4%。三十家、九家转发时不再是问题（限度 68）。
+- 单个问题里，较长的提示代价最大：去掉它，限度从 99 升到 175（预测 169）；去掉其他任何一个只到 99 – 120。其中突发、较慢的家、主人使用（120、118、116）比 99 高，超出误差，但彼此分不开；发热 111、开机少 107 与 99 的区间重叠；延迟没有影响。
+- 有帮助的（预测 / 仿真）：同一家继续对话 157 / 165，电脑一直开着 160 / 151，开着 89% 的时间 128 / 130，问 6 家 105 / 109，三十家 105 / 108。
+- 「严重」时去掉任何一个问题都不够。
+
+**为什么损失不能相加**（**近似**）。多数问题只改变一个量：最忙时的工作量与开着的家的能力之比。能力按因子相乘：开机 $0.74/0.8$、主人使用 0.95、发热 0.93、较慢的家 0.90、提示加倍 0.69，乘积约 0.51，所以 $346\times0.51\approx 175$。仿真是 99，这个乘法**明显偏乐观**：它没有计入突发请求、开着的家数的波动，也没有计入变慢的家要少接请求才能写到 5 token/s。155 次/小时时，六个问题各自单独只损失 0.1 – 1.9 个百分点，合计 2.9；同时出现时损失 13.7。
+
+**与仿真比较**（2026-12-26 最后的文件：十家在「通常」上的各种情形 32 次运行；固定上限、三十家、「严重」去掉一个问题、R7 上只有一个问题的情形 16 次）
+- 207 个同一负载下的合格比例：差的中位数 0.4 个百分点，九成在 3.1 以内，平均没有偏向（−0.1）。大于双方误差之和（平方和开方）的有 11 个；用 95% 误差，仅凭偶然预期约 10 个（各数共用种子，并不独立，所以只是粗略的参照）。
+- 43 个双方都给出数值的限度里，42 个相差不超过 15%。例外是「30% 一起关」：38 对 51 [44, 55]，**落在对方区间之外**；原因见下。其余的多数也略偏低。
+- 四级的限度都落在我写下的范围里。预测「到不了 95%」的情形也都对，只有一个说得太满：一半的家在最忙时一起关，我写「从不」，但只算到 5；仿真在 2 次/小时以下能到。
+- 三条「什么会推翻它」和补充文件的三条都没有发生。
+
+**差别的原因**
+- **16 token/s 的限度偏低**（轻：168 对 213；单独加长提示的 5 token/s 限度也是，178 对 201）：我的错误，只在相隔很远的两个负载之间连直线。同一负载上的比例中位数只差 1 个百分点；加密负载后是 211 和 205。「30% 一起关」（38 对 51 [44, 55]）和「较慢的家很多」（59 对 69 [63, 73]）也是如此：曲线向下弯，直线总是偏低；加密并按所有请求合计后是 46 和 64，都在对方区间内。
+- **「突发很重」和「严重」偏高 3 – 4 个百分点**：我的错误，我对各次运行求平均，而定义是所有请求合在一起；突发时请求多的运行恰好更差。改正后 130 次/小时时为 78.5%（仿真 79.4%），「严重」10 次/小时时 54.5%（55.4%）。
+- 其余（一半一起关、只有延迟、一直开着的限度、轻 430）：换种子、多跑几次后在对方区间内，是偶然误差。没有剩下解释不了的差别。
+- **小问题合计**：预测使「通常」的限度降 8（97 到 89）；仿真降 13.6 [8.4, 19.7]（99.4 到 85.8，双方各 32 次运行，同一批种子成对重抽）。预测的 89 在仿真的区间 [80.7, 90.6] 之内。预测时漏了多出的 1% 负载；补上后多跑（960 次）是降 8.9 [7.3, 10.5]，与仿真在误差之内一致，但偏小。这里原来写「其中约 3 来自运行次数不同，所以代价约 8 – 10」，**这是错的**：运行次数补齐后，仿真的数没有变。由普通家庭转发时仿真降 19.5（91.1 到 71.6），但区间很宽 [1, 37]；这一情形我没有预测。
+- **下限**：不计小电脑时预测 50、29、25，仿真 50、29、26；计入 10 W 后 52、31、26 对 52、31、27。「严重」的下限改了定义（只在合格比例至少 90% 时才找），不能比较。
+
+**这些吻合证明不了什么**
+- 双方用同一份引擎步长、请求长度、一天的曲线、功率和价格；这些错了，两边一起错。
+- experimenter 在我锁定之前读过我的脚本（没有读预测），之后改了「主人使用」和「固定变慢」两个选项，这两处不完全独立。
+- 「同一家继续对话」（预测 157，仿真 165）用的是同一个假设：七个请求里五个只读 35% 的提示，而且那一家总有位子。因此两边吻合只检验了计算，165 应当作**乐观的上限**。
+
+**没有来源的假设，以及我预期真实情况偏向哪边**（都是**判断**）
+
+| 假设（「通常」） | 真实情况可能 |
+|---|---|
+| 主人使用 25% 的家，速度 0.8 | 更轻：专门买来的四台电脑很少是日常用机 |
+| 长期负载发热，速度 0.93（来源是一家公司的博客） | 更轻：这里的电脑不是一直满载 |
+| 提示是 BurstGPT 的两倍 | 更重：较新的记录中位数是几千；但那里编程很多 |
+| 十家里三家能从外面连到 | 更重：没有准备时约 8% |
+| 离开的家 7 天补上；十家里三家较慢；五分之一的使用时间不接新请求 | 不知道 |
+| 突发：10% 的时间两倍请求 | 有依据：BurstGPT 每 5 分钟请求数的方差与均值之比中位数 1.6，这里约 1.4 |
+
+另外，R7 把四台电脑当作一起开关；若四台各自独立开 80% 的时间，一家只有 41% 的时间可用。没有检查的作弊家庭没有仿真：十家里一家按算术会弄坏 10% – 30% 的回答，与负载无关。若每个回答以概率 $c$ 被检查、而且错的必被发现，它平均给出 $1/c$ 个错误回答后被发现（**已证明**，前提如上）。
+
+**没有做的**：较忙的一天只是把限度除以倍数（BurstGPT 第 90 百分位 1.47，「通常」约 67），没有单独仿真；小问题只加在「通常」和 R7 上；内存不够时的情形；隐私。
+
+**界面用的说明**（不含公式）：
+
+> Two simulations, written separately but fed with the same computer speeds, prices and request records, agree closely, and one of them was written down as a prediction before the other had run. So the calculation is probably right, but nothing here has been measured in real homes, and several of the problems had to be set by assumption. Some of these are probably too mild, such as the length of questions, and some too harsh, such as how often owners use the computers, so take "about 85 to 100 requests an hour" as the right size, not as an exact limit.

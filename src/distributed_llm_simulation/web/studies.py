@@ -38,6 +38,7 @@ class Variable(Entry):
     # text values that take the place of {value}.
     phrase: str | None = None
     values: dict[str, str] | None = None
+    order: list[str] | None = None  # Of the rows of dots, if not that of the points.
 
 
 class Metric(Variable):
@@ -205,7 +206,13 @@ class Gap(Entry):
     series: str
     x: Coordinate
     why: Literal["impossible", "not_run"]
+    words: str | None = None
     reason: str = Field(min_length=1)
+    # The best share that was reached where a higher one is needed.
+    reached: float | None = Field(default=None, ge=0, le=1)
+    needed: float | None = Field(default=None, ge=0, le=1)
+    # False if the setting has no meaning here, which is no failure.
+    applies: bool | None = None
 
 
 class Prediction(Entry):
@@ -294,6 +301,14 @@ class Choice(Entry):
     missing: str | None = Field(default=None, min_length=1)  # Why there is nothing to show.
 
 
+class RangeInfo(Entry):
+    """Two series that are the ends of one bar in each row of a chart."""
+
+    start: str
+    end: str
+    label: str = Field(min_length=1)
+
+
 class ChartInfo(Entry):
     id: str
     title: str
@@ -315,6 +330,7 @@ class ChartInfo(Entry):
     x_scale: Scale = "linear"
     y_scale: Literal["log", "linear"] = "linear"
     reference_lines: list[ReferenceLine] = Field(default_factory=list)
+    range: RangeInfo | None = None
 
 
 class HardwareBasis(Entry):
@@ -741,6 +757,11 @@ def check_charts(study):
                 found.append(
                     f"Chart '{chart.id}': the reference line '{line.label}' needs one position"
                 )
+        if chart.range:
+            ends = (chart.range.start, chart.range.end)
+            own = [s.key for s in study.series if not chart.series or s.key in chart.series]
+            if chart.kind != "line" or ends[0] == ends[1] or not set(ends) <= set(own):
+                found.append(f"Chart '{chart.id}': its range needs two series of a line chart")
         if (chart.curves or chart.slow) and chart.kind != "tradeoff":
             found.append(f"Chart '{chart.id}' is no tradeoff, so its curves are not used")
         if chart.mark and chart.kind != "breakdown":
@@ -775,12 +796,25 @@ def check_charts(study):
 
 
 def check_gaps(study):
-    """A setting that is said to have no value must not have one."""
-    return [
-        f"Gap {describe(gap)}: there is a point at the same place"
-        for gap in study.gaps
-        if any(p.series == gap.series and p.x == gap.x for p in study.points)
-    ]
+    """A setting that is said to have no value must not have one, and its words must fit."""
+    return (
+        [
+            f"Gap {describe(gap)}: there is a point at the same place"
+            for gap in study.gaps
+            if any(p.series == gap.series and p.x == gap.x for p in study.points)
+        ]
+        + [
+            f"Gap {describe(gap)}: its words have {len(gap.words)} letters, a phone has room for 24"
+            for gap in study.gaps
+            if gap.words and len(gap.words) > 24
+        ]
+        + [
+            f"Gap {describe(gap)}: 'reached' and 'needed' belong together, and less is reached"
+            for gap in study.gaps
+            if (gap.reached is None) != (gap.needed is None)
+            or (gap.reached is not None and gap.reached >= gap.needed)
+        ]
+    )
 
 
 def check_breakdown(study, point):

@@ -21,7 +21,7 @@ import {
   cutOff,
   dotsSideways,
   fits,
-  gapWords,
+  gapText,
   loadBehind,
   madeFrom,
   order,
@@ -243,7 +243,7 @@ function SideBars({
             const gap = gaps.find(
               (g) => g.series === s.key && g.x[chart.x] === x,
             );
-            const text = gap ? gapWords[gap.why] : "no data";
+            const text = gap ? gapText(gap) : "no data";
             return {
               ...place(at),
               value: 0,
@@ -336,7 +336,7 @@ function SideBars({
               ),
               ...(gap
                 ? [
-                    `<b>${text(gapWords[gap.why])}</b> ${text(`${s.label}: ${gap.reason}`)}`,
+                    `<b>${text(gapText(gap))}</b> ${text(`${s.label}: ${gap.reason}`)}`,
                   ]
                 : []),
               ...(told

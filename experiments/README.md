@@ -148,6 +148,18 @@ R7 假定任意两户能互相连上。家庭路由器后面常常做不到：�
 nice -n 10 uv run python experiments/homes_helpers.py   # 写 experiments/homes_program/helpers.json（11808 次运行，8 个进程约 5–6 小时；负载高于 50 时等待；已有记录直接复用）
 ```
 
+### 真实家庭会遇到的问题一起加上
+
+R7 页面最前面的两张图。一个家能承受多少请求（每小时），分四档问题（`homes_all.py` 的 `LEVELS`：温和、常见、忙时开机更少、严重；运行前定好，数值由 theorist 给出，多数是假设），并逐个去掉或只加某一个问题。问题都是 `homes_sim.py` 里默认关闭的选项：掉线要过一会才发现（`notice_s`）、经中转多花时间（`pass_s`）、主人自己在用电脑（`owner`）、发热降速（`speed`）、几户电脑较慢或种类不同（`kinds`）、请求成串到来（`bursts`）、回话丢失（`fail_ask`）。指标的定义写在 `homes_all.py` 开头：上限是最忙一小时里仍有 95% 请求答得够好的最高负载，下限是电费（含开机空闲功耗和那台常开小电脑）不高于最便宜 API 价的最低负载；上限低于下限即这一档不成立。全部是仿真，硬件速度和问题取值没有真实设备校准。
+
+```bash
+nice -n 10 uv run python experiments/homes_all.py levels single added remedies groups small   # 78 个情形、23776 次运行，8 个进程约 8 小时；写 experiments/homes_all/<部分>.json；负载高于 50 时等待；已有记录直接复用
+nice -n 10 uv run python experiments/homes_all.py --replay-all   # 每个情形、每个负载用当前代码重跑一次并与记录比较，写 homes_all/replay.json
+uv run python experiments/homes_study.py                         # 两张图由 homes_all_chart.py 生成，写进 results/r7-homes/study.json
+```
+
+记录在 `runs/studies/r7-homes/records-<代码校验值>/all-*.json`。四档的记录在 `f6e1bef0`，其余几部分在 `ee43f5e1`；后者里 1001–1016 这些 seed 的记录是从前者复制来的（由旧代码生成，`homes_all/replay.json` 说明两版代码结果相同），1017–1032 是新代码补跑的。改过 `homes_sim.py` 后重跑第一条命令会按新校验值全部重新仿真；只想确认结果没变，用 `--replay-all`。请求到达的成串程度和忙日取自 BurstGPT：`uv run python -I experiments/request_bursts.py`（下载公开记录，写 experiments/request_bursts.json）。
+
 ## 给“互相转发请求的小程序”的预测
 
 `homes_predict.py` 在看到任何实测之前，用 `homes_sim.py`（把它随机产生的请求换成固定清单）预测 sim-engineer 的小程序应该给出什么：十户、每户四台 Mac mini、没有中心名单、随机问 3 户、间隔 2 s 最多问两轮，请求全部来自没有电脑的用户，好回答指首 token 不超过 30 s 且之后每秒不少于 5 个。到达 600 s，只统计 120 s 之后到达的请求。范围来自 200 个“问哪几户”的随机种子。程序若加速运行，所有时间（包括户间时延）要按同一倍数缩短。

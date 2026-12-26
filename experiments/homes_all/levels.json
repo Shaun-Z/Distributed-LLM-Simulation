@@ -1,0 +1,3505 @@
+{
+ "command": "uv run python experiments/homes_all.py levels",
+ "source_revision": "09f6533576ada5ecea27519cdb2996855fb5b0b8",
+ "source_dirty": true,
+ "code_sha256": "f6e1bef0d1ea8f524873d6ebf9231c8ec54ef965d108f4694dcdda7bb6674ba2",
+ "runner_sha256": "7724e3c6a84c9d013693108218c341c70c3e764968a4a9b7b2086115e922dd3f",
+ "first_seed": 1001,
+ "busiest_hour": 16,
+ "six_busiest_hours": [
+  10,
+  11,
+  14,
+  15,
+  16,
+  17
+ ],
+ "problems": {
+  "off": "computers are not always on",
+  "together": "homes drop out together in the busiest hour",
+  "owner": "owners use their computers",
+  "heat": "computers slow down when hot",
+  "slower": "some homes have slower computers",
+  "prompts": "longer requests",
+  "answers": "longer answers",
+  "bursts": "requests come in bursts",
+  "late": "passing data on takes time and a lost home is noticed late",
+  "helpers": "only some homes can pass data on"
+ },
+ "cases": {
+  "mild-extra": {
+   "label": "mild",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.89,
+    "on_hours": 4.0,
+    "owner": [
+     0.1,
+     2.0,
+     0.9,
+     0.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    1.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.681,
+    "standard": 0.851
+   },
+   "upper_good": {
+    "load": 412.2,
+    "no_crossing": null,
+    "interval95": [
+     405.9,
+     418.7
+    ]
+   },
+   "upper_fast": {
+    "load": 213.0,
+    "no_crossing": null,
+    "interval95": [
+     208.8,
+     217.3
+    ]
+   },
+   "lower_flex": {
+    "load": 52.1,
+    "no_crossing": null,
+    "interval95": [
+     52.0,
+     52.2
+    ]
+   },
+   "lower_standard": {
+    "load": 33.3,
+    "no_crossing": null,
+    "interval95": [
+     33.2,
+     33.4
+    ]
+   },
+   "loads": {
+    "30": {
+     "good": 0.9999404058900652,
+     "fast": 0.9994853235960169,
+     "good_day": 0.9999196739195328,
+     "fast_day": 0.999598369597664,
+     "left_day": 4.504773431606142e-05,
+     "worst_hour": 0.9998272884283247,
+     "worst_hour_at": 7,
+     "usd_added": 0.38470474272873634,
+     "usd_with_idle": 0.9026440593169262,
+     "usd_with_idle_homes_only": 0.8794745827882907,
+     "asked_busiest": 184582,
+     "passed_tokens_s": 53.99266818576389,
+     "passed_mbit_s": 0.29372011493055555,
+     "good_interval95": [
+      0.99990784559258,
+      0.999972896937896
+     ],
+     "fast_interval95": [
+      0.9993971519502949,
+      0.9995715835140998
+     ]
+    },
+    "33": {
+     "good": 0.9999215643980803,
+     "fast": 0.9993627107344023,
+     "good_day": 0.9999190983611005,
+     "fast_day": 0.999548628051262,
+     "left_day": 4.6370451564336784e-05,
+     "worst_hour": 0.9998397435897436,
+     "worst_hour_at": 7,
+     "usd_added": 0.38438593136580423,
+     "usd_with_idle": 0.8548722698738304,
+     "usd_with_idle_homes_only": 0.8338255529554995,
+     "asked_busiest": 203989,
+     "passed_tokens_s": 59.89189344618055,
+     "passed_mbit_s": 0.32581190034722224,
+     "good_interval95": [
+      0.9998827220218723,
+      0.9999558862453313
+     ],
+     "fast_interval95": [
+      0.9992500735222037,
+      0.9994651356788852
+     ]
+    },
+    "37": {
+     "good": 0.9998904436157112,
+     "fast": 0.9992243407992357,
+     "good_day": 0.9999142496048886,
+     "fast_day": 0.9995110028750568,
+     "left_day": 4.045659666795952e-05,
+     "worst_hour": 0.9997206313730967,
+     "worst_hour_at": 7,
+     "usd_added": 0.38411131112896796,
+     "usd_with_idle": 0.8036166501525825,
+     "usd_with_idle_homes_only": 0.7848505152119656,
+     "asked_busiest": 228193,
+     "passed_tokens_s": 67.06020290798611,
+     "passed_mbit_s": 0.36480750381944443,
+     "good_interval95": [
+      0.9998552383960414,
+      0.9999254627883932
+     ],
+     "fast_interval95": [
+      0.9991039426523297,
+      0.9993451182742767
+     ]
+    },
+    "45": {
+     "good": 0.9999028266643633,
+     "fast": 0.9990678557803738,
+     "good_day": 0.9999051553497451,
+     "fast_day": 0.9993961798602091,
+     "left_day": 4.090628045345879e-05,
+     "worst_hour": 0.9998188077550281,
+     "worst_hour_at": 6,
+     "usd_added": 0.38342247922394357,
+     "usd_with_idle": 0.7291057569549485,
+     "usd_with_idle_homes_only": 0.7136419751310666,
+     "asked_busiest": 277854,
+     "passed_tokens_s": 82.0344921875,
+     "passed_mbit_s": 0.44626763750000004,
+     "good_interval95": [
+      0.9998566929754479,
+      0.9999459765105868
+     ],
+     "fast_interval95": [
+      0.9989518725822834,
+      0.9991795964190103
+     ]
+    },
+    "49": {
+     "good": 0.9998683114565741,
+     "fast": 0.9988839395944651,
+     "good_day": 0.9998900100552741,
+     "fast_day": 0.9992988556393606,
+     "left_day": 4.7850610394348846e-05,
+     "worst_hour": 0.9997407647440052,
+     "worst_hour_at": 4,
+     "usd_added": 0.3829339796214306,
+     "usd_with_idle": 0.6999365777346963,
+     "usd_with_idle_homes_only": 0.6857557962777412,
+     "asked_busiest": 303747,
+     "passed_tokens_s": 89.72906467013888,
+     "passed_mbit_s": 0.48812611180555554,
+     "good_interval95": [
+      0.9998256395410043,
+      0.9999077824984356
+     ],
+     "fast_interval95": [
+      0.9987694104984052,
+      0.9989965817983228
+     ]
+    },
+    "54": {
+     "good": 0.999862054902149,
+     "fast": 0.99870451560279,
+     "good_day": 0.9998962255670036,
+     "fast_day": 0.9992322501977446,
+     "left_day": 4.102710141718469e-05,
+     "worst_hour": 0.999704535381888,
+     "worst_hour_at": 6,
+     "usd_added": 0.38236384407043145,
+     "usd_with_idle": 0.6702196531804393,
+     "usd_with_idle_homes_only": 0.6573427230088907,
+     "asked_busiest": 333466,
+     "passed_tokens_s": 98.88842230902777,
+     "passed_mbit_s": 0.5379530173611111,
+     "good_interval95": [
+      0.9998202995606325,
+      0.999898153889473
+     ],
+     "fast_interval95": [
+      0.9985764868054742,
+      0.9988221366381442
+     ]
+    },
+    "64": {
+     "good": 0.9998154291146666,
+     "fast": 0.9982984081393232,
+     "good_day": 0.9998577588235967,
+     "fast_day": 0.9990104187208727,
+     "left_day": 4.122195094333381e-05,
+     "worst_hour": 0.9997070026369763,
+     "worst_hour_at": 4,
+     "usd_added": 0.38103846968882615,
+     "usd_with_idle": 0.6237894165311387,
+     "usd_with_idle_homes_only": 0.6129302054517085,
+     "asked_busiest": 395512,
+     "passed_tokens_s": 117.68955620659722,
+     "passed_mbit_s": 0.6402311857638888,
+     "good_interval95": [
+      0.9997694217807733,
+      0.9998531749648126
+     ],
+     "fast_interval95": [
+      0.9981475040452462,
+      0.9984377175990986
+     ]
+    },
+    "90": {
+     "good": 0.9996193021017398,
+     "fast": 0.9964659742274706,
+     "good_day": 0.9997593685686501,
+     "fast_day": 0.9981561842730171,
+     "left_day": 4.55933238347242e-05,
+     "worst_hour": 0.9996115315798034,
+     "worst_hour_at": 15,
+     "usd_added": 0.37624019117766744,
+     "usd_with_idle": 0.548967337183595,
+     "usd_with_idle_homes_only": 0.5412405679906233,
+     "asked_busiest": 556872,
+     "passed_tokens_s": 166.95375108506946,
+     "passed_mbit_s": 0.9082284059027778,
+     "good_interval95": [
+      0.9995722563298874,
+      0.9996628298617961
+     ],
+     "fast_interval95": [
+      0.9962163297321456,
+      0.9966948509446109
+     ]
+    },
+    "180": {
+     "good": 0.9982215148202607,
+     "fast": 0.976728790890563,
+     "good_day": 0.9991512071243619,
+     "fast_day": 0.9906445589853624,
+     "left_day": 4.485417284428901e-05,
+     "worst_hour": 0.9982215148202607,
+     "worst_hour_at": 16,
+     "usd_added": 0.3486307689168073,
+     "usd_with_idle": 0.4349270102441073,
+     "usd_with_idle_homes_only": 0.4310666376600887,
+     "asked_busiest": 1113307,
+     "passed_tokens_s": 335.146923828125,
+     "passed_mbit_s": 1.823199265625,
+     "good_interval95": [
+      0.9980955083268758,
+      0.9983298887851627
+     ],
+     "fast_interval95": [
+      0.9741769856693401,
+      0.9789399022643178
+     ]
+    },
+    "206": {
+     "good": 0.9975901495300831,
+     "fast": 0.9595327292871821,
+     "good_day": 0.9988545372988872,
+     "fast_day": 0.9851234444064213,
+     "left_day": 4.211434225654335e-05,
+     "worst_hour": 0.9975901495300831,
+     "worst_hour_at": 16,
+     "usd_added": 0.338640154968714,
+     "usd_with_idle": 0.41409218212290716,
+     "usd_with_idle_homes_only": 0.4107169141789657,
+     "asked_busiest": 1273523,
+     "passed_tokens_s": 383.15500108506944,
+     "passed_mbit_s": 2.0843632059027777,
+     "good_interval95": [
+      0.9974054113463207,
+      0.9977454113112659
+     ],
+     "fast_interval95": [
+      0.9544337341050656,
+      0.9642835262644462
+     ]
+    },
+    "236": {
+     "good": 0.9963810208305616,
+     "fast": 0.9186624658984766,
+     "good_day": 0.9983977367022046,
+     "fast_day": 0.9738177194578863,
+     "left_day": 5.221997315327721e-05,
+     "worst_hour": 0.9963810208305616,
+     "worst_hour_at": 16,
+     "usd_added": 0.32637718846957736,
+     "usd_with_idle": 0.3922353063611281,
+     "usd_with_idle_homes_only": 0.3892892119677542,
+     "asked_busiest": 1458146,
+     "passed_tokens_s": 439.0482573784722,
+     "passed_mbit_s": 2.3884225201388887,
+     "good_interval95": [
+      0.9961460135778378,
+      0.9965920519604099
+     ],
+     "fast_interval95": [
+      0.9088658342577367,
+      0.9274564399250464
+     ]
+    },
+    "310": {
+     "good": 0.9895218485711185,
+     "fast": 0.6157637190158542,
+     "good_day": 0.9962440027775918,
+     "fast_day": 0.8939323795534588,
+     "left_day": 0.00020309499337762253,
+     "worst_hour": 0.9895218485711185,
+     "worst_hour_at": 16,
+     "usd_added": 0.29483299916559313,
+     "usd_with_idle": 0.34495397369695946,
+     "usd_with_idle_homes_only": 0.34271186404085824,
+     "asked_busiest": 1916464,
+     "passed_tokens_s": 578.1948166232639,
+     "passed_mbit_s": 3.1453798024305555,
+     "good_interval95": [
+      0.9885029579667227,
+      0.9903704225462343
+     ],
+     "fast_interval95": [
+      0.5964215344540411,
+      0.6347530656570792
+     ]
+    },
+    "380": {
+     "good": 0.9697746725515073,
+     "fast": 0.16355108775100555,
+     "good_day": 0.9908750314396675,
+     "fast_day": 0.7306584729106057,
+     "left_day": 0.0013978469241734126,
+     "worst_hour": 0.9697746725515073,
+     "worst_hour_at": 16,
+     "usd_added": 0.2662637263923015,
+     "usd_with_idle": 0.30721727228373374,
+     "usd_with_idle_homes_only": 0.3053852580112,
+     "asked_busiest": 2350446,
+     "passed_tokens_s": 705.5084917534722,
+     "passed_mbit_s": 3.837966195138889,
+     "good_interval95": [
+      0.9665263137335989,
+      0.972492039350025
+     ],
+     "fast_interval95": [
+      0.15221868763085422,
+      0.1752111720559181
+     ]
+    },
+    "430": {
+     "good": 0.9390244682456103,
+     "fast": 0.02232440996548718,
+     "good_day": 0.9828272290937164,
+     "fast_day": 0.6058869399768956,
+     "left_day": 0.004549762853815201,
+     "worst_hour": 0.9390244682456103,
+     "worst_hour_at": 16,
+     "usd_added": 0.24806344745427977,
+     "usd_with_idle": 0.2843446713661292,
+     "usd_with_idle_homes_only": 0.2827216685568558,
+     "asked_busiest": 2657853,
+     "passed_tokens_s": 785.1109049479167,
+     "passed_mbit_s": 4.271003322916667,
+     "good_interval95": [
+      0.9336013185778196,
+      0.9435848628948321
+     ],
+     "fast_interval95": [
+      0.020177328456405783,
+      0.02470779561865695
+     ]
+    },
+    "500": {
+     "good": 0.8670137124622559,
+     "fast": 0.0019298421626659848,
+     "good_day": 0.962354098393538,
+     "fast_day": 0.476654147425478,
+     "left_day": 0.016633673708818526,
+     "worst_hour": 0.8670137124622559,
+     "worst_hour_at": 16,
+     "usd_added": 0.22736134362269234,
+     "usd_with_idle": 0.2589703945070203,
+     "usd_with_idle_homes_only": 0.25755639649779183,
+     "asked_busiest": 3089890,
+     "passed_tokens_s": 862.3968402777778,
+     "passed_mbit_s": 4.691438811111111,
+     "good_interval95": [
+      0.860321641929127,
+      0.8730272557379436
+     ],
+     "fast_interval95": [
+      0.0018557499926359128,
+      0.0020105520814860936
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "mild-homes": {
+   "label": "mild",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 5,
+    "on": 0.89,
+    "on_hours": 4.0,
+    "owner": [
+     0.1,
+     2.0,
+     0.9,
+     0.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    1.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.681,
+    "standard": 0.851
+   },
+   "upper_good": {
+    "load": 412.1,
+    "no_crossing": null,
+    "interval95": [
+     405.8,
+     418.6
+    ]
+   },
+   "upper_fast": {
+    "load": 213.0,
+    "no_crossing": null,
+    "interval95": [
+     208.8,
+     217.3
+    ]
+   },
+   "lower_flex": {
+    "load": 49.8,
+    "no_crossing": null,
+    "interval95": [
+     49.7,
+     49.9
+    ]
+   },
+   "lower_standard": {
+    "load": 31.8,
+    "no_crossing": null,
+    "interval95": [
+     31.7,
+     31.9
+    ]
+   },
+   "loads": {
+    "30": {
+     "good": 0.9999404058900652,
+     "fast": 0.9994853235960169,
+     "good_day": 0.9999164174568111,
+     "fast_day": 0.9995951131349424,
+     "left_day": 4.8304197037704414e-05,
+     "worst_hour": 0.9997455529596817,
+     "worst_hour_at": 0,
+     "usd_added": 0.3847051695041166,
+     "usd_with_idle": 0.87947792082693,
+     "usd_with_idle_homes_only": 0.87947792082693,
+     "asked_busiest": 184582,
+     "passed_tokens_s": 6.031512611189139,
+     "passed_mbit_s": 0.032811428604868915,
+     "good_interval95": [
+      0.99990784559258,
+      0.999972896937896
+     ],
+     "fast_interval95": [
+      0.9993971519502949,
+      0.9995715835140998
+     ]
+    },
+    "33": {
+     "good": 0.9999215643980803,
+     "fast": 0.9993627107344023,
+     "good_day": 0.9999161385450432,
+     "fast_day": 0.9995456682352047,
+     "left_day": 4.933026762163487e-05,
+     "worst_hour": 0.9997666327223353,
+     "worst_hour_at": 0,
+     "usd_added": 0.38438653268935197,
+     "usd_with_idle": 0.8338280676617267,
+     "usd_with_idle_homes_only": 0.8338280676617267,
+     "asked_busiest": 203989,
+     "passed_tokens_s": 6.733515966370161,
+     "passed_mbit_s": 0.036630326857053676,
+     "good_interval95": [
+      0.9998827220218723,
+      0.9999558862453313
+     ],
+     "fast_interval95": [
+      0.9992500735222037,
+      0.9994651356788852
+     ]
+    },
+    "37": {
+     "good": 0.9998904436157112,
+     "fast": 0.9992243407992357,
+     "good_day": 0.999910291894345,
+     "fast_day": 0.9995070451645133,
+     "left_day": 4.441430721156425e-05,
+     "worst_hour": 0.9997196471291866,
+     "worst_hour_at": 0,
+     "usd_added": 0.3841115434577966,
+     "usd_with_idle": 0.7848515280073086,
+     "usd_with_idle_homes_only": 0.7848515280073086,
+     "asked_busiest": 228193,
+     "passed_tokens_s": 7.487611432974407,
+     "passed_mbit_s": 0.04073260619538077,
+     "good_interval95": [
+      0.9998552383960414,
+      0.9999254627883932
+     ],
+     "fast_interval95": [
+      0.9991039426523297,
+      0.9993451182742767
+     ]
+    },
+    "45": {
+     "good": 0.9999028266643633,
+     "fast": 0.9990678557803738,
+     "good_day": 0.9999004493174806,
+     "fast_day": 0.9993918358304265,
+     "left_day": 4.5612312718015995e-05,
+     "worst_hour": 0.9996324711719575,
+     "worst_hour_at": 0,
+     "usd_added": 0.3834228219049726,
+     "usd_with_idle": 0.7136435272343498,
+     "usd_with_idle_homes_only": 0.7136435272343498,
+     "asked_busiest": 277854,
+     "passed_tokens_s": 9.203133534254057,
+     "passed_mbit_s": 0.050065046426342075,
+     "good_interval95": [
+      0.9998566929754479,
+      0.9999459765105868
+     ],
+     "fast_interval95": [
+      0.9989518725822834,
+      0.9991795964190103
+     ]
+    },
+    "49": {
+     "good": 0.9998683114565741,
+     "fast": 0.9988839395944651,
+     "good_day": 0.9998876839839355,
+     "fast_day": 0.999296529568022,
+     "left_day": 5.0176681732963025e-05,
+     "worst_hour": 0.9997173823957495,
+     "worst_hour_at": 0,
+     "usd_added": 0.38293372115691726,
+     "usd_with_idle": 0.6857568607496016,
+     "usd_with_idle_homes_only": 0.6857568607496016,
+     "asked_busiest": 303747,
+     "passed_tokens_s": 10.039810832162921,
+     "passed_mbit_s": 0.05461657092696629,
+     "good_interval95": [
+      0.9998256395410043,
+      0.9999077824984356
+     ],
+     "fast_interval95": [
+      0.9987694104984052,
+      0.9989965817983228
+     ]
+    },
+    "54": {
+     "good": 0.999862054902149,
+     "fast": 0.99870451560279,
+     "good_day": 0.9998910971793264,
+     "fast_day": 0.9992271218100675,
+     "left_day": 4.615548909433277e-05,
+     "worst_hour": 0.9996791581108829,
+     "worst_hour_at": 0,
+     "usd_added": 0.3823643471305421,
+     "usd_with_idle": 0.6573452601220775,
+     "usd_with_idle_homes_only": 0.6573452601220775,
+     "asked_busiest": 333466,
+     "passed_tokens_s": 11.096886460284018,
+     "passed_mbit_s": 0.06036706234394506,
+     "good_interval95": [
+      0.9998202995606325,
+      0.999898153889473
+     ],
+     "fast_interval95": [
+      0.9985764868054742,
+      0.9988221366381442
+     ]
+    },
+    "64": {
+     "good": 0.9998154291146666,
+     "fast": 0.9982984081393232,
+     "good_day": 0.9998539419762872,
+     "fast_day": 0.9990071107865377,
+     "left_day": 4.529325474020629e-05,
+     "worst_hour": 0.9996645021645022,
+     "worst_hour_at": 0,
+     "usd_added": 0.38103914466468347,
+     "usd_with_idle": 0.6129318083136865,
+     "usd_with_idle_homes_only": 0.6129318083136865,
+     "asked_busiest": 395512,
+     "passed_tokens_s": 13.215675474016853,
+     "passed_mbit_s": 0.07189327457865168,
+     "good_interval95": [
+      0.9997694217807733,
+      0.9998531749648126
+     ],
+     "fast_interval95": [
+      0.9981475040452462,
+      0.9984377175990986
+     ]
+    },
+    "90": {
+     "good": 0.9996210978465428,
+     "fast": 0.9964534040138487,
+     "good_day": 0.9997559309767736,
+     "fast_day": 0.9981556414953525,
+     "left_day": 4.8849989822918785e-05,
+     "worst_hour": 0.9996038770296518,
+     "worst_hour_at": 15,
+     "usd_added": 0.37624186590410336,
+     "usd_with_idle": 0.5412428810693676,
+     "usd_with_idle_homes_only": 0.5412428810693676,
+     "asked_busiest": 556872,
+     "passed_tokens_s": 18.733774676186016,
+     "passed_mbit_s": 0.10191173423845193,
+     "good_interval95": [
+      0.9995758393797191,
+      0.9996639899664169
+     ],
+     "fast_interval95": [
+      0.9961947717132139,
+      0.9966902793540486
+     ]
+    },
+    "180": {
+     "good": 0.9982215148202607,
+     "fast": 0.976728790890563,
+     "good_day": 0.9991469568297577,
+     "fast_day": 0.9906422981903602,
+     "left_day": 4.8742740248128584e-05,
+     "worst_hour": 0.9982215148202607,
+     "worst_hour_at": 16,
+     "usd_added": 0.3486306511880964,
+     "usd_with_idle": 0.43106692799857366,
+     "usd_with_idle_homes_only": 0.43106692799857366,
+     "asked_busiest": 1113307,
+     "passed_tokens_s": 37.6334711005774,
+     "passed_mbit_s": 0.20472608278714105,
+     "good_interval95": [
+      0.9980955083268758,
+      0.9983298887851627
+     ],
+     "fast_interval95": [
+      0.9741769856693401,
+      0.9789399022643178
+     ]
+    },
+    "206": {
+     "good": 0.9975901495300831,
+     "fast": 0.9595327292871821,
+     "good_day": 0.9988513767478736,
+     "fast_day": 0.9851192566763282,
+     "left_day": 4.638108612493611e-05,
+     "worst_hour": 0.9975901495300831,
+     "worst_hour_at": 16,
+     "usd_added": 0.33864104484768165,
+     "usd_with_idle": 0.41071820400106857,
+     "usd_with_idle_homes_only": 0.41071820400106857,
+     "asked_busiest": 1273523,
+     "passed_tokens_s": 43.065659137016226,
+     "passed_mbit_s": 0.23427718570536826,
+     "good_interval95": [
+      0.9974054113463207,
+      0.9977454113112659
+     ],
+     "fast_interval95": [
+      0.9544337341050656,
+      0.9642835262644462
+     ]
+    },
+    "236": {
+     "good": 0.9963810208305616,
+     "fast": 0.9186624658984766,
+     "good_day": 0.9983945634937963,
+     "fast_day": 0.9738149601462269,
+     "left_day": 5.5531147144502184e-05,
+     "worst_hour": 0.9963810208305616,
+     "worst_hour_at": 16,
+     "usd_added": 0.3263774002704977,
+     "usd_with_idle": 0.38928964787451514,
+     "usd_with_idle_homes_only": 0.38928964787451514,
+     "asked_busiest": 1458146,
+     "passed_tokens_s": 49.35903899422596,
+     "passed_mbit_s": 0.2685131721285892,
+     "good_interval95": [
+      0.9961460135778378,
+      0.9965920519604099
+     ],
+     "fast_interval95": [
+      0.9088658342577367,
+      0.9274564399250464
+     ]
+    },
+    "310": {
+     "good": 0.989522370365423,
+     "fast": 0.6157637190158542,
+     "good_day": 0.9962401698058967,
+     "fast_day": 0.8939304368143804,
+     "left_day": 0.00020687545861112534,
+     "worst_hour": 0.989522370365423,
+     "worst_hour_at": 16,
+     "usd_added": 0.2948329593496138,
+     "usd_with_idle": 0.3427120313623119,
+     "usd_with_idle_homes_only": 0.3427120313623119,
+     "asked_busiest": 1916464,
+     "passed_tokens_s": 64.97221832084894,
+     "passed_mbit_s": 0.3534488676654183,
+     "good_interval95": [
+      0.9885029579667227,
+      0.9903714660635137
+     ],
+     "fast_interval95": [
+      0.5964215344540411,
+      0.6347530656570792
+     ]
+    },
+    "380": {
+     "good": 0.9697746725515073,
+     "fast": 0.16355108775100555,
+     "good_day": 0.9908710044204248,
+     "fast_day": 0.7306575732573706,
+     "left_day": 0.0014023880309790879,
+     "worst_hour": 0.9697746725515073,
+     "worst_hour_at": 16,
+     "usd_added": 0.26626389943149037,
+     "usd_with_idle": 0.30538558536281585,
+     "usd_with_idle_homes_only": 0.30538558536281585,
+     "asked_busiest": 2350446,
+     "passed_tokens_s": 79.3174247522628,
+     "passed_mbit_s": 0.4314867906523096,
+     "good_interval95": [
+      0.9665263137335989,
+      0.972492039350025
+     ],
+     "fast_interval95": [
+      0.15221868763085422,
+      0.1752111720559181
+     ]
+    },
+    "430": {
+     "good": 0.9389590018710591,
+     "fast": 0.022293557995871103,
+     "good_day": 0.9828207197549915,
+     "fast_day": 0.6058913299960358,
+     "left_day": 0.004562705841279993,
+     "worst_hour": 0.9389590018710591,
+     "worst_hour_at": 16,
+     "usd_added": 0.24806418166420038,
+     "usd_with_idle": 0.2827227450900938,
+     "usd_with_idle_homes_only": 0.2827227450900938,
+     "asked_busiest": 2657853,
+     "passed_tokens_s": 88.32240753745319,
+     "passed_mbit_s": 0.4804738970037454,
+     "good_interval95": [
+      0.9335079743622354,
+      0.9435200933975617
+     ],
+     "fast_interval95": [
+      0.020171394329365922,
+      0.02464063544445582
+     ]
+    },
+    "500": {
+     "good": 0.867004003378761,
+     "fast": 0.0019324312515979533,
+     "good_day": 0.9623409107619345,
+     "fast_day": 0.4766624833111336,
+     "left_day": 0.01663963256458016,
+     "worst_hour": 0.867004003378761,
+     "worst_hour_at": 16,
+     "usd_added": 0.22736312893222574,
+     "usd_with_idle": 0.2575583913587102,
+     "usd_with_idle_homes_only": 0.2575583913587102,
+     "asked_busiest": 3089890,
+     "passed_tokens_s": 96.98696673103933,
+     "passed_mbit_s": 0.5276090990168539,
+     "good_interval95": [
+      0.8603028966975339,
+      0.8730279029504802
+     ],
+     "fast_interval95": [
+      0.0018584979040129836,
+      0.0020128845341536037
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "usual-extra": {
+   "label": "usual",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.74,
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": 99.4,
+    "no_crossing": null,
+    "interval95": [
+     93.8,
+     104.9
+    ]
+   },
+   "upper_fast": {
+    "load": 39.9,
+    "no_crossing": null,
+    "interval95": [
+     37.5,
+     42.7
+    ]
+   },
+   "lower_flex": {
+    "load": 30.6,
+    "no_crossing": null,
+    "interval95": [
+     30.3,
+     30.8
+    ]
+   },
+   "lower_standard": {
+    "load": 20.1,
+    "no_crossing": null,
+    "interval95": [
+     19.9,
+     20.2
+    ]
+   },
+   "loads": {
+    "10": {
+     "good": 0.9933701301836088,
+     "fast": 0.9884299116553755,
+     "good_day": 0.9924136349665565,
+     "fast_day": 0.9891400330775273,
+     "left_day": 0.0029223361125611668,
+     "worst_hour": 0.9911368923176584,
+     "worst_hour_at": 21,
+     "usd_added": 0.5046197953912859,
+     "usd_with_idle": 1.8137325976877576,
+     "usd_with_idle_homes_only": 1.7440812518948203,
+     "asked_busiest": 62143,
+     "passed_tokens_s": 17.0323046875,
+     "passed_mbit_s": 0.0926557375,
+     "good_interval95": [
+      0.9924689731453017,
+      0.9942715812988671
+     ],
+     "fast_interval95": [
+      0.987113148845587,
+      0.9896958831984753
+     ]
+    },
+    "17": {
+     "good": 0.9920392905658943,
+     "fast": 0.9830621182326845,
+     "good_day": 0.991667632391265,
+     "fast_day": 0.9858723270578793,
+     "left_day": 0.0031500180534631524,
+     "worst_hour": 0.9892845887173022,
+     "worst_hour_at": 7,
+     "usd_added": 0.5012754998727376,
+     "usd_with_idle": 1.2716433984971627,
+     "usd_with_idle_homes_only": 1.2306559749529564,
+     "asked_busiest": 105267,
+     "passed_tokens_s": 30.138166232638888,
+     "passed_mbit_s": 0.16395162430555554,
+     "good_interval95": [
+      0.9911449889549381,
+      0.99291367043336
+     ],
+     "fast_interval95": [
+      0.9811135475259796,
+      0.9848150089874176
+     ]
+    },
+    "20": {
+     "good": 0.9921399206751462,
+     "fast": 0.9809732982566232,
+     "good_day": 0.9916417891027731,
+     "fast_day": 0.9842854575425168,
+     "left_day": 0.0030893990269084295,
+     "worst_hour": 0.9898663301920271,
+     "worst_hour_at": 10,
+     "usd_added": 0.4995530635448088,
+     "usd_with_idle": 1.1542966070522716,
+     "usd_with_idle_homes_only": 1.119460977246702,
+     "asked_busiest": 124299,
+     "passed_tokens_s": 35.87146592881945,
+     "passed_mbit_s": 0.1951407746527778,
+     "good_interval95": [
+      0.991143524860988,
+      0.9929784467473107
+     ],
+     "fast_interval95": [
+      0.978679901858593,
+      0.9829965559596349
+     ]
+    },
+    "23": {
+     "good": 0.9920538154298928,
+     "fast": 0.9780814238665826,
+     "good_day": 0.9913608225685597,
+     "fast_day": 0.9826898054168562,
+     "left_day": 0.0031301982765513194,
+     "worst_hour": 0.9894525966131876,
+     "worst_hour_at": 10,
+     "usd_added": 0.4978606901709369,
+     "usd_with_idle": 1.0674160066112606,
+     "usd_with_idle_homes_only": 1.0371128163712748,
+     "asked_busiest": 142710,
+     "passed_tokens_s": 41.42958875868055,
+     "passed_mbit_s": 0.2253769628472222,
+     "good_interval95": [
+      0.9908530775582799,
+      0.9931629340230012
+     ],
+     "fast_interval95": [
+      0.9752493327714566,
+      0.9805935121924124
+     ]
+    },
+    "30": {
+     "good": 0.9900568105760839,
+     "fast": 0.968092910190029,
+     "good_day": 0.9906956564182942,
+     "fast_day": 0.9775184801531561,
+     "left_day": 0.003159658761192492,
+     "worst_hour": 0.9885238893821314,
+     "worst_hour_at": 10,
+     "usd_added": 0.4939168123599708,
+     "usd_with_idle": 0.9301297974349604,
+     "usd_with_idle_homes_only": 0.9069210858483581,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 54.78983289930556,
+     "passed_mbit_s": 0.29805669097222226,
+     "good_interval95": [
+      0.988698452713493,
+      0.9912820676383972
+     ],
+     "fast_interval95": [
+      0.9642100861509759,
+      0.9715242429471141
+     ]
+    },
+    "33": {
+     "good": 0.9898841604682356,
+     "fast": 0.9628923302036337,
+     "good_day": 0.9904752646541127,
+     "fast_day": 0.97498362951533,
+     "left_day": 0.0031976108714821963,
+     "worst_hour": 0.9878048053596867,
+     "worst_hour_at": 10,
+     "usd_added": 0.49178267055278896,
+     "usd_with_idle": 0.8885978930697189,
+     "usd_with_idle_homes_only": 0.8674853394143396,
+     "asked_busiest": 205025,
+     "passed_tokens_s": 60.37982421875,
+     "passed_mbit_s": 0.32846624375,
+     "good_interval95": [
+      0.9885765266046683,
+      0.9910911950906902
+     ],
+     "fast_interval95": [
+      0.9581186411868975,
+      0.9671208001746413
+     ]
+    },
+    "37": {
+     "good": 0.9895787081777104,
+     "fast": 0.9563428840076266,
+     "good_day": 0.9900929864955511,
+     "fast_day": 0.9715392047487553,
+     "left_day": 0.003242263360050357,
+     "worst_hour": 0.9879471311301093,
+     "worst_hour_at": 10,
+     "usd_added": 0.4895188025714468,
+     "usd_with_idle": 0.8434800745742806,
+     "usd_with_idle_homes_only": 0.8246475653280729,
+     "asked_busiest": 229722,
+     "passed_tokens_s": 67.42502170138889,
+     "passed_mbit_s": 0.36679211805555556,
+     "good_interval95": [
+      0.9882125049947013,
+      0.9908064516129033
+     ],
+     "fast_interval95": [
+      0.9509367178655238,
+      0.9613187257829714
+     ]
+    },
+    "41": {
+     "good": 0.9885143227377142,
+     "fast": 0.947727406592975,
+     "good_day": 0.9895323511992307,
+     "fast_day": 0.9669835966532067,
+     "left_day": 0.0032772600884665975,
+     "worst_hour": 0.9867691568580351,
+     "worst_hour_at": 10,
+     "usd_added": 0.486581149610053,
+     "usd_with_idle": 0.805452412536289,
+     "usd_with_idle_homes_only": 0.7884868672001307,
+     "asked_busiest": 254665,
+     "passed_tokens_s": 75.29686631944445,
+     "passed_mbit_s": 0.4096149527777778,
+     "good_interval95": [
+      0.9872416919251855,
+      0.9896833070012027
+     ],
+     "fast_interval95": [
+      0.9415894131291331,
+      0.9531893004115226
+     ]
+    },
+    "45": {
+     "good": 0.9873922055049025,
+     "fast": 0.938317743627193,
+     "good_day": 0.9888554030590047,
+     "fast_day": 0.9624179525840166,
+     "left_day": 0.003434336931744,
+     "worst_hour": 0.9859996495531803,
+     "worst_hour_at": 10,
+     "usd_added": 0.4839257279527167,
+     "usd_with_idle": 0.7751685385612308,
+     "usd_with_idle_homes_only": 0.7596729650126296,
+     "asked_busiest": 279351,
+     "passed_tokens_s": 82.55130208333334,
+     "passed_mbit_s": 0.44907908333333335,
+     "good_interval95": [
+      0.9856336856475507,
+      0.9888269377141837
+     ],
+     "fast_interval95": [
+      0.9303235183061063,
+      0.945336597395741
+     ]
+    },
+    "60": {
+     "good": 0.9816716387506266,
+     "fast": 0.8895071606050128,
+     "good_day": 0.9863815697804602,
+     "fast_day": 0.9401325273835167,
+     "left_day": 0.003937761358541223,
+     "worst_hour": 0.9804874140959836,
+     "worst_hour_at": 15,
+     "usd_added": 0.47228680047525406,
+     "usd_with_idle": 0.690607861833597,
+     "usd_with_idle_homes_only": 0.6789920899063225,
+     "asked_busiest": 373083,
+     "passed_tokens_s": 110.96920681423612,
+     "passed_mbit_s": 0.6036724850694445,
+     "good_interval95": [
+      0.9789928913444818,
+      0.9839576567216682
+     ],
+     "fast_interval95": [
+      0.8766395843755601,
+      0.9013234288472627
+     ]
+    },
+    "90": {
+     "good": 0.9610337858484346,
+     "fast": 0.7455080564604468,
+     "good_day": 0.9771529303064734,
+     "fast_day": 0.8729850930444867,
+     "left_day": 0.007140465837617185,
+     "worst_hour": 0.9610337858484346,
+     "worst_hour_at": 16,
+     "usd_added": 0.44715165279305946,
+     "usd_with_idle": 0.5931651657758105,
+     "usd_with_idle_homes_only": 0.5853965169127311,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 165.7535568576389,
+     "passed_mbit_s": 0.9016993493055556,
+     "good_interval95": [
+      0.95540591573718,
+      0.9660458228575795
+     ],
+     "fast_interval95": [
+      0.7236647797194191,
+      0.7654086327980023
+     ]
+    },
+    "99": {
+     "good": 0.9505167258349896,
+     "fast": 0.6980413413222777,
+     "good_day": 0.9730638540900556,
+     "fast_day": 0.8487915754181681,
+     "left_day": 0.009172045705739514,
+     "worst_hour": 0.9505167258349896,
+     "worst_hour_at": 16,
+     "usd_added": 0.4395300163313,
+     "usd_with_idle": 0.5726334581262322,
+     "usd_with_idle_homes_only": 0.5655516895922863,
+     "asked_busiest": 614349,
+     "passed_tokens_s": 181.12976996527777,
+     "passed_mbit_s": 0.9853459486111111,
+     "good_interval95": [
+      0.9434547496790757,
+      0.9569655692074844
+     ],
+     "fast_interval95": [
+      0.6748139813085319,
+      0.7200035163143718
+     ]
+    },
+    "108": {
+     "good": 0.939882127662745,
+     "fast": 0.6476392003755225,
+     "good_day": 0.9683019054303387,
+     "fast_day": 0.8217846888864228,
+     "left_day": 0.011588372596942583,
+     "worst_hour": 0.939882127662745,
+     "worst_hour_at": 16,
+     "usd_added": 0.43186223798451734,
+     "usd_with_idle": 0.5541358482537456,
+     "usd_with_idle_homes_only": 0.5476302808990662,
+     "asked_busiest": 671065,
+     "passed_tokens_s": 196.57662760416667,
+     "passed_mbit_s": 1.0693768541666668,
+     "good_interval95": [
+      0.9318964799623797,
+      0.9470759321963078
+     ],
+     "fast_interval95": [
+      0.6249708648478562,
+      0.6696831349529866
+     ]
+    },
+    "130": {
+     "good": 0.9060945512126629,
+     "fast": 0.5254563336199272,
+     "good_day": 0.9538309973860158,
+     "fast_day": 0.7524726513705746,
+     "left_day": 0.02010584790602918,
+     "worst_hour": 0.9060945512126629,
+     "worst_hour_at": 16,
+     "usd_added": 0.4138535313141374,
+     "usd_with_idle": 0.5162332680350981,
+     "usd_with_idle_homes_only": 0.5107861542095878,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 231.4249099392361,
+     "passed_mbit_s": 1.2589515100694444,
+     "good_interval95": [
+      0.8960059321341414,
+      0.9156434314849206
+     ],
+     "fast_interval95": [
+      0.4994504117327008,
+      0.5500205597534339
+     ]
+    },
+    "155": {
+     "good": 0.8612055590057597,
+     "fast": 0.3880171065503798,
+     "good_day": 0.9331679870101119,
+     "fast_day": 0.6686389806177793,
+     "left_day": 0.03402249434640639,
+     "worst_hour": 0.8612055590057597,
+     "worst_hour_at": 16,
+     "usd_added": 0.3948611703845881,
+     "usd_with_idle": 0.4820386128487341,
+     "usd_with_idle_homes_only": 0.47740033707924917,
+     "asked_busiest": 962906,
+     "passed_tokens_s": 265.6854524739583,
+     "passed_mbit_s": 1.4453288614583333,
+     "good_interval95": [
+      0.8481970687350218,
+      0.8734143875478976
+     ],
+     "fast_interval95": [
+      0.36473074868140254,
+      0.41084340011088094
+     ]
+    },
+    "180": {
+     "good": 0.8117835115232669,
+     "fast": 0.2503497791362668,
+     "good_day": 0.909075935590391,
+     "fast_day": 0.5815823003137502,
+     "left_day": 0.05135716013985496,
+     "worst_hour": 0.8117835115232669,
+     "worst_hour_at": 16,
+     "usd_added": 0.3775713032731328,
+     "usd_with_idle": 0.4539758320131748,
+     "usd_with_idle_homes_only": 0.4499107291113594,
+     "asked_busiest": 1118563,
+     "passed_tokens_s": 296.10914822048613,
+     "passed_mbit_s": 1.6108337663194445,
+     "good_interval95": [
+      0.7975290121558667,
+      0.8253481559996706
+     ],
+     "fast_interval95": [
+      0.2303945913050431,
+      0.27021339900559577
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "usual-homes": {
+   "label": "usual",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 3,
+    "on": 0.74,
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": 91.1,
+    "no_crossing": null,
+    "interval95": [
+     75.3,
+     98.9
+    ]
+   },
+   "upper_fast": {
+    "load": 34.8,
+    "no_crossing": null,
+    "interval95": [
+     27.6,
+     39.8
+    ]
+   },
+   "lower_flex": {
+    "load": 29.4,
+    "no_crossing": null,
+    "interval95": [
+     29.2,
+     29.7
+    ]
+   },
+   "lower_standard": {
+    "load": 19.3,
+    "no_crossing": null,
+    "interval95": [
+     19.1,
+     19.4
+    ]
+   },
+   "loads": {
+    "10": {
+     "good": 0.9836988880485332,
+     "fast": 0.9791126916949616,
+     "good_day": 0.9785955548616972,
+     "fast_day": 0.9753642349642798,
+     "left_day": 0.016877019574935887,
+     "worst_hour": 0.9652439024390244,
+     "worst_hour_at": 4,
+     "usd_added": 0.5041174443821435,
+     "usd_with_idle": 1.7609615614481455,
+     "usd_with_idle_homes_only": 1.7609615614481455,
+     "asked_busiest": 62143,
+     "passed_tokens_s": 5.175956718437188,
+     "passed_mbit_s": 0.028157204548298304,
+     "good_interval95": [
+      0.9746981762137169,
+      0.9907882425063724
+     ],
+     "fast_interval95": [
+      0.9696664773188347,
+      0.9867128005814138
+     ]
+    },
+    "17": {
+     "good": 0.9819221598411658,
+     "fast": 0.9736004635830792,
+     "good_day": 0.9774403541352008,
+     "fast_day": 0.972005160321457,
+     "left_day": 0.017487436800907176,
+     "worst_hour": 0.9606158252774795,
+     "worst_hour_at": 4,
+     "usd_added": 0.5009449433144584,
+     "usd_with_idle": 1.2409313319316468,
+     "usd_with_idle_homes_only": 1.2409313319316468,
+     "asked_busiest": 105267,
+     "passed_tokens_s": 9.159572169826077,
+     "passed_mbit_s": 0.049828072603853864,
+     "good_interval95": [
+      0.9719282009755721,
+      0.9893027680370067
+     ],
+     "fast_interval95": [
+      0.9633729854182655,
+      0.9815679504957032
+     ]
+    },
+    "18": {
+     "good": 0.9822223808801349,
+     "fast": 0.9726999312812915,
+     "good_day": 0.9775186246263111,
+     "fast_day": 0.9714511181999008,
+     "left_day": 0.017342052966080653,
+     "worst_hour": 0.9683350357507661,
+     "worst_hour_at": 4,
+     "usd_added": 0.5004173831634366,
+     "usd_with_idle": 1.1979072274090108,
+     "usd_with_idle_homes_only": 1.1979072274090108,
+     "asked_busiest": 112051,
+     "passed_tokens_s": 9.832028317379882,
+     "passed_mbit_s": 0.05348623404654655,
+     "good_interval95": [
+      0.9725462128441664,
+      0.9895514848589584
+     ],
+     "fast_interval95": [
+      0.9624460661588452,
+      0.9808517400286032
+     ]
+    },
+    "20": {
+     "good": 0.981568636915824,
+     "fast": 0.9705870521886741,
+     "good_day": 0.9774308788644934,
+     "fast_day": 0.970608015522624,
+     "left_day": 0.01742391775481443,
+     "worst_hour": 0.966212211025489,
+     "worst_hour_at": 4,
+     "usd_added": 0.4993777148568768,
+     "usd_with_idle": 1.1283817811176229,
+     "usd_with_idle_homes_only": 1.1283817811176229,
+     "asked_busiest": 124299,
+     "passed_tokens_s": 10.915924713776278,
+     "passed_mbit_s": 0.05938263044294295,
+     "good_interval95": [
+      0.9713124974860223,
+      0.9891198270786453
+     ],
+     "fast_interval95": [
+      0.9600466489422433,
+      0.9786335524556014
+     ]
+    },
+    "23": {
+     "good": 0.9813608016256744,
+     "fast": 0.9674584822367038,
+     "good_day": 0.9768256364936968,
+     "fast_day": 0.9685968376789834,
+     "left_day": 0.017816799909999723,
+     "worst_hour": 0.964406779661017,
+     "worst_hour_at": 5,
+     "usd_added": 0.49764649187228976,
+     "usd_with_idle": 1.0449615073190575,
+     "usd_with_idle_homes_only": 1.0449615073190575,
+     "asked_busiest": 142710,
+     "passed_tokens_s": 12.665359206863116,
+     "passed_mbit_s": 0.06889955408533535,
+     "good_interval95": [
+      0.9714850070394419,
+      0.9890027633005701
+     ],
+     "fast_interval95": [
+      0.9567786332741066,
+      0.9756509808913594
+     ]
+    },
+    "26": {
+     "good": 0.9799356249844655,
+     "fast": 0.9621517162528272,
+     "good_day": 0.976389222666146,
+     "fast_day": 0.9663696466300179,
+     "left_day": 0.017886914596413228,
+     "worst_hour": 0.9674227857959938,
+     "worst_hour_at": 9,
+     "usd_added": 0.4964523384483746,
+     "usd_with_idle": 0.9804046364536394,
+     "usd_with_idle_homes_only": 0.9804046364536394,
+     "asked_busiest": 160932,
+     "passed_tokens_s": 14.305916267830332,
+     "passed_mbit_s": 0.07782418449699702,
+     "good_interval95": [
+      0.9697445411731126,
+      0.9876528800732227
+     ],
+     "fast_interval95": [
+      0.9512806478498302,
+      0.9704214967689172
+     ]
+    },
+    "28": {
+     "good": 0.9803173765678138,
+     "fast": 0.9602619761766849,
+     "good_day": 0.9764564204320236,
+     "fast_day": 0.9651623837438407,
+     "left_day": 0.017729173277909325,
+     "worst_hour": 0.9660678642714571,
+     "worst_hour_at": 4,
+     "usd_added": 0.4949906240665161,
+     "usd_with_idle": 0.9446084544677048,
+     "usd_with_idle_homes_only": 0.9446084544677048,
+     "asked_busiest": 174367,
+     "passed_tokens_s": 15.535657728040542,
+     "passed_mbit_s": 0.08451397804054055,
+     "good_interval95": [
+      0.9701226105812417,
+      0.987995839467088
+     ],
+     "fast_interval95": [
+      0.9493264505996408,
+      0.9686083608673647
+     ]
+    },
+    "30": {
+     "good": 0.979621012952383,
+     "fast": 0.9587761898897521,
+     "good_day": 0.9761273842516013,
+     "fast_day": 0.9638011356548998,
+     "left_day": 0.017956255050518746,
+     "worst_hour": 0.9659905757017004,
+     "worst_hour_at": 4,
+     "usd_added": 0.49391881873988375,
+     "usd_with_idle": 0.9132616336750404,
+     "usd_with_idle_homes_only": 0.9132616336750404,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 16.663235012356107,
+     "passed_mbit_s": 0.09064799846721723,
+     "good_interval95": [
+      0.9698512393102025,
+      0.9872249822569198
+     ],
+     "fast_interval95": [
+      0.9486677786331366,
+      0.9669321117532692
+     ]
+    },
+    "33": {
+     "good": 0.9789391537617363,
+     "fast": 0.952903304475064,
+     "good_day": 0.9761057540711557,
+     "fast_day": 0.9615704414430107,
+     "left_day": 0.017783749721812788,
+     "worst_hour": 0.9642683519688867,
+     "worst_hour_at": 5,
+     "usd_added": 0.49169825380479504,
+     "usd_with_idle": 0.8730457225473376,
+     "usd_with_idle_homes_only": 0.8730457225473376,
+     "asked_busiest": 205025,
+     "passed_tokens_s": 18.316765984734737,
+     "passed_mbit_s": 0.09964320695695697,
+     "good_interval95": [
+      0.9686890720614636,
+      0.9868315034316724
+     ],
+     "fast_interval95": [
+      0.9415112913129502,
+      0.9619439963125144
+     ]
+    },
+    "37": {
+     "good": 0.9787438730291396,
+     "fast": 0.9465484368062267,
+     "good_day": 0.975700168003397,
+     "fast_day": 0.9579635456365272,
+     "left_day": 0.017770469205091618,
+     "worst_hour": 0.9661452753374759,
+     "worst_hour_at": 5,
+     "usd_added": 0.4894610390876056,
+     "usd_with_idle": 0.8295724937299123,
+     "usd_with_idle_homes_only": 0.8295724937299123,
+     "asked_busiest": 229722,
+     "passed_tokens_s": 20.517380661911915,
+     "passed_mbit_s": 0.11161455080080082,
+     "good_interval95": [
+      0.9687553519908308,
+      0.9862778358633076
+     ],
+     "fast_interval95": [
+      0.9356230666195456,
+      0.9554604041507373
+     ]
+    },
+    "45": {
+     "good": 0.9764131862781948,
+     "fast": 0.9289818185723338,
+     "good_day": 0.9745448219667365,
+     "fast_day": 0.9495192977113703,
+     "left_day": 0.01810187785463887,
+     "worst_hour": 0.9641589180050718,
+     "worst_hour_at": 5,
+     "usd_added": 0.4839671355483457,
+     "usd_with_idle": 0.7638355438427753,
+     "usd_with_idle_homes_only": 0.7638355438427753,
+     "asked_busiest": 279351,
+     "passed_tokens_s": 25.00352500938439,
+     "passed_mbit_s": 0.1360191760510511,
+     "good_interval95": [
+      0.9659052201693086,
+      0.9845670058415441
+     ],
+     "fast_interval95": [
+      0.9163660005572742,
+      0.9395524380908298
+     ]
+    },
+    "60": {
+     "good": 0.9710225338597578,
+     "fast": 0.881744812816451,
+     "good_day": 0.9720293160721711,
+     "fast_day": 0.9279112623878459,
+     "left_day": 0.018554863810276132,
+     "worst_hour": 0.9661473857467675,
+     "worst_hour_at": 9,
+     "usd_added": 0.4723572852050769,
+     "usd_with_idle": 0.6821551317914727,
+     "usd_with_idle_homes_only": 0.6821551317914727,
+     "asked_busiest": 373083,
+     "passed_tokens_s": 33.58854313297673,
+     "passed_mbit_s": 0.18272167464339342,
+     "good_interval95": [
+      0.960292370307048,
+      0.9792699279591316
+     ],
+     "fast_interval95": [
+      0.8664283858957986,
+      0.8952050609744403
+     ]
+    },
+    "90": {
+     "good": 0.9513842601940984,
+     "fast": 0.7403151820990578,
+     "good_day": 0.9633552926476255,
+     "fast_day": 0.8629683502943938,
+     "left_day": 0.021456447620955846,
+     "worst_hour": 0.95100400228048,
+     "worst_hour_at": 15,
+     "usd_added": 0.44745010823177284,
+     "usd_with_idle": 0.5877359494794416,
+     "usd_with_idle_homes_only": 0.5877359494794416,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 49.85710759587714,
+     "passed_mbit_s": 0.27122266532157163,
+     "good_interval95": [
+      0.9405710377842367,
+      0.9607401068678015
+     ],
+     "fast_interval95": [
+      0.7184448027939382,
+      0.7605850556438791
+     ]
+    },
+    "99": {
+     "good": 0.9404638080309401,
+     "fast": 0.6933599631479826,
+     "good_day": 0.9592709433280057,
+     "fast_day": 0.8390439759555927,
+     "left_day": 0.023435161864222235,
+     "worst_hour": 0.9404638080309401,
+     "worst_hour_at": 16,
+     "usd_added": 0.4399290720591915,
+     "usd_with_idle": 0.5678031956714114,
+     "usd_with_idle_homes_only": 0.5678031956714114,
+     "asked_busiest": 614349,
+     "passed_tokens_s": 54.393884607263516,
+     "passed_mbit_s": 0.29590273226351355,
+     "good_interval95": [
+      0.9292763184647691,
+      0.950322274326671
+     ],
+     "fast_interval95": [
+      0.670064269607429,
+      0.7156554832380256
+     ]
+    },
+    "108": {
+     "good": 0.9300693673489155,
+     "fast": 0.6440717367170096,
+     "good_day": 0.9546990671689831,
+     "fast_day": 0.8128888458563339,
+     "left_day": 0.025755435917690903,
+     "worst_hour": 0.9300693673489155,
+     "worst_hour_at": 16,
+     "usd_added": 0.43225585119146326,
+     "usd_with_idle": 0.5497152483294995,
+     "usd_with_idle_homes_only": 0.5497152483294995,
+     "asked_busiest": 671065,
+     "passed_tokens_s": 58.775403333020535,
+     "passed_mbit_s": 0.3197381941316317,
+     "good_interval95": [
+      0.918000100358042,
+      0.94075189593933
+     ],
+     "fast_interval95": [
+      0.6201700523835407,
+      0.6664115745784228
+     ]
+    },
+    "130": {
+     "good": 0.8972827196308507,
+     "fast": 0.5220852482541489,
+     "good_day": 0.9407511936193517,
+     "fast_day": 0.7450913205592763,
+     "left_day": 0.03395026862299518,
+     "worst_hour": 0.8972827196308507,
+     "worst_hour_at": 16,
+     "usd_added": 0.41426580482793607,
+     "usd_with_idle": 0.5125973019185136,
+     "usd_with_idle_homes_only": 0.5125973019185136,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 68.99375547422423,
+     "passed_mbit_s": 0.3753260297797798,
+     "good_interval95": [
+      0.8844267605476778,
+      0.9097469677723946
+     ],
+     "fast_interval95": [
+      0.4956344242758512,
+      0.5466692847431592
+     ]
+    },
+    "155": {
+     "good": 0.85308534789481,
+     "fast": 0.38561604144122064,
+     "good_day": 0.9206527553045785,
+     "fast_day": 0.6626146010756779,
+     "left_day": 0.04735525971487464,
+     "worst_hour": 0.85308534789481,
+     "worst_hour_at": 16,
+     "usd_added": 0.39530906328364057,
+     "usd_with_idle": 0.4790138482747485,
+     "usd_with_idle_homes_only": 0.4790138482747485,
+     "asked_busiest": 962906,
+     "passed_tokens_s": 78.88949887387389,
+     "passed_mbit_s": 0.42915887387387397,
+     "good_interval95": [
+      0.8385740654908561,
+      0.8670274383799095
+     ],
+     "fast_interval95": [
+      0.3627738270970384,
+      0.40806791157216127
+     ]
+    },
+    "180": {
+     "good": 0.8054199897547121,
+     "fast": 0.24965513788673505,
+     "good_day": 0.8974084657100021,
+     "fast_day": 0.57693070804419,
+     "left_day": 0.06392840357071417,
+     "worst_hour": 0.8054199897547121,
+     "worst_hour_at": 16,
+     "usd_added": 0.3779283033509523,
+     "usd_with_idle": 0.4512483497344821,
+     "usd_with_idle_homes_only": 0.4512483497344821,
+     "asked_busiest": 1118563,
+     "passed_tokens_s": 87.6438792307933,
+     "passed_mbit_s": 0.47678270301551556,
+     "good_interval95": [
+      0.7901135964982575,
+      0.8198046764443347
+     ],
+     "fast_interval95": [
+      0.22968423415208944,
+      0.2696548154320353
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "harder-extra": {
+   "label": "harder",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.74,
+    "on_shape": [
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.6,
+     0.6,
+     0.74,
+     0.74,
+     0.6,
+     0.6,
+     0.6,
+     0.6,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74
+    ],
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0,
+    "answer_x": 1.5
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.5
+   ],
+   "api_usd_per_million": {
+    "flex": 0.761,
+    "standard": 0.951
+   },
+   "upper_good": {
+    "load": 52.0,
+    "no_crossing": null,
+    "interval95": [
+     46.2,
+     58.0
+    ]
+   },
+   "upper_fast": {
+    "load": 16.3,
+    "no_crossing": null,
+    "interval95": [
+     13.7,
+     19.0
+    ]
+   },
+   "lower_flex": {
+    "load": 26.6,
+    "no_crossing": null,
+    "interval95": [
+     26.3,
+     26.8
+    ]
+   },
+   "lower_standard": {
+    "load": 17.0,
+    "no_crossing": null,
+    "interval95": [
+     16.8,
+     17.1
+    ]
+   },
+   "loads": {
+    "5": {
+     "good": 0.9803020991687421,
+     "fast": 0.9763883947342886,
+     "good_day": 0.9874102007985046,
+     "fast_day": 0.9847496043299009,
+     "left_day": 0.008108794622794506,
+     "worst_hour": 0.9796911360270785,
+     "worst_hour_at": 17,
+     "usd_added": 0.46658937501870634,
+     "usd_with_idle": 2.1472477371256224,
+     "usd_with_idle_homes_only": 2.053774932055705,
+     "asked_busiest": 30917,
+     "passed_tokens_s": 11.797594401041666,
+     "passed_mbit_s": 0.06417891354166666,
+     "good_interval95": [
+      0.975632153750287,
+      0.9847176293061932
+     ],
+     "fast_interval95": [
+      0.971490448330478,
+      0.9810303322099182
+     ]
+    },
+    "10": {
+     "good": 0.9783724635115781,
+     "fast": 0.9670115700883446,
+     "good_day": 0.9860859722987906,
+     "fast_day": 0.9803372476700183,
+     "left_day": 0.009082497044326163,
+     "worst_hour": 0.9774434494758731,
+     "worst_hour_at": 17,
+     "usd_added": 0.4623258645219058,
+     "usd_with_idle": 1.302397984585398,
+     "usd_with_idle_homes_only": 1.2556758789547642,
+     "asked_busiest": 62143,
+     "passed_tokens_s": 25.704925130208334,
+     "passed_mbit_s": 0.13983479270833335,
+     "good_interval95": [
+      0.9734460547504026,
+      0.9828154273531882
+     ],
+     "fast_interval95": [
+      0.9620239043824701,
+      0.9718490288075069
+     ]
+    },
+    "13": {
+     "good": 0.9770978176004759,
+     "fast": 0.9588306006865698,
+     "good_day": 0.9856096212676441,
+     "fast_day": 0.9774989306645389,
+     "left_day": 0.00937888493950438,
+     "worst_hour": 0.9763224346571344,
+     "worst_hour_at": 17,
+     "usd_added": 0.45939590033624134,
+     "usd_with_idle": 1.1052612712062213,
+     "usd_with_idle_homes_only": 1.06934031946856,
+     "asked_busiest": 80691,
+     "passed_tokens_s": 34.18257269965278,
+     "passed_mbit_s": 0.18595319548611114,
+     "good_interval95": [
+      0.9724842087046811,
+      0.9814115308151093
+     ],
+     "fast_interval95": [
+      0.9521393477026393,
+      0.9651594979163277
+     ]
+    },
+    "15": {
+     "good": 0.9766691059360337,
+     "fast": 0.9532521200120528,
+     "good_day": 0.9854456661344071,
+     "fast_day": 0.9752022007775618,
+     "left_day": 0.009305140933074146,
+     "worst_hour": 0.9764133548917823,
+     "worst_hour_at": 17,
+     "usd_added": 0.4579546335726171,
+     "usd_with_idle": 1.0174492102223545,
+     "usd_with_idle_homes_only": 0.9863319238779154,
+     "asked_busiest": 92924,
+     "passed_tokens_s": 39.61407986111111,
+     "passed_mbit_s": 0.21550059444444444,
+     "good_interval95": [
+      0.9716579097843325,
+      0.9812011367783172
+     ],
+     "fast_interval95": [
+      0.9462722704920667,
+      0.9600491967763165
+     ]
+    },
+    "17": {
+     "good": 0.9760608737781071,
+     "fast": 0.9482363893717879,
+     "good_day": 0.9849950341004539,
+     "fast_day": 0.9725357501668868,
+     "left_day": 0.009530504606266898,
+     "worst_hour": 0.9760608737781071,
+     "worst_hour_at": 16,
+     "usd_added": 0.45567353604823574,
+     "usd_with_idle": 0.9501324835857853,
+     "usd_with_idle_homes_only": 0.922632269467127,
+     "asked_busiest": 105267,
+     "passed_tokens_s": 45.022353515625,
+     "passed_mbit_s": 0.244921603125,
+     "good_interval95": [
+      0.971063960344778,
+      0.9806866336965152
+     ],
+     "fast_interval95": [
+      0.9405134802550621,
+      0.9557628735820507
+     ]
+    },
+    "23": {
+     "good": 0.9762104968117161,
+     "fast": 0.9271179314694135,
+     "good_day": 0.9844523108207643,
+     "fast_day": 0.9642673432725147,
+     "left_day": 0.009536349993525924,
+     "worst_hour": 0.9754575051246139,
+     "worst_hour_at": 17,
+     "usd_added": 0.4491628579795183,
+     "usd_with_idle": 0.8147711300854696,
+     "usd_with_idle_homes_only": 0.7944371755346669,
+     "asked_busiest": 142710,
+     "passed_tokens_s": 61.74662651909722,
+     "passed_mbit_s": 0.3359016482638889,
+     "good_interval95": [
+      0.9715745657705498,
+      0.9808342407356008
+     ],
+     "fast_interval95": [
+      0.9159064738776382,
+      0.937456232802586
+     ]
+    },
+    "26": {
+     "good": 0.9724542042601845,
+     "fast": 0.909216314965327,
+     "good_day": 0.9834536183123554,
+     "fast_day": 0.9583239458479779,
+     "left_day": 0.009865621276297476,
+     "worst_hour": 0.9724542042601845,
+     "worst_hour_at": 16,
+     "usd_added": 0.4458178976160235,
+     "usd_with_idle": 0.7691455487231753,
+     "usd_with_idle_homes_only": 0.7511631061357564,
+     "asked_busiest": 160932,
+     "passed_tokens_s": 70.00672743055556,
+     "passed_mbit_s": 0.38083659722222224,
+     "good_interval95": [
+      0.967137939436347,
+      0.9774638600681744
+     ],
+     "fast_interval95": [
+      0.8947002951169308,
+      0.9218028591206712
+     ]
+    },
+    "28": {
+     "good": 0.9725808209122139,
+     "fast": 0.901879369376086,
+     "good_day": 0.9834750900000814,
+     "fast_day": 0.9546070626089038,
+     "left_day": 0.009893325056929338,
+     "worst_hour": 0.9725808209122139,
+     "worst_hour_at": 16,
+     "usd_added": 0.44315791647986985,
+     "usd_with_idle": 0.7435756416104675,
+     "usd_with_idle_homes_only": 0.7268673753180385,
+     "asked_busiest": 174367,
+     "passed_tokens_s": 75.89973958333333,
+     "passed_mbit_s": 0.4128945833333333,
+     "good_interval95": [
+      0.9676064475128546,
+      0.9774236233633578
+     ],
+     "fast_interval95": [
+      0.8877809487787826,
+      0.9144686358274254
+     ]
+    },
+    "30": {
+     "good": 0.9716268385797892,
+     "fast": 0.8913209931409662,
+     "good_day": 0.9829266705353414,
+     "fast_day": 0.9502161215270057,
+     "left_day": 0.01009995281663024,
+     "worst_hour": 0.9716268385797892,
+     "worst_hour_at": 16,
+     "usd_added": 0.44116796266196484,
+     "usd_with_idle": 0.7213011115700707,
+     "usd_with_idle_homes_only": 0.7057210080749835,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 81.3983474392361,
+     "passed_mbit_s": 0.44280701006944445,
+     "good_interval95": [
+      0.96601152026114,
+      0.9768605882700817
+     ],
+     "fast_interval95": [
+      0.8752440680843839,
+      0.9060947593178194
+     ]
+    },
+    "45": {
+     "good": 0.9593414736299494,
+     "fast": 0.7907829218438452,
+     "good_day": 0.9786395526682115,
+     "fast_day": 0.9096529967085193,
+     "left_day": 0.011922892336647478,
+     "worst_hour": 0.9593414736299494,
+     "worst_hour_at": 16,
+     "usd_added": 0.422833072872286,
+     "usd_with_idle": 0.6101579538542984,
+     "usd_with_idle_homes_only": 0.5997395473062678,
+     "asked_busiest": 279351,
+     "passed_tokens_s": 121.54426215277778,
+     "passed_mbit_s": 0.6612007861111111,
+     "good_interval95": [
+      0.9521982340159956,
+      0.9665912255640992
+     ],
+     "fast_interval95": [
+      0.7648320533843653,
+      0.8148993718008376
+     ]
+    },
+    "48": {
+     "good": 0.9552382099298182,
+     "fast": 0.762398892077956,
+     "good_day": 0.9775228352754846,
+     "fast_day": 0.8995491698772468,
+     "left_day": 0.01245175663910258,
+     "worst_hour": 0.9552382099298182,
+     "worst_hour_at": 16,
+     "usd_added": 0.4188379067286154,
+     "usd_with_idle": 0.5943119887457616,
+     "usd_with_idle_homes_only": 0.5845526854673432,
+     "asked_busiest": 298938,
+     "passed_tokens_s": 130.26178385416668,
+     "passed_mbit_s": 0.7086241041666668,
+     "good_interval95": [
+      0.946588780114521,
+      0.9632810800863266
+     ],
+     "fast_interval95": [
+      0.7358356752744047,
+      0.7868603942151238
+     ]
+    },
+    "52": {
+     "good": 0.949975981280895,
+     "fast": 0.732911843552911,
+     "good_day": 0.9756395733665839,
+     "fast_day": 0.8861870037078575,
+     "left_day": 0.013381304006480856,
+     "worst_hour": 0.949975981280895,
+     "worst_hour_at": 16,
+     "usd_added": 0.41392158695807285,
+     "usd_with_idle": 0.5760139436225598,
+     "usd_with_idle_homes_only": 0.5669988888086657,
+     "asked_busiest": 322665,
+     "passed_tokens_s": 140.45416666666668,
+     "passed_mbit_s": 0.7640706666666668,
+     "good_interval95": [
+      0.9414742848047408,
+      0.9583919566706095
+     ],
+     "fast_interval95": [
+      0.7045744380816912,
+      0.7585486233567517
+     ]
+    },
+    "60": {
+     "good": 0.937759158149795,
+     "fast": 0.6651951442440422,
+     "good_day": 0.9716413953435417,
+     "fast_day": 0.8552882188664473,
+     "left_day": 0.01573450933042876,
+     "worst_hour": 0.937759158149795,
+     "worst_hour_at": 16,
+     "usd_added": 0.4038405131310817,
+     "usd_with_idle": 0.54473265782492,
+     "usd_with_idle_homes_only": 0.5368966905196194,
+     "asked_busiest": 373083,
+     "passed_tokens_s": 161.13893663194443,
+     "passed_mbit_s": 0.8765958152777777,
+     "good_interval95": [
+      0.9277250715299078,
+      0.9475548216429382
+     ],
+     "fast_interval95": [
+      0.6340208235565489,
+      0.6941077583964648
+     ]
+    },
+    "90": {
+     "good": 0.874906408535899,
+     "fast": 0.4129800415644383,
+     "good_day": 0.948074890879438,
+     "fast_day": 0.7267831426324401,
+     "left_day": 0.03177220031389721,
+     "worst_hour": 0.874906408535899,
+     "worst_hour_at": 16,
+     "usd_added": 0.369224118946107,
+     "usd_with_idle": 0.4647201517644262,
+     "usd_with_idle_homes_only": 0.4594089699907628,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 230.3284689670139,
+     "passed_mbit_s": 1.2529868711805556,
+     "good_interval95": [
+      0.8579776341613166,
+      0.8910237247112299
+     ],
+     "fast_interval95": [
+      0.37786575642902426,
+      0.446950673704202
+     ]
+    },
+    "130": {
+     "good": 0.7615349881548101,
+     "fast": 0.147648590638898,
+     "good_day": 0.9004509263411915,
+     "fast_day": 0.5449794803181818,
+     "left_day": 0.06890472249796555,
+     "worst_hour": 0.7615349881548101,
+     "worst_hour_at": 16,
+     "usd_added": 0.33098836293199124,
+     "usd_with_idle": 0.3996962964069283,
+     "usd_with_idle_homes_only": 0.39587498244017516,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 297.786787109375,
+     "passed_mbit_s": 1.619960121875,
+     "good_interval95": [
+      0.7387533522598898,
+      0.7831007480587114
+     ],
+     "fast_interval95": [
+      0.12685787366030357,
+      0.1682434537981458
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "harder-homes": {
+   "label": "harder",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 3,
+    "on": 0.74,
+    "on_shape": [
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.6,
+     0.6,
+     0.74,
+     0.74,
+     0.6,
+     0.6,
+     0.6,
+     0.6,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74,
+     0.74
+    ],
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0,
+    "answer_x": 1.5
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.5
+   ],
+   "api_usd_per_million": {
+    "flex": 0.761,
+    "standard": 0.951
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     1.9
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     1.6
+    ]
+   },
+   "lower_flex": {
+    "load": 26.3,
+    "no_crossing": null,
+    "interval95": [
+     26.1,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": 16.7,
+    "no_crossing": null,
+    "interval95": [
+     16.6,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.9438364982298036,
+     "fast": 0.9419053749597682,
+     "good_day": 0.9664435023162168,
+     "fast_day": 0.9655432060368958,
+     "left_day": 0.029055016287178145,
+     "worst_hour": 0.9377962085308057,
+     "worst_hour_at": 10,
+     "usd_added": 0.47067150796377444,
+     "usd_with_idle": 8.59193935745941,
+     "usd_with_idle_homes_only": 8.59193935745941,
+     "asked_busiest": 6214,
+     "passed_tokens_s": 0.26142638406635804,
+     "passed_mbit_s": 0.0014221595293209877,
+     "good_interval95": [
+      0.926425702811245,
+      0.9588392997949851
+     ],
+     "fast_interval95": [
+      0.9245045611827619,
+      0.9584669660038486
+     ]
+    },
+    "2": {
+     "good": 0.9291248674659489,
+     "fast": 0.9264334067368077,
+     "good_day": 0.9577487725240813,
+     "fast_day": 0.9562994145570909,
+     "left_day": 0.03796015079836825,
+     "worst_hour": 0.924771734815403,
+     "worst_hour_at": 10,
+     "usd_added": 0.4689549582340239,
+     "usd_with_idle": 4.5522915470892125,
+     "usd_with_idle_homes_only": 4.5522915470892125,
+     "asked_busiest": 12261,
+     "passed_tokens_s": 1.0807918595679014,
+     "passed_mbit_s": 0.005879507716049384,
+     "good_interval95": [
+      0.9047505180934162,
+      0.9503963389719703
+     ],
+     "fast_interval95": [
+      0.9010373785608431,
+      0.9480820105820106
+     ]
+    },
+    "5": {
+     "good": 0.913478021800304,
+     "fast": 0.9094349387068603,
+     "good_day": 0.9489862378449494,
+     "fast_day": 0.9465112643857833,
+     "left_day": 0.046676045513459295,
+     "worst_hour": 0.9093862672847577,
+     "worst_hour_at": 10,
+     "usd_added": 0.46549110198112986,
+     "usd_with_idle": 2.1177638050139516,
+     "usd_with_idle_homes_only": 2.1177638050139516,
+     "asked_busiest": 30917,
+     "passed_tokens_s": 4.019077329282408,
+     "passed_mbit_s": 0.0218637806712963,
+     "good_interval95": [
+      0.887503239181135,
+      0.9365822172018718
+     ],
+     "fast_interval95": [
+      0.8837292547998699,
+      0.9333050543283192
+     ]
+    },
+    "10": {
+     "good": 0.9077450396665755,
+     "fast": 0.8974301208502969,
+     "good_day": 0.9452301847885657,
+     "fast_day": 0.9404588246582071,
+     "left_day": 0.050240763417620855,
+     "worst_hour": 0.90514979980671,
+     "worst_hour_at": 10,
+     "usd_added": 0.46203690584337065,
+     "usd_with_idle": 1.2897096934230023,
+     "usd_with_idle_homes_only": 1.2897096934230023,
+     "asked_busiest": 62143,
+     "passed_tokens_s": 8.826667390046298,
+     "passed_mbit_s": 0.04801707060185186,
+     "good_interval95": [
+      0.8783188644572587,
+      0.932997141297016
+     ],
+     "fast_interval95": [
+      0.8679841256985502,
+      0.9239929385331408
+     ]
+    },
+    "13": {
+     "good": 0.905045172324051,
+     "fast": 0.8899133732386512,
+     "good_day": 0.9445709025691567,
+     "fast_day": 0.937698389868453,
+     "left_day": 0.05077029673746376,
+     "worst_hour": 0.9025202382770735,
+     "worst_hour_at": 10,
+     "usd_added": 0.4594562689701905,
+     "usd_with_idle": 1.0963501792162678,
+     "usd_with_idle_homes_only": 1.0963501792162678,
+     "asked_busiest": 80691,
+     "passed_tokens_s": 11.838865379050928,
+     "passed_mbit_s": 0.06440342766203705,
+     "good_interval95": [
+      0.8749009508716323,
+      0.9309312666120177
+     ],
+     "fast_interval95": [
+      0.8595106942583495,
+      0.9180889925070753
+     ]
+    },
+    "15": {
+     "good": 0.9047070724463002,
+     "fast": 0.8850135594679523,
+     "good_day": 0.9439814895168009,
+     "fast_day": 0.935317446542627,
+     "left_day": 0.051139223479589005,
+     "worst_hour": 0.9021034319152301,
+     "worst_hour_at": 10,
+     "usd_added": 0.45792432362820523,
+     "usd_with_idle": 1.009684541753638,
+     "usd_with_idle_homes_only": 1.009684541753638,
+     "asked_busiest": 92924,
+     "passed_tokens_s": 13.751241801697532,
+     "passed_mbit_s": 0.07480675540123458,
+     "good_interval95": [
+      0.8748405069751616,
+      0.9304957945036649
+     ],
+     "fast_interval95": [
+      0.8542162276975361,
+      0.913059866245948
+     ]
+    },
+    "17": {
+     "good": 0.9037780121025583,
+     "fast": 0.8794114014838459,
+     "good_day": 0.9435180405336163,
+     "fast_day": 0.9332749748352921,
+     "left_day": 0.051365694205939734,
+     "worst_hour": 0.9021158789796322,
+     "worst_hour_at": 10,
+     "usd_added": 0.4555468700273614,
+     "usd_with_idle": 0.9431578517499981,
+     "usd_with_idle_homes_only": 0.9431578517499981,
+     "asked_busiest": 105267,
+     "passed_tokens_s": 15.649235026041667,
+     "passed_mbit_s": 0.08513183854166667,
+     "good_interval95": [
+      0.8738603686418706,
+      0.9290973837349572
+     ],
+     "fast_interval95": [
+      0.8494925481434804,
+      0.9077929009874567
+     ]
+    },
+    "23": {
+     "good": 0.9016677177492818,
+     "fast": 0.8612220587204821,
+     "good_day": 0.9426219938881888,
+     "fast_day": 0.9259493012596501,
+     "left_day": 0.05171195100362336,
+     "worst_hour": 0.9001763608033834,
+     "worst_hour_at": 10,
+     "usd_added": 0.4496194622269507,
+     "usd_with_idle": 0.810189242844749,
+     "usd_with_idle_homes_only": 0.810189242844749,
+     "asked_busiest": 142710,
+     "passed_tokens_s": 21.313656201774695,
+     "passed_mbit_s": 0.11594628973765433,
+     "good_interval95": [
+      0.8715060869565218,
+      0.9278846834600626
+     ],
+     "fast_interval95": [
+      0.8302798595171593,
+      0.8903943780304595
+     ]
+    },
+    "26": {
+     "good": 0.9006350508289215,
+     "fast": 0.8486814306663684,
+     "good_day": 0.9418257532518249,
+     "fast_day": 0.9212746703115143,
+     "left_day": 0.05206800044058598,
+     "worst_hour": 0.897617529154519,
+     "worst_hour_at": 10,
+     "usd_added": 0.4465628655958404,
+     "usd_with_idle": 0.7655539122270075,
+     "usd_with_idle_homes_only": 0.7655539122270075,
+     "asked_busiest": 160932,
+     "passed_tokens_s": 24.284263478973767,
+     "passed_mbit_s": 0.1321063933256173,
+     "good_interval95": [
+      0.8706960706489383,
+      0.9263502251411797
+     ],
+     "fast_interval95": [
+      0.8171631913020458,
+      0.8774676479646029
+     ]
+    },
+    "28": {
+     "good": 0.900187535485499,
+     "fast": 0.8393331306956018,
+     "good_day": 0.9418559370993297,
+     "fast_day": 0.9179892058023171,
+     "left_day": 0.05212100288627965,
+     "worst_hour": 0.8979155531801176,
+     "worst_hour_at": 10,
+     "usd_added": 0.4441652329476268,
+     "usd_with_idle": 0.7406105930317577,
+     "usd_with_idle_homes_only": 0.7406105930317577,
+     "asked_busiest": 174367,
+     "passed_tokens_s": 26.330629099151235,
+     "passed_mbit_s": 0.14323862229938272,
+     "good_interval95": [
+      0.8693591511637725,
+      0.9266695062566913
+     ],
+     "fast_interval95": [
+      0.8076092775849265,
+      0.868626326355033
+     ]
+    },
+    "30": {
+     "good": 0.8979926215858771,
+     "fast": 0.8316083122279276,
+     "good_day": 0.9411010537619247,
+     "fast_day": 0.9143746576494004,
+     "left_day": 0.05249393937750492,
+     "worst_hour": 0.8972148235835717,
+     "worst_hour_at": 10,
+     "usd_added": 0.4420402137094286,
+     "usd_with_idle": 0.7184575156897121,
+     "usd_with_idle_homes_only": 0.7184575156897121,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 28.248110170717595,
+     "passed_mbit_s": 0.1536697193287037,
+     "good_interval95": [
+      0.8672095158685763,
+      0.9244317512029406
+     ],
+     "fast_interval95": [
+      0.7991799745695136,
+      0.8616234676289125
+     ]
+    },
+    "45": {
+     "good": 0.8884163650747626,
+     "fast": 0.7437059469985788,
+     "good_day": 0.9376506545891038,
+     "fast_day": 0.8794991133870063,
+     "left_day": 0.05372046537146065,
+     "worst_hour": 0.8884163650747626,
+     "worst_hour_at": 16,
+     "usd_added": 0.424537787694195,
+     "usd_with_idle": 0.609251400358832,
+     "usd_with_idle_homes_only": 0.609251400358832,
+     "asked_busiest": 279351,
+     "passed_tokens_s": 42.02587890625001,
+     "passed_mbit_s": 0.22862078125000002,
+     "good_interval95": [
+      0.8574073412202009,
+      0.9153579109822466
+     ],
+     "fast_interval95": [
+      0.7072836539314835,
+      0.7771815635566779
+     ]
+    },
+    "60": {
+     "good": 0.8690077006993082,
+     "fast": 0.6325455729690176,
+     "good_day": 0.9316600784299268,
+     "fast_day": 0.8306843940927616,
+     "left_day": 0.0569151003904147,
+     "worst_hour": 0.8690077006993082,
+     "worst_hour_at": 16,
+     "usd_added": 0.4061140076535099,
+     "usd_with_idle": 0.5450014764726953,
+     "usd_with_idle_homes_only": 0.5450014764726953,
+     "asked_busiest": 373083,
+     "passed_tokens_s": 55.45830560378087,
+     "passed_mbit_s": 0.30169318248456795,
+     "good_interval95": [
+      0.8373447690045809,
+      0.8970321782843624
+     ],
+     "fast_interval95": [
+      0.5931671642506545,
+      0.6689087548888984
+     ]
+    },
+    "90": {
+     "good": 0.815779833563552,
+     "fast": 0.4030571126832293,
+     "good_day": 0.9118592763453505,
+     "fast_day": 0.7125956176885971,
+     "left_day": 0.06996814595587697,
+     "worst_hour": 0.815779833563552,
+     "worst_hour_at": 16,
+     "usd_added": 0.3719567209482692,
+     "usd_with_idle": 0.46589251362127565,
+     "usd_with_idle_homes_only": 0.46589251362127565,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 78.92646303530093,
+     "passed_mbit_s": 0.42935995891203704,
+     "good_interval95": [
+      0.7834014735393817,
+      0.8459996007766708
+     ],
+     "fast_interval95": [
+      0.36633052582032394,
+      0.4395750880000574
+     ]
+    },
+    "130": {
+     "good": 0.7155249305680125,
+     "fast": 0.14792941132808393,
+     "good_day": 0.8696872288828048,
+     "fast_day": 0.539092230043116,
+     "left_day": 0.10204358641879166,
+     "worst_hour": 0.7155249305680125,
+     "worst_hour_at": 16,
+     "usd_added": 0.3333614923358279,
+     "usd_with_idle": 0.4006865559125859,
+     "usd_with_idle_homes_only": 0.4006865559125859,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 102.16094171971451,
+     "passed_mbit_s": 0.555755522955247,
+     "good_interval95": [
+      0.6824153045120287,
+      0.7476022418524807
+     ],
+     "fast_interval95": [
+      0.12728400109189858,
+      0.1688662093070172
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra": {
+   "label": "severe",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.6931782458346432,
+     "fast": 0.5220056585979251,
+     "good_day": 0.7773940956179174,
+     "fast_day": 0.5911677447594962,
+     "left_day": 0.07955190246907576,
+     "worst_hour": 0.6931782458346432,
+     "worst_hour_at": 16,
+     "usd_added": 0.585227000856154,
+     "usd_with_idle": 5.117525979465438,
+     "usd_with_idle_homes_only": 4.742520977032807,
+     "asked_busiest": 6362,
+     "passed_tokens_s": 2.18490234375,
+     "passed_mbit_s": 0.011885868750000002,
+     "good_interval95": [
+      0.667336217552534,
+      0.7176640926640927
+     ],
+     "fast_interval95": [
+      0.4906121202869791,
+      0.5525971904606338
+     ]
+    },
+    "3": {
+     "good": 0.6514224940175485,
+     "fast": 0.4682265354958788,
+     "good_day": 0.7535609229523681,
+     "fast_day": 0.5599244366482257,
+     "left_day": 0.1149642423424639,
+     "worst_hour": 0.6514224940175485,
+     "worst_hour_at": 16,
+     "usd_added": 0.5667790722049816,
+     "usd_with_idle": 2.1355022881289427,
+     "usd_with_idle_homes_only": 2.005705234540876,
+     "asked_busiest": 18805,
+     "passed_tokens_s": 7.53095703125,
+     "passed_mbit_s": 0.04096840625,
+     "good_interval95": [
+      0.6303720246200774,
+      0.6718808592703702
+     ],
+     "fast_interval95": [
+      0.443240969556759,
+      0.4913454390995009
+     ]
+    },
+    "5": {
+     "good": 0.6173139915769771,
+     "fast": 0.40895336141007643,
+     "good_day": 0.739513207266663,
+     "fast_day": 0.5328509144735354,
+     "left_day": 0.13541124645700084,
+     "worst_hour": 0.6173139915769771,
+     "worst_hour_at": 16,
+     "usd_added": 0.5506393110152069,
+     "usd_with_idle": 1.5145965744005585,
+     "usd_with_idle_homes_only": 1.434838200646562,
+     "asked_busiest": 32055,
+     "passed_tokens_s": 12.938565538194444,
+     "passed_mbit_s": 0.07038579652777777,
+     "good_interval95": [
+      0.5945092322643343,
+      0.6389538189399204
+     ],
+     "fast_interval95": [
+      0.3857125062282013,
+      0.4305191731103046
+     ]
+    },
+    "10": {
+     "good": 0.5535823538882627,
+     "fast": 0.3083239413943004,
+     "good_day": 0.7057230975114214,
+     "fast_day": 0.4691124237291164,
+     "left_day": 0.17503365906975912,
+     "worst_hour": 0.5535823538882627,
+     "worst_hour_at": 16,
+     "usd_added": 0.5224108244532558,
+     "usd_with_idle": 1.0304567621525078,
+     "usd_with_idle_homes_only": 0.9884207515093496,
+     "asked_busiest": 62110,
+     "passed_tokens_s": 23.57451171875,
+     "passed_mbit_s": 0.12824534375,
+     "good_interval95": [
+      0.5295735900962861,
+      0.574872429256224
+     ],
+     "fast_interval95": [
+      0.28669446848689906,
+      0.32766298959825013
+     ]
+    },
+    "20": {
+     "good": 0.44153984455175377,
+     "fast": 0.1877630249560465,
+     "good_day": 0.6366596493509661,
+     "fast_day": 0.3645213730096156,
+     "left_day": 0.24925749213600046,
+     "worst_hour": 0.44153984455175377,
+     "worst_hour_at": 16,
+     "usd_added": 0.4830323964687317,
+     "usd_with_idle": 0.7625091016721065,
+     "usd_with_idle_homes_only": 0.7393850396873841,
+     "asked_busiest": 125701,
+     "passed_tokens_s": 39.256024305555556,
+     "passed_mbit_s": 0.21355277222222224,
+     "good_interval95": [
+      0.41659972192182915,
+      0.46332612411201024
+     ],
+     "fast_interval95": [
+      0.17127242976178184,
+      0.2038514488546833
+     ]
+    },
+    "45": {
+     "good": 0.28441720656869995,
+     "fast": 0.04549684550958378,
+     "good_day": 0.501995454217476,
+     "fast_day": 0.20605058084998917,
+     "left_day": 0.3944281694205931,
+     "worst_hour": 0.28441720656869995,
+     "worst_hour_at": 16,
+     "usd_added": 0.429252771791104,
+     "usd_with_idle": 0.5828757542377764,
+     "usd_with_idle_homes_only": 0.5701649010531087,
+     "asked_busiest": 282613,
+     "passed_tokens_s": 59.97896701388889,
+     "passed_mbit_s": 0.32628558055555557,
+     "good_interval95": [
+      0.26534830226250555,
+      0.3018798832550804
+     ],
+     "fast_interval95": [
+      0.03895534710213123,
+      0.052922431954604644
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes": {
+   "label": "severe",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.3799119773656083,
+     "fast": 0.29456145866079847,
+     "good_day": 0.5124264384028014,
+     "fast_day": 0.39844041307977884,
+     "left_day": 0.399802214548579,
+     "worst_hour": 0.3799119773656083,
+     "worst_hour_at": 16,
+     "usd_added": 0.5810492138205232,
+     "usd_with_idle": 6.969867783069696,
+     "usd_with_idle_homes_only": 6.969867783069696,
+     "asked_busiest": 6362,
+     "passed_tokens_s": 1.6843998015873016,
+     "passed_mbit_s": 0.00916313492063492,
+     "good_interval95": [
+      0.34853168469860896,
+      0.41007194244604317
+     ],
+     "fast_interval95": [
+      0.2675333012357567,
+      0.3218167072181671
+     ]
+    },
+    "3": {
+     "good": 0.29157139058760967,
+     "fast": 0.217548524328636,
+     "good_day": 0.41611658345702335,
+     "fast_day": 0.32045338011064634,
+     "left_day": 0.5176305491836459,
+     "worst_hour": 0.29157139058760967,
+     "worst_hour_at": 16,
+     "usd_added": 0.5639416133904497,
+     "usd_with_idle": 3.220041397038708,
+     "usd_with_idle_homes_only": 3.220041397038708,
+     "asked_busiest": 18805,
+     "passed_tokens_s": 5.487048059964726,
+     "passed_mbit_s": 0.02984954144620811,
+     "good_interval95": [
+      0.25983196742435954,
+      0.3239474246633896
+     ],
+     "fast_interval95": [
+      0.19084692267227774,
+      0.24411918452692108
+     ]
+    },
+    "5": {
+     "good": 0.25568554047730463,
+     "fast": 0.18090781469349557,
+     "good_day": 0.3863315374596413,
+     "fast_day": 0.29140339934004067,
+     "left_day": 0.5543561518100403,
+     "worst_hour": 0.25568554047730463,
+     "worst_hour_at": 16,
+     "usd_added": 0.5484492634695607,
+     "usd_with_idle": 2.27561968352461,
+     "usd_with_idle_homes_only": 2.27561968352461,
+     "asked_busiest": 32055,
+     "passed_tokens_s": 9.4289985670194,
+     "passed_mbit_s": 0.051293752204585534,
+     "good_interval95": [
+      0.22638685334746952,
+      0.2862881878484009
+     ],
+     "fast_interval95": [
+      0.15719053305165182,
+      0.20466434176111595
+     ]
+    },
+    "10": {
+     "good": 0.22044759298019642,
+     "fast": 0.13416519079053293,
+     "good_day": 0.35584742087885496,
+     "fast_day": 0.2511429466992999,
+     "left_day": 0.5900901851939071,
+     "worst_hour": 0.22044759298019642,
+     "worst_hour_at": 16,
+     "usd_added": 0.5214157222348655,
+     "usd_with_idle": 1.4654991312474623,
+     "usd_with_idle_homes_only": 1.4654991312474623,
+     "asked_busiest": 62110,
+     "passed_tokens_s": 17.542803406084655,
+     "passed_mbit_s": 0.09543285052910053,
+     "good_interval95": [
+      0.1915342929457617,
+      0.25131394385953054
+     ],
+     "fast_interval95": [
+      0.11277393445966084,
+      0.15679499034733377
+     ]
+    },
+    "20": {
+     "good": 0.1760367857057621,
+     "fast": 0.08439073674831545,
+     "good_day": 0.32043989628461583,
+     "fast_day": 0.19671622137869932,
+     "left_day": 0.6278942363182665,
+     "worst_hour": 0.1760367857057621,
+     "worst_hour_at": 16,
+     "usd_added": 0.48341972611950756,
+     "usd_with_idle": 1.00402317146734,
+     "usd_with_idle_homes_only": 1.00402317146734,
+     "asked_busiest": 125701,
+     "passed_tokens_s": 29.885444223985893,
+     "passed_mbit_s": 0.16257681657848327,
+     "good_interval95": [
+      0.15008974971977707,
+      0.20360440869824248
+     ],
+     "fast_interval95": [
+      0.06878306878306878,
+      0.10202473028227992
+     ]
+    },
+    "45": {
+     "good": 0.1139614950479985,
+     "fast": 0.024652086068227577,
+     "good_day": 0.2566606537268201,
+     "fast_day": 0.11692221661014503,
+     "left_day": 0.6953077422613464,
+     "worst_hour": 0.1139614950479985,
+     "worst_hour_at": 16,
+     "usd_added": 0.4308190852790214,
+     "usd_with_idle": 0.7129540677670836,
+     "usd_with_idle_homes_only": 0.7129540677670836,
+     "asked_busiest": 282613,
+     "passed_tokens_s": 45.86508625440917,
+     "passed_mbit_s": 0.24950606922398588,
+     "good_interval95": [
+      0.09563562512520464,
+      0.133803943313535
+     ],
+     "fast_interval95": [
+      0.018960480431199734,
+      0.03137858559545306
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  }
+ }
+}

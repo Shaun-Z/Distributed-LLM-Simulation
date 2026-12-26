@@ -27,6 +27,7 @@ import {
   rangeText,
   readingWithoutLimits,
   searchText,
+  answerParts,
   sentences,
   seriesLooks,
   shareOfRuns,
@@ -1084,6 +1085,29 @@ describe("number wording", () => {
       sentences("Only here. It takes 0.16 s per token. Why? Delay."),
     ).toEqual(["Only here.", ["It takes 0.16 s per token.", "Why?", "Delay."]]);
     expect(sentences("One")).toEqual(["One", []]);
+  });
+  it("groups an answer at its blank lines, with a heading where one is written", () => {
+    const list = (heading: string | null, ...sentences: string[]) => ({
+      heading,
+      sentences,
+    });
+    expect(answerParts("One.")).toEqual({ first: "One.", groups: [] });
+    expect(answerParts("One. Two. Three: a.")).toEqual({
+      first: "One.",
+      groups: [list(null, "Two.", "Three: a.")],
+    });
+    expect(
+      answerParts(
+        "One. Two.\n\nConditions:\nIt is on: always. It is\nfast.\n\nLast one. Really.\n",
+      ),
+    ).toEqual({
+      first: "One.",
+      groups: [
+        list(null, "Two."),
+        list("Conditions", "It is on: always.", "It is fast."),
+        list(null, "Last one.", "Really."),
+      ],
+    });
   });
   it("compares a series with its own baseline first", () => {
     const at = (series: string, p50: number) =>

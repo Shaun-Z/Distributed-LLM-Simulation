@@ -14,6 +14,8 @@ export type Variable = {
   phrase?: string | null;
   /** Words for text values, put in place of {value}. */
   values?: Record<string, string> | null;
+  /** The order of the rows of dots, if it is not that of the points in the file. */
+  order?: string[] | null;
 };
 export type Metric = Variable & { better: "lower" | "higher" };
 export type SeriesInfo = {
@@ -153,7 +155,14 @@ export type Gap = {
   series: string;
   x: Coordinate;
   why: "impossible" | "not_run";
+  /** Short words of its own for the empty place, instead of those for `why`. */
+  words?: string | null;
   reason: string;
+  /** The best share that was reached and the share that is needed, if none is enough. */
+  reached?: number | null;
+  needed?: number | null;
+  /** False if the setting has no meaning here, which is no failure. */
+  applies?: boolean | null;
 };
 export type Prediction = {
   series: string;
@@ -210,6 +219,8 @@ export type ChartInfo = {
   x_scale: Scale;
   y_scale: "log" | "linear";
   reference_lines?: ReferenceLine[];
+  /** Two series that are the ends of one bar in each row, such as from which load to which. */
+  range?: { start: string; end: string; label: string } | null;
 };
 export type Study = {
   id: string;
@@ -389,6 +400,19 @@ export const comparedName = (by: Compared, points: Point[], metric: string) =>
   by === "p50" && points.some((p) => meanOfRuns(p, metric))
     ? "Mean"
     : comparedNames[by];
+/**
+ * One value found from all runs together, such as the highest load at which enough requests
+ * are answered: it has an interval, but no run has a value of its own.
+ */
+export function fromAllRuns(point: Point, metric: string) {
+  const s = point.metrics[metric];
+  return (
+    !!meanOfRuns(point, metric) &&
+    !rangeOfRuns(point, metric) &&
+    s?.min == null &&
+    s?.max == null
+  );
+}
 /** The value a comparison uses. A single run without chance is its own median and tail. */
 const compared = (point: Point, metric: string, by: Compared) =>
   by === "p95" && point.stochastic
@@ -468,6 +492,19 @@ export function rangeOfRuns(point: Point, metric: string) {
 /** "95% interval" of the mean, or "95% of runs". */
 export const intervalName = (i: Interval) =>
   `${Math.round(i.level * 100)}% ${i.statistic === "runs" ? "of runs" : "interval"}`;
+
+/** An interval in words; a value found from few runs may have no upper end. */
+export const intervalWords = (
+  i: { low?: number | null; high?: number | null },
+  unit: string,
+) =>
+  i.high == null
+    ? i.low == null
+      ? "no bounds"
+      : `${quantity(i.low, unit)} or more`
+    : i.low == null
+      ? `${quantity(i.high, unit)} or less`
+      : `${quantity(i.low, unit)} to ${quantity(i.high, unit)}`;
 
 export type Verdict = {
   state: "meets" | "misses" | "unknown";
@@ -820,13 +857,27 @@ export const gapWords = {
   impossible: "not possible",
   not_run: "not simulated",
 };
-/** The settings of a chart that have a reason instead of a point. */
+/** What stands in the empty place. */
+export const gapText = (gap: Gap) => gap.words || gapWords[gap.why];
+/** How near a setting without a value came: a near miss is not a clear failure. */
+export const gapReached = (gap: Gap) =>
+  gap.reached == null || gap.needed == null
+    ? null
+    : `at best ${quantity(gap.reached, "share")}, ${quantity(gap.needed, "share")} needed`;
+/**
+ * The settings of a chart that have a reason instead of a point. Named settings of random
+ * runs keep a row in which nothing has a value: that nothing works there is a result.
+ */
 export const chartGaps = (study: Study, chart: ChartInfo, points: Point[]) =>
   (study.gaps ?? []).filter(
     (g) =>
       (!chart.series || chart.series.includes(g.series)) &&
       fits(g.x, chart.where) &&
-      points.some((p) => p.x[chart.x] === g.x[chart.x]),
+      ((chart.kind === "line" &&
+        typeof g.x[chart.x] === "string" &&
+        points.length > 0 &&
+        !drawnAsBars(chart, points)) ||
+        points.some((p) => p.x[chart.x] === g.x[chart.x])),
   );
 /** What is to be said beside a value that is not from one run. */
 export const madeFrom = (p: Point) =>
@@ -1375,6 +1426,34 @@ export function sentences(text: string): [string, string[]] {
   const [first, ...rest] = text.split(/(?<=[.!?])\s+(?=[A-Z])/);
   return [first, rest];
 }
+/**
+ * A written answer in parts: its first sentence, and the others in groups. A blank line begins
+ * a group, whose first line is its heading if it ends with a colon.
+ */
+export function answerParts(text: string): {
+  first: string;
+  groups: { heading: string | null; sentences: string[] }[];
+} {
+  const every = (words: string) => {
+    const [first, rest] = sentences(words.trim().replace(/\s+/g, " "));
+    return [first, ...rest].filter(Boolean);
+  };
+  const [lead, ...others] = text.trim().split(/\n\s*\n/);
+  const [first, ...rest] = every(lead);
+  return {
+    first,
+    groups: [
+      { heading: null, sentences: rest },
+      ...others.map((group) => {
+        const [, heading, body] = /^([^\n]+):[ \t]*\n([^]*)$/.exec(group.trim()) ?? []; // prettier-ignore
+        return {
+          heading: heading ?? null,
+          sentences: every(body ?? group),
+        };
+      }),
+    ].filter((g) => g.sentences.length > 0),
+  };
+}
 /** "TPOT", or "TPOT and TTFT" if both occur. */
 const listed = (names: string[]) => [...new Set(names)].join(" and ");
 /** Between which two points a series passes a baseline, and where, if it does so once. */
@@ -1890,7 +1969,8 @@ export const drawnAsBars = (chart: ChartInfo, points: Point[]) =>
   points.every((p) => !p.stochastic);
 /**
  * Random runs keep their dots. With many named settings these get a row each, because their
- * names would overlap below the plot. Whatever only the upright chart can draw keeps it.
+ * names would overlap below the plot, and with words in the place of a value or a bar from
+ * one value to another, because these need the room. Whatever only the upright chart can draw keeps it.
  */
 export const dotsSideways = (
   study: Study,
@@ -1908,7 +1988,9 @@ export const dotsSideways = (
       !shareOfRuns(p, chart.metric!) &&
       !withoutResult(p),
   ) &&
-  new Set(points.map((p) => p.x[chart.x])).size > 5 &&
+  (new Set(points.map((p) => p.x[chart.x])).size > 5 ||
+    !!chart.range ||
+    chartGaps(study, chart, points).length > 0) &&
   !thresholds.some((t) => t.limits.some((l) => l.metric === chart.metric)) &&
   !study.predictions.some(
     (p) => p.metric === chart.metric && fits(p.x, chart.where),

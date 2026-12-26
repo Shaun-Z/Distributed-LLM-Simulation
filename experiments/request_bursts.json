@@ -1,0 +1,48 @@
+{
+ "command": "uv run python -I experiments/request_bursts.py",
+ "source": "https://github.com/HPMLL/BurstGPT/releases/tag/v2.0",
+ "license": "CC BY 4.0",
+ "day_requests_over_nearby_days": {
+  "n": 231,
+  "p10": 0.45,
+  "p50": 1.093,
+  "p90": 1.431,
+  "p99": 2.031
+ },
+ "busiest_hour_of_a_day_over_nearby_days": {
+  "n": 231,
+  "p10": 0.433,
+  "p50": 1.082,
+  "p90": 1.466,
+  "p99": 2.03
+ },
+ "busy_hours": [
+  10,
+  11,
+  14,
+  15,
+  16,
+  17
+ ],
+ "gap_between_requests_cv": {
+  "n": 1314,
+  "p10": 0.926,
+  "p50": 1.04,
+  "p90": 1.219,
+  "p99": 1.546
+ },
+ "five_minute_counts_variance_over_mean": {
+  "n": 1314,
+  "p10": 0.824,
+  "p50": 1.621,
+  "p90": 3.361,
+  "p99": 6.309
+ },
+ "largest_five_minutes_over_the_hours_mean": {
+  "n": 1314,
+  "p10": 1.363,
+  "p50": 1.665,
+  "p90": 2.222,
+  "p99": 3.081
+ }
+}

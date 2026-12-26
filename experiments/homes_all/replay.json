@@ -1,0 +1,11 @@
+{
+ "command": "uv run python experiments/homes_all.py --replay-all",
+ "records_code_sha256": [
+  "f6e1bef0d1ea8f524873d6ebf9231c8ec54ef965d108f4694dcdda7bb6674ba2"
+ ],
+ "replayed_code_sha256": "ee43f5e1a2a94f3c6bca70ac42bb1cd5e8d0194a11e32505cec20d493578c4b9",
+ "replayed_homes_sim_sha256": "64705a650ac7c1c5df3be1262d395c5e266ff6822ae6a2c1a20d938b3fe1482e",
+ "seed": 1001,
+ "cases_and_loads": 889,
+ "different": []
+}

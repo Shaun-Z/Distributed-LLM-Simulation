@@ -25,7 +25,7 @@ vi.mock("./Charts", () => ({
 import { Results } from "./Results";
 import { Explained } from "./ui";
 import { DeviceFigures } from "./Devices";
-import { LineStyles, SeriesMark } from "./StudyCharts";
+import { kept, LineStyles, SeriesMark } from "./StudyCharts";
 
 const run = { seed: 4, status: "SUCCESS", command: "uv run one --seed 4" };
 const study = (): StudyResponse => ({
@@ -1652,4 +1652,79 @@ it("speaks of machines that share a model only for runs of the engine", async ()
   const next = show(catalog(), { study: s, warnings });
   await screen.findByText(/^All values in this chart/);
   expect(next.container.querySelector(".line-styles")).toHaveTextContent("solid: the options compared; dashed: the baseline."); // prettier-ignore
+});
+
+it("says in words that no load is good enough, also if a whole row has no value", async () => {
+  const { study: s, warnings } = study();
+  const [first] = s.points;
+  const ci = [{ statistic: "mean", level: 0.95, low: 90, high: 110 }];
+  s.series = [{ key: "good", label: "Good up to", role: "candidate" }];
+  s.metrics = [{ key: "limit", label: "Load", unit: "requests/h", better: "higher" }]; // prettier-ignore
+  s.variables = [{ key: "level", label: "Level", unit: "" }];
+  s.thresholds = [];
+  s.predictions = [];
+  s.points = [{ ...first, series: "good", x: { level: "Usual" }, n_runs: 16, n_success: 16, n_failed: 0, stochastic: true, metrics: { limit: { n: 16, mean: 100, ci } } }] as typeof s.points; // prettier-ignore
+  s.gaps = [{ series: "good", x: { level: "Severe" }, why: "impossible", words: "no load is good enough", reason: "Even at 1 request an hour too few are answered.", reached: 0.69, needed: 0.95 }]; // prettier-ignore
+  s.charts = [{ ...s.charts![0], kind: "line", x: "level", x_scale: "category", metric: "limit", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  const { container } = show(catalog(), { study: s, warnings });
+  const words = await screen.findByText("No load is good enough:");
+  expect(words.closest("summary")).toHaveTextContent("Good up to (Severe)");
+  // No run has a limit of its own, so there is no mean and no lowest or highest run.
+  expect(container).toHaveTextContent("Each dot is one value found from 16 random runs together; the shaded box"); // prettier-ignore
+  expect(container).not.toHaveTextContent("lowest");
+  // In the chart the words stand beside the scale, where they cannot be taken for a value.
+  const { grid, series } = drawn.option;
+  const place = series.find((s: any) => s.name === "Without a value");
+  expect(place.data).toEqual([[1]]);
+  const [plot, width] = [{ x: 100, width: 500 }, 600 + grid.right];
+  const { children } = place.renderItem({ coordSys: plot }, { value: () => 1, coord: () => [0, 50], getWidth: () => width }); // prettier-ignore
+  const said = children.filter((c: any) => c.type === "text");
+  expect(said.map((c: any) => c.style.text)).toEqual(["no load is good enough", "at best 69%, 95% needed"]); // prettier-ignore
+  for (const c of said) expect(c.style.x).toBeGreaterThan(plot.x + plot.width);
+});
+
+it("keeps the share in the name of a row together and sets no brackets inside brackets", async () => {
+  expect(kept("Small ones too (on 73%)")).toBe("Small ones too (on\u00a073%)");
+  const { study: s, warnings } = study();
+  const [first] = s.points;
+  s.metrics = [{ key: "limit", label: "Load", unit: "requests/h", better: "higher" }]; // prettier-ignore
+  s.variables = [{ key: "level", label: "Level", unit: "" }];
+  s.thresholds = [];
+  s.predictions = [];
+  s.points = [{ ...first, x: { level: "Usual (on 74%)" }, n_runs: 16, n_success: 16, n_failed: 0, stochastic: true, metrics: { limit: { n: 16, mean: 100 } } }] as typeof s.points; // prettier-ignore
+  s.gaps = [{ series: first.series, x: { level: "Severe (on 47%)" }, why: "impossible", words: "no load", reason: "Too few." }]; // prettier-ignore
+  s.charts = [{ ...s.charts![0], kind: "line", x: "level", x_scale: "category", metric: "limit", where: {}, series: null }] as typeof s.charts; // prettier-ignore
+  show(catalog(), { study: s, warnings });
+  const words = await screen.findByText("No load:");
+  expect(words.closest("summary")).toHaveTextContent("Pipeline: Severe (on 47%)"); // prettier-ignore
+});
+
+it("puts the small headings of a written answer above their sentences", async () => {
+  const c = catalog();
+  c.index!.answer = "It works. Mostly.\n\nConditions:\nThe home is on."; // prettier-ignore
+  show(c, study());
+  const heading = await screen.findByRole("heading", { name: "Conditions" });
+  expect(heading.nextElementSibling).toHaveTextContent(/^The home is on\.$/);
+  expect(screen.getByText("It works.")).toHaveClass("answer");
+  expect(screen.getByText("Mostly.").closest("ul")!.previousElementSibling).toBeNull(); // prettier-ignore
+});
+
+it("names the bar from one limit to the other and keeps the intervals", async () => {
+  const { study: s, warnings } = study();
+  const at = (series: string, mean: number) => ({ ...s.points[0], series, x: { level: "Usual" }, n_runs: 16, n_success: 16, n_failed: 0, stochastic: true, metrics: { limit: { n: 16, mean, ci: [{ statistic: "mean", level: 0.95, low: mean - 1, high: mean + 1 }] } } }); // prettier-ignore
+  s.series = [{ key: "good", label: "Good up to", role: "candidate" }, { key: "cheap", label: "Cheaper from", role: "reference" }] as typeof s.series; // prettier-ignore
+  s.metrics = [{ key: "limit", label: "Load", unit: "requests/h", better: "higher" }]; // prettier-ignore
+  s.variables = [{ key: "level", label: "Level", unit: "" }];
+  s.thresholds = [];
+  s.predictions = [];
+  s.points = [at("good", 99.4), at("cheap", 30.6)] as typeof s.points;
+  s.charts = [{ ...s.charts![0], kind: "line", x: "level", x_scale: "category", metric: "limit", where: {}, series: null, range: { start: "cheap", end: "good", label: "Good and cheaper" } }] as typeof s.charts; // prettier-ignore
+  const { container } = show(catalog(), { study: s, warnings });
+  const bar = await screen.findByText("Good and cheaper");
+  expect(bar.querySelector(".works")).not.toBeNull();
+  expect(container).toHaveTextContent("point at a row to see the 95% confidence intervals"); // prettier-ignore
+  // Nothing is lost by the bar: the table has each limit with its interval.
+  fireEvent.click(screen.getByText(/^All values in this chart/));
+  expect(container).toHaveTextContent("99.4 requests/h");
+  expect(container).toHaveTextContent(/29\.6 (requests\/h )?to 31\.6/);
 });

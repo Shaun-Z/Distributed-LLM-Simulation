@@ -20,7 +20,8 @@ import {
   otherSettings,
   rangeWords,
   sharedSetting,
-  gapWords,
+  gapReached,
+  gapText,
   madeFrom,
   sideways,
   type ChartInfo,
@@ -154,13 +155,18 @@ describe("bars on their side", () => {
     expect(sideways(study, chart, at(..."abcdef"), [], false)).toBe(true);
   });
   it("gives dots of random runs a row each if there are many names", () => {
-    const line = { ...chart, kind: "line" } as ChartInfo;
+    const line = { ...chart, kind: "line", where: {} } as ChartInfo;
     const all = { ...study, series: [{ key: "a" }, { key: "b" }], predictions: [] } as unknown as Study; // prettier-ignore
     const random = (...names: string[]) =>
       at(...names).map((p) => ({ ...p, n_runs: 32, stochastic: true, metrics: { speed: { n: 32, mean: 1, min: 1, max: 1 } } }) as unknown as Point); // prettier-ignore
     const many = random(..."abcdef");
     expect(dotsSideways(all, line, many, [])).toBe(true);
     expect(dotsSideways(all, line, random(..."abcde"), [])).toBe(false);
+    // A place where nothing works is a row as well.
+    const gaps = [{ series: "a", x: { [line.x]: "f" }, why: "impossible", reason: "No." }] as Study["gaps"]; // prettier-ignore
+    expect(dotsSideways({ ...all, gaps }, line, random(..."abcde"), [])).toBe(true); // prettier-ignore
+    const range = { start: "a", end: "b", label: "Works" };
+    expect(dotsSideways(all, { ...line, range }, random("a"), [])).toBe(true);
     // Limits, points without a place on the axis and bars belong to the other charts.
     expect(dotsSideways(all, line, many, limit)).toBe(false);
     expect(dotsSideways(all, line, [...many, { ...many[0], x: {} }], [])).toBe(false); // prettier-ignore
@@ -265,11 +271,24 @@ describe("places without a bar", () => {
   it("gives the reason for a setting of this chart only", () => {
     const found = chartGaps(study, chart, [point]);
     expect(found.map((g) => g.reason)).toEqual(["No port."]);
-    expect(gapWords[found[0].why]).toBe("not possible");
+    expect(gapText(found[0])).toBe("not possible");
+    expect(gapText({ ...found[0], words: "no port" })).toBe("no port");
+    // How near it came is said only if the study says it.
+    expect(gapReached(found[0])).toBeNull();
+    expect(gapReached({ ...found[0], reached: 0.944, needed: 0.95 })).toBe(
+      "at best 94.4%, 95% needed",
+    );
     expect(chartGaps(study, { ...chart, series: ["a"] }, [point])).toEqual([]);
     expect(chartGaps({ ...study, gaps: undefined }, chart, [point])).toEqual(
       [],
     );
+    // Random runs get dots, which keep a row that has reasons only.
+    const dots = { ...point, stochastic: true };
+    const line = { ...chart, kind: "line" } as ChartInfo;
+    const places = (p: Point) =>
+      chartGaps(study, line, [p]).map((g) => g.x.link);
+    expect(places(dots)).toEqual(["Cable", "Radio"]);
+    expect(places(point)).toEqual(["Cable"]);
     // Upright bars have no room for the words.
     expect(sideways(study, chart, [point], [], false)).toBe(true);
     expect(sideways({ ...study, gaps: [] }, chart, [point], [], false)).toBe(false); // prettier-ignore

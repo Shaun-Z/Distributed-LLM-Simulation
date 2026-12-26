@@ -393,6 +393,11 @@
   border-width: 0 2px;
   background: linear-gradient(var(--viz-text) 0 0) center / 100% 2px no-repeat;
 }
+.chart-key .works {
+  width: 24px;
+  height: 10px;
+  background: var(--viz-accent);
+}
 .chart-key .striped {
   width: 16px;
   height: 11px;
@@ -766,7 +771,17 @@ details.warning-box {
 .answer-rest li + li {
   margin-top: 5px;
 }
-.question > .answer-rest {
+.answer-group > :is(h2, h3) {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--fg);
+}
+.answer-group > :is(h2, h3) + .answer-rest {
+  margin-top: 5px;
+}
+.question > .answer-group:has(+ :not(.answer-group)) {
   margin-bottom: 14px;
 }
 .question > h2.long {

@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from experiments import homes_all_chart as A  # noqa: E402
 from experiments import homes_full as F  # noqa: E402
 from experiments import homes_helpers_chart as H  # noqa: E402
 from experiments import homes_program_chart as G  # noqa: E402
@@ -748,6 +749,41 @@ def build(runs_dir):
         G.chart(full["limits"]["mac_tb5-h10"]["yes"]),
         cost_chart(records, full),
     ]
+    together, gaps = A.charts(runs_dir)
+    # The headline of the earlier chart stands beside the new one: say first what it leaves out.
+    [first] = [c for _, c in parts if c["id"] == "limit"]
+    left_out = "Here homes are on 80% of the time and have no other problem."
+    for choice in first["choose"]:
+        choice["reading"] = f"{left_out} {choice['reading']}"
+    # Why the same homes get another figure in the first chart of all problems.
+    ten = first["choose"][0]
+    limit = full["limits"]["mac_tb5-h10"]
+    low, high = limit["yes"], limit["no"]
+    shares = [records.mean(limit["loads"][str(n)], "good_busiest") for n in (low, high)]
+    for n in sorted(n for n in map(int, limit["loads"]) if low < n < high):
+        share = records.mean(limit["loads"][str(n)], "good_busiest")
+        if share < NEEDED:
+            high, shares[1] = n, share
+            break
+        low, shares[0] = n, share
+    crossing = low + (high - low) * (shares[0] - NEEDED) / (shares[0] - shares[1])
+    other = A.Cases().upper("single", "r7")
+    assert limit["yes"] < crossing < other
+    ten["reading"] += (
+        f" The first chart gives {other:.0f} for such homes, not {limit['yes']}: it reads the "
+        f"limit where the share crosses 95% (here about {crossing:.0f}), not at the highest load "
+        "tried that is surely above it. Its homes also ask and take requests by other rules, "
+        "which gives the rest."
+    )
+    first["reading"] = ten["reading"]
+    # Read alone, the titles of the earlier charts would pass for what the homes can do.
+    for part in ("limit", "fast", "reachable"):
+        [earlier] = [c for _, c in parts if c["id"] == part]
+        for entry in [earlier, *(earlier.get("choose") or [])]:
+            entry["title"] = (
+                f"Without the other problems, {entry['title'][0].lower()}" + (entry["title"][1:])
+            )
+    parts = together + parts
     series = [series_entry(k, label, role) for k, (_, label, role) in LIMIT_SERIES.items()]
     series += [series_entry(k, CAP_LABELS[k]) for k in full["caps"]]
     series.append(series_entry("at_half", "At half the limit"))
@@ -755,7 +791,7 @@ def build(runs_dir):
     series.append(series_entry("usd_added", "Only what answering adds"))
     series.append(series_entry("usd_with_idle", "With the idle power"))
     series.append(series_entry("usd_alone", "One home alone, always on, with idle", "control"))
-    series += G.SERIES + H.SERIES
+    series += G.SERIES + H.SERIES + A.SERIES
     return {
         "schema_version": 1,
         "id": "r7-homes",
@@ -802,6 +838,24 @@ def build(runs_dir):
                     for name in H.FILES
                 },
             },
+            "all_problems": {
+                "command": "uv run python experiments/homes_all.py levels single added "
+                "remedies groups small",
+                # of the code that made the records of "levels"; "replay" says what later code
+                # gives for them.
+                "code_sha256": A.saved("levels")["code_sha256"],
+                "replay": A.saved("replay"),
+                # The other parts were run again or later with the newer code. Where one of them
+                # reads a record of the earlier code, the file is a copy; "replay" covers these.
+                "code_sha256_other_parts": {
+                    part: A.saved(part)["code_sha256"]
+                    for part in ("single", "added", "remedies", "groups", "small")
+                },
+                "files_sha256": {
+                    name: hashlib.sha256((ROOT / "experiments" / name).read_bytes()).hexdigest()
+                    for name in A.FILES
+                },
+            },
             "program_comparison": {
                 "command": "uv run python experiments/homes_compare.py FOLDER_WITH_THE_RUNS",
                 "files_sha256": {
@@ -822,12 +876,13 @@ def build(runs_dir):
             {"key": "method", "label": "How a free home is found"},
             {"key": "list", "label": "What happens in the run"},
             H.VARIABLE,
+            *A.VARIABLES,
         ],
         "metrics": [
             {"key": k, "label": label, "unit": unit, "better": better, "definition": text}
             for k, (label, unit, better, text) in METRICS.items()
         ]
-        + [G.METRIC],
+        + [G.METRIC, A.METRIC],
         "series": series,
         "primary_baseline": "alone_on",
         "thresholds": [],
@@ -887,6 +942,7 @@ def build(runs_dir):
             "A home that switches off loses what it is writing; the answer starts again "
             "elsewhere and does not give up any more.",
             H.ASSUMPTION,
+            *A.ASSUMPTIONS,
         ],
         "limitations": [
             "No figure here was measured with a model on real home computers. We found no program "
@@ -898,14 +954,15 @@ def build(runs_dir):
             "loads lie very close to the line: with another usual interval (Student's t), 3 homes "
             "at 220 requests an hour, and 16 tokens/s with at most 5 at once at 200, could not be "
             "told either way.",
-            "Requests that come in bursts or as conversations are not simulated; they could make "
-            "the waiting longer.",
+            "Requests that come in bursts are simulated only in the charts of all problems "
+            "together; conversations are not.",
             "Privacy is not covered: the home that answers can read the request.",
             "Not simulated: memory limits for long requests, permanent failures, homes that join "
             "or leave for good (apart from the three that stay off in the chart of the real "
             "program), payment or fairness between homes, and the batching scheduler of a real "
             "program.",
-            "The connection between homes is taken to be set up. A passed request takes 60 ms "
+            "Outside the charts of all problems together, the connection between homes is taken "
+            "to be set up. A passed request takes 60 ms "
             "longer, and without a central list each round of asking takes 60 ms. How homes "
             "behind home routers reach each other is simulated only as far as the chart of homes "
             "that can be reached from outside says: passing data through a home costs no time "
@@ -915,9 +972,10 @@ def build(runs_dir):
             "was lost, some answers stood still for 6 s and were then started again. Nothing was "
             "measured between real homes.",
             "Hardware cost is not included.",
+            *A.limitations(A.Cases()),
         ],
         "charts": [c for _, c in parts],
-        "gaps": [],
+        "gaps": gaps,
         "links": [],
         "points": [p for points, _ in parts for p in points],
         "predictions": [],

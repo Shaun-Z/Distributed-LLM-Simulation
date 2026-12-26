@@ -12,6 +12,8 @@ export const THEME_STORAGE_KEY = "heterosim-theme";
 export const palettes = {
   dark: {
     text: "#c7d6e5",
+    // As --muted in style.css.
+    muted: "#9bafc1",
     border: "#3b4e61",
     grid: "#293848",
     tooltip: "#162332",
@@ -39,6 +41,7 @@ export const palettes = {
   },
   light: {
     text: "#374f67",
+    muted: "#506b82",
     border: "#a8bacb",
     grid: "#dce5ee",
     tooltip: "#ffffff",

@@ -2257,6 +2257,8 @@ def index(available, status):
     charts = {
         "R7": [
             # Homes that pass whole requests on: a simulation, request by request.
+            # All problems of real homes together, and which of them costs most.
+            *(("r7-homes", c) for c in ("all-problems", "which-problem")),
             *(("r7-homes", c) for c in ("limit", "cost", "habits", "finding", "reachable")),
             *(("r7-homes", c) for c in ("at-once", "fast")),
             # The same simulation next to a small program that was run.
@@ -2454,7 +2456,7 @@ def index(available, status):
         ("R4", "r4-moe-qwen3", "all-at-30"),
         ("R5", "r5-many-users", "cost-prompts"),
         ("R5", "r5-many-users", "hardware-prompts"),
-        *(("R7", "r7-homes", c) for c in ("limit", "cost", "habits")),
+        *(("R7", "r7-homes", c) for c in ("all-problems", "which-problem", "limit", "cost")),
         ("R6", "r6-home", "speed-one"),
         ("R6", "r6-home", "speed-many"),
         ("R6", "r6-home", "cost-3y"),

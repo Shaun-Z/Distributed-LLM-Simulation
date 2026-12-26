@@ -291,6 +291,12 @@ def test_a_run_says_if_it_stands_for_several_machines(studies):
             "reference lines are not shown",
         ),
         (lambda s: s["charts"][0].update(mark="tpot_s"), "no breakdown, so its mark"),
+        (
+            lambda s: s["charts"][0].update(
+                range={"start": "pipeline", "end": "other", "label": "Works"}
+            ),
+            "its range needs two series of a line chart",
+        ),
         (lambda s: s["charts"][0].update(sort="value"), "no breakdown, so its sort"),
         (
             lambda s: s["charts"][0].update(kind="breakdown", mark="other"),
@@ -482,8 +488,23 @@ def test_missing_and_composed_points_say_why(studies):
     write(study | {"gaps": [gap]})
     body = client.get("/api/studies/latency").json()
     assert body["warnings"] == []
-    assert body["study"]["gaps"] == [gap]
+    unset = dict.fromkeys(("words", "reached", "needed", "applies"))
+    assert body["study"]["gaps"] == [gap | unset]
     assert body["study"]["points"][1]["composed"].startswith("One run")
+    write(study | {"gaps": [gap | {"words": "never cheaper"}]})
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == [] and body["study"]["gaps"][0]["words"] == "never cheaper"
+    write(study | {"gaps": [gap | {"words": "never cheaper while it still works"}]})
+    assert "a phone has room for 24" in client.get("/api/studies/latency").json()["warnings"][0]
+    near = {"reached": 0.944, "needed": 0.95}
+    write(study | {"gaps": [gap | near | {"applies": False}]})
+    body = client.get("/api/studies/latency").json()
+    assert body["warnings"] == []
+    assert body["study"]["gaps"][0] == gap | unset | near | {"applies": False}
+    for wrong in ({"reached": 0.9}, {"needed": 0.95}, {"reached": 0.96, "needed": 0.95}):
+        write(study | {"gaps": [gap | wrong]})
+        warnings = client.get("/api/studies/latency").json()["warnings"]
+        assert "'reached' and 'needed' belong together" in warnings[0]
     composed["stochastic"] = True
     write(study | {"gaps": [gap | {"x": {"latency_ms": 20}}, gap | {"series": "other"}]})
     warnings = "; ".join(client.get("/api/studies/latency").json()["warnings"])

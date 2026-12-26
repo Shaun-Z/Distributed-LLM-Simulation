@@ -1,0 +1,108 @@
+Predictions for "all problems of real homes together" (R7), theorist, 2026-12-25.
+Written after the four levels were fixed (messages 1779 to 1781) and before any result of the
+experimenter's simulation was seen. The level "usual" was set after a first look at my own
+simulation, not the experimenter's. Everything below comes from docs/theory/all_problems.py: a
+simulation of the busiest hour only, written from the definitions. Ten homes; loads are requests
+an hour for each home, mean of the day. Shares are of the requests of the busiest hour: good (first
+token within 30 s, then 5 token/s), in brackets the same with 16 token/s. "Limit": highest load
+with 95% good, on straight lines between the loads. ± is the random error (95%) only.
+
+WHAT I PREDICT
+1. Upper limits with one more small helper computer that is always on (A) and with homes as
+   helpers (B: 5, 3, 3, 1 of 10), and the load from which electricity costs less than an API
+   (cheapest price / standard price; idle power included, the small computer not):
+     mild            A 404 (365-445)   B 404 (365-445)                    lower  50 / 32
+     usual           A  97 (80-115)    B  83 (55-105)                     lower  29 / 19
+     harder evening  A  55 (35-70)     B  none: at most about 93% good     lower  25 / 16
+     severe          A  none: at most about 71% good                      lower  not meaningful,
+                     B  none: at most about 41% good                      as it is never good enough
+   In round brackets the range in which I expect the experimenter's figure. It is wider than the
+   random error because "worst hour" and "busiest hour" may differ and loads are steps.
+   A gap between the two limits remains: mild 50-404, usual 29-97, harder evening 25-55 (A only);
+   none for severe. For 16 token/s: mild 168, usual 36, harder evening 16, severe none, so with the
+   speed of a data center the gap is nearly closed at usual and gone in the harder evening.
+2. Order of the problems. Taken away from "usual" (A), by the new limit:
+     longer prompts 169; then, too close to tell apart, owner's use, slower homes, bursts 114;
+     homes off 108; heat 106; delay and loss noticed late 97 (no effect).
+   Set to severe, by the new limit (lowest first):
+     only 1 helper of 10, never 95%; homes off, never 95% above 30; longer prompts 31;
+     off together 38; owner's use 43; bursts 53; slower homes 59; longer answers 77; heat 80;
+     delay and loss noticed late 95.
+3. Together the small problems cost 0.7 points at 310 in R7, 0.1 at 155, and lower the limit of
+   "usual" from 97 to 89. Not simulated, to be added: 0.2 points for accidental errors, 0.2 to 0.7
+   for the line of the one helper computer.
+4. Losses do not add up. Alone at 310 the usual levels of homes off, owner's use, heat, slower homes,
+   bursts and longer prompts cost 2, 4, 2, 3, 4 and 19 points, 34 in sum. Together, at 310, they
+   cost 44 points: 53% good (±1.1, a separate run of 48 seeds).
+5. A fixed limit of 24 (16 for slower homes) instead of the rule lowers the limit from 97 to 85.
+6. Not simulated: an unchecked home that cheats (one of ten) spoils 10% to 30% of the answers at
+   every load, so 95% is not reached at any load. Checking a share q of the answers by answering again
+   divides the upper limit by 1 + q.
+
+WHAT WOULD REFUTE IT
+- "Usual" with A holds 95% at 130, or fails at 60. Or "harder evening" with B holds 95% anywhere.
+- Taking away another problem raises the limit of "usual" more than taking away longer prompts.
+- "Severe" with A gives 80% or more at 3 requests an hour.
+
+TABLES
+
+--levels-A
+mild | 155: 99.9 ±0.0 (98)  310: 98.9 ±0.1 (59)  380: 96.7 ±0.1 (15)  430: 93.1 ±0.2 (2) | limit 404, at 16 token/s 168
+usual | 30: 98.9 ±0.1 (96)  60: 98.1 ±0.1 (89)  90: 95.8 ±0.4 (74)  130: 90.1 ±0.5 (51) | limit 96, at 16 token/s 36
+harder evening | 15: 97.6 ±0.4 (95)  30: 97.0 ±0.5 (90)  60: 94.6 ±0.6 (69)  90: 88.2 ±0.8 (43) | limit 55, at 16 token/s 16
+severe | 1: 71.0 ±1.9 (53)  3: 68.5 ±1.7 (49)  10: 59.0 ±2.1 (35)  20: 46.7 ±2.0 (21) | limit below 1, at 16 token/s below 1
+
+--levels-B
+mild | 155: 99.9 ±0.0 (98)  310: 98.9 ±0.1 (59)  380: 96.7 ±0.1 (15)  430: 93.1 ±0.2 (2) | limit 404, at 16 token/s 168
+usual | 30: 97.6 ±0.9 (95)  60: 96.6 ±1.2 (88)  90: 94.5 ±1.0 (74)  130: 88.6 ±1.1 (51) | limit 83, at 16 token/s 31
+harder evening | 15: 92.5 ±2.1 (91)  30: 92.2 ±2.2 (86)  60: 90.2 ±1.9 (67)  90: 85.0 ±1.7 (42) | limit below 15, at 16 token/s below 15
+severe | 1: 41.2 ±2.9 (32)  3: 29.1 ±2.9 (22)  10: 22.6 ±2.8 (14)  20: 17.5 ±2.4 (8) | limit below 1, at 16 token/s below 1
+
+--lower
+mild | added 0.38 USD/M at 30 | flex 0.68 USD/M from 50; standard 0.85 USD/M from 32
+usual | added 0.50 USD/M at 30 | flex 0.92 USD/M from 29; standard 1.15 USD/M from 19
+harder evening | added 0.44 USD/M at 30 | flex 0.76 USD/M from 25; standard 0.95 USD/M from 16
+severe | added 0.44 USD/M at 30 | flex 0.92 USD/M from 10; standard 1.15 USD/M from 6
+
+--away
+usual | 30: 99.0 ±0.1 (97)  90: 95.9 ±0.5 (74)  130: 90.4 ±0.7 (51)  200: 76.5 ±0.9 (16) | limit 96, at 16 token/s 34
+without homes off | 30: 99.3 ±0.1 (98)  90: 96.9 ±0.3 (80)  130: 92.6 ±0.6 (60)  200: 80.9 ±0.7 (21) | limit 108, at 16 token/s 39
+without owner's use | 30: 99.2 ±0.1 (98)  90: 97.3 ±0.2 (81)  130: 93.5 ±0.4 (62)  200: 82.1 ±0.5 (24) | limit 114, at 16 token/s 40
+without heat | 30: 99.1 ±0.1 (97)  90: 96.7 ±0.4 (80)  130: 92.4 ±0.6 (61)  200: 80.3 ±1.0 (24) | limit 106, at 16 token/s 38
+without slower homes | 30: 99.2 ±0.1 (98)  90: 97.5 ±0.3 (84)  130: 93.3 ±0.6 (64)  200: 82.6 ±0.7 (27) | limit 114, at 16 token/s 43
+without longer prompts | 30: 99.6 ±0.1 (98)  90: 99.0 ±0.4 (88)  130: 97.8 ±0.4 (73)  200: 92.7 ±0.7 (41) | limit 169, at 16 token/s 50
+without bursts | 30: 99.0 ±0.1 (97)  90: 97.4 ±0.2 (81)  130: 93.4 ±0.6 (54)  200: 78.6 ±0.8 (10) | limit 114, at 16 token/s 37
+without delay and loss noticed late | 30: 99.1 ±0.1 (97)  90: 95.9 ±0.5 (74)  130: 90.8 ±0.5 (52)  200: 76.3 ±0.9 (15) | limit 97, at 16 token/s 35
+
+--severe
+usual | 30: 99.1 ±0.1 (97)  90: 96.3 ±0.4 (75)  130: 90.7 ±0.7 (53)  200: 76.6 ±1.0 (15) | limit 99, at 16 token/s 35
+homes off severe | 30: 89.2 ±2.0 (79)  90: 79.5 ±1.6 (39)  130: 67.7 ±1.4 (17)  200: 49.2 ±1.1 (2) | limit below 30, at 16 token/s below 30
+off together severe | 30: 96.3 ±1.0 (90)  90: 87.1 ±1.8 (48)  130: 76.0 ±2.8 (22)  200: 57.9 ±2.5 (2) | limit 38, at 16 token/s below 30
+owner's use severe | 30: 97.1 ±0.4 (76)  90: 87.5 ±1.1 (42)  130: 76.1 ±1.4 (20)  200: 56.3 ±1.4 (2) | limit 43, at 16 token/s below 30
+heat severe | 30: 98.7 ±0.2 (94)  90: 94.3 ±0.5 (63)  130: 86.6 ±0.9 (38)  200: 70.3 ±0.9 (5) | limit 80, at 16 token/s below 30
+slower homes severe | 30: 97.8 ±0.3 (84)  90: 92.0 ±0.9 (58)  130: 84.0 ±1.1 (33)  200: 66.1 ±1.4 (4) | limit 59, at 16 token/s below 30
+longer prompts severe | 30: 95.3 ±0.6 (90)  90: 79.9 ±0.9 (48)  130: 66.0 ±0.9 (23)  200: 45.0 ±0.8 (5) | limit 31, at 16 token/s below 30
+longer answers severe | 30: 98.9 ±0.2 (95)  90: 93.9 ±0.8 (48)  130: 84.4 ±1.1 (14)  200: 62.9 ±1.0 (0) | limit 77, at 16 token/s below 30
+bursts severe | 30: 98.5 ±0.3 (93)  90: 89.3 ±0.9 (67)  130: 82.8 ±0.9 (55)  200: 74.3 ±1.0 (27) | limit 53, at 16 token/s below 30
+delay and loss noticed late severe | 30: 99.0 ±0.1 (97)  90: 95.7 ±0.6 (75)  130: 90.2 ±0.7 (52)  200: 77.0 ±1.0 (15) | limit 95, at 16 token/s 34
+helpers: 3 of 10 | 30: 97.5 ±2.1 (95)  90: 94.3 ±2.4 (74)  130: 89.4 ±2.0 (53)  200: 75.0 ±1.9 (15) | limit 78, at 16 token/s 31
+helpers: 1 of 10 | 30: 76.1 ±6.9 (74)  90: 73.5 ±6.8 (58)  130: 67.9 ±6.8 (40)  200: 55.7 ±5.8 (13) | limit below 30, at 16 token/s below 30
+
+--only
+R7 with the rule | 155: 99.8 ±0.0 (97)  310: 97.4 ±0.2 (40) | limit above 310, at 16 token/s 160
+only homes off | 155: 99.6 ±0.1 (94)  310: 95.2 ±0.5 (27) | limit above 310, at 16 token/s below 155
+only off together | 155: 98.6 ±0.3 (80)  310: 86.6 ±2.2 (2) | limit 202, at 16 token/s below 155
+only owner's use | 155: 99.5 ±0.2 (92)  310: 93.7 ±1.2 (21) | limit 275, at 16 token/s below 155
+only heat | 155: 99.6 ±0.1 (94)  310: 95.6 ±0.4 (20) | limit above 310, at 16 token/s below 155
+only slower homes | 155: 99.5 ±0.1 (90)  310: 94.5 ±0.5 (19) | limit 295, at 16 token/s below 155
+only longer prompts | 155: 97.9 ±0.2 (84)  310: 78.0 ±0.3 (4) | limit 178, at 16 token/s below 155
+only bursts | 155: 99.6 ±0.1 (91)  310: 93.9 ±0.4 (46) | limit 280, at 16 token/s below 155
+only delay and loss noticed late | 155: 99.7 ±0.0 (97)  310: 97.8 ±0.3 (38) | limit above 310, at 16 token/s 159
+only answers x1.5 | 155: 99.7 ±0.1 (90)  310: 93.9 ±0.5 (1) | limit 281, at 16 token/s below 155
+only 3 of 10 help | 155: 99.2 ±0.8 (96)  310: 97.1 ±0.5 (40) | limit above 310, at 16 token/s 159
+every home at 0.83 of the speed | 155: 99.4 ±0.2 (87)  310: 90.7 ±0.4 (3) | limit 233, at 16 token/s below 155
+all small problems | 155: 99.6 ±0.0 (96)  310: 96.7 ±0.4 (36) | limit above 310, at 16 token/s 158
+
+--others
+usual, at most 24 or 16 | 30: 99.0 ±0.1 (96)  60: 97.7 ±0.3 (88)  90: 94.5 ±0.6 (74)  130: 84.4 ±0.9 (51) | limit 85, at 16 token/s 36
+usual and all small problems | 30: 98.4 ±0.3 (96)  60: 97.4 ±0.2 (87)  90: 95.0 ±0.4 (72)  130: 89.8 ±0.5 (50) | limit 89, at 16 token/s 32

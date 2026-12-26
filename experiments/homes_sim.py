@@ -11,7 +11,11 @@ With ``reachable`` set, only some homes can be reached from outside (the others 
 router) and these are also the helpers: two homes that are not reachable send everything through
 one that is. A person without computers is not reachable either, so while no helper is on they
 reach no home, and a household reaches only its own. ``relay`` adds one more helper that is always
-on and answers nothing. Passing through a helper adds no time here.
+on and answers nothing. Passing through a helper adds no time here unless ``pass_s`` says so.
+
+Further problems of real homes are options of ``Setting``, all off by default: an owner who
+uses the computers at the same time (``owner``), groups with different computers (``kinds``),
+requests that come in bursts (``bursts``) and a home whose loss is noticed late (``notice_s``).
 
 Requests arrive until the end of the counted days. After that, homes keep switching as before
 until the last request has been answered or has left, so that none is dropped from the counts.
@@ -145,6 +149,26 @@ class Setting:
     reachable_on: float | None = None  # share of the time the helpers are on; None: ``on``
     together_reachable: bool = False  # ``together`` takes its share of the helpers only
     relay: bool = False  # one more helper, always on, that answers nothing
+    # The options below are for "random" only, apart from ``bursts``.
+    # Seconds until an answer that was lost, with its home or with the last helper, is asked for
+    # again; until then it stands still. Without ``one_way_s``, which has its own times.
+    notice_s: float = 0.0
+    pass_s: float = 0.0  # seconds added for an answer that passes through a helper
+    # None, or (share of the time, mean hours at a time, speed factor, share of the uses in
+    # which the home takes no new requests): the owner of a home uses its computers at these
+    # times, each home on its own. Reading and writing then run at the factor times the usual
+    # speed; a home that takes no new requests only finishes what it has.
+    owner: tuple | None = None
+    speed: float = 1.0  # factor on the speed of every home, for heat or a memory that is shared
+    # None, or (kind of home, slower devices, requests at once) taken in turn over the homes,
+    # in place of the one kind and ``cap``.
+    kinds: tuple | None = None
+    # None, or (share of the time, factor, mean minutes): bursts, common to all homes, in which
+    # requests come at the factor times the rate outside them. The mean rate stays as set.
+    bursts: tuple | None = None
+    # Share of the answers of an asked home that get lost, for "random": the home is then as
+    # if it had not answered. The own home is not asked over a connection.
+    fail_ask: float = 0.0
 
 
 class Request:
@@ -165,6 +189,7 @@ class Server:
     __slots__ = (
         "i", "on", "ready", "steps", "at", "active", "reading", "read_end", "version", "zone",
         "own_line", "period", "turn", "on_from", "shown", "read_share", "wanted", "held",
+        "times", "cap", "slow", "closed", "in_use", "busy_s", "on_s",
     )  # fmt: skip
 
     def __init__(self, i, zone):
@@ -180,6 +205,11 @@ class Server:
         self.on_from = self.read_share = 0.0
         self.own_line = deque()
         self.shown = deque()  # (time, has room, requests): what an old list still shows
+        self.times, self.cap = None, 1  # the engine times of its computers; requests at once
+        self.slow = 1.0  # the factor on its times
+        # Whether the owner uses the computers, and whether the home then takes no new requests.
+        self.in_use = self.closed = False
+        self.busy_s = self.on_s = 0.0  # computing and counted time on, by home for ``kinds``
 
     @property
     def load(self):
@@ -204,6 +234,24 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             raise ValueError("reachable: between 0 and the number of homes")
     elif s.reachable_on is not None or s.together_reachable or s.relay:
         raise ValueError("reachable_on, together_reachable and relay need reachable")
+    further = s.notice_s or s.pass_s or s.owner or s.kinds or s.speed != 1.0 or s.fail_ask
+    if further and (s.find != "random" or s.one_way_s):
+        raise ValueError("notice_s, pass_s, owner, kinds, speed, fail_ask: only for 'random'")
+    if s.notice_s < 0 or s.pass_s < 0:
+        raise ValueError("notice_s, pass_s: 0 or more")
+    # A service time drawn at random has no speed for these two to change.
+    if s.lengths == "formula" and (s.speed != 1.0 or s.owner):
+        raise ValueError("speed, owner: need the lengths of requests")
+    if not 0 <= s.fail_ask < 1:
+        raise ValueError("fail_ask: in [0, 1)")
+    if not 0 < s.speed <= 1:
+        raise ValueError("speed: in (0, 1]")
+    if s.pass_s and s.reachable is None:
+        raise ValueError("pass_s needs reachable")
+    if s.owner:
+        share, hours, factor, no_new = s.owner
+        if not (0 <= share < 1 and hours > 0 and 0 < factor <= 1 and 0 <= no_new <= 1):
+            raise ValueError("owner: share below 1, hours above 0, factor in (0, 1], share")
     left_out = {}  # home -> until when it is not drawn
     end_counted = (s.warmup_days + s.days) * DAY
     start_counted = s.warmup_days * DAY
@@ -221,6 +269,7 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         return random.Random(f"{seed}:{':'.join(map(str, name))}")
 
     choice = stream("choice")
+    lost_answers = stream("fail")
     now = 0.0
     servers = [Server(i, s.zones[i % len(s.zones)]) for i in range(s.homes)]
     switching = [stream("switch", i) for i in range(s.homes)]
@@ -268,7 +317,33 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         mean = mean_on if server.wanted else mean_on * (1 - share) / share
         return switching[server.i].expovariate(1 / mean)
 
+    # Bursts of requests: from and until, in order, up to the end of the counted days.
+    burst_from, burst_until = [], []
+    in_burst = out_of_burst = 1.0
+    if s.bursts:
+        share, factor, minutes = s.bursts
+        if not (0 < share < 1 and factor >= 1 and minutes > 0):
+            raise ValueError("bursts: share in (0, 1), factor of 1 or more, minutes above 0")
+        out_of_burst = 1 / (share * factor + 1 - share)
+        in_burst = factor * out_of_burst
+        rng, time = stream("burst"), 0.0
+        busy = rng.random() < share
+        while time < end_counted:
+            mean = minutes * 60 if busy else minutes * 60 * (1 - share) / share
+            length = rng.expovariate(1 / mean)
+            if busy:
+                burst_from.append(time)
+                burst_until.append(time + length)
+            time, busy = time + length, not busy
+
     def rate_at(time, per_day, zone):
+        rate = usual_rate(time, per_day, zone)
+        if not s.bursts:
+            return rate
+        i = bisect_left(burst_until, time)
+        return rate * (in_burst if i < len(burst_from) and burst_from[i] <= time else out_of_burst)
+
+    def usual_rate(time, per_day, zone):
         if s.window:
             return per_day / (s.window_h * 3600) if in_window(time, zone) else 0.0
         if s.day_shape:
@@ -277,10 +352,12 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
 
     def peak_rate(per_day):
         if s.window:
-            return per_day / (s.window_h * 3600)
-        if s.day_shape:
-            return per_day * max(s.day_shape) / 3600
-        return per_day / DAY
+            peak = per_day / (s.window_h * 3600)
+        elif s.day_shape:
+            peak = per_day * max(s.day_shape) / 3600
+        else:
+            peak = per_day / DAY
+        return peak * in_burst if s.bursts else peak
 
     def draw(rng):
         """(prompt tokens, answer tokens, steps after the first token)."""
@@ -314,6 +391,31 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 push(time, "arrival", k)
                 return
 
+    home = home or (None if s.lengths == "formula" else Home("mac_tb5"))
+    if s.kinds:
+        if s.lengths == "formula":
+            raise ValueError("kinds need the lengths of requests")
+        made = {(kind, slow): Home(kind, slow) for kind, slow, _ in s.kinds}
+    for server in servers:
+        server.times, server.cap = home, s.cap
+        if s.kinds:
+            kind, slow, server.cap = s.kinds[server.i % len(s.kinds)]
+            server.times = made[kind, slow]
+    for server in servers:
+        server.slow = 1 / s.speed
+    using = []
+    if s.owner:
+        using = [stream("owner", i) for i in range(s.homes)]
+        share, hours, factor, no_new = s.owner
+        for server in servers if share > 0 else ():
+            rng = using[server.i]
+            server.in_use = rng.random() < share
+            if server.in_use:
+                server.slow = 1 / s.speed / factor
+                server.closed = rng.random() < no_new
+            mean = hours * 3600 if server.in_use else hours * 3600 * (1 - share) / share
+            push(rng.expovariate(1 / mean), "owner", server)
+
     for k in range(len(sources)):
         next_arrival(k, 0.0)
     for server in servers:
@@ -330,6 +432,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
     no_helper_from = None
     if s.reachable is not None:
         totals |= {"cut": 0, "no_helper_s": 0.0, "relayed": 0}
+        if s.pass_s:  # tokens that helpers passed on, by the hour the request was asked
+            totals["passed_tokens_by_hour"] = [0] * 24
         totals |= {"helper_owner_asked": 0, "helper_owner_left": 0}
         limited = not s.relay and s.reachable < s.homes
         if limited and not any(x.on for x in servers[: s.reachable]):
@@ -346,14 +450,15 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
     if s.together:
         push(s.together[0] * 3600, "together", None)
     busy_at = {}  # computing seconds at the start and at the end of the counted days
+    home_busy_at = {}  # with ``kinds``, the same of each home
 
-    home = home or (None if s.lengths == "formula" else Home("mac_tb5"))
+    def step_s(server, b):
+        return 1.0 if s.lengths == "formula" else server.times.step_s[b] * server.slow
 
-    def step_s(b):
-        return 1.0 if s.lengths == "formula" else home.step_s[b]
-
-    def read_s(request):
-        return 0.0 if s.lengths == "formula" else home.prompt_s(request.prompt)
+    def read_s(server, request):
+        if s.lengths == "formula":
+            return 0.0
+        return server.times.prompt_s(request.prompt) * server.slow
 
     def counted(begin, end):
         return max(0.0, min(end, end_counted) - max(begin, start_counted))
@@ -364,10 +469,11 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         totals["load_s"] += server.load * counted(server.at, now)
         if server.read_end is None and server.active:
             b = len(server.active)
-            done = (now - server.at) / step_s(b)
+            done = (now - server.at) / step_s(server, b)
             server.steps += done
             if s.lengths != "formula":
-                totals["busy_s"] += done * home.busy_s[b]
+                totals["busy_s"] += done * server.times.busy_s[b]
+                server.busy_s += done * server.times.busy_s[b]
         server.at = now
 
     def read_share(server, now):
@@ -392,7 +498,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         server.version += 1
         if server.read_end is None and server.active:
             left = max(0.0, server.active[0][0] - server.steps)
-            push(now + left * step_s(len(server.active)), "complete", server, server.version)
+            seconds = left * step_s(server, len(server.active))
+            push(now + seconds, "complete", server, server.version)
 
     def joins(server, request, now):
         """The prompt has been read: the request takes part in the steps from now on."""
@@ -404,7 +511,7 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
 
     def read_next(server, now):
         while server.reading:
-            seconds = read_s(server.reading[0])
+            seconds = read_s(server, server.reading[0])
             if seconds > 0:
                 server.read_end = now + seconds
                 push(server.read_end, "read", server, server.period)
@@ -419,7 +526,8 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         request.queued += now - request.since
         server.reading.append(request)
         if s.lengths != "formula" and request.counted:
-            totals["busy_s"] += home.prompt_busy_s(request.prompt)
+            totals["busy_s"] += server.times.prompt_busy_s(request.prompt)
+            server.busy_s += server.times.prompt_busy_s(request.prompt)
         if server.read_end is None:
             read_next(server, now)
         plan(server, now)
@@ -428,13 +536,15 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
     def free(server):
         if not server.ready:
             return False
+        if server.closed:
+            return False
         if s.rule_rate is None:
-            return server.load < s.cap
+            return server.load < server.cap
         if server.load == 0:  # an empty home always takes a request
             return True
-        if server.load >= home.most_measured:
+        if server.load >= server.times.most_measured:
             return False
-        return (1 - read_share(server, now)) / step_s(server.load + 1) >= s.rule_rate
+        return (1 - read_share(server, now)) / step_s(server, server.load + 1) >= s.rule_rate
 
     def fill(server, now):
         """A home with room takes what waits for it: its own requests first if so set."""
@@ -580,6 +690,7 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         server.period += 1
         server.on = server.ready = False
         totals["on_s"] += counted(server.on_from, now)
+        server.on_s += counted(server.on_from, now)
         # They wait again, the oldest first and before all others.
         lost.sort(key=lambda r: r.arrival)
         show(server, now)
@@ -591,14 +702,11 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 totals["cut"] += sum(r.counted for r in carried)
                 lost += carried
             lost.sort(key=lambda r: r.arrival)
-        if s.one_way_s:  # who sent them notices it later
+        if s.one_way_s or s.notice_s:  # who sent them notices it later
+            later = (s.frozen[1] if s.frozen else s.one_way_s) if s.one_way_s else s.notice_s
             for request in lost:
                 request.state = "lost"
-                push(
-                    now + (s.frozen[1] if s.frozen else s.one_way_s),
-                    "noticed",
-                    (request, server.i),
-                )
+                push(now + later, "noticed", (request, server.i))
             return
         # An answer that had begun is not given up: the limit counts until the first start.
         for request in lost:
@@ -624,7 +732,7 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
         server.period += 1
         if s.loading and s.lengths != "formula":
             server.ready = False
-            push(now + home.load_s, "ready", server, server.period)
+            push(now + server.times.load_s, "ready", server, server.period)
         else:
             server.ready = True
             fill(server, now)
@@ -658,6 +766,12 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             flags["left"] = True
         else:
             away = s.one_way_s or (s.rtt_s if request.home != request.owner else 0.0)
+            if s.pass_s and request.home != request.owner:
+                # Neither the asking side nor the answering home is a helper.
+                asks = request.owner is None or request.owner >= s.reachable
+                if asks and request.home >= s.reachable:
+                    away += s.pass_s
+                    totals["passed_tokens_by_hour"][hour] += request.answer
             wait = request.first + away - request.arrival
             if s.lengths == "formula" or request.answer < 2:
                 rate = math.inf
@@ -691,6 +805,7 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 for server in servers:
                     count_steps(server, edge)
                 busy_at[edge] = totals["busy_s"]
+                home_busy_at[edge] = [server.busy_s for server in servers]
         if now >= end_counted and not open_requests:
             break
         if now >= end_counted + 30 * DAY:
@@ -738,6 +853,13 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
                 continue
             own = servers[request.owner] if request.owner is not None else None
             candidates = [servers[i] for i in asked if free(servers[i])]
+            if s.fail_ask:
+                # A number is drawn for every home; the sender's own home needs no message.
+                candidates = [
+                    x
+                    for x in candidates
+                    if lost_answers.random() >= s.fail_ask or x.i == request.owner
+                ]
             if s.reachable is not None and not connected():
                 candidates = [x for x in candidates if x.i == request.owner]
             if own is not None and s.own_first and free(own):
@@ -792,6 +914,21 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
             if s.leave_out_s is not None:
                 left_out[lost_by] = now + s.leave_out_s
             seek(request, now)
+        elif kind == "owner":
+            server = what
+            share, hours, factor, no_new = s.owner
+            count_steps(server, now)
+            server.in_use = not server.in_use
+            old, server.slow = server.slow, 1 / s.speed / (factor if server.in_use else 1.0)
+            server.closed = server.in_use and using[server.i].random() < no_new
+            if server.read_end is not None and server.slow != old:
+                server.read_end = now + (server.read_end - now) * server.slow / old
+                push(server.read_end, "read", server, server.period)
+            plan(server, now)
+            if not server.closed:
+                fill(server, now)
+            mean = hours * 3600 if server.in_use else hours * 3600 * (1 - share) / share
+            push(now + using[server.i].expovariate(1 / mean), "owner", server)
         elif kind == "retry":
             if what.state == "waiting":
                 seek(what, now)
@@ -846,9 +983,19 @@ def simulate(setting: Setting, seed: int, home: Home | None = None, sample=None)
     for server in servers:
         if server.on:
             totals["on_s"] += counted(server.on_from, math.inf)
+            server.on_s += counted(server.on_from, math.inf)
         if end_counted not in busy_at:
             count_steps(server, end_counted)
     totals["busy_s"] = busy_at.get(end_counted, totals["busy_s"]) - busy_at.get(start_counted, 0.0)
+    if s.kinds:  # computing and time on by kind of home, for the electricity
+        by_kind = totals["by_kind"] = {}
+        for server in servers:
+            entry = by_kind.setdefault(server.times.kind, {"busy_s": 0.0, "on_s": 0.0})
+            entry["on_s"] += server.on_s
+            first, last = home_busy_at.get(start_counted), home_busy_at.get(end_counted)
+            entry["busy_s"] += (last[server.i] if last else server.busy_s) - (
+                first[server.i] if first else 0.0
+            )
     ttfts.sort()
     rates.sort()
     answers.sort()

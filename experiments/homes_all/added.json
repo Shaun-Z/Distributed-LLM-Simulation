@@ -1,0 +1,4519 @@
+{
+ "command": "uv run python experiments/homes_all.py added",
+ "source_revision": "09f6533576ada5ecea27519cdb2996855fb5b0b8",
+ "source_dirty": true,
+ "code_sha256": "ee43f5e1a2a94f3c6bca70ac42bb1cd5e8d0194a11e32505cec20d493578c4b9",
+ "runner_sha256": "04477b157f794a5005ae0c76fe3dfa075874cbcee831ed33a39495740a0bc071",
+ "first_seed": 1001,
+ "busiest_hour": 16,
+ "six_busiest_hours": [
+  10,
+  11,
+  14,
+  15,
+  16,
+  17
+ ],
+ "problems": {
+  "off": "computers are not always on",
+  "together": "homes drop out together in the busiest hour",
+  "owner": "owners use their computers",
+  "heat": "computers slow down when hot",
+  "slower": "some homes have slower computers",
+  "prompts": "longer requests",
+  "answers": "longer answers",
+  "bursts": "requests come in bursts",
+  "late": "passing data on takes time and a lost home is noticed late",
+  "helpers": "only some homes can pass data on"
+ },
+ "cases": {
+  "severe-together50": {
+   "label": "together",
+   "group": "",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.74,
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0,
+    "together": [
+     16,
+     0.5,
+     1.0
+    ]
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": 1.6,
+    "no_crossing": null,
+    "interval95": [
+     1.1,
+     2.2
+    ]
+   },
+   "upper_fast": {
+    "load": 1.4,
+    "no_crossing": null,
+    "interval95": [
+     0.0,
+     1.8
+    ]
+   },
+   "lower_flex": {
+    "load": 29.9,
+    "no_crossing": null,
+    "interval95": [
+     29.7,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": 19.7,
+    "no_crossing": null,
+    "interval95": [
+     19.5,
+     19.8
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.9578371419375603,
+     "fast": 0.955423237850016,
+     "good_day": 0.9905550735787596,
+     "fast_day": 0.9894256109737932,
+     "left_day": 0.004812492838552324,
+     "worst_hour": 0.9578371419375603,
+     "worst_hour_at": 16,
+     "usd_added": 0.5095207111154949,
+     "usd_with_idle": 13.401973600929859,
+     "usd_with_idle_homes_only": 12.701947941732513,
+     "asked_busiest": 6214,
+     "passed_tokens_s": 1.1362282986111112,
+     "passed_mbit_s": 0.006181081944444445,
+     "good_interval95": [
+      0.9512469831053901,
+      0.9640240924629659
+     ],
+     "fast_interval95": [
+      0.9491949351258402,
+      0.962082262210797
+     ]
+    },
+    "2": {
+     "good": 0.9450289535926922,
+     "fast": 0.940787863958894,
+     "good_day": 0.9884377061060311,
+     "fast_day": 0.9867685017058455,
+     "left_day": 0.006904806494426486,
+     "worst_hour": 0.9450289535926922,
+     "worst_hour_at": 16,
+     "usd_added": 0.5071116636102959,
+     "usd_with_idle": 6.937158793881407,
+     "usd_with_idle_homes_only": 6.58802445773082,
+     "asked_busiest": 12261,
+     "passed_tokens_s": 2.764382595486111,
+     "passed_mbit_s": 0.015038241319444444,
+     "good_interval95": [
+      0.9381642512077295,
+      0.9517955354254287
+     ],
+     "fast_interval95": [
+      0.9331279889762503,
+      0.9484000670129
+     ]
+    },
+    "3": {
+     "good": 0.9369187436892172,
+     "fast": 0.9312855396715736,
+     "good_day": 0.987052510166839,
+     "fast_day": 0.9850597555626553,
+     "left_day": 0.008285093870655064,
+     "worst_hour": 0.9369187436892172,
+     "worst_hour_at": 16,
+     "usd_added": 0.5064928414568068,
+     "usd_with_idle": 4.787969303498305,
+     "usd_with_idle_homes_only": 4.555496599638637,
+     "asked_busiest": 18817,
+     "passed_tokens_s": 4.651520182291667,
+     "passed_mbit_s": 0.025304269791666667,
+     "good_interval95": [
+      0.9292772821964639,
+      0.9442975031739315
+     ],
+     "fast_interval95": [
+      0.9236850426899968,
+      0.9390524127366232
+     ]
+    },
+    "7": {
+     "good": 0.9285648552891915,
+     "fast": 0.9149680209819169,
+     "good_day": 0.9859588730863302,
+     "fast_day": 0.9824073622424923,
+     "left_day": 0.009323587002724606,
+     "worst_hour": 0.9285648552891915,
+     "worst_hour_at": 16,
+     "usd_added": 0.5041123316324918,
+     "usd_with_idle": 2.3456506582354995,
+     "usd_with_idle_homes_only": 2.245660059702003,
+     "asked_busiest": 43466,
+     "passed_tokens_s": 11.534594184027778,
+     "passed_mbit_s": 0.06274819236111111,
+     "good_interval95": [
+      0.9207701364360413,
+      0.9356014580801945
+     ],
+     "fast_interval95": [
+      0.9063940158866168,
+      0.9232281188576714
+     ]
+    },
+    "15": {
+     "good": 0.9216671688691834,
+     "fast": 0.882258619947484,
+     "good_day": 0.9847459906970286,
+     "fast_day": 0.9764062933907248,
+     "left_day": 0.009869220355456818,
+     "worst_hour": 0.9216671688691834,
+     "worst_hour_at": 16,
+     "usd_added": 0.49963653567288097,
+     "usd_with_idle": 1.3598246190478378,
+     "usd_with_idle_homes_only": 1.3131187101533415,
+     "asked_busiest": 92924,
+     "passed_tokens_s": 25.49546440972222,
+     "passed_mbit_s": 0.13869532638888887,
+     "good_interval95": [
+      0.9137416143691841,
+      0.92922459134458
+     ],
+     "fast_interval95": [
+      0.8721663212379592,
+      0.8919483356895
+     ]
+    },
+    "18": {
+     "good": 0.9214732577130057,
+     "fast": 0.8687383423619601,
+     "good_day": 0.9845098005578133,
+     "fast_day": 0.9736903170001237,
+     "left_day": 0.009655641923218957,
+     "worst_hour": 0.9214732577130057,
+     "worst_hour_at": 16,
+     "usd_added": 0.4975850848264511,
+     "usd_with_idle": 1.2139513147944403,
+     "usd_with_idle_homes_only": 1.175054547309934,
+     "asked_busiest": 112051,
+     "passed_tokens_s": 31.022596571180557,
+     "passed_mbit_s": 0.16876292534722223,
+     "good_interval95": [
+      0.9141174066406632,
+      0.928583577266339
+     ],
+     "fast_interval95": [
+      0.8587762505112293,
+      0.8786804476078794
+     ]
+    },
+    "19": {
+     "good": 0.9205311421750171,
+     "fast": 0.8629204383441457,
+     "good_day": 0.9843544767950964,
+     "fast_day": 0.9726288857267951,
+     "left_day": 0.009742536394483362,
+     "worst_hour": 0.9205311421750171,
+     "worst_hour_at": 16,
+     "usd_added": 0.4969655575486454,
+     "usd_with_idle": 1.1756097110110755,
+     "usd_with_idle_homes_only": 1.1387611512414066,
+     "asked_busiest": 118537,
+     "passed_tokens_s": 32.660556640625,
+     "passed_mbit_s": 0.177673428125,
+     "good_interval95": [
+      0.9124151317629707,
+      0.9279408216077684
+     ],
+     "fast_interval95": [
+      0.851761071752342,
+      0.874322851010187
+     ]
+    },
+    "21": {
+     "good": 0.9181795288569401,
+     "fast": 0.8470654670604305,
+     "good_day": 0.9839366924453697,
+     "fast_day": 0.9701050242503777,
+     "left_day": 0.00994044569225391,
+     "worst_hour": 0.9181795288569401,
+     "worst_hour_at": 16,
+     "usd_added": 0.4957074193752376,
+     "usd_with_idle": 1.110942613421292,
+     "usd_with_idle_homes_only": 1.0775369903056353,
+     "asked_busiest": 131043,
+     "passed_tokens_s": 36.15186414930555,
+     "passed_mbit_s": 0.1966661409722222,
+     "good_interval95": [
+      0.9100125034627854,
+      0.9260323214944083
+     ],
+     "fast_interval95": [
+      0.8352342881837264,
+      0.8589317857364533
+     ]
+    },
+    "25": {
+     "good": 0.9148069886100088,
+     "fast": 0.8223148482193475,
+     "good_day": 0.983453692783182,
+     "fast_day": 0.9657845655838111,
+     "left_day": 0.010024713749210415,
+     "worst_hour": 0.9148069886100088,
+     "worst_hour_at": 16,
+     "usd_added": 0.4929022168655714,
+     "usd_with_idle": 1.0099267877454177,
+     "usd_with_idle_homes_only": 0.9818537384083648,
+     "asked_busiest": 155224,
+     "passed_tokens_s": 42.968115234375,
+     "passed_mbit_s": 0.233746546875,
+     "good_interval95": [
+      0.9070286758649094,
+      0.9222371967654986
+     ],
+     "fast_interval95": [
+      0.8101588087068062,
+      0.8354177736880986
+     ]
+    },
+    "27": {
+     "good": 0.9130130094156544,
+     "fast": 0.8122858717266824,
+     "good_day": 0.9831330443899301,
+     "fast_day": 0.9636145939529278,
+     "left_day": 0.010150800000241154,
+     "worst_hour": 0.9130130094156544,
+     "worst_hour_at": 16,
+     "usd_added": 0.4913782267684177,
+     "usd_with_idle": 0.97043888509826,
+     "usd_with_idle_homes_only": 0.9444271745254946,
+     "asked_busiest": 166956,
+     "passed_tokens_s": 46.056695963541664,
+     "passed_mbit_s": 0.25054842604166666,
+     "good_interval95": [
+      0.9046073242193328,
+      0.9210557881226835
+     ],
+     "fast_interval95": [
+      0.7991429103782374,
+      0.8253669943803029
+     ]
+    },
+    "30": {
+     "good": 0.9088246475441875,
+     "fast": 0.7900204004047955,
+     "good_day": 0.9823789095760547,
+     "fast_day": 0.9592118750237273,
+     "left_day": 0.010394442124444781,
+     "worst_hour": 0.9088246475441875,
+     "worst_hour_at": 16,
+     "usd_added": 0.48913078597068343,
+     "usd_with_idle": 0.9197018558856881,
+     "usd_with_idle_homes_only": 0.8963230000834159,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 51.68345377604167,
+     "passed_mbit_s": 0.2811579885416666,
+     "good_interval95": [
+      0.9005773521956715,
+      0.9168526426471535
+     ],
+     "fast_interval95": [
+      0.7749550977284734,
+      0.8052745991166481
+     ]
+    },
+    "90": {
+     "good": 0.7515050579596971,
+     "fast": 0.2775489490058308,
+     "good_day": 0.9558108472135074,
+     "fast_day": 0.825337723148591,
+     "left_day": 0.025287749643943296,
+     "worst_hour": 0.7515050579596971,
+     "worst_hour_at": 16,
+     "usd_added": 0.44084097016141305,
+     "usd_with_idle": 0.5865869935636838,
+     "usd_with_idle_homes_only": 0.5786733748768804,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 136.32124457465278,
+     "passed_mbit_s": 0.7415875704861111,
+     "good_interval95": [
+      0.7373412674503911,
+      0.7664877128554172
+     ],
+     "fast_interval95": [
+      0.26133027050632507,
+      0.294935841455984
+     ]
+    },
+    "130": {
+     "good": 0.6104151074108208,
+     "fast": 0.07278327941658574,
+     "good_day": 0.9237255810782325,
+     "fast_day": 0.7063474340858781,
+     "left_day": 0.04771762716041506,
+     "worst_hour": 0.6104151074108208,
+     "worst_hour_at": 16,
+     "usd_added": 0.41018754464626966,
+     "usd_with_idle": 0.5134078784286766,
+     "usd_with_idle_homes_only": 0.5078032907822336,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 165.6183148871528,
+     "passed_mbit_s": 0.9009636329861113,
+     "good_interval95": [
+      0.5951493264238611,
+      0.6270451828472247
+     ],
+     "fast_interval95": [
+      0.06545080286054591,
+      0.08046518603691992
+     ]
+    },
+    "200": {
+     "good": 0.41875153097078605,
+     "fast": 0.004428471037044473,
+     "good_day": 0.8519747145257869,
+     "fast_day": 0.49754319802311553,
+     "left_day": 0.1042738114336622,
+     "worst_hour": 0.41875153097078605,
+     "worst_hour_at": 16,
+     "usd_added": 0.36615096366742667,
+     "usd_with_idle": 0.4374950332479715,
+     "usd_with_idle_homes_only": 0.4336212413664128,
+     "asked_busiest": 1245125,
+     "passed_tokens_s": 179.34637478298612,
+     "passed_mbit_s": 0.9756442788194445,
+     "good_interval95": [
+      0.4070942382216103,
+      0.4309720750130146
+     ],
+     "fast_interval95": [
+      0.004066931709206841,
+      0.00482635120119298
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "usual-always-on": {
+   "label": "off",
+   "group": "",
+   "homes": 10,
+   "seeds": 32,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 1.0,
+    "on_hours": 4.0,
+    "owner": [
+     0.25,
+     2.0,
+     0.8,
+     0.2
+    ],
+    "speed": 0.93,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ]
+    ],
+    "prompt_x": 2.0,
+    "bursts": [
+     0.1,
+     2.0,
+     5.0
+    ],
+    "pass_s": 0.36,
+    "notice_s": 6.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    2.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": 150.6,
+    "no_crossing": null,
+    "interval95": [
+     145.7,
+     156.7
+    ]
+   },
+   "upper_fast": {
+    "load": 74.6,
+    "no_crossing": null,
+    "interval95": [
+     72.1,
+     77.7
+    ]
+   },
+   "lower_flex": {
+    "load": 41.2,
+    "no_crossing": null,
+    "interval95": [
+     41.0,
+     41.3
+    ]
+   },
+   "lower_standard": {
+    "load": 26.8,
+    "no_crossing": null,
+    "interval95": [
+     26.7,
+     26.9
+    ]
+   },
+   "loads": {
+    "15": {
+     "good": 0.9956308381042572,
+     "fast": 0.9939950927639791,
+     "good_day": 0.9956479103026937,
+     "fast_day": 0.9946792123715634,
+     "left_day": 2.169536239933352e-06,
+     "worst_hour": 0.9933333333333333,
+     "worst_hour_at": 7,
+     "usd_added": 0.5059172501993737,
+     "usd_with_idle": 1.6621038719836216,
+     "usd_with_idle_homes_only": 1.6158564071122514,
+     "asked_busiest": 92924,
+     "passed_tokens_s": 25.980833333333333,
+     "passed_mbit_s": 0.14133573333333332,
+     "good_interval95": [
+      0.9951278799408159,
+      0.9961171825578605
+     ],
+     "fast_interval95": [
+      0.9934467521933101,
+      0.9945619922098381
+     ]
+    },
+    "21": {
+     "good": 0.9953145150828354,
+     "fast": 0.9927886266340056,
+     "good_day": 0.9954762600545857,
+     "fast_day": 0.9942042488739097,
+     "left_day": 7.751439248482462e-07,
+     "worst_hour": 0.9937182171702064,
+     "worst_hour_at": 4,
+     "usd_added": 0.5052811396684397,
+     "usd_with_idle": 1.3321071325311162,
+     "usd_with_idle_homes_only": 1.2990340928166093,
+     "asked_busiest": 131043,
+     "passed_tokens_s": 37.469912109375,
+     "passed_mbit_s": 0.20383632187500003,
+     "good_interval95": [
+      0.9948584751619542,
+      0.9957682465722033
+     ],
+     "fast_interval95": [
+      0.9922257590597453,
+      0.9933267230117884
+     ]
+    },
+    "25": {
+     "good": 0.9951360614337988,
+     "fast": 0.9918504870380869,
+     "good_day": 0.9954631827587934,
+     "fast_day": 0.9939025540576671,
+     "left_day": 2.6021320569008215e-06,
+     "worst_hour": 0.994475138121547,
+     "worst_hour_at": 7,
+     "usd_added": 0.504507199259784,
+     "usd_with_idle": 1.199325478341638,
+     "usd_with_idle_homes_only": 1.1715327471783639,
+     "asked_busiest": 155224,
+     "passed_tokens_s": 44.829351128472226,
+     "passed_mbit_s": 0.2438716701388889,
+     "good_interval95": [
+      0.9947086565867,
+      0.9955313259868591
+     ],
+     "fast_interval95": [
+      0.9912975288807283,
+      0.9923818016166863
+     ]
+    },
+    "27": {
+     "good": 0.9951723807470232,
+     "fast": 0.9914708066796042,
+     "good_day": 0.995488600320615,
+     "fast_day": 0.9937245544216601,
+     "left_day": 2.4115459999385055e-06,
+     "worst_hour": 0.9944687716063609,
+     "worst_hour_at": 4,
+     "usd_added": 0.5037474791663691,
+     "usd_with_idle": 1.1473906807812797,
+     "usd_with_idle_homes_only": 1.1216449527166832,
+     "asked_busiest": 166956,
+     "passed_tokens_s": 48.253344184027775,
+     "passed_mbit_s": 0.2624981923611111,
+     "good_interval95": [
+      0.9948069217085048,
+      0.9955102237074613
+     ],
+     "fast_interval95": [
+      0.9909157605291883,
+      0.9920384343245156
+     ]
+    },
+    "30": {
+     "good": 0.9949079304565729,
+     "fast": 0.9902763424912053,
+     "good_day": 0.9954020619674923,
+     "fast_day": 0.9932625402007734,
+     "left_day": 1.0846751669043914e-06,
+     "worst_hour": 0.9926967811739248,
+     "worst_hour_at": 6,
+     "usd_added": 0.5033956184302115,
+     "usd_with_idle": 1.081799540037683,
+     "usd_with_idle_homes_only": 1.058663383173384,
+     "asked_busiest": 186761,
+     "passed_tokens_s": 54.37061957465278,
+     "passed_mbit_s": 0.29577617048611116,
+     "good_interval95": [
+      0.9945239099175073,
+      0.9953208735083277
+     ],
+     "fast_interval95": [
+      0.9895149265568985,
+      0.9910241681787436
+     ]
+    },
+    "39": {
+     "good": 0.9946393521038481,
+     "fast": 0.9869695020370463,
+     "good_day": 0.9952528892962437,
+     "fast_day": 0.9919025029651191,
+     "left_day": 1.6687268490223554e-06,
+     "worst_hour": 0.9946393521038481,
+     "worst_hour_at": 16,
+     "usd_added": 0.5009523313962766,
+     "usd_with_idle": 0.9462904743448888,
+     "usd_with_idle_homes_only": 0.9284769486269441,
+     "asked_busiest": 242508,
+     "passed_tokens_s": 70.929931640625,
+     "passed_mbit_s": 0.385858828125,
+     "good_interval95": [
+      0.9942326396424639,
+      0.9950576881334424
+     ],
+     "fast_interval95": [
+      0.9860463607838685,
+      0.9878793674817775
+     ]
+    },
+    "42": {
+     "good": 0.9947135452502179,
+     "fast": 0.9858225157867376,
+     "good_day": 0.9952332053675965,
+     "fast_day": 0.991312981080623,
+     "left_day": 1.5476605949362092e-06,
+     "worst_hour": 0.9942813603480342,
+     "worst_hour_at": 15,
+     "usd_added": 0.4999341383209529,
+     "usd_with_idle": 0.913041975234645,
+     "usd_with_idle_homes_only": 0.8965176617580973,
+     "asked_busiest": 261612,
+     "passed_tokens_s": 76.9946169704861,
+     "passed_mbit_s": 0.4188507163194444,
+     "good_interval95": [
+      0.9943931650011443,
+      0.9950414864844216
+     ],
+     "fast_interval95": [
+      0.9847208890755295,
+      0.9868209960447673
+     ]
+    },
+    "45": {
+     "good": 0.994261699439057,
+     "fast": 0.9837265662195589,
+     "good_day": 0.9950260703641244,
+     "fast_day": 0.9905602750362836,
+     "left_day": 1.084984287619208e-06,
+     "worst_hour": 0.9941930216602208,
+     "worst_hour_at": 15,
+     "usd_added": 0.4993228515865935,
+     "usd_with_idle": 0.885361348264666,
+     "usd_with_idle_homes_only": 0.869919808397543,
+     "asked_busiest": 279351,
+     "passed_tokens_s": 82.21651692708333,
+     "passed_mbit_s": 0.44725785208333335,
+     "good_interval95": [
+      0.9938575992110285,
+      0.9946635447565556
+     ],
+     "fast_interval95": [
+      0.9823781273818681,
+      0.9850180355211126
+     ]
+    },
+    "52": {
+     "good": 0.993401825422652,
+     "fast": 0.9787147660886678,
+     "good_day": 0.9947522826663682,
+     "fast_day": 0.988603473736244,
+     "left_day": 9.379857007206544e-07,
+     "worst_hour": 0.993401825422652,
+     "worst_hour_at": 16,
+     "usd_added": 0.49676393946313685,
+     "usd_with_idle": 0.8303291395509489,
+     "usd_with_idle_homes_only": 0.8169865315474365,
+     "asked_busiest": 322665,
+     "passed_tokens_s": 95.63381293402777,
+     "passed_mbit_s": 0.5202479423611112,
+     "good_interval95": [
+      0.9930294987487678,
+      0.9937863399296284
+     ],
+     "fast_interval95": [
+      0.9769926803251554,
+      0.9803947944691235
+     ]
+    },
+    "68": {
+     "good": 0.9919295428004273,
+     "fast": 0.961502474197988,
+     "good_day": 0.9940718567600998,
+     "fast_day": 0.982180407585861,
+     "left_day": 7.176060089456765e-07,
+     "worst_hour": 0.9919295428004273,
+     "worst_hour_at": 16,
+     "usd_added": 0.49007484698674925,
+     "usd_with_idle": 0.7453466285262716,
+     "usd_with_idle_homes_only": 0.7351357572646908,
+     "asked_busiest": 422157,
+     "passed_tokens_s": 125.77532009548611,
+     "passed_mbit_s": 0.6842177413194444,
+     "good_interval95": [
+      0.9914170032892501,
+      0.9924107132039536
+     ],
+     "fast_interval95": [
+      0.9576567801349689,
+      0.9649735867972545
+     ]
+    },
+    "78": {
+     "good": 0.990491532424618,
+     "fast": 0.9441573729863693,
+     "good_day": 0.9935084020563327,
+     "fast_day": 0.9761112447517113,
+     "left_day": 2.501418512748271e-06,
+     "worst_hour": 0.990491532424618,
+     "worst_hour_at": 16,
+     "usd_added": 0.48515032117930507,
+     "usd_with_idle": 0.7076791701024889,
+     "usd_with_idle_homes_only": 0.6987780161455616,
+     "asked_busiest": 484200,
+     "passed_tokens_s": 144.3908745659722,
+     "passed_mbit_s": 0.7854863576388889,
+     "good_interval95": [
+      0.9898764483629764,
+      0.991048385076048
+     ],
+     "fast_interval95": [
+      0.9385773897439154,
+      0.9495790423212809
+     ]
+    },
+    "90": {
+     "good": 0.9884152083672109,
+     "fast": 0.9175179990457691,
+     "good_day": 0.9926008137767882,
+     "fast_day": 0.9665222686525745,
+     "left_day": 4.155425187621964e-06,
+     "worst_hour": 0.9884152083672109,
+     "worst_hour_at": 16,
+     "usd_added": 0.4788559897327491,
+     "usd_with_idle": 0.6716836154692447,
+     "usd_with_idle_homes_only": 0.6639705104397848,
+     "asked_busiest": 559613,
+     "passed_tokens_s": 167.25481011284722,
+     "passed_mbit_s": 0.9098661670138889,
+     "good_interval95": [
+      0.9876328061993759,
+      0.9892001615134025
+     ],
+     "fast_interval95": [
+      0.908877483683893,
+      0.9256108846395541
+     ]
+    },
+    "130": {
+     "good": 0.9702193988952736,
+     "fast": 0.763207541334455,
+     "good_day": 0.9867280411882338,
+     "fast_day": 0.9079902596407476,
+     "left_day": 0.0008350487799843499,
+     "worst_hour": 0.9702193988952736,
+     "worst_hour_at": 16,
+     "usd_added": 0.45350752627566404,
+     "usd_with_idle": 0.5870539249980411,
+     "usd_with_idle_homes_only": 0.581712069049146,
+     "asked_busiest": 808345,
+     "passed_tokens_s": 241.56566514756943,
+     "passed_mbit_s": 1.3141172184027778,
+     "good_interval95": [
+      0.9672032195607544,
+      0.9731927198503146
+     ],
+     "fast_interval95": [
+      0.7406254881287098,
+      0.7846671536547957
+     ]
+    },
+    "145": {
+     "good": 0.9558933902722669,
+     "fast": 0.7062766970540532,
+     "good_day": 0.9826019832018762,
+     "fast_day": 0.8793607332667832,
+     "left_day": 0.0023835342453186427,
+     "worst_hour": 0.9558933902722669,
+     "worst_hour_at": 16,
+     "usd_added": 0.4436106515192258,
+     "usd_with_idle": 0.5636243991152782,
+     "usd_with_idle_homes_only": 0.5588238492114361,
+     "asked_busiest": 902019,
+     "passed_tokens_s": 267.81139105902776,
+     "passed_mbit_s": 1.456893967361111,
+     "good_interval95": [
+      0.950899124053755,
+      0.960869742900475
+     ],
+     "fast_interval95": [
+      0.6823296596303448,
+      0.7296585922375886
+     ]
+    },
+    "161": {
+     "good": 0.9390937248503753,
+     "fast": 0.6494369479563777,
+     "good_day": 0.976799037732104,
+     "fast_day": 0.8470574362231995,
+     "left_day": 0.005265153710261977,
+     "worst_hour": 0.9390937248503753,
+     "worst_hour_at": 16,
+     "usd_added": 0.43290651546905806,
+     "usd_with_idle": 0.5411994690463691,
+     "usd_with_idle_homes_only": 0.5368677509032768,
+     "asked_busiest": 1001506,
+     "passed_tokens_s": 293.577236328125,
+     "passed_mbit_s": 1.597060165625,
+     "good_interval95": [
+      0.9321174051268718,
+      0.9463568876840052
+     ],
+     "fast_interval95": [
+      0.6254499671771357,
+      0.6722297084031369
+     ]
+    },
+    "200": {
+     "good": 0.8991177592611184,
+     "fast": 0.45837486196165045,
+     "good_day": 0.9596904055665623,
+     "fast_day": 0.757534450085147,
+     "left_day": 0.01550150211944885,
+     "worst_hour": 0.8991177592611184,
+     "worst_hour_at": 16,
+     "usd_added": 0.408040756487386,
+     "usd_with_idle": 0.49615562676808195,
+     "usd_with_idle_homes_only": 0.49263103195685415,
+     "asked_busiest": 1245125,
+     "passed_tokens_s": 354.8846636284722,
+     "passed_mbit_s": 1.9305725701388887,
+     "good_interval95": [
+      0.8882531733270482,
+      0.9098653549909327
+     ],
+     "fast_interval95": [
+      0.4379979962774368,
+      0.4776835428671063
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-off": {
+   "label": "off",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.8455882352941176,
+     "fast": 0.670076726342711,
+     "good_day": 0.8459222411310381,
+     "fast_day": 0.6543068464458699,
+     "left_day": 0.0044508443513548894,
+     "worst_hour": 0.7777777777777778,
+     "worst_hour_at": 5,
+     "usd_added": 0.5846176163812924,
+     "usd_with_idle": 7.610644065489155,
+     "usd_with_idle_homes_only": 7.262057659264049,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.059631076388889,
+     "passed_mbit_s": 0.011204393055555557,
+     "good_interval95": [
+      0.830990315526398,
+      0.8598472268349385
+     ],
+     "fast_interval95": [
+      0.6414976599063963,
+      0.6971390989805984
+     ]
+    },
+    "10": {
+     "good": 0.7791383072263653,
+     "fast": 0.506236363044257,
+     "good_day": 0.8426655983081405,
+     "fast_day": 0.6144386027709454,
+     "left_day": 0.023594741837073135,
+     "worst_hour": 0.7791383072263653,
+     "worst_hour_at": 16,
+     "usd_added": 0.5427526964865497,
+     "usd_with_idle": 1.2648410187179464,
+     "usd_with_idle_homes_only": 1.229015623660443,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 31.978255208333334,
+     "passed_mbit_s": 0.17396170833333335,
+     "good_interval95": [
+      0.7596917250772348,
+      0.7995198879738605
+     ],
+     "fast_interval95": [
+      0.4743678668264077,
+      0.5418197754778681
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-together": {
+   "label": "together",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7749360613810742,
+     "fast": 0.5700127877237852,
+     "good_day": 0.7817122660034036,
+     "fast_day": 0.5922895666972117,
+     "left_day": 0.07311166383034429,
+     "worst_hour": 0.703125,
+     "worst_hour_at": 6,
+     "usd_added": 0.5858172104483446,
+     "usd_with_idle": 5.104612776206522,
+     "usd_with_idle_homes_only": 4.7307272939430085,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.068550347222222,
+     "passed_mbit_s": 0.011252913888888888,
+     "good_interval95": [
+      0.7427524158613795,
+      0.8056312443233424
+     ],
+     "fast_interval95": [
+      0.5380340395970823,
+      0.6022554099359951
+     ]
+    },
+    "10": {
+     "good": 0.6652229133422347,
+     "fast": 0.3929722864493438,
+     "good_day": 0.7140126823789805,
+     "fast_day": 0.4747551039843424,
+     "left_day": 0.16464433841132023,
+     "worst_hour": 0.6652229133422347,
+     "worst_hour_at": 16,
+     "usd_added": 0.5236011877347827,
+     "usd_with_idle": 1.0293649825732503,
+     "usd_with_idle_homes_only": 0.9875180484526805,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 27.8582421875,
+     "passed_mbit_s": 0.1515488375,
+     "good_interval95": [
+      0.6363426384214347,
+      0.6923076923076923
+     ],
+     "fast_interval95": [
+      0.3664663081303385,
+      0.42062904094827586
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-owner": {
+   "label": "owner",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.8168158567774936,
+     "fast": 0.6867007672634271,
+     "good_day": 0.8841798664746695,
+     "fast_day": 0.7453200680717371,
+     "left_day": 0.042086660557664614,
+     "worst_hour": 0.8168158567774936,
+     "worst_hour_at": 16,
+     "usd_added": 0.5870224947869124,
+     "usd_with_idle": 4.914646648139454,
+     "usd_with_idle_homes_only": 4.5525430437635,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.120425347222222,
+     "passed_mbit_s": 0.01153511388888889,
+     "good_interval95": [
+      0.7831087742359514,
+      0.8468264248704663
+     ],
+     "fast_interval95": [
+      0.6497478991596639,
+      0.722819216182048
+     ]
+    },
+    "10": {
+     "good": 0.7127690754551079,
+     "fast": 0.5252548278894064,
+     "good_day": 0.8373588338253694,
+     "fast_day": 0.6834725154917459,
+     "left_day": 0.08832347619344733,
+     "worst_hour": 0.7127690754551079,
+     "worst_hour_at": 16,
+     "usd_added": 0.5360323267730963,
+     "usd_with_idle": 0.9942329084753143,
+     "usd_with_idle_homes_only": 0.9558940702855425,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 28.265017361111113,
+     "passed_mbit_s": 0.15376169444444446,
+     "good_interval95": [
+      0.6865191270230505,
+      0.7399184863646907
+     ],
+     "fast_interval95": [
+      0.49412067910183305,
+      0.5541133073496659
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-heat": {
+   "label": "heat",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.743925831202046,
+     "fast": 0.5476342710997443,
+     "good_day": 0.8332896976043985,
+     "fast_day": 0.6005039926691975,
+     "left_day": 0.07903521403325042,
+     "worst_hour": 0.743925831202046,
+     "worst_hour_at": 16,
+     "usd_added": 0.5865530548847309,
+     "usd_with_idle": 5.088595621868639,
+     "usd_with_idle_homes_only": 4.711897973738557,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.079279513888889,
+     "passed_mbit_s": 0.011311280555555555,
+     "good_interval95": [
+      0.7079048843187661,
+      0.7769945530278757
+     ],
+     "fast_interval95": [
+      0.5107252298263534,
+      0.5841766329346826
+     ]
+    },
+    "10": {
+     "good": 0.6159181945484743,
+     "fast": 0.38271403914416907,
+     "good_day": 0.7601184827119668,
+     "fast_day": 0.5207361165386497,
+     "left_day": 0.15396184777861335,
+     "worst_hour": 0.6159181945484743,
+     "worst_hour_at": 16,
+     "usd_added": 0.5287691686139331,
+     "usd_with_idle": 1.0222525666599576,
+     "usd_with_idle_homes_only": 0.9809615231681772,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 25.070551215277778,
+     "passed_mbit_s": 0.13638379861111113,
+     "good_interval95": [
+      0.5946139254283671,
+      0.6379348478624917
+     ],
+     "fast_interval95": [
+      0.36248568884365856,
+      0.4028804856783027
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-slower": {
+   "label": "slower",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7928388746803069,
+     "fast": 0.7413682864450127,
+     "good_day": 0.8813653619583716,
+     "fast_day": 0.8516167037570362,
+     "left_day": 0.07370074617096478,
+     "worst_hour": 0.7928388746803069,
+     "worst_hour_at": 16,
+     "usd_added": 0.4466002630883567,
+     "usd_with_idle": 4.892036414735403,
+     "usd_with_idle_homes_only": 4.51723517696961,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.1303125,
+     "passed_mbit_s": 0.0115889,
+     "good_interval95": [
+      0.7572254335260116,
+      0.8268864933417882
+     ],
+     "fast_interval95": [
+      0.7066309444072337,
+      0.7747234327857861
+     ]
+    },
+    "10": {
+     "good": 0.6787051812290357,
+     "fast": 0.47816458787898525,
+     "good_day": 0.8166243592311759,
+     "fast_day": 0.6680612248248866,
+     "left_day": 0.12186840143571623,
+     "worst_hour": 0.6787051812290357,
+     "worst_hour_at": 16,
+     "usd_added": 0.4141345241000306,
+     "usd_with_idle": 0.8863916207582645,
+     "usd_with_idle_homes_only": 0.8465749327364143,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 26.587886284722224,
+     "passed_mbit_s": 0.1446381013888889,
+     "good_interval95": [
+      0.6543144345287463,
+      0.7041387388559901
+     ],
+     "fast_interval95": [
+      0.45167659140846417,
+      0.5091853960477971
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-prompts": {
+   "label": "prompts",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    1.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.56,
+    "standard": 0.701
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7688618925831202,
+     "fast": 0.5556265984654731,
+     "good_day": 0.8555111925644718,
+     "fast_day": 0.6141183400968713,
+     "left_day": 0.0806061002749051,
+     "worst_hour": 0.7688618925831202,
+     "worst_hour_at": 16,
+     "usd_added": 0.4642391734337429,
+     "usd_with_idle": 4.962932641925526,
+     "usd_with_idle_homes_only": 4.586515221604616,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 2.1152864583333333,
+     "passed_mbit_s": 0.011507158333333333,
+     "good_interval95": [
+      0.7338999673095783,
+      0.8016688061617459
+     ],
+     "fast_interval95": [
+      0.5212180110139294,
+      0.5893308080808081
+     ]
+    },
+    "10": {
+     "good": 0.6985377926857068,
+     "fast": 0.4024163871429967,
+     "good_day": 0.8227947864979623,
+     "fast_day": 0.5352509055323676,
+     "left_day": 0.14005457823372752,
+     "worst_hour": 0.6985377926857068,
+     "worst_hour_at": 16,
+     "usd_added": 0.41399992391373636,
+     "usd_with_idle": 0.8996600187518047,
+     "usd_with_idle_homes_only": 0.8590235714516861,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 25.946380208333334,
+     "passed_mbit_s": 0.14114830833333336,
+     "good_interval95": [
+      0.6737107340836553,
+      0.7239315139031925
+     ],
+     "fast_interval95": [
+      0.38055822269310996,
+      0.4238141335914811
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-answers": {
+   "label": "answers",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 1.404,
+    "standard": 1.754
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7007672634271099,
+     "fast": 0.5399616368286445,
+     "good_day": 0.773105118471004,
+     "fast_day": 0.589540515774316,
+     "left_day": 0.07860976567613562,
+     "worst_hour": 0.7007672634271099,
+     "worst_hour_at": 16,
+     "usd_added": 0.7422147289996666,
+     "usd_with_idle": 9.73848229160374,
+     "usd_with_idle_homes_only": 8.985741111936875,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.0673719618055555,
+     "passed_mbit_s": 0.005806503472222222,
+     "good_interval95": [
+      0.6649467913576266,
+      0.7352276396512755
+     ],
+     "fast_interval95": [
+      0.5050017247326665,
+      0.5727564102564102
+     ]
+    },
+    "10": {
+     "good": 0.5709773015924707,
+     "fast": 0.3741492167909597,
+     "good_day": 0.7042037061970268,
+     "fast_day": 0.5015746247335945,
+     "left_day": 0.1628447672872122,
+     "worst_hour": 0.5709773015924707,
+     "worst_hour_at": 16,
+     "usd_added": 0.6904374620099529,
+     "usd_with_idle": 1.6882313151130546,
+     "usd_with_idle_homes_only": 1.604743300019852,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 12.216981336805556,
+     "passed_mbit_s": 0.06646037847222223,
+     "good_interval95": [
+      0.5499358563181527,
+      0.5929628540625306
+     ],
+     "fast_interval95": [
+      0.3538299135712872,
+      0.39377283349241354
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-bursts": {
+   "label": "bursts",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7029247453171212,
+     "fast": 0.5379559645087085,
+     "good_day": 0.7796274018922522,
+     "fast_day": 0.5932633221705628,
+     "left_day": 0.08017687030594661,
+     "worst_hour": 0.7029247453171212,
+     "worst_hour_at": 16,
+     "usd_added": 0.5854837622669041,
+     "usd_with_idle": 5.0756623427955105,
+     "usd_with_idle_homes_only": 4.699957385367185,
+     "asked_busiest": 3043,
+     "passed_tokens_s": 2.138871527777778,
+     "passed_mbit_s": 0.011635461111111111,
+     "good_interval95": [
+      0.6824464409122322,
+      0.7240490006447453
+     ],
+     "fast_interval95": [
+      0.5072131147540984,
+      0.5667455221358567
+     ]
+    },
+    "10": {
+     "good": 0.5990441821905784,
+     "fast": 0.36717708638122176,
+     "good_day": 0.7238395477061262,
+     "fast_day": 0.5054761819466744,
+     "left_day": 0.15797392666508173,
+     "worst_hour": 0.5990441821905784,
+     "worst_hour_at": 16,
+     "usd_added": 0.533863016957804,
+     "usd_with_idle": 1.0271245842246406,
+     "usd_with_idle_homes_only": 0.9858521018929471,
+     "asked_busiest": 30759,
+     "passed_tokens_s": 24.75181857638889,
+     "passed_mbit_s": 0.13464989305555555,
+     "good_interval95": [
+      0.5768162358247002,
+      0.6221850173987263
+     ],
+     "fast_interval95": [
+      0.3434033056247372,
+      0.3901917573923626
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-extra-without-late": {
+   "label": "late",
+   "group": "extra",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 0,
+    "relay": true,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ]
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.7004475703324808,
+     "fast": 0.5198209718670077,
+     "good_day": 0.7796504778112319,
+     "fast_day": 0.5886241654666842,
+     "left_day": 0.08276606885718026,
+     "worst_hour": 0.7004475703324808,
+     "worst_hour_at": 16,
+     "usd_added": 0.5855216721513086,
+     "usd_with_idle": 5.095297715034147,
+     "usd_with_idle_homes_only": 4.717952986797724,
+     "asked_busiest": 3128,
+     "passed_tokens_s": null,
+     "passed_mbit_s": null,
+     "good_interval95": [
+      0.6607319485657764,
+      0.7383627608346709
+     ],
+     "fast_interval95": [
+      0.4777998674618953,
+      0.5601192447830408
+     ]
+    },
+    "10": {
+     "good": 0.5723450678998274,
+     "fast": 0.3210342918552773,
+     "good_day": 0.7131851423730038,
+     "fast_day": 0.4706436750657599,
+     "left_day": 0.1766699396092829,
+     "worst_hour": 0.5723450678998274,
+     "worst_hour_at": 16,
+     "usd_added": 0.52207449450916,
+     "usd_with_idle": 1.0296042241956145,
+     "usd_with_idle_homes_only": 0.9871378874863493,
+     "asked_busiest": 30707,
+     "passed_tokens_s": null,
+     "passed_mbit_s": null,
+     "good_interval95": [
+      0.5496076054361003,
+      0.5957545759558848
+     ],
+     "fast_interval95": [
+      0.29926112347949535,
+      0.3417525603451115
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-off": {
+   "label": "off",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.6342710997442456,
+     "fast": 0.5118286445012787,
+     "good_day": 0.7624034559497317,
+     "fast_day": 0.5891477942139024,
+     "left_day": 0.10302395601518523,
+     "worst_hour": 0.6342710997442456,
+     "worst_hour_at": 16,
+     "usd_added": 0.5848391826357173,
+     "usd_with_idle": 8.006429540522399,
+     "usd_with_idle_homes_only": 8.006429540522399,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.609778025793651,
+     "passed_mbit_s": 0.008757192460317462,
+     "good_interval95": [
+      0.5970765808706705,
+      0.6762706377468436
+     ],
+     "fast_interval95": [
+      0.483349191246432,
+      0.5433526011560693
+     ]
+    },
+    "10": {
+     "good": 0.47849024652359395,
+     "fast": 0.3161819780506073,
+     "good_day": 0.666833050371572,
+     "fast_day": 0.4933780380077303,
+     "left_day": 0.2304830272201552,
+     "worst_hour": 0.47849024652359395,
+     "worst_hour_at": 16,
+     "usd_added": 0.5445393650009052,
+     "usd_with_idle": 1.4168401594030964,
+     "usd_with_idle_homes_only": 1.4168401594030964,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 26.56635199652778,
+     "passed_mbit_s": 0.14452095486111113,
+     "good_interval95": [
+      0.42658240030797856,
+      0.542913902825011
+     ],
+     "fast_interval95": [
+      0.279331524958688,
+      0.35641227380015733
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-together": {
+   "label": "together",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.5220588235294118,
+     "fast": 0.4069693094629156,
+     "good_day": 0.5244141903390496,
+     "fast_day": 0.40587773268752453,
+     "left_day": 0.3863071082602435,
+     "worst_hour": 0.4411764705882353,
+     "worst_hour_at": 7,
+     "usd_added": 0.5835763925805121,
+     "usd_with_idle": 6.850775248178611,
+     "usd_with_idle_homes_only": 6.850775248178611,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.588059413580247,
+     "passed_mbit_s": 0.008639043209876544,
+     "good_interval95": [
+      0.4701923076923077,
+      0.5701917130488559
+     ],
+     "fast_interval95": [
+      0.36363636363636365,
+      0.44447979637289214
+     ]
+    },
+    "10": {
+     "good": 0.36073208063308043,
+     "fast": 0.23248770638616603,
+     "good_day": 0.3685377171061057,
+     "fast_day": 0.26020222187923825,
+     "left_day": 0.5755770613791676,
+     "worst_hour": 0.3263157894736842,
+     "worst_hour_at": 5,
+     "usd_added": 0.5223419961931153,
+     "usd_with_idle": 1.4417710500310783,
+     "usd_with_idle_homes_only": 1.4417710500310783,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 24.04945023148148,
+     "passed_mbit_s": 0.13082900925925925,
+     "good_interval95": [
+      0.3040102662816811,
+      0.4131610479613977
+     ],
+     "fast_interval95": [
+      0.19329781087500802,
+      0.2743701534262988
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-owner": {
+   "label": "owner",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.4622762148337596,
+     "fast": 0.3999360613810742,
+     "good_day": 0.6024021468778636,
+     "fast_day": 0.5116180128289043,
+     "left_day": 0.3519439717240477,
+     "worst_hour": 0.4622762148337596,
+     "worst_hour_at": 16,
+     "usd_added": 0.5841014618272141,
+     "usd_with_idle": 6.440589623782556,
+     "usd_with_idle_homes_only": 6.440589623782556,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.4972442680776015,
+     "passed_mbit_s": 0.008145008818342151,
+     "good_interval95": [
+      0.40892561983471076,
+      0.51392
+     ],
+     "fast_interval95": [
+      0.3491918267764562,
+      0.44856103208733045
+     ]
+    },
+    "10": {
+     "good": 0.28465822125248313,
+     "fast": 0.23059888624743544,
+     "good_day": 0.4132807035403606,
+     "fast_day": 0.35285057977058754,
+     "left_day": 0.5551709756762349,
+     "worst_hour": 0.28465822125248313,
+     "worst_hour_at": 16,
+     "usd_added": 0.5366362087819185,
+     "usd_with_idle": 1.4018098420570804,
+     "usd_with_idle_homes_only": 1.4018098420570804,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 20.883956128747798,
+     "passed_mbit_s": 0.11360872134038802,
+     "good_interval95": [
+      0.23248459557265347,
+      0.3409343715239155
+     ],
+     "fast_interval95": [
+      0.18472159494160914,
+      0.2757757757757758
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-heat": {
+   "label": "heat",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.4108056265984655,
+     "fast": 0.31521739130434784,
+     "good_day": 0.5471920408430423,
+     "fast_day": 0.4040777588689619,
+     "left_day": 0.402212331456997,
+     "worst_hour": 0.4108056265984655,
+     "worst_hour_at": 16,
+     "usd_added": 0.5809444437694283,
+     "usd_with_idle": 6.938224671615975,
+     "usd_with_idle_homes_only": 6.938224671615975,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.537064594356261,
+     "passed_mbit_s": 0.00836163139329806,
+     "good_interval95": [
+      0.3560897435897436,
+      0.46326977180368867
+     ],
+     "fast_interval95": [
+      0.26646153846153847,
+      0.36071546869824445
+     ]
+    },
+    "10": {
+     "good": 0.24375549548962777,
+     "fast": 0.1683980851271697,
+     "good_day": 0.37935813107314204,
+     "fast_day": 0.2748417986516352,
+     "left_day": 0.5839608297730504,
+     "worst_hour": 0.24375549548962777,
+     "worst_hour_at": 16,
+     "usd_added": 0.5283562862418071,
+     "usd_with_idle": 1.4538799252343453,
+     "usd_with_idle_homes_only": 1.4538799252343453,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 19.513310185185183,
+     "passed_mbit_s": 0.1061524074074074,
+     "good_interval95": [
+      0.19816536818296054,
+      0.2914859544938947
+     ],
+     "fast_interval95": [
+      0.13392021626867223,
+      0.20398414142727156
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-slower": {
+   "label": "slower",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.4216751918158568,
+     "fast": 0.40377237851662406,
+     "good_day": 0.573766199764367,
+     "fast_day": 0.5593991360125671,
+     "left_day": 0.398448749836366,
+     "worst_hour": 0.4216751918158568,
+     "worst_hour_at": 16,
+     "usd_added": 0.4488432198604894,
+     "usd_with_idle": 6.700971035337531,
+     "usd_with_idle_homes_only": 6.700971035337531,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.5549079585537917,
+     "passed_mbit_s": 0.008458699294532628,
+     "good_interval95": [
+      0.3670549084858569,
+      0.4720420142106889
+     ],
+     "fast_interval95": [
+      0.3537077257213776,
+      0.45336294416243655
+     ]
+    },
+    "10": {
+     "good": 0.2546324942195591,
+     "fast": 0.18529976878236232,
+     "good_day": 0.39741952009247433,
+     "fast_day": 0.3376428902163098,
+     "left_day": 0.5761747291612619,
+     "worst_hour": 0.2546324942195591,
+     "worst_hour_at": 16,
+     "usd_added": 0.4234088622693078,
+     "usd_with_idle": 1.3250763132692518,
+     "usd_with_idle_homes_only": 1.3250763132692518,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 21.264508928571427,
+     "passed_mbit_s": 0.11567892857142857,
+     "good_interval95": [
+      0.20855632860583356,
+      0.3041093124221721
+     ],
+     "fast_interval95": [
+      0.15223948367009374,
+      0.22489671890470825
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-prompts": {
+   "label": "prompts",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    1.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.56,
+    "standard": 0.701
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.4187979539641944,
+     "fast": 0.31681585677749363,
+     "good_day": 0.5572391674302919,
+     "fast_day": 0.4138303442859013,
+     "left_day": 0.4015250687262731,
+     "worst_hour": 0.4187979539641944,
+     "worst_hour_at": 16,
+     "usd_added": 0.4605522732281381,
+     "usd_with_idle": 6.80374409556335,
+     "usd_with_idle_homes_only": 6.80374409556335,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 1.5208195546737213,
+     "passed_mbit_s": 0.008273258377425043,
+     "good_interval95": [
+      0.3620919387075283,
+      0.4752124645892351
+     ],
+     "fast_interval95": [
+      0.26782884310618066,
+      0.36067101584342964
+     ]
+    },
+    "10": {
+     "good": 0.2714039144169082,
+     "fast": 0.17572540463086592,
+     "good_day": 0.40296272457695304,
+     "fast_day": 0.281659152034205,
+     "left_day": 0.5794553341849552,
+     "worst_hour": 0.2714039144169082,
+     "worst_hour_at": 16,
+     "usd_added": 0.41498650167535994,
+     "usd_with_idle": 1.331623351755658,
+     "usd_with_idle_homes_only": 1.331623351755658,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 20.416487544091712,
+     "passed_mbit_s": 0.1110656922398589,
+     "good_interval95": [
+      0.21957582328228759,
+      0.3248992311079497
+     ],
+     "fast_interval95": [
+      0.1393079540347949,
+      0.21316949378923467
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-answers": {
+   "label": "answers",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ],
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    1.0
+   ],
+   "api_usd_per_million": {
+    "flex": 1.404,
+    "standard": 1.754
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.3842710997442455,
+     "fast": 0.3037084398976982,
+     "good_day": 0.5090325958895143,
+     "fast_day": 0.39691059039141247,
+     "left_day": 0.401983243880089,
+     "worst_hour": 0.3842710997442455,
+     "worst_hour_at": 16,
+     "usd_added": 0.7339440260922454,
+     "usd_with_idle": 13.429905272485101,
+     "usd_with_idle_homes_only": 13.429905272485101,
+     "asked_busiest": 3128,
+     "passed_tokens_s": 0.7729414682539683,
+     "passed_mbit_s": 0.004204801587301588,
+     "good_interval95": [
+      0.3320525136087096,
+      0.43564356435643564
+     ],
+     "fast_interval95": [
+      0.25611368142762725,
+      0.3475321162947938
+     ]
+    },
+    "10": {
+     "good": 0.2309896766209659,
+     "fast": 0.16344807372911713,
+     "good_day": 0.35488330700749054,
+     "fast_day": 0.26527254636030173,
+     "left_day": 0.5857012908967315,
+     "worst_hour": 0.2309896766209659,
+     "worst_hour_at": 16,
+     "usd_added": 0.6809518242679184,
+     "usd_with_idle": 2.5389584010649418,
+     "usd_with_idle_homes_only": 2.5389584010649418,
+     "asked_busiest": 30707,
+     "passed_tokens_s": 9.897149195326278,
+     "passed_mbit_s": 0.053840491622574954,
+     "good_interval95": [
+      0.18666579429468724,
+      0.27703801058347455
+     ],
+     "fast_interval95": [
+      0.13027821154275152,
+      0.19727340435866714
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-bursts": {
+   "label": "bursts",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.2,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "pass_s": 2.0,
+    "notice_s": 30.0
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.39730529083141636,
+     "fast": 0.31843575418994413,
+     "good_day": 0.5186461618493351,
+     "fast_day": 0.40777709139382906,
+     "left_day": 0.39577982247943555,
+     "worst_hour": 0.39730529083141636,
+     "worst_hour_at": 16,
+     "usd_added": 0.5797723045131556,
+     "usd_with_idle": 6.813930194514039,
+     "usd_with_idle_homes_only": 6.813930194514039,
+     "asked_busiest": 3043,
+     "passed_tokens_s": 1.6091407627865961,
+     "passed_mbit_s": 0.008753725749559082,
+     "good_interval95": [
+      0.3486590038314176,
+      0.44219464402351405
+     ],
+     "fast_interval95": [
+      0.27832674571805005,
+      0.353515625
+     ]
+    },
+    "10": {
+     "good": 0.2443837575994018,
+     "fast": 0.1670405409798758,
+     "good_day": 0.3669774667244192,
+     "fast_day": 0.27068589870936016,
+     "left_day": 0.5796089976779556,
+     "worst_hour": 0.2443837575994018,
+     "worst_hour_at": 16,
+     "usd_added": 0.5314454665636795,
+     "usd_with_idle": 1.4409746861656132,
+     "usd_with_idle_homes_only": 1.4409746861656132,
+     "asked_busiest": 30759,
+     "passed_tokens_s": 19.850790895061728,
+     "passed_mbit_s": 0.1079883024691358,
+     "good_interval95": [
+      0.19509174461428153,
+      0.29181332290444534
+     ],
+     "fast_interval95": [
+      0.13101350688425942,
+      0.20368741652822567
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  },
+  "severe-homes-without-late": {
+   "label": "late",
+   "group": "homes",
+   "homes": 10,
+   "seeds": 16,
+   "changes": {
+    "find": "random",
+    "ask": 3,
+    "tries": 2,
+    "own_first": true,
+    "rule_rate": 6.0,
+    "rtt_s": 0.06,
+    "reachable": 1,
+    "on": 0.47,
+    "on_shape": [
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.45,
+     0.45,
+     0.45,
+     0.45,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47,
+     0.47
+    ],
+    "on_hours": 2.0,
+    "together": [
+     16,
+     0.3,
+     1.0
+    ],
+    "owner": [
+     0.5,
+     2.0,
+     0.5,
+     0.3333333333333333
+    ],
+    "speed": 0.83,
+    "kinds": [
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      false,
+      24
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "mac_tb5",
+      true,
+      16
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ],
+     [
+      "strix2",
+      false,
+      3
+     ]
+    ],
+    "prompt_x": 4.0,
+    "answer_x": 2.0,
+    "bursts": [
+     0.1,
+     4.0,
+     5.0
+    ]
+   },
+   "load_x": 1.0,
+   "followups": false,
+   "length_factors": [
+    4.0,
+    2.0
+   ],
+   "api_usd_per_million": {
+    "flex": 0.922,
+    "standard": 1.152
+   },
+   "upper_good": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "upper_fast": {
+    "load": null,
+    "no_crossing": "all fail",
+    "interval95": [
+     0.0,
+     0.0
+    ]
+   },
+   "lower_flex": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "lower_standard": {
+    "load": null,
+    "no_crossing": "not cheaper before it fails",
+    "interval95": [
+     null,
+     null
+    ]
+   },
+   "loads": {
+    "1": {
+     "good": 0.3868286445012788,
+     "fast": 0.29827365728900257,
+     "good_day": 0.5114871056420998,
+     "fast_day": 0.39403063228171226,
+     "left_day": 0.40316140856133004,
+     "worst_hour": 0.3868286445012788,
+     "worst_hour_at": 16,
+     "usd_added": 0.5817319296281309,
+     "usd_with_idle": 6.949281941258329,
+     "usd_with_idle_homes_only": 6.949281941258329,
+     "asked_busiest": 3128,
+     "passed_tokens_s": null,
+     "passed_mbit_s": null,
+     "good_interval95": [
+      0.33175835302058726,
+      0.4394237066142764
+     ],
+     "fast_interval95": [
+      0.2501597444089457,
+      0.3429981492905614
+     ]
+    },
+    "10": {
+     "good": 0.22825414400625266,
+     "fast": 0.14521118963102875,
+     "good_day": 0.35729696535825584,
+     "fast_day": 0.25252120571265313,
+     "left_day": 0.5921180098319634,
+     "worst_hour": 0.22825414400625266,
+     "worst_hour_at": 16,
+     "usd_added": 0.5225151107674818,
+     "usd_with_idle": 1.4680617968013117,
+     "usd_with_idle_homes_only": 1.4680617968013117,
+     "asked_busiest": 30707,
+     "passed_tokens_s": null,
+     "passed_mbit_s": null,
+     "good_interval95": [
+      0.18465694898215632,
+      0.2735743447912551
+     ],
+     "fast_interval95": [
+      0.1151437339512745,
+      0.17820018781775201
+     ]
+    }
+   },
+   "below_95_under_an_upper_limit": {}
+  }
+ }
+}
