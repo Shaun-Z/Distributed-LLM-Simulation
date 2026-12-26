@@ -529,7 +529,7 @@ def crowd(args, folder):
     first.prepare(test_folder)
     there = test_folder / "homes-two"
     for name, old, new in (
-        ("second.py", '"most_at_once": 1,', f'"most_at_once": {many},'),
+        ("second.py", '"most_at_once": 1,', f'"most_at_once": {many}, "most_for_one": {many},'),
         ("steady.py", "STEP_S = 0.020, 0.024", "STEP_S = 0.020, 0.127"),  # as a full home
     ):
         text = (there / name).read_text()

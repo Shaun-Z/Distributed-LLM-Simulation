@@ -87,6 +87,8 @@ class Config:
     model_server: str | None = None  # None: only passes requests on
     server_model: str | None = None  # the model's name there, if it is another one
     most_at_once: int = 1  # requests this home answers at the same time
+    # How many of them may come from one other home. None: all but one, and at least one.
+    most_for_one: int | None = None
     own_first: bool = True  # False: the own home is drawn like any other
     ask: int = 3
     rounds: int = 2
@@ -161,6 +163,8 @@ class Config:
                 raise ConfigError(f"{f.name} must be positive")
             if f.name in ("ask", "rounds", "most_at_once", "most_open") and value < 1:
                 raise ConfigError(f"{f.name} must be at least 1")
+        if self.most_for_one is not None and self.most_for_one < 1:
+            raise ConfigError("most_for_one must be at least 1")
         if self.silence_s < 2 * self.alive_s:
             raise ConfigError("silence_s must be at least twice alive_s")
 
@@ -417,6 +421,11 @@ class Home:
 
     def has_room(self):
         return self.ready and self.load < self.c.most_at_once
+
+    def has_room_for(self, asker):
+        """Room for one more request of another home, which cannot tell why there is none."""
+        most = self.c.most_for_one or max(1, self.c.most_at_once - 1)
+        return self.has_room() and sum(name == asker for name, _ in self.working) < most
 
     def write(self, record):
         if self.records and self.records.tell() < self.c.most_record_bytes:
@@ -812,9 +821,10 @@ def make_app(home):
 
     @app.get("/homes/room")
     async def room(request: Request):
-        if not home.who_asks(given(request)):
+        asker = home.who_asks(given(request))
+        if not asker:
             return error(401, "not allowed")
-        return {"room": home.has_room(), "load": home.load, "model": c.model}
+        return {"room": home.has_room_for(asker), "load": home.load, "model": c.model}
 
     @app.post("/homes/answer")
     async def answer(request: Request):
@@ -826,7 +836,7 @@ def make_app(home):
             return error(400, "request number missing")
         if (asker, number) in home.working:
             return error(409, "this request is being answered already")
-        if not home.has_room():
+        if not home.has_room_for(asker):
             return error(429, "no room")
         home.load += 1  # held while the rest of the request arrives
         home.working.add((asker, number))

@@ -9,6 +9,7 @@ it. The homes are connected by existing software: Yggstack 1.0.7, and Nebula 1.1
     python network.py delay                  # is the simulated delay right
     python trial.py pairs --links L          # and members, start, queue, homes, cut, crowd
     python volume.py 24 1000 --links L       # bytes through the helper
+    python setup_trial.py F install          # follows ../homes/SETUP.zh.md; then: F run
 
 Run with the Python of the repository, on Linux with `unshare`, `ip` and `nft`. No root is needed.
 Everything is in a closed network without a way out, and ends with the program. The scripts use
@@ -54,6 +55,8 @@ use the SOCKS port; `--port` uses forwarded ports as before.
 - Real home routers.
 
 The results in `home_routers/` were made with the programs of commit 648b16c, with forwarded ports.
+`volume.py` works only with that commit; it was not changed for the SOCKS port and for the limit for
+each home (`most_for_one`).
 
 Results: `experiments/homes_program/home_routers/`, and for the SOCKS port
 `experiments/homes_program/before_real_homes/`.

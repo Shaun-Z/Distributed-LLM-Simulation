@@ -140,6 +140,7 @@ def run(path, folder, speed=1.0):
     settings = {
         "own_first": False,
         "most_at_once": setting["at_most_at_once"],
+        "most_for_one": setting["at_most_at_once"],  # one program asks for all users here
         "ask": setting["homes_asked"],
         "rounds": setting["tries"],
         "retry_s": setting["retry_s"] / speed,

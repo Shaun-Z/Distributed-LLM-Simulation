@@ -19,6 +19,16 @@ need at least 16 characters and must all differ. The configuration must not be c
 others (`chmod 644`), because it says where the secrets are sent. If the model server needs a key,
 put it in a file and its path in `HOMES_SERVER_KEY_FILE`. All settings are in the class `Config`.
 
+## For people who do not program
+
+[SETUP.zh.md](SETUP.zh.md) is a page in Chinese for two or three homes, with `homes.sh` and
+`homes.py`, which make the keys and settings below. This makes the file to send to them:
+
+    tar -czf homes.tar.gz -C prototype/homes homes.sh homes.py home.py SETUP.zh.md \
+        -C ../two_computers second.py requirements.txt
+
+`../home_routers/setup_trial.py` follows the page with three homes in a simulated network.
+
 ## A secret for each pair of homes
 
 Every two homes share a secret that no third one knows. It tells the home that is asked who is
@@ -66,6 +76,10 @@ program could listen on this port and would get the secrets that home.py sends.
 
 - A home answers at most `most_at_once` requests. When it is full it asks 3 random homes and takes
   the one with the fewest requests; if none has room it asks 3 again after 2 s, then says 503.
+- Of these places, one other home may have at most `most_for_one` at once: by default all but
+  one, and at least one. For the home that asks, it looks like a full home. The cost: if only one
+  home of a group asks, one place in every other home stays empty. With a single place, one home
+  can still take it.
 - A request that came from another home is never passed on again.
 - If the answering home disappears, the request starts again at another home. If text was already
   shown, the user sees a line that says so, and then a complete new answer. With tools or a fixed
@@ -82,8 +96,10 @@ program could listen on this port and would get the secrets that home.py sends.
     python prototype/homes/measure.py delay FOLDER
     python prototype/homes/measure.py run experiments/homes_program/run-A.json FOLDER
 
-These use `standin.py`, a model server without a model that takes the times of
-`experiments/home_times.json`, and `relay.py`, which delays every connection between two homes.
+`run` lets the entry use all places of every home (`most_for_one`), as in the published runs,
+because one program asks for all users there. Both use `standin.py`, a model server without a
+model that takes the times of `experiments/home_times.json`, and `relay.py`, which delays every
+connection between two homes.
 Tests: `uv run pytest tests/integration/test_homes_program.py`.
 
 With a real model on the processor, three homes and at most 4 threads each:
@@ -95,8 +111,8 @@ Qwen2.5-0.5B-Instruct (qwen2.5-0.5b-instruct-q4_k_m.gguf from Qwen's page on Hug
 
 ## Before real homes
 
-- Limits for each home and each user. Today one of them can take all places. The records say
-  which home asked (`asker`), so a limit for each home has something to count.
+- Limits for each user. One user can take all places of the own home and, in other homes, all
+  places that this home may have there.
 - Checks whether a home runs the model it claims and answers honestly.
 - Finding homes (the list is a file), accounts, payment.
 - Other programs of the same user on this computer can read the secrets.

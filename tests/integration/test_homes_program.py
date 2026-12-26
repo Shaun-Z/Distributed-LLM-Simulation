@@ -270,6 +270,7 @@ def test_settings_that_are_refused(tmp_path):
         {"socks_port": True},
         {"socks_port": 1},  # that of this home
         {"port": 0},
+        {"most_for_one": 0},
         {"homes": [B | {"url": "http://127.0.0.1:0"}]},
         {"homes": [B | {"url": "http://127.0.0.1:99999"}]},
         {"homes": [B | {"url": "http://[200::1%eth0]:80"}], "socks_port": 1080},
@@ -788,6 +789,106 @@ def test_a_home_is_known_by_its_secret_and_can_be_shut_out(tmp_path):
         logs = "".join(p.read_text() for p in tmp_path.iterdir() if p.suffix in (".jsonl", ".log"))
         assert (tmp_path / "c.log").read_text().count("does not accept the secret") == 2
         assert not [x for x in (*g.secrets.values(), g.user_key, "w" * 32) if x in logs]
+
+
+def test_one_home_cannot_take_all_places():
+    """x sends 10 requests at the same moment to a home with 4 places; then y sends 3."""
+
+    async def go():
+        go_on = asyncio.Event()
+
+        async def server(request):
+            await go_on.wait()
+            return stream(GOOD, b"[DONE]")
+
+        async with Played(None, server, most_at_once=4) as p:
+            p.home.ready = True
+
+            def send(name, count, first):
+                calls = (
+                    p.call("/homes/answer", body(5), name * 16, number=f"{first + n:032x}")
+                    for n in range(count)
+                )
+                return [asyncio.create_task(call) for call in calls]
+
+            async def statuses(calls):
+                return sorted([(await call)[0]["status"] for call in calls])
+
+            of_x = send("x", 10, 0)
+            await asyncio.sleep(0.05)
+            held = p.home.load
+            rooms = [p.home.has_room_for(n) for n in "xy"]
+            of_y = send("y", 3, 100)
+            await asyncio.sleep(0.05)
+            full = p.home.load
+            go_on.set()
+            told = await statuses(of_x), await statuses(of_y)
+            return held, rooms, full, told, p.home.load, p.home.has_room_for("x")
+
+    held, rooms, full, told, after, again = asyncio.run(go())
+    assert (held, rooms, full) == (3, [False, True], 4)  # one place was left, and y got it
+    assert told == ([200] * 3 + [429] * 7, [200] + [429] * 2)
+    assert (after, again) == (0, True)
+
+
+@pytest.mark.parametrize("how", ["reader gone", "connection lost", "server fails", "bad request"])
+def test_a_place_of_the_limit_is_given_back(how):
+    async def go():
+        async def server(request):
+            if how == "server fails":
+                raise httpx.ReadError("", request=request)
+            return stream(GOOD, b"[DONE]")
+
+        async with Played(None, server, most_at_once=2) as p:
+            p.home.ready = True
+            data = {} if how == "bad request" else body(5)
+            gone = {"receive_after": 0} if how == "reader gone" else {}
+            for _ in range(3):  # the limit is 1, so a place that is kept would show
+                assert p.home.has_room_for("x")
+                with contextlib.suppress(OSError):
+                    lost = how == "connection lost"
+                    await p.call("/homes/answer", data, "x" * 16, fail_send=lost, **gone)
+                assert (p.home.load, p.home.working) == (0, set())
+
+    asyncio.run(go())
+
+
+def test_the_limit_for_one_home():
+    def limit(**settings):
+        home = H.Home(H.Config(name="a", port=8, model="m", **settings), {"x": "x" * 16}, "u")
+        home.ready = True
+        while home.has_room_for("x"):
+            home.load += 1
+            home.working.add(("x", str(home.load)))
+        return home.load
+
+    assert [limit(most_at_once=n) for n in (1, 2, 3, 8)] == [1, 1, 2, 7]
+    assert [limit(most_at_once=4, most_for_one=n) for n in (1, 4, 9)] == [1, 4, 4]
+
+
+def test_a_home_whose_limit_is_reached_is_like_a_full_one(tmp_path):
+    """Two homes with 2 places each: one asker gets one of each, and then finds no room."""
+    with Group(tmp_path, ["b", "c"], entry=True, speed=20, most_at_once=2, **FAST) as g:
+
+        async def go():
+            async with g.user("entry") as user:
+                long = [asyncio.create_task(ask(user, body(3000))) for _ in range(2)]
+
+                async def one_each():
+                    return [(await room(g, n))["load"] for n in "bc"] == [1, 1]
+
+                await until(one_each)
+                still = [(await room(g, n))["room"] for n in "bc"]  # for another asker
+                third = await ask(user, body(5))
+                for task in long:
+                    task.cancel()
+                await asyncio.gather(*long, return_exceptions=True)
+                return still, third
+
+        still, third = asyncio.run(go())
+        assert still == [True, True] and third[0] == 503
+        left = next(r for r in records(g, "entry", 3) if r["outcome"] == "left")
+        assert all(t["room"] == {} for t in left["tries"])
 
 
 def test_a_member_cannot_block_the_number_of_another():
