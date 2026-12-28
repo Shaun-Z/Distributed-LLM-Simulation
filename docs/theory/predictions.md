@@ -2028,7 +2028,7 @@ $$\frac{(1-a)\left[k\,F_{k-1,10-k}+(10-k)\,F_{k,9-k}\right]}{10}\approx(1-a)^{k+
 
 ### 19.15 较轻的模型：gpt-oss-120b 的家（R8，盲测，等待仿真）
 
-脚本 `lighter.py`（用 `conversations.py` 的仿真，换成 `experiments/lighter_times.json` 的步时、内存、功率和价格）。预测锁定在 `lighter_predictions.txt`（sha256 392070ab），完整情形、范围和反驳条件在那里。「四台 M5 Pro、单个请求、引擎速度」不是盲测：锁定前已从 #1904 知道它的限度（613、415、163）。
+脚本 `lighter.py`（用 `conversations.py` 的仿真，换成 `experiments/lighter_times.json` 的步时、内存、功率和价格）。预测锁定在 `lighter_predictions.txt`（sha256 392070ab），完整情形、范围和反驳条件在那里；按最终情形表（#1923）补的情形在 `lighter_predictions_added.txt`。那里写字的附加时间按当时的请求数放大（与仿真一致），重复算的主情形都落在原来的范围内（两台 M5 Pro 在 50 token/s 上除外：3 对「无」，都没有用）。「四台 M5 Pro、单个请求、引擎速度」不是盲测：锁定前已从 #1904 知道它的限度（613、415、163）。
 
 **结论**（「通常」、较长的聊天、回到原来那家、较可能的速度；每家每小时请求数）
 

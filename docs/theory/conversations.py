@@ -49,6 +49,10 @@ USUAL = {
 }
 
 
+# Kind of home -> factor on the extra writing time for each token, by requests at once.
+BY_COUNT = {}
+
+
 @cache
 def reading(kind, slow):
     """For seconds and for computing seconds: (c, a, b, points) of c + a x + b x^2, from 500
@@ -97,6 +101,7 @@ def simulate(level, load, seed, hours=2):
     kinds = [c["kinds"][i % len(c["kinds"])] for i in range(n)]
     steps_of = [A.times(*k, 1.0) for k in kinds]
     fits = [reading(*k) for k in kinds]
+    more_of = [BY_COUNT.get(k[0], [1.0] * (A.MOST + 1)) for k in kinds]
     talks = source(t["talks"], t["longer"], c["answer"], t["pause"])
     mean_turns = sum(map(len, talks)) / len(talks)
     up = [rng.random() < on for _ in range(n)]
@@ -125,7 +130,7 @@ def simulate(level, load, seed, hours=2):
     def step_s(i, key=0):
         b = len(active[i])
         table = steps_of[i][0 if key == 0 else 1][b]
-        return table + fits[i][key][4] * (context[i] - 1250 * b)
+        return table + more_of[i][b] * fits[i][key][4] * (context[i] - 1250 * b)
 
     def busy(i, now, joules):
         if A.WARM_S <= now <= end:
@@ -166,7 +171,7 @@ def simulate(level, load, seed, hours=2):
             return False
         fade = math.exp(-(now - at[i]) / A.MEMORY_S)
         share = recent[i] * fade + (read_end[i] is not None) * (1 - fade)
-        one = steps_of[i][0][many + 1] + fits[i][0][4] * (
+        one = steps_of[i][0][many + 1] + more_of[i][many + 1] * fits[i][0][4] * (
             context[i] + sum(x["prompt"] for x in waiting[i]) + r["prompt"] - 1250 * (many + 1)
         )
         return (1 - share) / (one * slow[i]) >= c["rule"]

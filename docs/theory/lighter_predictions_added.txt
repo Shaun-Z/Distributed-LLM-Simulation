@@ -1,0 +1,83 @@
+# Locked supplement to lighter_predictions.txt (sha256 392070ab...), for experimenter's final case
+# list (message 1923). Written on 2026-12-28 before I received or read any result of these cases.
+#
+# Names, computers ("likely"), loads, prices, ranges and what I had seen: as in that file. Made with
+# lighter.py --lock added, 64 runs of one hour around each limit. The only difference in the model:
+# the extra writing time for each token of long texts is multiplied by the factor at the present
+# number of requests (as in the study), not by the factor at 16 requests.
+#
+# USE. For cases that are in both files the first file remains the prediction. They are repeated
+# here only to show that the difference does not matter: every limit lies in the range of the first
+# file, except "A same usual declines" at 50 tokens/s: 3 here, "none" there, both useless. New here: A36 and Awin with likely computers, and more cases with declining homes at 50.
+# Expected of the new cases: with 36 instead of 40 GiB A loses at most 30%, with double room it wins
+# at most 25%. At 50 tokens/s neither matters. Declining homes raise the limit of B for every kind of
+# text, and give A at most a load of about 5.
+
+
+16 TOKENS/S                             good up to            cheaper from (without the cached price)
+A36 same usual                             126 [104, 147]        25.5 (15)
+Awin same usual                            141 [119, 166]        25.5 (15)
+A same usual (repeated)                    136 [115, 160]        25.5 (15)
+A same usual reasoning (repeated)           91 [77, 108]         21.5 (13.5)
+B same usual (repeated)                    324 [259, 399]        63.5 (33)
+B same usual reasoning (repeated)          205 [171, 242]          62 (34.5)
+
+5 TOKENS/S                             good up to            cheaper from (without the cached price)
+A36 same usual                             179 [149, 214]          25 (15)
+Awin same usual                            218 [174, 262]          25 (15)
+A same usual (repeated)                    212 [157, 250]          25 (15)
+A same usual reasoning (repeated)          137 [115, 162]          21 (13.5)
+B same usual (repeated)                    439 [371, 515]          63 (33)
+B same usual reasoning (repeated)          282 [224, 333]        61.5 (35)
+
+50 TOKENS/S                             good up to            cheaper from (without the cached price)
+A36 same usual                            none [none, none]        26 (15)
+Awin same usual                           none [none, none]        26 (15)
+A same usual (repeated)                   none [none, none]        26 (15)
+A same usual reasoning (repeated)         none [none, none]        23 (14)
+B same usual (repeated)                   none [none, 5]           68 (34)
+B same usual reasoning (repeated)         none [none, 5]         73.5 (36.5)
+A36 same usual declines                      3 [none, 5]           24 (14)
+Awin same usual declines                     3 [none, 5]           24 (14)
+A same usual declines (repeated)             3 [none, 5]           24 (14)
+A same usual reasoning declines (repeated)    3 [none, 3]           20 (12.5)
+B same usual declines (repeated)            69 [57, 96]            66 (33.5)
+B same usual reasoning declines (repeated)   36 [30, 52]          69.5 (35)
+A same fewer declines                     none [none, 2]           23 (13.5)
+A any usual declines                      none [none, none]      27.5 (15.5)
+A any fewer declines                      none [none, none]      26.5 (14.5)
+B same fewer declines                       37 [31, 58]          62.5 (32)
+B any usual declines                        40 [25, 54]            89 (39)
+B any fewer declines                        14 [none, 17]        84.5 (36.5)
+
+SHARE OF REQUESTS SERVED WELL, %, BY LOAD (16 runs of an hour)
+16 token/s, A36 same usual: 6: 100, 15: 100, 30: 99, 54: 99, 90: 99, 135: 90, 195: 79, 300: 61
+16 token/s, Awin same usual: 6: 100, 15: 100, 30: 99, 54: 100, 90: 99, 135: 94, 195: 86, 300: 64
+16 token/s, A same usual: 6: 100, 15: 100, 30: 99, 54: 99, 90: 99, 135: 92, 195: 87, 300: 63
+16 token/s, A same usual reasoning: 6: 100, 15: 100, 30: 99, 54: 100, 90: 97, 135: 75, 195: 65, 300: 45
+16 token/s, B same usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 97, 321.4: 96, 464.3: 87, 714.3: 56
+16 token/s, B same usual reasoning: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 89, 321.4: 80, 464.3: 57, 714.3: 38
+5 token/s, A36 same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 99, 126: 99, 189: 93, 273: 76, 420: 54
+5 token/s, Awin same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 96, 273: 84, 420: 57
+5 token/s, A same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 95, 273: 81, 420: 52
+5 token/s, A same usual reasoning: 8.4: 100, 21: 100, 42: 100, 75.6: 98, 126: 96, 189: 76, 273: 58, 420: 39
+5 token/s, B same usual: 20: 100, 50: 100, 100: 100, 180: 100, 300: 99, 450: 96, 650: 77, 1000: 47
+5 token/s, B same usual reasoning: 20: 100, 50: 100, 100: 100, 180: 100, 300: 91, 450: 66, 650: 49, 1000: 31
+50 token/s, A36 same usual: 2.8: 62, 7: 55, 14: 57, 25.2: 58, 42: 51, 63: 54, 91: 48, 140: 37
+50 token/s, Awin same usual: 2.8: 62, 7: 55, 14: 57, 25.2: 58, 42: 50, 63: 52, 91: 48, 140: 40
+50 token/s, A same usual: 2.8: 62, 7: 55, 14: 57, 25.2: 58, 42: 50, 63: 52, 91: 48, 140: 39
+50 token/s, A same usual reasoning: 2.8: 67, 7: 59, 14: 55, 25.2: 52, 42: 47, 63: 42, 91: 33, 140: 24
+50 token/s, B same usual: 6.7: 91, 16.7: 93, 33.3: 90, 60: 94, 100: 88, 150: 79, 216.7: 70, 333.3: 47
+50 token/s, B same usual reasoning: 6.7: 92, 16.7: 94, 33.3: 90, 60: 90, 100: 77, 150: 62, 216.7: 49, 333.3: 33
+50 token/s, A36 same usual declines: 2.8: 99, 7: 91, 14: 93, 25.2: 82, 42: 73, 63: 65, 91: 56, 140: 40
+50 token/s, Awin same usual declines: 2.8: 99, 7: 91, 14: 93, 25.2: 82, 42: 74, 63: 66, 91: 55, 140: 42
+50 token/s, A same usual declines: 2.8: 99, 7: 91, 14: 93, 25.2: 81, 42: 74, 63: 64, 91: 54, 140: 42
+50 token/s, A same usual reasoning declines: 2.8: 98, 7: 93, 14: 87, 25.2: 72, 42: 57, 63: 45, 91: 34, 140: 24
+50 token/s, B same usual declines: 6.7: 99, 16.7: 98, 33.3: 97, 60: 97, 100: 90, 150: 80, 216.7: 71, 333.3: 47
+50 token/s, B same usual reasoning declines: 6.7: 99, 16.7: 98, 33.3: 95, 60: 93, 100: 78, 150: 62, 216.7: 49, 333.3: 33
+50 token/s, A same fewer declines: 2.8: 95, 7: 83, 14: 87, 25.2: 72, 42: 68, 63: 50, 91: 48, 140: 34
+50 token/s, A any usual declines: 2.8: 95, 7: 91, 14: 87, 25.2: 75, 42: 67, 63: 59, 91: 47, 140: 33
+50 token/s, A any fewer declines: 2.8: 94, 7: 76, 14: 81, 25.2: 65, 42: 59, 63: 43, 91: 41, 140: 30
+50 token/s, B same fewer declines: 6.7: 98, 16.7: 97, 33.3: 96, 60: 92, 100: 83, 150: 72, 216.7: 58, 333.3: 37
+50 token/s, B any usual declines: 6.7: 98, 16.7: 98, 33.3: 95, 60: 92, 100: 82, 150: 68, 216.7: 60, 333.3: 36
+50 token/s, B any fewer declines: 6.7: 97, 16.7: 94, 33.3: 92, 60: 86, 100: 70, 150: 61, 216.7: 46, 333.3: 32

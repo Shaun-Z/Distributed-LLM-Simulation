@@ -300,8 +300,33 @@ def lower(name, case, points):
     return out
 
 
+def added(target):
+    """Cases of message 1923 that were not locked before, and the main ones again. Here the extra
+    writing time for each token is multiplied by the factor at the present number of requests."""
+    out = {}
+    for name in ("A36 same usual", "Awin same usual", "A same usual", "B same usual"):
+        group = name.split()[0]
+        kind, space, _ = GROUPS[group]
+        kind = changed(kind, "likely", 1.0)
+        out[name] = homes_of(kind, 1, 1.0, SAME, target, room=space)
+        if group in "AB":
+            out[f"{name} reasoning"] = out[name] | {"thinking": 360, "answers": False}
+    if target == 50:
+        out |= {f"{k} declines": c | {"alone": target} for k, c in out.items()}
+        for group in "AB":
+            kind, space, _ = GROUPS[group]
+            for what, talk, level in (("same", SAME, 2), ("any", ANY, 1), ("any", ANY, 2)):
+                out[f"{group} {what} {LEVELS[level]} declines"] = homes_of(
+                    changed(kind, "likely", 1.0), level, 1.0, talk, target, room=space, alone=target
+                )
+    points = sorted(SHAPES["likely"].items())
+    V.BY_COUNT |= {changed(k, "likely", 1.0): [A.line(points, max(1, n)) / 1.6
+                   for n in range(A.MOST + 1)] for k in ("oss_mac2", "oss_mac4")}  # fmt: skip
+    return out
+
+
 def lock(speed, target, seeds):
-    cases = listed(speed, target)
+    cases = added(target) if speed == "added" else listed(speed, target)
     if speed == "1.6" and target == 50:
         print("(at 50 token/s with 1.6: see the shares at the lowest loads)")
     hand_over(float(target))
