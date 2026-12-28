@@ -1,0 +1,93 @@
+# Locked predictions: conversations that stay at one home, and the corrected published levels
+# Written on 2026-12-28 for decision 1885, before the options for conversations exist in
+# homes_sim.py. This is the first locked version: the model was corrected after reviewer's
+# message 1890, and the estimates in message 1884 were never locked. Experimenter started the
+# corrected runs of the published levels (part 4) before this file was written; I have not seen
+# any of their results.
+#
+# From conversations.py (busiest hour only, my own simulation), 96 to 192 seeds.
+# Loads are requests an hour for each home, mean of the day = requests in the busiest hour / 2.415.
+# Ten homes and one small computer that is always on. "A [B, C]": A expected, B to C is the range
+# in which I expect the result of the study. It is wider than my statistical error, because the
+# limits of the two simulations have differed by up to 15% before.
+# Levels: none (homes on 80%), usual, fewer on in busy hours (60% there). The texts come from the
+# record alone: the factors of the levels on prompts AND on answers are removed.
+# Texts: "longer chats" = record x2.3 questions, x1.35 answers (3,300 read, 360 written, 4.0 turns);
+# "chat record" as recorded (1,950, 266, 4.0 turns); "six turns" = without conversations of one turn
+# and a third of those with two, x1.8, x1.35, pauses x0.38 (3,300, 355, 6.1 turns, median 47 s).
+
+1. HIGHEST LOAD WITH 95% GOOD
+case                                        5 tokens/s        16 tokens/s
+longer chats, none, same home               185 [157, 213]    119 [101, 137]
+longer chats, usual, same home              118 [100, 136]     38 [31, 45]
+longer chats, fewer on, same home            86 [71, 101]      26 [18, 33]
+longer chats, none, any home                 43 [30, 60]       27 [15, 38]
+longer chats, usual, any home                 9 [none, 20]      6 [none, 14]
+longer chats, fewer on, any home           none [none, 8]    none [none, 6]
+chat record, usual, same home               209 [178, 240]     68 [57, 79]
+chat record, usual, any home                 77 [62, 92]       33 [26, 40]
+four exchanges, usual, any home             114 [95, 133]      44 [35, 53]
+six turns, usual, same home                 145 [120, 168]     46 [38, 55]
+six turns, usual, any home                    8 [none, 20]      5 [none, 14]
+kept in every home, usual (bound)           236 [200, 271]     66 [56, 76]
+room for 1,000,000 tokens, usual, same      118 [100, 136]     38 [31, 45]
+room for 319,481 tokens, usual, same        109 [92, 126]      39 [31, 46]
+room for 150,000 tokens, usual, same         89 [75, 103]      40 [31, 47]
+room for 40,000 tokens, usual, same          42 [33, 53]       27 [20, 33]
+
+With "any home" and longer chats the share is close to 95% over a wide range of loads, so the
+limit is badly determined. The share is the better prediction (good at 5 tokens/s, in %, +-2):
+load                    3     6    12    20    30    45
+none                 97.2  97.2  96.4  95.9  95.8  94.9
+usual                96.0  95.4  94.6  93.0  91.5  89.7
+fewer on             94.8  93.6  92.0  90.2  87.6  84.0
+six turns, usual     94.3  95.3  94.6  94.1  92.8  90.7
+
+2. LOAD FROM WHICH THE ELECTRICITY COSTS LESS THAN THE API (flex; standard)
+Range +-10% without a discount, +-15% with it. "Discount": all repeated text at 0.2 of the price.
+case                                 no discount    discount
+longer chats, none, same home        15; 11         43; 27
+longer chats, usual, same home       15; 11         46; 28
+longer chats, fewer on, same home    14; 10         42; 26
+longer chats, none, any home         20; 13         96; 49
+longer chats, usual, any home        21; 14        106; 56
+longer chats, fewer on, any home     20; 13         91; 50
+chat record, usual, same home        24; 17         71; 43
+chat record, usual, any home         32; 21        126; 69
+four exchanges, usual, any home      34; 21         46; 27
+six turns, usual, same home          15; 11         48; 29
+six turns, usual, any home           20; 13        106; 55
+API price, USD per million written tokens, flex: longer chats 1.11 and 0.62, chat record 0.97 and
+0.57, four exchanges 0.76 and 0.67.
+
+So, for longer chats at the usual level and the same home, homes are cheaper and good enough
+  at 5 tokens/s from 15 to 118, with the discount from 46 to 118;
+  at 16 tokens/s from 15 to 38, with the discount nowhere (46 is above 38).
+
+3. WHAT HAPPENS TO THE LATER TURNS (longer chats, usual, same home)
+load   tokens read of sent   stayed   home off   home full
+39     457 of 3,422 (13%)    94%      3% [2, 5]  0.5%
+116    627 of 3,265 (19%)    86%      3% [2, 5]  5%
+
+4. PUBLISHED LEVELS WITH THE ENGINE'S TIMES ABOVE 8,000 TOKENS (one small computer always on)
+level                       5 tokens/s                 16 tokens/s              cheaper from (flex)
+none                        346 [335, 357] unchanged   170 [160, 178] same      46.9, unchanged
+mild                        412 [403, 421] unchanged   213 [205, 221] same      52.1, unchanged
+usual                       93 [86, 99], was 99.4      38 [34, 41], was 39.9    30.9 [30.4, 31.4]
+usual and small problems    79 [73, 86], was 85.8      28.5 [25, 32], was 30.7  30.9 [30.4, 31.4]
+The change alone (same seeds, 192 of them): usual 96 to 90 (-6%), with small problems 91 to 84 (-7%).
+
+5. WHAT WOULD REFUTE THE EXPLANATION
+Explanation: at the size of the computers, memory for kept text does not set the limit. For longer
+chats the limit is the total work, and most of the work that can be saved is reading text again.
+For very long new texts the limit is the time to read them once.
+a. Refuted if room for 1,000,000 tokens instead of 498,000 raises the limit by more than 10%.
+b. Refuted if the limit with room for 40,000 tokens stays above 80: then kept text would not be the
+   reason for the gain. Between these, 150,000 should cost 15 to 35%.
+c. Refuted if "same home" is less than 50 requests an hour better than "any home" at the usual level.
+d. The reading times are wrong if any turn with more than 18,100 new tokens has its first token
+   within 30 s in a home with the fast Mac mini (12,600 to 17,200 where homes are slower or warm).
+e. The model of conversations is wrong if at 39 requests an hour more than 25% of the sent tokens
+   are read, or if more than 8% of the later turns find their home off.
+f. Six turns should be better than four for "same home" (145 against 118), because a first turn
+   has nothing to reuse. Refuted if it is lower than the four-turn case.

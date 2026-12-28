@@ -1,0 +1,537 @@
+# Locked predictions for R8: homes that run gpt-oss-120b, longer chats and single requests
+# Written on 2026-12-28 for experimenter's case list (message 1918) and lead's decisions 1916 and
+# 1921, before any result for conversations with this model was sent or read.
+#
+# WHAT I HAD SEEN. For four M5 Pro (64 GB), single requests, usual level, engine speeds: 78 (flex
+# price), 613, 415 and 163 at 5, 16 and 50 tokens/s (message 1904). So "B single usual" with the
+# engine's speeds is NOT blind. I had also read lighter_times.json, lighter_sources.json and the
+# first 75 lines of lighter_homes.py. I have not opened lighter_homes.json or lighter_slow.json.
+#
+# HOW. lighter.py --lock (busiest hour only, my own simulation, 32 runs of one hour around each
+# limit) and lighter.py --again (96 runs, for shares that stay near 95% over a wide range).
+# Loads are requests an hour for each home, mean of the day = requests in the busiest hour / 2.415.
+# "87 [62, 104]": 87 expected; 62 to 104 is where I expect the result of the study. It is my
+# statistical range (95%) and 13% more on each side, for differences between the two simulations.
+# "none": 95% is not reached at the lowest loads I ran. "cheaper from": DeepInfra standard price,
+# 0.037 / 0.17 USD per million tokens; first with 0.019 for all repeated text (main line), then
+# without. Expected error of "cheaper from": 15%.
+#
+# NAMES. A: 2 x M5 Pro 48 GB. B: 4 x M5 Pro 48 GB. C: 3 x M6 32 GB. A36: A with 36 GiB usable.
+# Awin: A with double room. Qwen: 4 x M5 Pro 64 GB with Qwen3-235B and its own price (0.09 / 0.55;
+# repeated text at 0.2 of the input price, an assumption).
+# same: longer chats (3,327 tokens read, 359 written), later turns at the same home. any: the same
+# chats, each turn at any home. single: requests of R7. declines: a home that cannot give 50
+# tokens/s to one request alone takes none. reasoning: 360 more tokens before each answer.
+# Computers. likely: writing 1.35 times slower up to 8 requests at once, 1.6 at 16, 2.0 at 32, 2.9
+# from 64; Qwen 1.15, 1.35, 1.7, 2.5; reading as in the engine. 1.6 and 2.2: everything slower.
+# The home D (one M5 Pro alone) is not in this file: its step times are being run again.
+
+0. WHAT WOULD REFUTE THE PREDICTION (likely computers, usual level, longer chats, unless named)
+a. At 16 tokens/s B, same home, has a wide useful range: the upper limit is at least 4 times
+   "cheaper from" (I expect 367 / 64 = 5.7), and A too (124 / 25.5 = 4.9; at least 3).
+b. C never serves 95% at 16 tokens/s, at any load.
+c. Any home instead of the same home cuts the limit of A and B at 16 tokens/s to 35 to 65%.
+d. 360 reasoning tokens cut the limit of A and B at 16 tokens/s to 45 to 75%.
+e. B serves at least 7 times as many requests with gpt-oss-120b as with Qwen3-235B at 16 tokens/s,
+   and 3 to 6 times as many at 5 tokens/s.
+f. At 50 tokens/s, no home reaches 95% unless slow homes decline. A home of four then stays between
+   90 and 95% up to a load of about 70, because of slower homes in use by their owners.
+g. At 50 tokens/s with slow homes declining, B is good up to about as much as it needs to be cheaper
+   (limit 68, cheaper from 66.5). I cannot say on which side it falls: a ratio of 0.7 to 1.4 agrees with me.
+   A has no useful range there. With computers 1.6 times slower, B has none either.
+h. Room matters little: double room raises the limit of A by at most 35% at 5 and 16 tokens/s, and
+   36 instead of 40 GiB lowers it by at most 30% (engine computers).
+i. At 16 tokens/s, computers 2.2 times slower leave B, same home, about no range with the listed price for
+   repeated text (126 against 130), but leave one without that price (from 53).
+
+1. MAIN SPEED: 16 TOKENS/S
+
+computers: likely                        good up to            cheaper from (without the cached price)
+A same none                                213 [181, 247]          25 (15)
+A same usual                               124 [104, 149]        25.5 (15)
+A same fewer                                88 [69, 110]           24 (14)
+A same usual reasoning                      83 [63, 103]         21.5 (13.5)
+A any none                                 126 [107, 148]          30 (16.5)
+A any usual                                 59 [41, 69]          31.5 (16.5)
+A any fewer                                 31 [18, 38]            30 (15.5)
+A single usual                             153 [111, 182]        27.5 (27.5)
+B same none                                583 [438, 669]          61 (33.5)
+B same usual                               367 [290, 433]          64 (33.5)
+B same fewer                               243 [197, 330]          59 (31.5)
+B same usual reasoning                     208 [172, 249]          63 (35)
+B any none                                 310 [258, 379]        79.5 (38)
+B any usual                                176 [139, 223]        87.5 (39)
+B any fewer                                 94 [76, 115]         80.5 (37)
+B single usual                             333 [267, 409]        66.5 (66.5)
+C same none                                 27 [23, 31]            23 (14.5)
+C same usual                              none [none, none]        23 (14)
+C same fewer                              none [none, none]        22 (13.5)
+C any none                                  17 [10, 21]          25.5 (15)
+C any usual                               none [none, none]        26 (15)
+C any fewer                               none [none, none]      24.5 (14)
+C single usual                            none [none, none]        24 (24)
+Qwen same usual                             37 [31, 45]          36.5 (11.5)
+
+computers: engine                        good up to            cheaper from (without the cached price)
+A same none                                305 [257, 354]          22 (14)
+A same usual                               170 [142, 200]          22 (13.5)
+A same fewer                               116 [94, 150]         20.5 (13)
+A any none                                 144 [110, 176]        25.5 (15)
+A any usual                                 69 [49, 97]            26 (15)
+A any fewer                                 34 [23, 47]          24.5 (14)
+A single usual                             175 [147, 233]          24 (24)
+B same none                                814 [696, 936]          49 (29)
+B same usual                               490 [402, 579]        49.5 (28.5)
+B same fewer                               355 [252, 420]        46.5 (27)
+B any none                                 363 [308, 450]        60.5 (33)
+B any usual                                207 [151, 247]          64 (33)
+B any fewer                                124 [94, 158]           59 (31)
+B single usual                             398 [332, 471]        53.5 (53.5)
+C same none                                 52 [43, 72]          20.5 (13.5)
+C same usual                                24 [17, 31]            20 (13)
+C same fewer                                14 [8, 18+]            19 (12.5)
+C any none                                  28 [23, 33]          22.5 (14)
+C any usual                                  4 [none, 11]        22.5 (14)
+C any fewer                                  4 [none, 5]           21 (13)
+C single usual                              34 [23, 42]            22 (22)
+A36 same usual                             148 [124, 182]          22 (13.5)
+Awin same usual                            202 [147, 236]          22 (13.5)
+Qwen same usual                             42 [34, 63]          29.5 (11)
+
+computers: 1.6                           good up to            cheaper from (without the cached price)
+A same none                                140 [116, 179]          28 (16)
+A same usual                                91 [70, 108]           29 (16)
+A same fewer                                58 [42, 73]          27.5 (15)
+A any none                                  65 [43, 78]            39 (19)
+A any usual                                 23 [17, 31]          43.5 (20)
+A any fewer                                 11 [6, 14]           41.5 (18)
+A single usual                              85 [61, 99]            32 (32)
+B same none                                423 [335, 493]        72.5 (37)
+B same usual                               216 [177, 288]          79 (38)
+B same fewer                               175 [143, 212]        70.5 (35)
+B any none                                 168 [141, 210]         119 (47)
+B any usual                                 93 [79, 110]        130.5 (52)
+B any fewer                                 51 [37, 64]         114.5 (47)
+B single usual                             228 [171, 279]          85 (85)
+C same none                                 18 [11, 23]          25.5 (15)
+C same usual                              none [none, none]        26 (15)
+C same fewer                              none [none, none]        25 (14)
+C any none                                none [none, 10]          30 (16.5)
+C any usual                               none [none, none]        32 (16.5)
+C any fewer                               none [none, none]      30.5 (16)
+C single usual                            none [none, none]        27 (27)
+A36 same usual                              68 [57, 88]            29 (16)
+
+computers: 2.2                           good up to            cheaper from (without the cached price)
+A same usual                                31 [26, 58]          43.5 (20)
+B same usual                               126 [104, 153]         130 (53)
+
+2. 5 TOKENS/S
+
+computers: likely                        good up to            cheaper from (without the cached price)
+A same none                                329 [269, 385]          25 (15)
+A same usual                               202 [148, 249]          25 (15)
+A same fewer                               157 [126, 190]          24 (14)
+A same usual reasoning                     137 [110, 177]        21.5 (13.5)
+A any none                                 193 [151, 233]        30.5 (17)
+A any usual                                 92 [64, 111]           33 (17)
+A any fewer                                 51 [30, 70]            30 (15.5)
+A single usual                             215 [178, 259]        27.5 (27.5)
+B same none                                712 [609, 820]        60.5 (33)
+B same usual                               460 [364, 546]        63.5 (33)
+B same fewer                               337 [274, 410]          58 (31)
+B same usual reasoning                     277 [227, 332]          62 (35)
+B any none                                 387 [326, 512]          79 (38)
+B any usual                                235 [187, 303]          87 (40)
+B any fewer                                157 [123, 197]          77 (37)
+B single usual                             448 [372, 547]        66.5 (66.5)
+C same none                                 89 [74, 110]         22.5 (14)
+C same usual                                51 [42, 64]            22 (13.5)
+C same fewer                                37 [24, 46]          20.5 (13)
+C any none                                  39 [20, 53]            25 (15)
+C any usual                                  7 [5, 20+]            25 (14.5)
+C any fewer                               none [none, 10]        23.5 (14)
+C single usual                              64 [48, 78]            24 (24)
+Qwen same usual                            103 [76, 121]         33.5 (11.5)
+
+computers: engine                        good up to            cheaper from (without the cached price)
+A same none                                359 [297, 459]          22 (14)
+A same usual                               234 [195, 276]        21.5 (13.5)
+A same fewer                               175 [146, 209]        20.5 (13)
+A any none                                 212 [158, 252]          26 (15.5)
+A any usual                                101 [70, 146]         26.5 (15)
+A any fewer                                 51 [38, 70]            25 (14)
+A single usual                             268 [226, 313]          24 (24)
+B same none                               1150 [986, 1320]         49 (29.5)
+B same usual                               728 [610, 868]          50 (29)
+B same fewer                               482 [383, 607]        46.5 (27)
+B any none                                 526 [441, 624]        60.5 (33.5)
+B any usual                                340 [287, 403]          65 (33.5)
+B any fewer                                166 [119, 224]          59 (31.5)
+B single usual                             632 [498, 849]        53.5 (53.5)
+C same none                                123 [99, 147]         20.5 (13.5)
+C same usual                                69 [57, 84]            20 (13)
+C same fewer                                47 [39, 59]            19 (12)
+C any none                                  46 [27, 56]            22 (14)
+C any usual                                 10 [5, 14+]            22 (13.5)
+C any fewer                                  5 [none, 9]           21 (13)
+C single usual                              72 [59, 99]            22 (22)
+A36 same usual                             199 [162, 257]        21.5 (13.5)
+Awin same usual                            277 [233, 354]        21.5 (13.5)
+Qwen same usual                            117 [97, 138]         28.5 (11)
+
+computers: 1.6                           good up to            cheaper from (without the cached price)
+A same none                                238 [202, 280]          28 (16)
+A same usual                               147 [105, 182]        28.5 (16)
+A same fewer                                96 [75, 140]           27 (15)
+A any none                                  94 [70, 128]         40.5 (19.5)
+A any usual                                 36 [30, 45]          45.5 (20)
+A any fewer                                 15 [6, 31+]            41 (18.5)
+A single usual                             144 [108, 171]          32 (32)
+B same none                                617 [506, 744]        72.5 (37)
+B same usual                               417 [340, 522]        78.5 (38)
+B same fewer                               315 [250, 380]          70 (35)
+B any none                                 277 [230, 337]       117.5 (47.5)
+B any usual                                147 [123, 177]         123 (53)
+B any fewer                                 76 [62, 96]         108.5 (47.5)
+B single usual                             345 [278, 417]          85 (85)
+C same none                                 61 [49, 78]            24 (15)
+C same usual                                31 [26, 46]            24 (14.5)
+C same fewer                                20 [16, 34]          22.5 (13.5)
+C any none                                   7 [none, 16]        28.5 (16)
+C any usual                               none [none, 7]           29 (16.5)
+C any fewer                               none [none, 5]           27 (15.5)
+C single usual                              37 [30, 49]          26.5 (26.5)
+A36 same usual                             114 [95, 153]         28.5 (16)
+
+computers: 2.2                           good up to            cheaper from (without the cached price)
+A same usual                                99 [84, 120]         40.5 (19.5)
+B same usual                               267 [224, 314]         120 (53)
+
+3. 50 TOKENS/S
+
+computers: likely                        good up to            cheaper from (without the cached price)
+A same none                                 67 [56, 85]          25.5 (15.5)
+A same usual                              none [none, none]      26.5 (15)
+A same fewer                              none [none, none]      25.5 (14.5)
+A same usual reasoning                    none [none, none]      23.5 (14)
+A same usual declines                     none [none, none]        24 (14)
+A same usual reasoning declines           none [none, 3]           20 (13)
+A any none                                  52 [39, 66]            30 (16.5)
+A any usual                               none [none, none]      32.5 (16.5)
+A any fewer                               none [none, none]        31 (16)
+A single usual                            none [none, none]      27.5 (27.5)
+A single usual declines                      1 [none, 5]           25 (25)
+B same none                                194 [165, 227]          62 (33.5)
+B same usual                              none [none, none]      68.5 (34)
+B same fewer                              none [none, 3]         65.5 (32.5)
+B same usual reasoning                    none [none, none]        74 (37)
+B same usual declines                       68 [54, 85]          66.5 (33.5)
+B same usual reasoning declines             34 [19, 47]            70 (35.5)
+B any none                                 116 [97, 153]         79.5 (38)
+B any usual                               none [none, 3]           95 (40.5)
+B any fewer                               none [none, none]        89 (37.5)
+B single usual                            none [none, 12]        67.5 (67.5)
+B single usual declines                     79 [65, 93]          66.5 (66.5)
+C same none                               none [none, none]        23 (14.5)
+C same usual                              none [none, none]        23 (14)
+C same fewer                              none [none, none]        22 (13.5)
+C any none                                none [none, none]        25 (15)
+C any usual                               none [none, none]        26 (15)
+C any fewer                               none [none, none]      24.5 (14.5)
+C single usual                            none [none, none]        24 (24)
+
+computers: engine                        good up to            cheaper from (without the cached price)
+A same none                                127 [107, 149]          22 (14)
+A same usual                              none [none, 3]           22 (13.5)
+A same fewer                              none [none, 2]           21 (13)
+A same usual declines                       46 [32, 58]          21.5 (13.5)
+A any none                                  79 [63, 97]          25.5 (15)
+A any usual                               none [none, 2]           26 (15)
+A any fewer                               none [none, 2]           25 (14)
+A single usual                            none [none, 5]           24 (24)
+A single usual declines                     58 [44, 75]          23.5 (23.5)
+B same none                                376 [319, 433]          49 (29.5)
+B same usual                               197 [158, 234]        49.5 (28.5)
+B same fewer                               122 [95, 150]         46.5 (27)
+B same usual declines                      197 [158, 234]        49.5 (28.5)
+B any none                                 191 [161, 221]          60 (32.5)
+B any usual                                 87 [70, 105]         64.5 (33)
+B any fewer                                 33 [25, 61]            60 (31)
+B single usual                             165 [130, 220]        53.5 (53.5)
+B single usual declines                    165 [130, 220]        53.5 (53.5)
+C same none                               none [none, none]        21 (13.5)
+C same usual                              none [none, none]      20.5 (13)
+C same fewer                              none [none, none]      19.5 (12.5)
+C any none                                none [none, none]      22.5 (14)
+C any usual                               none [none, none]      22.5 (14)
+C any fewer                               none [none, none]      21.5 (13)
+C single usual                            none [none, none]        22 (22)
+A36 same usual                            none [none, 3]           22 (13.5)
+Awin same usual                           none [none, 3]           22 (13.5)
+
+computers: 1.6                           good up to            cheaper from (without the cached price)
+A same none                               none [none, none]      29.5 (16.5)
+A same usual                              none [none, none]      31.5 (16.5)
+A same fewer                              none [none, none]      30.5 (16)
+A same usual declines                     none [none, none]      27.5 (15.5)
+A any none                                none [none, none]        40 (19)
+A any usual                               none [none, none]      49.5 (20)
+A any fewer                               none [none, none]        46 (18.5)
+A single usual                            none [none, none]      32.5 (32.5)
+A single usual declines                   none [none, none]      28.5 (28.5)
+B same none                                 91 [76, 108]           88 (38.5)
+B same usual                              none [none, none]       116 (41)
+B same fewer                              none [none, none]       111 (39)
+B same usual declines                        5 [4, 16+]          83.5 (36)
+B any none                                  65 [49, 79]           143 (48.5)
+B any usual                               none [none, none]       256 (55.5)
+B any fewer                               none [none, none]     238.5 (52)
+B single usual                            none [none, none]      93.5 (93.5)
+B single usual declines                     16 [9, 21]           74.5 (74.5)
+C same none                               none [none, none]      25.5 (15)
+C same usual                              none [none, none]      26.5 (15)
+C same fewer                              none [none, none]      25.5 (14.5)
+C any none                                none [none, none]        30 (16.5)
+C any usual                               none [none, none]        32 (16.5)
+C any fewer                               none [none, none]        31 (16)
+C single usual                            none [none, none]        27 (27)
+A36 same usual                            none [none, none]        32 (16.5)
+
+computers: 2.2                           good up to            cheaper from (without the cached price)
+A same usual                              none [none, none]      66.5 (21)
+A same usual declines                     none [none, none]     never (never)
+B same usual                              none [none, none]     never (72)
+B same usual declines                     none [none, none]     never (never)
+
+4. SHARE OF REQUESTS SERVED WELL, %, BY LOAD (the raw result; 16 runs of an hour, 96 where marked *)
+16 token/s, likely, A same none: 6: 100, 15: 100, 30: 100, 54: 100, 90: 100, 135: 100, 195: 98, 300: 85
+16 token/s, likely, A same usual: 6: 100, 15: 100, 30: 99, 54: 100, 90: 99, 135: 92, 195: 83, 300: 64
+16 token/s, likely, A same fewer*: 25.5: 99.3, 42.5: 99.0, 59.5: 98.6, 72.2: 96.5, 85: 95.5, 102: 93.2, 127.5: 89.6
+16 token/s, likely, A any none: 6: 100, 15: 99, 30: 99, 54: 98, 90: 98, 135: 94, 195: 88, 300: 76
+16 token/s, likely, A any usual: 6: 100, 15: 98, 30: 96, 54: 96, 90: 93, 135: 81, 195: 72, 300: 58
+16 token/s, likely, A any fewer*: 8.4: 96.7, 14: 96.4, 19.6: 96.2, 23.8: 95.3, 28: 95.9, 33.6: 94.2, 42: 92.8
+16 token/s, likely, A single usual: 6: 100, 15: 100, 30: 99, 54: 99, 90: 98, 135: 93, 195: 89, 300: 74
+16 token/s, likely, B same none: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 100, 321.4: 100, 464.3: 99, 714.3: 81
+16 token/s, likely, B same usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 98, 321.4: 96, 464.3: 84, 714.3: 57
+16 token/s, likely, B same fewer: 14.3: 100, 35.7: 99, 71.4: 100, 128.6: 100, 214.3: 98, 321.4: 91, 464.3: 66, 714.3: 47
+16 token/s, likely, B any none: 14.3: 100, 35.7: 100, 71.4: 99, 128.6: 99, 214.3: 98, 321.4: 94, 464.3: 85, 714.3: 66
+16 token/s, likely, B any usual: 14.3: 100, 35.7: 99, 71.4: 98, 128.6: 97, 214.3: 90, 321.4: 81, 464.3: 70, 714.3: 51
+16 token/s, likely, B any fewer*: 28.5: 97.8, 47.5: 97.2, 66.5: 96.9, 80.8: 96.2, 95: 94.9, 114: 93.0, 142.5: 92.7
+16 token/s, likely, B single usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 99, 214.3: 98, 321.4: 95, 464.3: 90, 714.3: 70
+16 token/s, likely, C same none: 2.3: 100, 5.7: 100, 11.4: 99, 20.6: 97, 34.3: 93, 51.4: 80, 74.3: 67, 114.3: 48
+16 token/s, likely, C same usual: 2.3: 79, 5.7: 80, 11.4: 80, 20.6: 75, 34.3: 67, 51.4: 52, 74.3: 47, 114.3: 28
+16 token/s, likely, C same fewer: 2.3: 80, 5.7: 81, 11.4: 76, 20.6: 71, 34.3: 56, 51.4: 41, 74.3: 34, 114.3: 28
+16 token/s, likely, C any none: 2.3: 99, 5.7: 99, 11.4: 97, 20.6: 94, 34.3: 88, 51.4: 73, 74.3: 61, 114.3: 43
+16 token/s, likely, C any usual: 2.3: 78, 5.7: 76, 11.4: 76, 20.6: 69, 34.3: 61, 51.4: 46, 74.3: 44, 114.3: 26
+16 token/s, likely, C any fewer: 2.3: 78, 5.7: 74, 11.4: 71, 20.6: 64, 34.3: 54, 51.4: 38, 74.3: 32, 114.3: 25
+16 token/s, likely, C single usual: 2.3: 84, 5.7: 82, 11.4: 80, 20.6: 78, 34.3: 69, 51.4: 64, 74.3: 53, 114.3: 39
+16 token/s, likely, Qwen same usual: 3.1: 100, 7.9: 99, 15.7: 99, 28.3: 97, 47.1: 93, 70.7: 84, 102.1: 61, 157.1: 46
+16 token/s, likely, A same usual reasoning: 6: 100, 15: 100, 30: 100, 54: 99, 90: 97, 135: 79, 195: 62, 300: 44
+16 token/s, likely, B same usual reasoning: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 93, 321.4: 75, 464.3: 56, 714.3: 37
+16 token/s, engine, A same none: 6: 100, 15: 100, 30: 100, 54: 100, 90: 100, 135: 99, 195: 99, 300: 97
+16 token/s, engine, A same usual: 6: 100, 15: 100, 30: 100, 54: 100, 90: 99, 135: 98, 195: 94, 300: 75
+16 token/s, engine, A same fewer*: 34.5: 99.4, 57.5: 98.8, 80.5: 97.3, 97.8: 97.1, 115: 95.1, 138: 93.6, 172.5: 89.2
+16 token/s, engine, A any none: 6: 100, 15: 99, 30: 99, 54: 98, 90: 98, 135: 96, 195: 91, 300: 81
+16 token/s, engine, A any usual: 6: 100, 15: 98, 30: 96, 54: 96, 90: 94, 135: 85, 195: 80, 300: 64
+16 token/s, engine, A any fewer*: 10.5: 97.0, 17.5: 95.7, 24.5: 96.3, 29.8: 95.4, 35: 94.9, 42: 94.2, 52.5: 93.3
+16 token/s, engine, A single usual: 6: 100, 15: 100, 30: 99, 54: 99, 90: 99, 135: 96, 195: 93, 300: 83
+16 token/s, engine, B same none: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 100, 321.4: 100, 464.3: 100, 714.3: 97
+16 token/s, engine, B same usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 100, 321.4: 98, 464.3: 96, 714.3: 77
+16 token/s, engine, B same fewer: 14.3: 100, 35.7: 99, 71.4: 99, 128.6: 100, 214.3: 99, 321.4: 94, 464.3: 84, 714.3: 59
+16 token/s, engine, B any none: 14.3: 100, 35.7: 100, 71.4: 99, 128.6: 99, 214.3: 99, 321.4: 97, 464.3: 90, 714.3: 74
+16 token/s, engine, B any usual: 14.3: 100, 35.7: 99, 71.4: 99, 128.6: 97, 214.3: 92, 321.4: 85, 464.3: 74, 714.3: 60
+16 token/s, engine, B any fewer*: 42: 97.8, 70: 96.3, 98: 95.9, 119: 95.3, 140: 94.1, 168: 90.1, 210: 88.4
+16 token/s, engine, B single usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 99, 321.4: 97, 464.3: 94, 714.3: 83
+16 token/s, engine, C same none: 2.3: 100, 5.7: 100, 11.4: 100, 20.6: 99, 34.3: 99, 51.4: 96, 74.3: 90, 114.3: 76
+16 token/s, engine, C same usual: 2.3: 98, 5.7: 98, 11.4: 98, 20.6: 95, 34.3: 92, 51.4: 80, 74.3: 76, 114.3: 52
+16 token/s, engine, C same fewer: 2.3: 98, 5.7: 97, 11.4: 95, 20.6: 92, 34.3: 87, 51.4: 69, 74.3: 58, 114.3: 48
+16 token/s, engine, C any none: 2.3: 99, 5.7: 98, 11.4: 98, 20.6: 96, 34.3: 95, 51.4: 91, 74.3: 83, 114.3: 68
+16 token/s, engine, C any usual: 2.3: 96, 5.7: 96, 11.4: 92, 20.6: 88, 34.3: 82, 51.4: 70, 74.3: 69, 114.3: 44
+16 token/s, engine, C any fewer: 2.3: 98, 5.7: 94, 11.4: 87, 20.6: 83, 34.3: 76, 51.4: 59, 74.3: 50, 114.3: 43
+16 token/s, engine, C single usual: 2.3: 99, 5.7: 98, 11.4: 98, 20.6: 97, 34.3: 94, 51.4: 87, 74.3: 79, 114.3: 68
+16 token/s, engine, A36 same usual: 6: 100, 15: 100, 30: 99, 54: 100, 90: 99, 135: 95, 195: 89, 300: 70
+16 token/s, engine, Awin same usual: 6: 100, 15: 100, 30: 100, 54: 100, 90: 99, 135: 98, 195: 95, 300: 80
+16 token/s, engine, Qwen same usual: 3.1: 100, 7.9: 100, 15.7: 99, 28.3: 99, 47.1: 96, 70.7: 91, 102.1: 74, 157.1: 54
+16 token/s, 1.6, A same none: 6: 100, 15: 100, 30: 100, 54: 99, 90: 99, 135: 97, 195: 89, 300: 66
+16 token/s, 1.6, A same usual: 6: 100, 15: 100, 30: 99, 54: 99, 90: 95, 135: 77, 195: 65, 300: 46
+16 token/s, 1.6, A same fewer: 6: 99, 15: 99, 30: 99, 54: 97, 90: 89, 135: 66, 195: 51, 300: 42
+16 token/s, 1.6, A any none: 6: 99, 15: 98, 30: 97, 54: 95, 90: 93, 135: 84, 195: 73, 300: 58
+16 token/s, 1.6, A any usual*: 6: 97.5, 10: 96.6, 14: 95.8, 17: 95.9, 20: 95.2, 24: 94.9, 30: 93.7
+16 token/s, 1.6, A any fewer: 6: 98, 15: 93, 30: 92, 54: 83, 90: 74, 135: 53, 195: 45, 300: 36
+16 token/s, 1.6, A single usual: 6: 99, 15: 99, 30: 98, 54: 97, 90: 93, 135: 85, 195: 74, 300: 56
+16 token/s, 1.6, B same none: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 100, 214.3: 100, 321.4: 99, 464.3: 90, 714.3: 60
+16 token/s, 1.6, B same usual: 14.3: 100, 35.7: 100, 71.4: 100, 128.6: 99, 214.3: 94, 321.4: 83, 464.3: 64, 714.3: 42
+16 token/s, 1.6, B same fewer: 14.3: 100, 35.7: 99, 71.4: 99, 128.6: 98, 214.3: 93, 321.4: 74, 464.3: 49, 714.3: 36
+16 token/s, 1.6, B any none: 14.3: 99, 35.7: 99, 71.4: 99, 128.6: 97, 214.3: 93, 321.4: 82, 464.3: 68, 714.3: 50
+16 token/s, 1.6, B any usual: 14.3: 99, 35.7: 99, 71.4: 96, 128.6: 92, 214.3: 75, 321.4: 63, 464.3: 50, 714.3: 37
+16 token/s, 1.6, B any fewer*: 12: 96.5, 20: 96.9, 28: 97.1, 34: 95.9, 40: 95.7, 48: 95.4, 60: 93.8
+16 token/s, 1.6, B single usual: 14.3: 100, 35.7: 99, 71.4: 99, 128.6: 97, 214.3: 93, 321.4: 84, 464.3: 72, 714.3: 50
+16 token/s, 1.6, C same none: 2.3: 99, 5.7: 99, 11.4: 97, 20.6: 94, 34.3: 87, 51.4: 69, 74.3: 54, 114.3: 38
+16 token/s, 1.6, C same usual: 2.3: 59, 5.7: 62, 11.4: 64, 20.6: 54, 34.3: 47, 51.4: 34, 74.3: 31, 114.3: 18
+16 token/s, 1.6, C same fewer: 2.3: 64, 5.7: 62, 11.4: 59, 20.6: 53, 34.3: 41, 51.4: 30, 74.3: 24, 114.3: 18
+16 token/s, 1.6, C any none: 2.3: 97, 5.7: 95, 11.4: 94, 20.6: 88, 34.3: 80, 51.4: 64, 74.3: 50, 114.3: 34
+16 token/s, 1.6, C any usual: 2.3: 62, 5.7: 53, 11.4: 62, 20.6: 48, 34.3: 43, 51.4: 33, 74.3: 29, 114.3: 18
+16 token/s, 1.6, C any fewer: 2.3: 63, 5.7: 59, 11.4: 57, 20.6: 48, 34.3: 37, 51.4: 25, 74.3: 22, 114.3: 18
+16 token/s, 1.6, C single usual: 2.3: 64, 5.7: 62, 11.4: 59, 20.6: 60, 34.3: 52, 51.4: 47, 74.3: 37, 114.3: 25
+16 token/s, 1.6, A36 same usual: 6: 100, 15: 100, 30: 99, 54: 98, 90: 93, 135: 75, 195: 60, 300: 44
+16 token/s, 2.2, A same usual: 6: 99, 15: 99, 30: 96, 54: 91, 90: 77, 135: 53, 195: 41, 300: 27
+16 token/s, 2.2, B same usual: 14.3: 100, 35.7: 100, 71.4: 99, 128.6: 96, 214.3: 72, 321.4: 55, 464.3: 42, 714.3: 28
+5 token/s, likely, A same none: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 100, 189: 99, 273: 98, 420: 81
+5 token/s, likely, A same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 93, 273: 82, 420: 58
+5 token/s, likely, A same fewer: 8.4: 100, 21: 100, 42: 100, 75.6: 99, 126: 95, 189: 84, 273: 65, 420: 41
+5 token/s, likely, A any none: 8.4: 100, 21: 99, 42: 99, 75.6: 99, 126: 97, 189: 95, 273: 87, 420: 66
+5 token/s, likely, A any usual: 8.4: 99, 21: 98, 42: 98, 75.6: 96, 126: 94, 189: 82, 273: 65, 420: 48
+5 token/s, likely, A any fewer*: 15: 96.4, 25: 96.9, 35: 95.8, 42.5: 96.2, 50: 95.1, 60: 94.1, 75: 92.5
+5 token/s, likely, A single usual: 8.4: 99, 21: 100, 42: 100, 75.6: 99, 126: 99, 189: 96, 273: 88, 420: 71
+5 token/s, likely, B same none: 20: 100, 50: 100, 100: 100, 180: 100, 300: 100, 450: 100, 650: 98, 1000: 68
+5 token/s, likely, B same usual: 20: 100, 50: 100, 100: 100, 180: 100, 300: 97, 450: 95, 650: 77, 1000: 46
+5 token/s, likely, B same fewer*: 90: 99.2, 150: 99.3, 210: 98.6, 255: 97.7, 300: 96.9, 360: 93.8, 450: 82.3
+5 token/s, likely, B any none: 20: 100, 50: 99, 100: 99, 180: 99, 300: 99, 450: 93, 650: 76, 1000: 59
+5 token/s, likely, B any usual: 20: 99, 50: 99, 100: 99, 180: 96, 300: 91, 450: 77, 650: 59, 1000: 42
+5 token/s, likely, B any fewer*: 48: 97.9, 80: 97.5, 112: 96.4, 136: 96.0, 160: 94.9, 192: 92.5, 240: 90.5
+5 token/s, likely, B single usual: 20: 100, 50: 100, 100: 100, 180: 100, 300: 99, 450: 96, 650: 84, 1000: 61
+5 token/s, likely, C same none: 3.2: 100, 8: 100, 16: 100, 28.8: 100, 48: 100, 72: 99, 104: 92, 160: 72
+5 token/s, likely, C same usual: 3.2: 100, 8: 100, 16: 99, 28.8: 99, 48: 96, 72: 85, 104: 68, 160: 46
+5 token/s, likely, C same fewer: 3.2: 100, 8: 99, 16: 99, 28.8: 97, 48: 93, 72: 71, 104: 56, 160: 43
+5 token/s, likely, C any none: 3.2: 99, 8: 98, 16: 97, 28.8: 95, 48: 94, 72: 91, 104: 80, 160: 64
+5 token/s, likely, C any usual: 3.2: 98, 8: 95, 16: 94, 28.8: 91, 48: 86, 72: 71, 104: 57, 160: 45
+5 token/s, likely, C any fewer: 3.2: 99, 8: 95, 16: 91, 28.8: 86, 48: 80, 72: 60, 104: 48, 160: 41
+5 token/s, likely, C single usual: 3.2: 100, 8: 99, 16: 99, 28.8: 98, 48: 97, 72: 92, 104: 81, 160: 63
+5 token/s, likely, Qwen same usual: 4.4: 99, 11: 100, 22: 99, 39.6: 99, 66: 99, 99: 96, 143: 79, 220: 49
+5 token/s, likely, A same usual reasoning: 8.4: 100, 21: 100, 42: 100, 75.6: 99, 126: 98, 189: 77, 273: 56, 420: 39
+5 token/s, likely, B same usual reasoning: 20: 100, 50: 100, 100: 100, 180: 100, 300: 93, 450: 69, 650: 48, 1000: 30
+5 token/s, engine, A same none: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 100, 189: 100, 273: 99, 420: 94
+5 token/s, engine, A same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 96, 273: 92, 420: 66
+5 token/s, engine, A same fewer*: 48: 99.5, 80: 98.7, 112: 98.5, 136: 97.6, 160: 97.1, 192: 92.6, 240: 88.6
+5 token/s, engine, A any none: 8.4: 100, 21: 99, 42: 99, 75.6: 99, 126: 97, 189: 96, 273: 90, 420: 76
+5 token/s, engine, A any usual: 8.4: 99, 21: 98, 42: 98, 75.6: 96, 126: 95, 189: 86, 273: 73, 420: 57
+5 token/s, engine, A any fewer*: 16.5: 96.6, 27.5: 96.2, 38.5: 96.5, 46.8: 95.3, 55: 94.7, 66: 93.4, 82.5: 92.9
+5 token/s, engine, A single usual: 8.4: 99, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 98, 273: 95, 420: 81
+5 token/s, engine, B same none: 20: 100, 50: 100, 100: 100, 180: 100, 300: 100, 450: 100, 650: 100, 1000: 98
+5 token/s, engine, B same usual: 20: 100, 50: 100, 100: 100, 180: 100, 300: 100, 450: 99, 650: 98, 1000: 71
+5 token/s, engine, B same fewer*: 135: 99.4, 225: 99.3, 315: 98.9, 382.5: 98.2, 450: 95.9, 540: 93.3, 675: 86.7
+5 token/s, engine, B any none: 20: 100, 50: 99, 100: 100, 180: 99, 300: 99, 450: 96, 650: 89, 1000: 71
+5 token/s, engine, B any usual: 20: 99, 50: 99, 100: 99, 180: 95, 300: 95, 450: 84, 650: 71, 1000: 56
+5 token/s, engine, B any fewer*: 66: 97.2, 110: 96.4, 154: 95.5, 187: 94.2, 220: 93.3, 264: 90.3, 330: 86.3
+5 token/s, engine, B single usual: 20: 100, 50: 100, 100: 100, 180: 100, 300: 99, 450: 97, 650: 95, 1000: 83
+5 token/s, engine, C same none: 3.2: 100, 8: 100, 16: 100, 28.8: 100, 48: 100, 72: 99, 104: 97, 160: 85
+5 token/s, engine, C same usual: 3.2: 100, 8: 100, 16: 98, 28.8: 99, 48: 98, 72: 94, 104: 80, 160: 56
+5 token/s, engine, C same fewer: 3.2: 100, 8: 100, 16: 99, 28.8: 98, 48: 98, 72: 83, 104: 69, 160: 53
+5 token/s, engine, C any none: 3.2: 100, 8: 98, 16: 97, 28.8: 96, 48: 95, 72: 92, 104: 86, 160: 70
+5 token/s, engine, C any usual: 3.2: 99, 8: 95, 16: 94, 28.8: 93, 48: 89, 72: 79, 104: 67, 160: 48
+5 token/s, engine, C any fewer: 3.2: 98, 8: 93, 16: 92, 28.8: 89, 48: 81, 72: 67, 104: 57, 160: 47
+5 token/s, engine, C single usual: 3.2: 100, 8: 99, 16: 99, 28.8: 99, 48: 98, 72: 94, 104: 91, 160: 77
+5 token/s, engine, A36 same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 99, 126: 99, 189: 96, 273: 86, 420: 63
+5 token/s, engine, Awin same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 100, 189: 98, 273: 97, 420: 74
+5 token/s, engine, Qwen same usual: 4.4: 99, 11: 100, 22: 99, 39.6: 99, 66: 99, 99: 97, 143: 88, 220: 53
+5 token/s, 1.6, A same none: 8.4: 100, 21: 100, 42: 100, 75.6: 100, 126: 99, 189: 99, 273: 91, 420: 58
+5 token/s, 1.6, A same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 98, 126: 98, 189: 84, 273: 60, 420: 43
+5 token/s, 1.6, A same fewer: 8.4: 100, 21: 99, 42: 99, 75.6: 99, 126: 85, 189: 67, 273: 47, 420: 33
+5 token/s, 1.6, A any none: 8.4: 99, 21: 98, 42: 98, 75.6: 97, 126: 91, 189: 84, 273: 66, 420: 54
+5 token/s, 1.6, A any usual*: 12: 96.2, 20: 96.1, 28: 96.1, 34: 95.5, 40: 94.2, 48: 94.2, 60: 93.0
+5 token/s, 1.6, A any fewer*: 5.4: 96.5, 9: 95.2, 12.6: 95.7, 15.3: 94.8, 18: 94.2, 21.6: 95.0, 27: 94.3
+5 token/s, 1.6, A single usual: 8.4: 99, 21: 99, 42: 99, 75.6: 99, 126: 97, 189: 89, 273: 79, 420: 57
+5 token/s, 1.6, B same none: 20: 100, 50: 100, 100: 100, 180: 100, 300: 100, 450: 98, 650: 97, 1000: 64
+5 token/s, 1.6, B same usual: 20: 100, 50: 100, 100: 100, 180: 99, 300: 99, 450: 88, 650: 68, 1000: 45
+5 token/s, 1.6, B same fewer: 20: 98, 50: 100, 100: 99, 180: 99, 300: 96, 450: 74, 650: 51, 1000: 42
+5 token/s, 1.6, B any none: 20: 99, 50: 99, 100: 99, 180: 98, 300: 94, 450: 78, 650: 63, 1000: 52
+5 token/s, 1.6, B any usual: 20: 99, 50: 98, 100: 97, 180: 90, 300: 75, 450: 61, 650: 50, 1000: 39
+5 token/s, 1.6, B any fewer*: 24: 97.2, 40: 96.9, 56: 96.4, 68: 96.2, 80: 94.3, 96: 92.7, 120: 91.3
+5 token/s, 1.6, B single usual: 20: 100, 50: 100, 100: 100, 180: 99, 300: 97, 450: 91, 650: 75, 1000: 54
+5 token/s, 1.6, C same none: 3.2: 100, 8: 100, 16: 100, 28.8: 99, 48: 99, 72: 94, 104: 72, 160: 53
+5 token/s, 1.6, C same usual: 3.2: 100, 8: 99, 16: 99, 28.8: 97, 48: 90, 72: 69, 104: 49, 160: 34
+5 token/s, 1.6, C same fewer: 3.2: 100, 8: 98, 16: 97, 28.8: 94, 48: 79, 72: 55, 104: 43, 160: 33
+5 token/s, 1.6, C any none: 3.2: 99, 8: 96, 16: 95, 28.8: 90, 48: 88, 72: 79, 104: 63, 160: 49
+5 token/s, 1.6, C any usual: 3.2: 97, 8: 93, 16: 90, 28.8: 85, 48: 73, 72: 57, 104: 45, 160: 30
+5 token/s, 1.6, C any fewer: 3.2: 97, 8: 91, 16: 84, 28.8: 71, 48: 64, 72: 48, 104: 37, 160: 30
+5 token/s, 1.6, C single usual: 3.2: 99, 8: 98, 16: 98, 28.8: 97, 48: 89, 72: 79, 104: 68, 160: 47
+5 token/s, 1.6, A36 same usual: 8.4: 100, 21: 100, 42: 100, 75.6: 98, 126: 97, 189: 76, 273: 57, 420: 43
+5 token/s, 2.2, A same usual: 8.4: 99, 21: 100, 42: 99, 75.6: 96, 126: 89, 189: 60, 273: 45, 420: 34
+5 token/s, 2.2, B same usual: 20: 100, 50: 100, 100: 100, 180: 98, 300: 93, 450: 64, 650: 46, 1000: 32
+50 token/s, likely, A same none: 2.8: 100, 7: 99, 14: 98, 25.2: 98, 42: 98, 63: 96, 91: 92, 140: 77
+50 token/s, likely, A same usual: 2.8: 62, 7: 54, 14: 52, 25.2: 55, 42: 51, 63: 56, 91: 49, 140: 38
+50 token/s, likely, A same fewer: 2.8: 65, 7: 47, 14: 58, 25.2: 49, 42: 52, 63: 44, 91: 43, 140: 32
+50 token/s, likely, A any none: 2.8: 100, 7: 99, 14: 99, 25.2: 98, 42: 97, 63: 93, 91: 86, 140: 71
+50 token/s, likely, A any usual: 2.8: 60, 7: 53, 14: 55, 25.2: 49, 42: 48, 63: 48, 91: 45, 140: 36
+50 token/s, likely, A any fewer: 2.8: 62, 7: 47, 14: 55, 25.2: 45, 42: 52, 63: 36, 91: 37, 140: 30
+50 token/s, likely, A single usual: 2.8: 54, 7: 54, 14: 54, 25.2: 50, 42: 55, 63: 51, 91: 49, 140: 42
+50 token/s, likely, B same none: 6.7: 100, 16.7: 100, 33.3: 100, 60: 99, 100: 99, 150: 98, 216.7: 91, 333.3: 78
+50 token/s, likely, B same usual*: 15: 93.4, 25: 92.6, 35: 91.8, 42.5: 91.9, 50: 92.3, 60: 92.5, 75: 90.6
+50 token/s, likely, B same fewer: 6.7: 91, 16.7: 93, 33.3: 91, 60: 90, 100: 82, 150: 72, 216.7: 57, 333.3: 38
+50 token/s, likely, B any none: 6.7: 100, 16.7: 100, 33.3: 99, 60: 98, 100: 97, 150: 92, 216.7: 81, 333.3: 68
+50 token/s, likely, B any usual: 6.7: 91, 16.7: 92, 33.3: 88, 60: 92, 100: 79, 150: 70, 216.7: 59, 333.3: 35
+50 token/s, likely, B any fewer: 6.7: 93, 16.7: 91, 33.3: 87, 60: 84, 100: 70, 150: 59, 216.7: 47, 333.3: 31
+50 token/s, likely, B single usual: 6.7: 94, 16.7: 94, 33.3: 94, 60: 93, 100: 88, 150: 83, 216.7: 71, 333.3: 55
+50 token/s, likely, C same none: 1.1: 1, 2.7: 1, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C same usual: 1.1: 1, 2.7: 0, 5.3: 1, 9.6: 1, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C same fewer: 1.1: 2, 2.7: 0, 5.3: 1, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C any none: 1.1: 1, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C any usual: 1.1: 2, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C any fewer: 1.1: 1, 2.7: 1, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, C single usual: 1.1: 0, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, likely, A same usual reasoning: 2.8: 67, 7: 59, 14: 56, 25.2: 53, 42: 47, 63: 43, 91: 32, 140: 24
+50 token/s, likely, B same usual reasoning: 6.7: 92, 16.7: 93, 33.3: 88, 60: 90, 100: 74, 150: 59, 216.7: 49, 333.3: 30
+50 token/s, likely, A same usual declines*: 1.5: 92.9, 2.5: 93.3, 3.5: 92.7, 4.2: 91.8, 5: 93.2, 6: 91.9, 7.5: 91.0
+50 token/s, likely, A single usual declines: 2.8: 89, 7: 87, 14: 86, 25.2: 81, 42: 75, 63: 67, 91: 56, 140: 49
+50 token/s, likely, A same usual reasoning declines: 2.8: 97, 7: 90, 14: 85, 25.2: 69, 42: 60, 63: 49, 91: 34, 140: 23
+50 token/s, likely, B same usual declines*: 19.5: 97.6, 32.5: 97.3, 45.5: 96.8, 55.2: 96.0, 65: 95.3, 78: 93.9, 97.5: 90.5
+50 token/s, likely, B single usual declines*: 21.6: 98.8, 36: 98.0, 50.4: 97.0, 61.2: 96.1, 72: 96.1, 86.4: 93.7, 108: 90.1
+50 token/s, likely, B same usual reasoning declines: 6.7: 99, 16.7: 98, 33.3: 95, 60: 91, 100: 74, 150: 59, 216.7: 50, 333.3: 31
+50 token/s, engine, A same none: 2.8: 100, 7: 100, 14: 100, 25.2: 100, 42: 100, 63: 99, 91: 98, 140: 93
+50 token/s, engine, A same usual: 2.8: 96, 7: 92, 14: 92, 25.2: 90, 42: 91, 63: 91, 91: 81, 140: 68
+50 token/s, engine, A same fewer: 2.8: 92, 7: 89, 14: 94, 25.2: 91, 42: 87, 63: 85, 91: 73, 140: 59
+50 token/s, engine, A any none: 2.8: 100, 7: 100, 14: 99, 25.2: 99, 42: 98, 63: 96, 91: 94, 140: 84
+50 token/s, engine, A any usual: 2.8: 94, 7: 92, 14: 91, 25.2: 87, 42: 88, 63: 85, 91: 72, 140: 62
+50 token/s, engine, A any fewer: 2.8: 89, 7: 88, 14: 90, 25.2: 85, 42: 83, 63: 74, 91: 65, 140: 52
+50 token/s, engine, A single usual: 2.8: 94, 7: 94, 14: 93, 25.2: 93, 42: 94, 63: 89, 91: 86, 140: 77
+50 token/s, engine, B same none: 6.7: 100, 16.7: 100, 33.3: 100, 60: 100, 100: 100, 150: 100, 216.7: 99, 333.3: 97
+50 token/s, engine, B same usual: 6.7: 100, 16.7: 100, 33.3: 100, 60: 100, 100: 99, 150: 98, 216.7: 94, 333.3: 75
+50 token/s, engine, B same fewer*: 39: 98.4, 65: 98.5, 91: 97.1, 110.5: 95.6, 130: 94.5, 156: 91.1, 195: 87.4
+50 token/s, engine, B any none: 6.7: 100, 16.7: 100, 33.3: 99, 60: 99, 100: 99, 150: 97, 216.7: 92, 333.3: 87
+50 token/s, engine, B any usual: 6.7: 100, 16.7: 99, 33.3: 99, 60: 98, 100: 94, 150: 90, 216.7: 81, 333.3: 64
+50 token/s, engine, B any fewer: 6.7: 98, 16.7: 97, 33.3: 96, 60: 93, 100: 87, 150: 83, 216.7: 70, 333.3: 56
+50 token/s, engine, B single usual: 6.7: 99, 16.7: 100, 33.3: 99, 60: 99, 100: 98, 150: 94, 216.7: 91, 333.3: 81
+50 token/s, engine, C same none: 1.1: 1, 2.7: 1, 5.3: 0, 9.6: 0, 16: 0, 24: 1, 34.7: 0, 53.3: 0
+50 token/s, engine, C same usual: 1.1: 1, 2.7: 0, 5.3: 1, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, C same fewer: 1.1: 2, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, C any none: 1.1: 1, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, C any usual: 1.1: 2, 2.7: 0, 5.3: 0, 9.6: 1, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, C any fewer: 1.1: 1, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, C single usual: 1.1: 0, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, engine, A36 same usual: 2.8: 96, 7: 92, 14: 92, 25.2: 90, 42: 91, 63: 90, 91: 81, 140: 70
+50 token/s, engine, Awin same usual: 2.8: 96, 7: 92, 14: 92, 25.2: 90, 42: 90, 63: 92, 91: 83, 140: 73
+50 token/s, engine, A same usual declines: 2.8: 99, 7: 97, 14: 98, 25.2: 97, 42: 96, 63: 93, 91: 84, 140: 71
+50 token/s, engine, A single usual declines: 2.8: 100, 7: 99, 14: 99, 25.2: 98, 42: 97, 63: 92, 91: 89, 140: 76
+50 token/s, engine, B same usual declines: 6.7: 100, 16.7: 100, 33.3: 100, 60: 100, 100: 99, 150: 98, 216.7: 94, 333.3: 75
+50 token/s, engine, B single usual declines: 6.7: 99, 16.7: 100, 33.3: 99, 60: 99, 100: 98, 150: 94, 216.7: 91, 333.3: 81
+50 token/s, 1.6, A same none: 2.8: 97, 7: 90, 14: 89, 25.2: 88, 42: 88, 63: 85, 91: 77, 140: 64
+50 token/s, 1.6, A same usual: 2.8: 47, 7: 38, 14: 37, 25.2: 35, 42: 35, 63: 35, 91: 28, 140: 21
+50 token/s, 1.6, A same fewer: 2.8: 49, 7: 35, 14: 41, 25.2: 34, 42: 36, 63: 26, 91: 25, 140: 19
+50 token/s, 1.6, A any none: 2.8: 96, 7: 90, 14: 90, 25.2: 89, 42: 88, 63: 81, 91: 69, 140: 57
+50 token/s, 1.6, A any usual: 2.8: 40, 7: 37, 14: 37, 25.2: 34, 42: 34, 63: 32, 91: 26, 140: 19
+50 token/s, 1.6, A any fewer: 2.8: 41, 7: 38, 14: 41, 25.2: 31, 42: 34, 63: 24, 91: 22, 140: 16
+50 token/s, 1.6, A single usual: 2.8: 40, 7: 40, 14: 41, 25.2: 40, 42: 41, 63: 37, 91: 34, 140: 31
+50 token/s, 1.6, B same none: 6.7: 100, 16.7: 100, 33.3: 99, 60: 98, 100: 93, 150: 83, 216.7: 66, 333.3: 48
+50 token/s, 1.6, B same usual: 6.7: 70, 16.7: 67, 33.3: 68, 60: 70, 100: 60, 150: 49, 216.7: 42, 333.3: 24
+50 token/s, 1.6, B same fewer: 6.7: 68, 16.7: 68, 33.3: 70, 60: 60, 100: 51, 150: 45, 216.7: 35, 333.3: 21
+50 token/s, 1.6, B any none: 6.7: 100, 16.7: 99, 33.3: 99, 60: 96, 100: 87, 150: 75, 216.7: 59, 333.3: 44
+50 token/s, 1.6, B any usual: 6.7: 69, 16.7: 66, 33.3: 67, 60: 66, 100: 53, 150: 42, 216.7: 37, 333.3: 23
+50 token/s, 1.6, B any fewer: 6.7: 68, 16.7: 68, 33.3: 64, 60: 57, 100: 43, 150: 40, 216.7: 30, 333.3: 21
+50 token/s, 1.6, B single usual: 6.7: 71, 16.7: 67, 33.3: 70, 60: 68, 100: 64, 150: 56, 216.7: 47, 333.3: 33
+50 token/s, 1.6, C same none: 1.1: 1, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C same usual: 1.1: 0, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C same fewer: 1.1: 0, 2.7: 0, 5.3: 1, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C any none: 1.1: 1, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C any usual: 1.1: 2, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C any fewer: 1.1: 0, 2.7: 0, 5.3: 1, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, C single usual: 1.1: 0, 2.7: 0, 5.3: 0, 9.6: 0, 16: 0, 24: 0, 34.7: 0, 53.3: 0
+50 token/s, 1.6, A36 same usual: 2.8: 47, 7: 38, 14: 37, 25.2: 35, 42: 36, 63: 33, 91: 28, 140: 20
+50 token/s, 1.6, A same usual declines: 2.8: 72, 7: 65, 14: 61, 25.2: 52, 42: 46, 63: 41, 91: 30, 140: 21
+50 token/s, 1.6, A single usual declines: 2.8: 64, 7: 66, 14: 64, 25.2: 59, 42: 55, 63: 47, 91: 39, 140: 31
+50 token/s, 1.6, B same usual declines: 6.7: 96, 16.7: 93, 33.3: 91, 60: 86, 100: 68, 150: 50, 216.7: 42, 333.3: 25
+50 token/s, 1.6, B single usual declines: 6.7: 96, 16.7: 95, 33.3: 89, 60: 79, 100: 70, 150: 59, 216.7: 50, 333.3: 33
+50 token/s, 2.2, A same usual: 2.8: 0, 7: 0, 14: 0, 25.2: 0, 42: 0, 63: 0, 91: 0, 140: 0
+50 token/s, 2.2, B same usual: 6.7: 1, 16.7: 0, 33.3: 0, 60: 0, 100: 0, 150: 0, 216.7: 0, 333.3: 0
+50 token/s, 2.2, A same usual declines: 2.8: 0, 7: 0, 14: 0, 25.2: 0, 42: 0, 63: 0, 91: 0, 140: 0
+50 token/s, 2.2, B same usual declines: 6.7: 0, 16.7: 0, 33.3: 0, 60: 0, 100: 0, 150: 0, 216.7: 0, 333.3: 0

@@ -1968,7 +1968,7 @@ $$\frac{(1-a)\left[k\,F_{k-1,10-k}+(10-k)\,F_{k,9-k}\right]}{10}\approx(1-a)^{k+
 **这些吻合证明不了什么**
 - 双方用同一份引擎步长、请求长度、一天的曲线、功率和价格；这些错了，两边一起错。
 - experimenter 在我锁定之前读过我的脚本（没有读预测），之后改了「主人使用」和「固定变慢」两个选项，这两处不完全独立。
-- 「同一家继续对话」（预测 157，仿真 165）用的是同一个假设：七个请求里五个只读 35% 的提示，而且那一家总有位子。因此两边吻合只检验了计算，165 应当作**乐观的上限**。
+- 「同一家继续对话」（预测 157，仿真 165）用的是同一个假设：七个请求里五个只读 35% 的提示，而且那一家总有位子。因此两边吻合只检验了计算，165 应当作**乐观的上限**。**后来（19.14）用真实的对话记录算过：在这份记录上 165 并不乐观，但收益取决于文字多长。**
 
 **没有来源的假设，以及我预期真实情况偏向哪边**（都是**判断**）
 
@@ -1988,3 +1988,71 @@ $$\frac{(1-a)\left[k\,F_{k-1,10-k}+(10-k)\,F_{k,9-k}\right]}{10}\approx(1-a)^{k+
 **界面用的说明**（不含公式）：
 
 > Two simulations, written separately but fed with the same computer speeds, prices and request records, agree closely, and one of them was written down as a prediction before the other had run. So the calculation is probably right, but nothing here has been measured in real homes, and several of the problems had to be set by assumption. Some of these are probably too mild, such as the length of questions, and some too harsh, such as how often owners use the computers, so take "about 85 to 100 requests an hour" as the right size, not as an exact limit.
+
+### 19.14 对话留在同一家（盲测，等待仿真）
+
+脚本 `conversations.py`（只算最忙的一小时，我自己的小仿真），数据 `conversations.json`（由 `conversations_sample.py` 从两份公开记录抽样）。预测锁定在 `conversations_predictions.txt`（sha256 152453a4），写在 experimenter 实现对话之前；完整的情形、范围和反驳条件在那里。锁定前按 reviewer 的检查（#1890）改过四处；更早的草案数字（#1884）作废，从未锁定。
+
+**结论**（十家、「通常」、另有一台一直开着的小电脑；每家每小时请求数，95% 合格的最高负载，5 / 16 token/s）
+
+| 文字 | 每一轮到任意一家，全部重读 | 回到原来那家，满了或关了就去别家 |
+|---|---|---|
+| 较长的聊天（平均读 3300、写 360 个 token），主情形 | 9 / 6 | 118 / 38 |
+| BurstGPT 聊天记录（读 1950、写 266） | 77 / 33 | 209 / 68 |
+| 较长的聊天，只发送最近四轮 | 114 / 44 | – |
+
+- 较长的聊天只有留在同一家时才可行：需要读的只剩发送量的 13% – 19%。每次去任意一家时，4% – 5% 的提示本身就要读 30 s 以上，负载再低也只在 95% 上下。
+- **现有大小下内存不是限制**：可留的 token 加倍，限度不变（118）；降到系统默认上限时 109，降到 150 000 时 89，40 000 时 42。限度来自写和读的总工作量；很长的新文字则受 30 s 限制：一家最多读约 17 200 个新 token（较慢的家 12 600，都按发热时计）。
+
+**「提示加倍」和「对话」是同一件事。** BurstGPT 第三个文件有对话编号。设第 $k$ 轮的新问题为 $u_k$、回答为 $a_k$，记录的提示长度是 $\sum_{j=\max(1,k-4)}^{k-1}(u_j+a_j)+u_k$：按最近四轮扣除后，97.9% 的后续轮次剩下正的新问题；按三轮是 84%，按五轮是 69%。所以 R7 的 934 个 token 已经含有最近四轮，发送整段对话则约 2000，即 2.1 倍，与「通常」里没有来源的因子 2 相当。**用对话模型时去掉这个因子**，回答的因子也由文字本身决定。窗口丢掉开头后，留下的文字不能再用。
+
+**模型**
+- 已留 $K$、新增 $N$ 个 token 的读入时间：$t(K,N)=\max\{t(0,N),\ c+aN+bN(K+N)\}$；快的 Mac 家 $c=0.0161$ s，$a=8.869\times10^{-4}$ s，$b=4.263\times10^{-8}$ s。注意力的运算量在引擎里是 $4\times$ 新 token $\times$ 全部上下文（`transformer.py`），所以 $KN$ 只计一次。$K=0$ 时用引擎核对过（12 000 – 24 000，相差不到 0.01 s）；$K>0$ 是**推导**，等 experimenter 用引擎核对。
+- 写一步的时间加上 $e\,(\sum_i L_i-1250\,n)$，$L_i$ 为各请求的上下文，$n$ 为个数，$e=1.652\times10^{-7}$ s（较慢的家 $2.478\times10^{-7}$ s），即每 token 在每台电脑上的缓存字节除以内存速率。
+- 每个 token 占 $2\times94\times4\times128\times2=192\,512$ 字节。每台电脑的权重 33.68 GiB，一家剩 $4\times(56-33.68)$ GiB，即 $M=498\,000$ 个 token；系统默认上限（48 GiB）时 319 500。没有扣除读长提示时的临时内存（8000 个 token 时每台约 0.1 GiB）。
+- 文字在被挤掉前能留多久（**近似**）：$T\approx M/[2.415\,\ell\,(\bar u+\bar a)]$，$\ell$ 是每家每小时请求数。$\ell=100$ 时主情形约 3.3 小时、聊天记录 5.4 小时，而 95% 的停顿短于 1.9 小时。
+- 对话开始的时刻不能直接用请求的日曲线，否则停顿会把最忙的一小时从平均的 2.42 倍摊薄到 2.15 倍，限度会虚高约 12%。`--starts` 给出能还原记录曲线的开始时刻。
+- 主情形的两个因子（问题 2.3、回答 1.35）是按平均长度**拟合**的：一个大型 API 中介 2026 年非编程助手的请求平均读 2640 – 3410、写 340 – 480。那里每段对话 6 轮、停顿中位数 47 s，这里 4 轮、约 120 s；6 轮的情形单独预测（145 / 46）。
+
+**比 API 省电费的起点**（flex 价，留在同一家）：主情形 15，聊天记录 24。查过的提供者都没有列出这个模型的缓存价。若全部重复的文字都按输入价的 0.2 倍计（同一家对另一个模型的价格），起点是 46 和 71。两个数是两端：那个中介的同类用户只有 26% – 33% 的输入命中缓存。在后一端，主情形在 16 token/s 上没有可用的范围（46 高于 38）。
+
+**对已发布数字的影响**：`home_times.json` 只到 8000 个 token，更长的按直线外推，引擎在快的家上实际多用 9% – 42% 的时间（12 000 – 24 000）。「通常」里 2.2% 的提示超过 8000。同一批种子下限度降 6%，加上小问题时降 7%：预测 99.4 变为 93 [86, 99]，85.8 变为 79 [73, 86]；没有问题和「轻」不变。
+
+**界面用的说明**（草稿，不含公式）：
+
+> In a long conversation, all earlier text is sent again with every question. If each question goes to a different home, that home has to read everything again, and homes spend most of their time reading. If the next question goes back to the same home, it reads only the new words. The homes have enough memory for this. It does not help with a very long new document: a home needs more than 30 seconds to read about 17,000 new tokens, however few people use it.
+
+**没有做的**：两家各留一份、保存到磁盘；编程助手（平均每次约 89 000 个 token，一家只能留五段）；这些程序在四台 Mac 上是否真能这样保留和丢弃文字；读别人的长提示时，正在写的回答会停顿几秒，平均速度看不出来；最忙一小时以外的变化。同一家会看到整段对话，这不改变数字。
+
+来源：BurstGPT v2.0（CC BY 4.0）<https://github.com/HPMLL/BurstGPT>；Mooncake（FAST'25）<https://github.com/kvcache-ai/Mooncake>；2026 年长度：OpenRouter，State of AI 2026，<https://openrouter.ai/state-of-ai-2026.json>；价格：<https://deepinfra.com/pricing>，缓存价 0.2 倍：<https://docs.deepinfra.com/chat/prompt-cache-retention>。
+
+### 19.15 较轻的模型：gpt-oss-120b 的家（R8，盲测，等待仿真）
+
+脚本 `lighter.py`（用 `conversations.py` 的仿真，换成 `experiments/lighter_times.json` 的步时、内存、功率和价格）。预测锁定在 `lighter_predictions.txt`（sha256 392070ab），完整情形、范围和反驳条件在那里。「四台 M5 Pro、单个请求、引擎速度」不是盲测：锁定前已从 #1904 知道它的限度（613、415、163）。
+
+**结论**（「通常」、较长的聊天、回到原来那家、较可能的速度；每家每小时请求数）
+
+| 家 | 16 token/s 合格到 | 比 API 省电费从 | 50 token/s，慢的家可以拒绝 |
+|---|---|---|---|
+| 两台 M5 Pro 48 GB | 124 | 25 | 无 |
+| 四台 M5 Pro 48 GB | 367 | 64 | 68（省钱从 66.5 起，**无法判断**有没有范围；不算缓存价时从 33.5 起，有约两倍的范围） |
+| 三台 M6 32 GB | 任何负载都到不了 95% | 23 | 无 |
+
+- 在 16 token/s 上有很宽的可用范围；在数据中心的 50 token/s 上几乎没有。**「和数据中心一样快」没有被支持，也没有被排除。**
+- 50 token/s 是**门槛**问题，不是负载问题。一家单独服务一个请求的速度是 $v_1/f\times0.93\times0.8$（$v_1$ 引擎速度，$f$ 实际慢多少倍，后两项是发热和主人在用）。四台较慢的 M5 Pro $v_1=80.6$：$f=1$ 时 60，$f=1.35$ 时 44。低于 50 时，再空闲也不合格，所以要让这样的家拒绝请求。
+- 回答前多写 360 个推理 token，16 token/s 的限度降到 57% – 67%。
+
+**引擎的速度偏多少**（事实 + 判断）。`--speeds` 用与引擎相同的公式算公开的单机结果：gpt-oss 在 M5 Pro、M5 Max、M2 Ultra 上，1 – 4 个请求同时时，引擎快 1.14 – 1.46 倍；另一个模型在 M2 Max 上 16 个时 1.6 倍、32 个 2.0 倍、64 个 2.9 倍（只有一家厂商的页面）。主情形取 1.35（到 8 个）、1.6、2.0、2.9，是**判断**。读入相反：新软件比引擎快 1.7 – 1.9 倍，没有计入，对家不利。没有找到这个模型在 M5 Pro 上或分在几台 Mac 上的公开速度。
+
+**模型的数字**
+- 留下的文字每 token $36\times2\times8\times64\times2=73\,728$ 字节（引擎：36 层都留全部）。公开配置里 18 层只看最近 128 个 token，真实程序每 token 只需 36 864 字节，另加每段对话 4.7 MB。
+- 读入：$t(K,N)=\max\{t(N),\,c+aN+bN(K+N)\}$，$N\ge500$ 时 $t(N)=\max\{t(500),\,c+aN+bN^2\}$；125 – 62 672 个 token 与引擎相差 0.00%，$K>0$ **未用引擎核对**。系数用 `--numbers` 打印。
+- 价格：较长的聊天每次读 3327（其中 3059 发过）、写 359。缓存价 0.019 把 API 从 0.512 降到 0.359 USD/百万写出 token，四台的省钱起点从 34 升到 64。
+
+**没有做的**：单独一台 M5 Pro（步时在重算）；推理 token 的数目来自事实问答，不是日常聊天；这个模型在几台 Mac 上能否真的这样保留文字。
+
+**界面用的说明**（草稿，不含公式）：
+
+> This model is lighter: it reads only a small part of itself for each word, so the same homes can serve many more people. At a comfortable reading speed, homes with two or four Mac mini M5 Pro have a wide range of use in which they are both good enough and cheaper than a data center's service. At the speed that a data center gives, that range almost disappears. Whether anything is left depends on how fast the computers really are, and for several of them together nobody has published that.
+
+来源：<https://huggingface.co/openai/gpt-oss-120b/raw/main/config.json>；<https://omlx.ai/benchmarks/performance/rvn43mim>、<https://omlx.ai/benchmarks/performance/8gs1hokm>、<https://omlx.ai/benchmarks/performance/di5d9pub>、<https://omlx.ai/benchmarks/dvl1gurs>；<https://github.com/ggml-org/llama.cpp/discussions/15396>；<https://runsilica.com/>；推理 token：<https://arxiv.org/pdf/2611.41565>。
