@@ -31,6 +31,7 @@ HOMES = {
     "oss_m6_3": (3, 24, 50, 4),
     "oss_m6_4": (4, 24, 50, 4),
     "mac_tb5": (4, 56, 90, 6),
+    "alone": (1, 60, 90, 6),
 }
 API = {"flex": (0.0296, 0.136), "standard": (0.037, 0.17)}  # USD per million tokens
 CACHED = 0.019  # listed price of input that the provider still has
@@ -39,6 +40,8 @@ CACHED = 0.019  # listed price of input that the provider still has
 def weights(kind):
     """GiB on the fullest computer without any request (from a run with a prompt of 125 tokens,
     whose own memory is less than 0.02 GiB)."""
+    if kind.startswith("alone"):  # its times were run with more memory than it has (message 1930)
+        return 58.96  # from the first runs with 60 GiB
     row = next(r for r in ROWS if (r["home"], r["slow"], r["what"], r["batch"], r["tokens"])
                == (kind, False, "prompt", 1, 125))  # fmt: skip
     return row["peak_memory_share"] * HOMES[kind][1]
@@ -223,6 +226,7 @@ GROUPS = {  # name: (kind of home, room in tokens, highest load looked at)
     "A36": ("oss_mac2", 173_074, 420),
     "Awin": ("oss_mac2", 579_166, 420),
     "Qwen": ("mac_tb5", V.ROOM[56], 220),
+    "D": ("alone", 15_207, 120),
 }
 LEVELS = ("none", "usual", "fewer")
 SPEEDS = {"engine": 1.0, "likely": "likely", "1.6": 1.6, "2.2": 2.2}
@@ -325,8 +329,22 @@ def added(target):
     return out
 
 
+def one_computer(target):
+    """D: one M5 Pro 64 GB that holds the whole model and little text; longer requests are refused."""
+    kind, space, _ = GROUPS["D"]
+    kind, out = changed(kind, "likely", 1.0), {}
+    for what, talk in (("same", SAME), ("single", None)):
+        for alone in (0, target) if target == 50 else (0,):
+            out[f"D {what} usual{' declines' if alone else ''}"] = homes_of(
+                kind, 1, 1.0, talk, target, room=space, whole=False, alone=alone)  # fmt: skip
+    points = sorted(SHAPES["likely"].items())
+    V.BY_COUNT[kind] = [A.line(points, max(1, n)) / 1.35 for n in range(A.MOST + 1)]
+    return out
+
+
 def lock(speed, target, seeds):
-    cases = added(target) if speed == "added" else listed(speed, target)
+    cases = (added(target) if speed == "added" else one_computer(target) if speed == "D"
+             else listed(speed, target))  # fmt: skip
     if speed == "1.6" and target == 50:
         print("(at 50 token/s with 1.6: see the shares at the lowest loads)")
     hand_over(float(target))
@@ -363,6 +381,8 @@ FLAT = {
                     "B same fewer": 450},
     ("likely", 5): {"A any fewer": 50, "B any fewer": 160, "B same fewer": 300},
     ("1.6", 5): {"A any usual": 40, "A any fewer": 18, "B any fewer": 80},
+    ("D", 16): {"D same usual": 40},
+    ("D", 5): {"D same usual": 60},
     ("engine", 50): {"B same fewer": 130},
     ("likely", 50): {"B same usual declines": 65, "B single usual declines": 72,
                      "B same usual": 50, "A same usual declines": 5},
@@ -371,10 +391,12 @@ FLAT = {
 
 def again(speed, target, seeds):
     """The limit of the FLAT cases from more runs at more loads."""
-    cases, near = listed(speed, target), FLAT[speed, target]
+    cases = one_computer(target) if speed == "D" else listed(speed, target)
+    near = FLAT[speed, target]
     hand_over(float(target))
     jobs = {(k, round(x * f, 1)): (cases[k], round(x * f, 1)) for k, x in near.items()
-            for f in (0.3, 0.5, 0.7, 0.85, 1.0, 1.2, 1.5)}  # fmt: skip
+            for f in ((0.03, 0.06, 0.12, 0.25) if speed == "D" else ())
+            + (0.3, 0.5, 0.7, 0.85, 1.0, 1.2, 1.5)}  # fmt: skip
     done = V.run(jobs, seeds, 1)
     for k in near:
         at = {x: done[kk, x] for kk, x in jobs if kk == k}

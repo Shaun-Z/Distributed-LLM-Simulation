@@ -1,0 +1,26 @@
+# Locked predictions for R8, home D: one Mac mini M5 Pro 64 GB alone, limit raised to 60 GiB
+# Written on 2026-12-28 after the final step times (message 1930) and before I received or read any
+# result for this home. Made with lighter.py --lock D and --again D, 64 runs of one hour near each
+# limit. Names, "likely" speeds, loads, prices and ranges: as in lighter_predictions.txt.
+#
+# Room 15,207 tokens. A request with more than that (prompt and answer) is refused, also by an empty
+# home, and counts as not served: 4.7% of the requests in longer chats, 0.6% of the single ones.
+# Not used: the engine's 0.008 s more for few new tokens after kept text (message 1930).
+
+usual level, likely computers       good up to         cheaper from (without the cached price)
+16 tokens/s, single                 67 [54, 82]        13.5 (13.5)
+ 5 tokens/s, single                130 [109, 154]      13.5 (13.5)
+16 tokens/s, longer chats, same      3 [none, 13]      12.5 (7.5)
+ 5 tokens/s, longer chats, same      3 [none, 14]      12.5 (7.5)
+50 tokens/s, both                 none [none, none]    12.5 to 13.5; never if slow homes decline
+
+The limit for longer chats is badly determined, because the share stays close to 95% over a wide
+range of loads. The share is the better prediction (%, +-2):
+load                  5     10     20     30     40     60     85
+16 tokens/s        94.6   94.3   93.6   94.0   93.0   91.9   88.9
+ 5 tokens/s        94.7   94.3   94.0   94.0   94.4   94.2   92.7
+
+WHAT WOULD REFUTE IT
+a. Longer chats: at least 95% at a load of 20 or more, or less than 91% at a load of 20.
+b. Single requests at 16 tokens/s: a limit outside 54 to 82.
+c. Any case that serves more than 5% of the requests at 50 tokens/s.

@@ -43,6 +43,7 @@ USUAL = {
     "longer": 1.0,  # factor on every question
     "next": "same",  # any, same, everywhere
     "room": ROOM[56],
+    "whole": True,  # an empty home takes a request that is longer than its room
     "alone": 0.0,  # token/s that an empty home must reach to take a request; 0: takes any
     "thinking": 0,  # tokens written before each answer that are not sent again (then answers: False)
     "answers": True,  # False: the last answer is read again, only the question's text is kept
@@ -65,8 +66,9 @@ def reading(kind, slow):
         b = (s2 - s1) / 6000
         a = s1 - 6000 * b
         one = next(r[key] for r in rows if (r["what"], r["batch"]) == ("step", 1))
-        step = {r["tokens"]: r[key] for r in rows if (r["what"], r["batch"]) == ("step", 16)}
-        more = (step[3000] - step[500]) / 2500 / 16  # one step, for each token of all contexts
+        many = 16 if any(r["batch"] == 16 for r in rows) else 4  # one computer holds few
+        step = {r["tokens"]: r[key] for r in rows if (r["what"], r["batch"]) == ("step", many)}
+        more = (step[3000] - step[500]) / 2500 / many  # one step, for each token of all contexts
         points = [(1, one), (125, at[125]), (500, at[500])]
         out.append((at[4000] - 4000 * a - 16e6 * b, a, b, points, more))
     return out
@@ -165,6 +167,8 @@ def simulate(level, load, seed, hours=2):
         if not ready[i] or closed[i]:
             return False
         many = len(active[i]) + len(waiting[i])
+        if not t["whole"] and r["prompt"] + r["answer"] > space:
+            return False
         if many == 0:  # an empty home takes any length, or a long text would never be read
             return 1 / (steps_of[i][0][1] * slow[i]) >= t["alone"]
         if many >= A.MOST or held[i] + r["prompt"] + r["answer"] > space:
